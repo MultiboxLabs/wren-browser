@@ -38,7 +38,7 @@ The Mac that publishes needs these:
 
 3. **Sparkle's private key,** in the login Keychain under the account `wren`. To move it to a new Mac, run `Frameworks/bin/generate_keys --account wren -x <file>` on the old one and `-f <file>` on the new one, then delete the file. Make a new pair with `Frameworks/bin/generate_keys --account wren` only if the old key is lost. A new pair means a new `SUPublicEDKey` in all three manifests, and every copy of Wren with the old public key will refuse every update signed with the new private key. Keep the private key safe, because whoever has it can sign an update that every copy of Wren installs.
 
-4. **GitHub,** signed in with `gh auth login`, as an account that can push to `main` and make releases.
+4. **GitHub,** signed in with `gh auth login`, as an account that can push to `main` and `release/` branches and make releases.
 
 5. **What the disk image needs.** Google Chrome draws its picture, or set `WREN_CHROME` to the path of a browser like it. It also needs Xcode's command line tools, and permission to control Finder, which macOS asks for the first time.
 
@@ -46,7 +46,7 @@ Keychain Access shows the first three. Search the login Keychain for `notary` an
 
 ## Publishing
 
-Start from a clean `main`, and try a dry run first:
+Start from a clean `main`, or a `release/` branch for a patch to an earlier minor version, and try a dry run first:
 
 ```sh
 export WREN_IDENTITY="Developer ID Application: …"
@@ -61,7 +61,7 @@ The script refuses to start unless all of these hold:
 
 - the version is `X.Y.Z` or `X.Y.Z-beta.N`;
 - `WREN_IDENTITY` and `WREN_NOTARY_PROFILE` are set;
-- the working tree is clean, and the branch is `main`;
+- the working tree is clean, and the branch is `main` or starts with `release/`;
 - `gh` is signed in;
 - the tag `v<version>` doesn't exist yet, or the run resumes, as below;
 - the version is newer than every published release its channel takes, so a stable release is compared with the stable ones, and a beta with all of them;
@@ -73,7 +73,7 @@ Then it:
 2. Builds for the channel, notarises the app with `wren notarize`, and staples the ticket.
 3. Zips the app into `target/publish/Wren-<version>.zip`, signs the zip with `sign_update --account wren`, makes and signs the delta updates beside it, and writes `target/publish/Wren-<version>.json`.
 4. Makes `target/publish/Wren-<version>.dmg` from the notarised app, as [The disk image](#the-disk-image) describes. Finder opens its window for a few seconds while it does.
-5. Commits `chore: release <version>`, tags it `v<version>`, and pushes `main` and the tag.
+5. Commits `chore: release <version>`, tags it `v<version>`, and pushes the branch and the tag.
 6. Creates the GitHub release as a draft with generated notes, uploads the zip, the `.json`, the delta updates and the disk image, and then publishes it. A stable release becomes GitHub's latest release. A beta is a prerelease, and never the latest.
 7. Prints the entry for the site's `releases.ts`. Add it to the top of the list, write the release's notes, and push the site.
 

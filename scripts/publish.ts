@@ -84,7 +84,8 @@ const notaryProfile = process.env.WREN_NOTARY_PROFILE ?? fail("Set WREN_NOTARY_P
 
 // What would stop it, before anything is built.
 if ((await $`git status --porcelain`.text()).trim()) fail("Commit or stash what is changed first.");
-if ((await $`git rev-parse --abbrev-ref HEAD`.text()).trim() !== "main") fail("Publish from main.");
+const branch = (await $`git rev-parse --abbrev-ref HEAD`.text()).trim();
+if (branch !== "main" && !branch.startsWith("release/")) fail("Publish from main or a release/ branch.");
 if ((await $`gh auth status`.nothrow().quiet()).exitCode !== 0) fail("Sign in with `gh auth login` first.");
 // The tag is made only after the zip, its .json and the disk image, so with the
 // tag there, a run stopped after its commit: what is left is to push and
@@ -140,7 +141,7 @@ if (!resuming) {
   await $`git tag ${tag}`;
 }
 // Pushing again what is pushed already does nothing.
-await $`git push origin main ${tag}`;
+await $`git push origin ${branch} ${tag}`;
 
 // A draft first, with every file, then published, so that the release is never
 // out with a file missing. Stable is GitHub's latest; a beta never is. A
