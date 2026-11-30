@@ -428,7 +428,7 @@ fn app_menu(
 ) -> MenuItem {
     let warning = mt.quit_warning();
     MenuItem::submenu(
-        strings::menus::app::TITLE,
+        strings::common::app::NAME,
         vec![
             MenuItem::role(MenuRole::About),
             // Below About, as the platform's apps have it.

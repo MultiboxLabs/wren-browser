@@ -20,6 +20,7 @@ import { DEFAULT_ICON, SpaceIcon } from "@/components/space-icon";
 import { useSpace } from "@/state/space";
 import { cn } from "@/utils/cn";
 import { EASE_SLIDE, scaleTo } from "@/utils/motion";
+import { strings } from "@/strings";
 import { fit, GAP } from "./space-fit";
 import { useSpaceDrop } from "./space-drop";
 import { useSpaceReorder } from "./space-reorder";
@@ -115,7 +116,7 @@ function SpaceRow() {
         <AnimatePresence initial={false}>
           {newSpace && to > listed.length && (
             <Appear key="new">
-              <SpaceButton icon={DEFAULT_ICON} label="New Space" current dot={false} />
+              <SpaceButton icon={DEFAULT_ICON} label={strings.sidebar.spaces.newSpace} current dot={false} />
             </Appear>
           )}
         </AnimatePresence>

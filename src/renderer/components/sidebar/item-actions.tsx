@@ -21,6 +21,7 @@ import { useHoldUntil } from "@/components/ui/hold";
 import { browser, groups, items, pins } from "@/ipc";
 import type { ItemRef } from "@/ipc";
 import { type FolderItem, type GroupItem, type Item, itemKey, type TabItem } from "@/state/items";
+import { strings } from "@/strings";
 import { refOf } from "./item-drag";
 import type { Marking } from "./marking";
 
@@ -145,9 +146,9 @@ export function useItemActions(
     <Dialog
       open={deleting.open}
       onOpenChange={(open) => setDeleting({ ...deleting, open })}
-      title={`Delete “${deleting.folder.name}”?`}
-      description="Everything in it will be deleted too, and its tabs closed."
-      action={{ label: "Delete", onPress: () => pins.delete(deleting.folder.pin) }}
+      title={strings.sidebar.folders.deleteTitle({ folder: deleting.folder.name })}
+      description={strings.sidebar.folders.deleteBody}
+      action={{ label: strings.common.buttons.delete, onPress: () => pins.delete(deleting.folder.pin) }}
     />
   );
 

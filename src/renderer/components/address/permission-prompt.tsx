@@ -12,6 +12,7 @@
 import { X } from "lucide-react";
 import { type PermissionAnswer, permission, type PermissionPrompt } from "@/ipc";
 import { Button } from "@/components/ui/button";
+import { strings } from "@/strings";
 import { permissionIcon } from "./permission-icons";
 
 export function PermissionPromptContent({ prompt }: { prompt: PermissionPrompt }) {
@@ -30,7 +31,7 @@ export function PermissionPromptContent({ prompt }: { prompt: PermissionPrompt }
           variant="faint"
           icon={<X size={11} strokeWidth={2.75} />}
           iconTone="dim"
-          label="Close"
+          label={strings.common.buttons.close}
           className="size-5 rounded-full"
           onClick={() => answer("dismiss")}
         />
@@ -52,15 +53,15 @@ export function PermissionPromptContent({ prompt }: { prompt: PermissionPrompt }
       </ul>
       <div className="mt-3.5 flex flex-col gap-1.5">
         <Button variant="prominent" className="w-full" onClick={() => answer("allow")}>
-          Allow
+          {strings.pageInfo.prompt.allow}
         </Button>
         {prompt.canAllowOnce && (
           <Button variant="raised" className="w-full" onClick={() => answer("allow-once")}>
-            Allow Once
+            {strings.pageInfo.prompt.allowOnce}
           </Button>
         )}
         <Button variant="raised" className="w-full" onClick={() => answer("block")}>
-          Don’t Allow
+          {strings.pageInfo.prompt.dontAllow}
         </Button>
       </div>
     </div>

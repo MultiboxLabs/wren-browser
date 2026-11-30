@@ -13,6 +13,7 @@ import { browser } from "@/ipc";
 import type { Tab } from "@/state/space";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
+import { strings } from "@/strings";
 import { CONTROL_IN, CONTROL_OUT, TILE_IN, TILE_OUT } from "./row-motion";
 import { ROW_CONTENT_GAP, ROW_END_MARK } from "./rows";
 
@@ -26,11 +27,16 @@ const MARKS = [
 
 /** All that a tab's marks stand for, in their order. */
 function markLabel(tab: Tab) {
-  const devices = [tab.camera && "camera", tab.microphone && "microphone"].filter(Boolean).join(" and ");
+  const devices =
+    tab.camera && tab.microphone
+      ? strings.sidebar.alerts.usingCameraAndMicrophone
+      : tab.camera
+        ? strings.sidebar.alerts.usingCamera
+        : tab.microphone && strings.sidebar.alerts.usingMicrophone;
   return [
-    tab.capturingScreen && "Sharing your screen",
-    tab.beingCaptured && "Tab is being captured",
-    devices && `Using your ${devices}`
+    tab.capturingScreen && strings.sidebar.alerts.sharingScreen,
+    tab.beingCaptured && strings.sidebar.alerts.beingCaptured,
+    devices
   ]
     .filter(Boolean)
     .join(" · ");
@@ -78,7 +84,7 @@ export function TabAlert({ tab, trailing = false }: { tab?: Tab; trailing?: bool
                   <Button
                     icon={<SoundIcon muted={!!tab.muted} />}
                     shape="none"
-                    label={tab.muted ? "Unmute Tab" : "Mute Tab"}
+                    label={tab.muted ? strings.sidebar.alerts.unmuteTab : strings.sidebar.alerts.muteTab}
                     scale={0.9}
                     // Pressed alone, without the row around it.
                     propagate={{ tap: false }}

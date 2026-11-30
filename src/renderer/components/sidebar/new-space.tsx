@@ -19,6 +19,7 @@ import { ThemeSwatch } from "@/components/theme-swatch";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { TextField } from "@/components/ui/text-field";
+import { strings } from "@/strings";
 
 export function NewSpaceForm({ state }: { state: NewSpaceState }) {
   const { draft, change, ready } = state;
@@ -66,11 +67,9 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
           >
             <SpaceIcon icon={draft.icon} size={30} strokeWidth={1.75} />
           </span>
-          <h2 className="text-dialog-title font-semibold text-fg">New Space</h2>
+          <h2 className="text-dialog-title font-semibold text-fg">{strings.sidebar.newSpace.title}</h2>
           <p className="leading-normal text-fg-2">
-            {failed
-              ? "Could not create the space."
-              : "A space keeps its own tabs, for a project or a part of your day."}
+            {failed ? strings.sidebar.newSpace.failed : strings.sidebar.newSpace.body}
           </p>
         </div>
 
@@ -78,8 +77,8 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
           autoFocus
           value={draft.name}
           onChange={(event) => edit({ name: event.target.value })}
-          placeholder="Space Name"
-          aria-label="Space Name"
+          placeholder={strings.sidebar.newSpace.name}
+          aria-label={strings.sidebar.newSpace.name}
           // As the rows below are, not sunk into the sidebar.
           className="bg-fill shadow-none"
         />
@@ -90,7 +89,7 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
             onChange={(icon) => edit({ icon })}
             trigger={
               <Button {...ROW}>
-                <span className="flex-1">Icon</span>
+                <span className="flex-1">{strings.sidebar.newSpace.icon}</span>
                 <span className="grid text-accent">
                   <SpaceIcon icon={draft.icon} size={16} strokeWidth={1.75} />
                 </span>
@@ -104,11 +103,14 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
             onSelect={(profile) => edit({ profile })}
             items={listed.map(({ id, name }) => ({ id, label: name }))}
             commands={[
-              { label: "New Profile…", onSelect: () => setNewProfile({ open: true, serial: ++serial.current }) }
+              {
+                label: strings.sidebar.newSpace.newProfile,
+                onSelect: () => setNewProfile({ open: true, serial: ++serial.current })
+              }
             ]}
             trigger={
               <Button {...ROW}>
-                <span className="flex-1">Profile</span>
+                <span className="flex-1">{strings.sidebar.newSpace.profile}</span>
                 <span className="min-w-0 truncate text-fg-2">
                   {listed.find(({ id }) => id === state.profile)?.name}
                 </span>
@@ -122,7 +124,7 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
             onChange={(theme) => edit({ theme })}
             trigger={
               <Button {...ROW}>
-                <span className="flex-1">Theme</span>
+                <span className="flex-1">{strings.sidebar.newSpace.theme}</span>
                 <ThemeSwatch theme={draft.theme} lifted className="size-4 shrink-0 rounded-full" />
                 <ChevronRight size={13} strokeWidth={2} className="shrink-0 glyph-3" />
               </Button>
@@ -139,16 +141,16 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
           />
         )}
         <p className="mt-2 px-2 text-center text-subtitle leading-normal text-balance text-fg-3">
-          Spaces in the same profile share their sign-ins, cookies and browsing history.
+          {strings.sidebar.newSpace.profileNote}
         </p>
 
         <div className="flex-3" />
         <div className="flex flex-col gap-1 pt-4 pb-1">
           <Button type="submit" variant="prominent" shape="large" disabled={!ready || busy} aria-busy={busy}>
-            Create Space
+            {strings.sidebar.newSpace.create}
           </Button>
           <Button shape="large" onClick={state.cancel}>
-            Cancel
+            {strings.common.buttons.cancel}
           </Button>
         </div>
       </fieldset>

@@ -16,6 +16,7 @@ import {
   useRef,
   useState
 } from "react";
+import { strings } from "@/strings";
 import { closePeek, enterPeek, expandPeek, type PeekParts, stop } from "./motion";
 import { Button, type Icon } from "@/components/ui/button";
 import { hasApp, type Peek, type PeekLeaveAsked, type PeekLeaving, peeks, previewUrl } from "@/ipc";
@@ -178,9 +179,9 @@ export function PeekCover({
   };
 
   const actions: { icon: Icon; label: string; onClick: () => void }[] = [
-    { icon: X, label: "Close", onClick: close },
-    { icon: Maximize2, label: "Open as Tab", onClick: expand },
-    ...(canSplit ? [{ icon: Columns2, label: "Open in Split View", onClick: split }] : [])
+    { icon: X, label: strings.miniWren.peek.close, onClick: close },
+    { icon: Maximize2, label: strings.miniWren.peek.openAsTab, onClick: expand },
+    ...(canSplit ? [{ icon: Columns2, label: strings.miniWren.peek.openInSplitView, onClick: split }] : [])
   ];
 
   return (

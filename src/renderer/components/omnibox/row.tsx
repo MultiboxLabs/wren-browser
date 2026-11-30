@@ -19,6 +19,7 @@ import {
 import { useLayoutEffect, useRef } from "react";
 import { iconUrl, type OmniboxTarget, Suggestion, SuggestionKind } from "@/ipc";
 import { Favicon } from "@/components/favicon";
+import { strings } from "@/strings";
 import { isOpenTab, type OmniboxItem, type OpenHow, openHowOf, switchesToTab } from "./items";
 import { cn } from "@/utils/cn";
 
@@ -86,7 +87,7 @@ export function OmniboxRow({
       )}
       {switches && (
         <span className={cn("flex shrink-0 items-center gap-2.25", selected ? "text-white" : "text-omnibox-dim")}>
-          Switch to Tab
+          {strings.address.omnibox.switchToTab}
           <span
             className={cn(
               "grid size-6 place-items-center rounded-control",
@@ -121,7 +122,9 @@ export function OmniboxIcon({ item, glyph }: { item: OmniboxItem; glyph: string 
 function linesOf(item: OmniboxItem): [string, string | null] {
   if (item.type === "bang") {
     const { name, query } = item.bang;
-    return query ? [`Search ${name} for “${query}”`, null] : [`Go to ${name}`, null];
+    return query
+      ? [strings.address.omnibox.searchSite({ name, query }), null]
+      : [strings.address.omnibox.goToSite({ name }), null];
   }
   return item.type === "tab" ? [item.tab.title || item.tab.url, null] : suggestionLines(item.suggestion);
 }

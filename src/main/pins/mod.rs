@@ -24,7 +24,7 @@ use std::rc::Rc;
 use wren::{Browser, BrowserTab, Error, MainThread, SplitLayout, SplitState, TabGroup};
 
 use crate::analytics::{self, Event};
-use crate::app::State;
+use crate::app::{State, strings};
 use crate::db::{NewPin, PinId, PinKind, PinLayout, PinPage, PinPlace, PinRow, SpaceId};
 use crate::tabs;
 use crate::tabs::roles;
@@ -147,7 +147,7 @@ pub fn new_folder(
 ) -> Result<PinId, String> {
     let place = PinPlace::Space { space, parent };
     let folder = NewPin::Folder {
-        name: "New Folder".into(),
+        name: strings::sidebar::folders::NEW_FOLDER.into(),
     };
     let id = state.db.create_pin(&place, index, folder)?;
     crate::ipc::broadcast_pins(state);
@@ -190,7 +190,7 @@ pub fn keep_group(
     let folded = group.visuals().is_ok_and(|(_, collapsed)| collapsed);
     let name = match group.title() {
         title if !title.trim().is_empty() => title,
-        _ => "New Folder".into(),
+        _ => strings::sidebar::folders::NEW_FOLDER.into(),
     };
     let folder = state.db.create_pin(&to, index, NewPin::Folder { name })?;
     let inside = PinTarget::Space {

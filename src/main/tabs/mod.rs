@@ -33,7 +33,7 @@ use wren::{
 };
 
 use crate::analytics::{Crash, Event, TabFrom};
-use crate::app::State;
+use crate::app::{State, strings};
 use crate::clipboard;
 use crate::ipc::{self, OwnToast};
 use crate::peeks;
@@ -536,11 +536,11 @@ pub fn new_group(
     let titles: Vec<_> = groups.iter().map(|group| group.title()).collect();
     // The lowest number no group has taken.
     let number = (1..)
-        .find(|number| !titles.contains(&format!("Group {number}")))
+        .find(|number| !titles.contains(&strings::sidebar::groups::numbered(number)))
         .unwrap_or(1);
     let group = BrowserTab::group(mt, tabs)?;
     group.set_visuals(
-        &format!("Group {number}"),
+        &strings::sidebar::groups::numbered(number),
         groups::least_used_color(&used),
         false,
     )?;

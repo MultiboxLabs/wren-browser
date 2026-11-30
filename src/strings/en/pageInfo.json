@@ -1,0 +1,36 @@
+{
+  "popover": {
+    "title": "Page Info",
+    "showPermissionRequest": "Show Permission Request",
+    "closePanel": "Close {panel}",
+    "extensions": "Extensions",
+    "manage": "Manage",
+    "addExtensions": "Add Extensions",
+    "permissions": "Permissions",
+    "reloadToApply": "Reload to Apply Changes",
+    "more": "More",
+    "copied": "Copied",
+    "copyLink": "Copy Link",
+    "pinToAddressField": "Pin to Address Field",
+    "unpinFromAddressField": "Unpin from Address Field",
+    "pin": "Pin",
+    "unpin": "Unpin"
+  },
+  "security": {
+    "secure": "Secure",
+    "insecure": "Insecure",
+    "dangerous": "Dangerous",
+    "managed": "Managed"
+  },
+  "sidePanel": {
+    "readingList": "Reading List",
+    "bookmarks": "Bookmarks",
+    "readingMode": "Reading Mode",
+    "close": "Close Side Panel"
+  },
+  "prompt": {
+    "allow": "Allow",
+    "allowOnce": "Allow Once",
+    "dontAllow": "Don’t Allow"
+  }
+}

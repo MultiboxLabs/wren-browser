@@ -14,6 +14,7 @@ import { memo } from "react";
 import type { GroupColor } from "@/ipc";
 import { type FolderItem, type GroupItem, type Item, itemKey, listedTabs, type TabItem } from "@/state/items";
 import { cn } from "@/utils/cn";
+import { strings } from "@/strings";
 import { pinIdentity, tabIdentity } from "./arrival";
 import { FolderIcon } from "./folder-icon";
 import { FolderMenu } from "./folder-menu";
@@ -134,7 +135,7 @@ function FolderRows({ folder, ...props }: RowsProps & { folder: FolderItem }) {
             {renaming ? (
               <TitleField
                 initial={folder.name}
-                label="Folder Name"
+                label={strings.sidebar.folders.name}
                 className="font-semibold"
                 onDone={(name) => actions.onRename(folder, name)}
               />
@@ -261,8 +262,8 @@ function GroupRows({
         {actions.renaming === itemKey(item) ? (
           <TitleField
             initial={group.title}
-            placeholder="Unnamed Group"
-            label="Group Title"
+            placeholder={strings.sidebar.groups.unnamed}
+            label={strings.sidebar.groups.title}
             className="font-semibold"
             onDone={(title) => actions.onRename(item, title)}
           />
@@ -271,7 +272,7 @@ function GroupRows({
             className={cn("min-w-0 flex-1 truncate font-semibold", !group.title && "text-fg-3")}
             onClick={renameClick}
           >
-            {group.title || "Unnamed Group"}
+            {group.title || strings.sidebar.groups.unnamed}
           </span>
         )}
         <span className="grid size-5.5 place-items-center glyph-3">

@@ -22,6 +22,7 @@ import {
 } from "@/ipc";
 import { DEFAULT_ICON, OFF_THE_RECORD_ICON, PROFILE_ICON } from "@/components/space-icon";
 import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme";
+import { strings } from "@/strings";
 import { useProfiles, useSpaces } from "./library";
 import { NO_PROFILE_COLOR, type NewSpaceState, type SpaceDraft, useNewSpace } from "./new-space";
 import { type SpaceSlide, useSpaceSlide } from "./space-slide";
@@ -82,7 +83,7 @@ export const themeKey = ({ id, theme }: Space) => (id === NEW_SPACE ? "new-space
 
 export const personal: Space = {
   id: 0,
-  name: "Personal",
+  name: strings.sidebar.spaces.personal,
   icon: DEFAULT_ICON,
   theme: defaultTheme("#6f00ff"),
   color: "#6f00ff",
@@ -108,14 +109,18 @@ const OFF_THE_RECORD_THEME: SpaceTheme = { ...defaultTheme("#0c0c0d"), appearanc
 /** The space made up for a window on a profile, named for it, in its colour. */
 const ofProfile = ({ id, offTheRecord }: WindowProfile, entry: ProfileEntry | undefined): Space =>
   drawn(0, {
-    name: offTheRecord ? "Incognito" : (entry?.name ?? id),
+    name: offTheRecord ? strings.sidebar.spaces.incognito : (entry?.name ?? id),
     icon: offTheRecord ? OFF_THE_RECORD_ICON : PROFILE_ICON,
     theme: offTheRecord ? OFF_THE_RECORD_THEME : defaultTheme(entry?.color ?? NO_PROFILE_COLOR)
   });
 
 /** The space being made, as it is so far. */
 const ofDraft = (draft: SpaceDraft): Space =>
-  drawn(NEW_SPACE, { name: draft.name.trim() || "New Space", icon: draft.icon, theme: draft.theme });
+  drawn(NEW_SPACE, {
+    name: draft.name.trim() || strings.sidebar.spaces.newSpace,
+    icon: draft.icon,
+    theme: draft.theme
+  });
 
 type SpaceState = {
   /** The space shown in the window. */

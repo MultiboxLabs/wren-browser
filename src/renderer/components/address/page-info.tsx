@@ -33,6 +33,7 @@ import { usePermissionPrompt, useShowing, useSidePanel, useSite } from "@/state/
 import type { Tab } from "@/state/space";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, scaleTo } from "@/utils/motion";
+import { strings } from "@/strings";
 import { permissionIcon } from "./permission-icons";
 import { PermissionPromptContent } from "./permission-prompt";
 
@@ -107,13 +108,13 @@ export function PageInfoButton({
             setOpen(next && !pressedAnchored.current);
           }
         }}
-        label={promptShown ? promptShown.title : "Page Info"}
+        label={promptShown ? promptShown.title : strings.pageInfo.popover.title}
         stayOnOutsidePress={asking}
         trigger={
           <Button
             icon={PageInfoIcon}
             iconSize={iconSize}
-            label={quiet ? "Show Permission Request" : "Page Info"}
+            label={quiet ? strings.pageInfo.popover.showPermissionRequest : strings.pageInfo.popover.title}
             shape="square"
             className={cn("relative", className)}
             pressed={anchored}
@@ -188,7 +189,7 @@ function PageInfo({
                 shape="tile"
                 icon={panel.icon}
                 iconSize={17}
-                label={open ? `Close ${panel.label}` : panel.label}
+                label={open ? strings.pageInfo.popover.closePanel({ panel: panel.label }) : panel.label}
                 pressed={open}
                 aria-pressed={open}
                 onClick={() => {
@@ -203,9 +204,9 @@ function PageInfo({
 
       {!miniWren && (
         <Section
-          title="Extensions"
+          title={strings.pageInfo.popover.extensions}
           action={{
-            label: "Manage",
+            label: strings.pageInfo.popover.manage,
             onPress: () => {
               onClose();
               browser.open("chrome://extensions");
@@ -221,7 +222,7 @@ function PageInfo({
               shape="tile"
               icon={Plus}
               iconSize={17}
-              label="Add Extensions"
+              label={strings.pageInfo.popover.addExtensions}
               onClick={() => {
                 onClose();
                 browser.open(STORE);
@@ -232,7 +233,7 @@ function PageInfo({
       )}
 
       {info && info.permissions.length > 0 && (
-        <Section title="Permissions">
+        <Section title={strings.pageInfo.popover.permissions}>
           <div className="flex flex-col gap-1">
             {info.permissions.map((permission) => (
               <PermissionRow key={permission.id} permission={permission} />
@@ -243,7 +244,7 @@ function PageInfo({
 
       {info?.reloadNeeded && (
         <Button variant="raised" icon={RotateCw} iconSize={13} onClick={() => site.reload()} className="mt-2">
-          Reload to Apply Changes
+          {strings.pageInfo.popover.reloadToApply}
         </Button>
       )}
 
@@ -256,7 +257,7 @@ function PageInfo({
             <SecurityButton site={info} onClose={onClose} />
             <Button
               icon={Ellipsis}
-              label="More"
+              label={strings.pageInfo.popover.more}
               iconSize={17}
               onClick={(event) => {
                 const button = event.currentTarget;
@@ -323,7 +324,7 @@ function CopyLinkTile({ disabled, onCopied }: { disabled: boolean; onCopied: () 
       shape="tile"
       icon={copied ? Check : Link}
       iconSize={17}
-      label={copied ? "Copied" : "Copy Link"}
+      label={copied ? strings.pageInfo.popover.copied : strings.pageInfo.popover.copyLink}
       disabled={disabled}
       onClick={() =>
         browser.copyLink().then(
@@ -369,11 +370,13 @@ function ExtensionTile({ action, onRun }: { action: ExtensionAction; onRun: () =
       >
         <ExtensionIcon action={action} />
       </Button>
-      <Tooltip label={pinned ? "Unpin from Address Field" : "Pin to Address Field"}>
+      <Tooltip
+        label={pinned ? strings.pageInfo.popover.unpinFromAddressField : strings.pageInfo.popover.pinToAddressField}
+      >
         <motion.button
           {...press(0.85)}
           type="button"
-          aria-label={pinned ? "Unpin" : "Pin"}
+          aria-label={pinned ? strings.pageInfo.popover.unpin : strings.pageInfo.popover.pin}
           aria-pressed={pinned}
           disabled={action.forcePinned}
           onClick={() => extensions.setPinned(action.id, !pinned)}
@@ -433,10 +436,10 @@ const securityLabels: Record<
   Exclude<Site["security"], "internal">,
   { label: string; icon: Icon; warning?: boolean }
 > = {
-  secure: { label: "Secure", icon: Lock },
-  "not-secure": { label: "Insecure", icon: InsecureIcon, warning: true },
-  dangerous: { label: "Dangerous", icon: TriangleAlert, warning: true },
-  enterprise: { label: "Managed", icon: Shield }
+  secure: { label: strings.pageInfo.security.secure, icon: Lock },
+  "not-secure": { label: strings.pageInfo.security.insecure, icon: InsecureIcon, warning: true },
+  dangerous: { label: strings.pageInfo.security.dangerous, icon: TriangleAlert, warning: true },
+  enterprise: { label: strings.pageInfo.security.managed, icon: Shield }
 };
 
 // Opens the certificate of a secure connection; one that is not secure has

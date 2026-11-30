@@ -7,6 +7,7 @@ use wren::ProfileListEntry;
 use super::spaces::{DEFAULT_ICON, NewSpace};
 use super::theme::SpaceTheme;
 use super::{Db, sql};
+use crate::app::strings;
 
 /// The colours a profile's avatar takes, one by its ID.
 const AVATARS: [&str; 7] = [
@@ -28,7 +29,7 @@ pub fn avatar(id: &str) -> &'static str {
 pub(super) fn default_space(profile: &ProfileListEntry) -> NewSpace {
     NewSpace {
         name: match profile.name.trim() {
-            "" => "Space".to_owned(),
+            "" => strings::sidebar::spaces::UNTITLED.to_owned(),
             name => name.to_owned(),
         },
         icon: DEFAULT_ICON.to_owned(),

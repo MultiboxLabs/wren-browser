@@ -1,0 +1,67 @@
+{
+  "spaces": {
+    "personal": "Personal",
+    "incognito": "Incognito",
+    "newSpace": "New Space",
+    "untitled": "Space"
+  },
+  "tabs": {
+    "clear": "Clear",
+    "newTab": "New Tab",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "closeTab": "Close Tab",
+    "unpin": "Unpin",
+    "pinName": "Pin Name",
+    "backToPinnedUrl": "Back to Pinned URL"
+  },
+  "favourites": {
+    "awayTooltip": "{title} — Double-click to go back to {host}",
+    "rename": "Rename Favourite",
+    "name": "Favourite Name",
+    "tipTitle": "Drag to add Favourites",
+    "tipBody": "Favourites keep your most used sites and apps close"
+  },
+  "folders": {
+    "justNow": "Just now",
+    "search": "Search {folder}…",
+    "searchLabel": "Search {folder}",
+    "noPins": "No Pins",
+    "deleteTitle": "Delete “{folder}”?",
+    "deleteBody": "Everything in it will be deleted too, and its tabs closed.",
+    "name": "Folder Name",
+    "newFolder": "New Folder"
+  },
+  "groups": {
+    "unnamed": "Unnamed Group",
+    "title": "Group Title",
+    "numbered": "Group {number}"
+  },
+  "buttons": {
+    "hide": "Hide Sidebar ({shortcut})",
+    "keep": "Keep Sidebar ({shortcut})",
+    "library": "Library",
+    "newSpace": "New Space"
+  },
+  "alerts": {
+    "sharingScreen": "Sharing your screen",
+    "beingCaptured": "Tab is being captured",
+    "usingCamera": "Using your camera",
+    "usingMicrophone": "Using your microphone",
+    "usingCameraAndMicrophone": "Using your camera and microphone",
+    "muteTab": "Mute Tab",
+    "unmuteTab": "Unmute Tab"
+  },
+  "newSpace": {
+    "title": "New Space",
+    "failed": "Could not create the space.",
+    "body": "A space keeps its own tabs, for a project or a part of your day.",
+    "name": "Space Name",
+    "icon": "Icon",
+    "newProfile": "New Profile…",
+    "profile": "Profile",
+    "theme": "Theme",
+    "profileNote": "Spaces in the same profile share their sign-ins, cookies and browsing history.",
+    "create": "Create Space"
+  }
+}

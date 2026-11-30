@@ -15,7 +15,8 @@ import { CloseIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useExtensionActions, useShowing } from "@/state/browser";
 import { address, isNewTab } from "@/utils/url";
-import { PinnedAction, SEARCH_PLACEHOLDER } from "./field";
+import { strings } from "@/strings";
+import { PinnedAction } from "./field";
 import { Navigation } from "./navigation";
 import { PageInfoButton } from "./page-info";
 
@@ -62,7 +63,7 @@ export function PageAddressBar({
       <div
         role="button"
         tabIndex={-1}
-        aria-label="Open Location"
+        aria-label={strings.address.field.openLocation}
         title={url || undefined}
         onClick={() => activate().then(onOpenLocation, () => {})}
         className="no-drag flex h-7 min-w-0 items-center rounded-control px-3 text-fg-2 hover:bg-hover"
@@ -72,7 +73,7 @@ export function PageAddressBar({
         ) : (
           <>
             <Search size={12} strokeWidth={2.25} className="shrink-0 glyph-2" />
-            <span className="truncate pl-2 text-fg-3">{SEARCH_PLACEHOLDER}</span>
+            <span className="truncate pl-2 text-fg-3">{strings.address.field.placeholder}</span>
           </>
         )}
       </div>
@@ -91,7 +92,7 @@ export function PageAddressBar({
             ref={close}
             icon={CloseIcon}
             iconSize={18}
-            label="Close Tab"
+            label={strings.address.field.closeTab}
             onClick={() => void browser.close(tab.id)}
           />
         )}

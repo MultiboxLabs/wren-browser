@@ -67,7 +67,7 @@ use std::rc::Rc;
 
 use wren::MainThread;
 
-use crate::app::State;
+use crate::app::{State, strings};
 
 /// Names `window` for its active tab, or with none, for the space it
 /// shows, or the profile, as the page names it; or for the space the
@@ -77,20 +77,24 @@ pub fn update_title(state: &State, window: &BrowserWindow) {
         .active_tab()
         .map(|tab| tab.title())
         .filter(|title| !title.is_empty());
-    let making = window.left_space().map(|_| "New Space".to_owned());
+    let making = window
+        .left_space()
+        .map(|_| strings::sidebar::spaces::NEW_SPACE.to_owned());
     let title = tab.or(making).or_else(|| match window.place()? {
         Place::Space(space) => Some(state.db.space(space).ok()??.name),
         Place::Profile {
             off_the_record: true,
             ..
-        } => Some("Incognito".into()),
+        } => Some(strings::sidebar::spaces::INCOGNITO.into()),
         Place::Profile { id, .. } => MainThread::get()?
             .profile_list()
             .into_iter()
             .find(|entry| entry.id == id)
             .map(|entry| entry.name),
     });
-    window.page.set_title(title.as_deref().unwrap_or("Wren"));
+    window
+        .page
+        .set_title(title.as_deref().unwrap_or(strings::common::app::NAME));
 }
 
 /// Opens the Mini Wren and the tabs held, if the app can now: not before

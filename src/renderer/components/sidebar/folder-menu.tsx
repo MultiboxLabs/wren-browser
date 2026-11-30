@@ -18,6 +18,7 @@ import { cn } from "@/utils/cn";
 import { ago, useNow } from "@/utils/now";
 import { HoverCard } from "@/components/ui/hover-card";
 import { useKeyboardWhile } from "@/components/ui/keyboard";
+import { strings } from "@/strings";
 import { SideIcon } from "./item-row";
 
 /** A pin's row in the menu: its title and when it was used, one over the other. */
@@ -29,7 +30,8 @@ const LIST_PADDING = 4;
 
 // When a pin was last used, as the menu says it: "Just now", then "2
 // minutes ago", "1 week ago".
-const lastUsed = (time: number, now: number) => (now - time < 60_000 ? "Just now" : ago(time, now, true));
+const lastUsed = (time: number, now: number) =>
+  now - time < 60_000 ? strings.sidebar.folders.justNow : ago(time, now, true);
 
 // Every pinned tab in `items`, at any depth, most recently used first by
 // `usedAt`; those used at once, in the folder's order.
@@ -125,8 +127,8 @@ function FolderMenuBody({ folder, onOpen: open }: { folder: FolderItem; onOpen: 
         <input
           ref={search}
           value={query}
-          placeholder={`Search ${folder.name}…`}
-          aria-label={`Search ${folder.name}`}
+          placeholder={strings.sidebar.folders.search({ folder: folder.name })}
+          aria-label={strings.sidebar.folders.searchLabel({ folder: folder.name })}
           spellCheck={false}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -145,7 +147,7 @@ function FolderMenuBody({ folder, onOpen: open }: { folder: FolderItem; onOpen: 
         />
       </label>
       {shown.length === 0 ? (
-        <div className="px-3 py-2.5 text-fg-3">No Pins</div>
+        <div className="px-3 py-2.5 text-fg-3">{strings.sidebar.folders.noPins}</div>
       ) : (
         <div
           ref={list}

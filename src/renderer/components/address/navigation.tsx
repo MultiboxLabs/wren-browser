@@ -10,6 +10,7 @@ import { BackIcon, ForwardIcon, ReloadIcon, StopIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button";
 import { scaleTo } from "@/utils/motion";
 import { cn } from "@/utils/cn";
+import { strings } from "@/strings";
 
 /** What the buttons show of the tab they act on. */
 export type NavigationTab = Pick<BrowserTab, "canGoBack" | "canGoForward" | "loading">;
@@ -17,10 +18,16 @@ export type NavigationTab = Pick<BrowserTab, "canGoBack" | "canGoForward" | "loa
 export function Navigation({ tab, className }: { tab?: NavigationTab; className?: string }) {
   return (
     <div className={cn("flex", className)}>
-      <Button icon={BackIcon} label="Back" iconSize={17} disabled={!tab?.canGoBack} onClick={() => browser.back()} />
+      <Button
+        icon={BackIcon}
+        label={strings.address.navigation.back}
+        iconSize={17}
+        disabled={!tab?.canGoBack}
+        onClick={() => browser.back()}
+      />
       <Button
         icon={ForwardIcon}
-        label="Forward"
+        label={strings.address.navigation.forward}
         iconSize={17}
         disabled={!tab?.canGoForward}
         onClick={() => browser.forward()}
@@ -58,7 +65,7 @@ export function ReloadButton({ loading, className }: { loading: boolean; classNa
           )}
         </AnimatePresence>
       }
-      label={loading ? "Stop" : "Reload"}
+      label={loading ? strings.address.navigation.stop : strings.address.navigation.reload}
       className={className}
       onClick={() => (loading ? browser.stop() : browser.reload())}
     />

@@ -17,6 +17,7 @@ import { shortcut } from "@/utils/shortcut";
 import { DownloadFlights } from "@/components/downloads/flight";
 import { Indicator } from "@/components/downloads/indicator";
 import { Shelf, useShelf } from "@/components/downloads/shelf";
+import { strings } from "@/strings";
 import { ArrivalScope } from "./arrival";
 import { useEdgeSwitch } from "./edge-switch";
 import { Favorites } from "./favorites";
@@ -234,7 +235,7 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
         <div className="w-[calc(var(--window-buttons)-8px)] shrink-0" />
         <Button
           icon={SidebarIcon}
-          label={`${open ? "Hide" : "Keep"} Sidebar (${shortcut("S")})`}
+          label={(open ? strings.sidebar.buttons.hide : strings.sidebar.buttons.keep)({ shortcut: shortcut("S") })}
           iconSize={19}
           className="ml-1.75"
           onClick={onToggle}
@@ -298,7 +299,7 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
           <div ref={library} className="relative shrink-0" {...shelf.button}>
             <Button
               icon={Archive}
-              label="Library"
+              label={strings.sidebar.buttons.library}
               onClick={() => {
                 shelf.hide();
                 onOpenLibrary();
@@ -312,7 +313,9 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
           <SpaceSwitcher />
         </div>
         {/* A window on a profile never switches, so makes no space. */}
-        {!profile && !newSpace && <Button icon={Plus} label="New Space" onClick={() => startNewSpace()} />}
+        {!profile && !newSpace && (
+          <Button icon={Plus} label={strings.sidebar.buttons.newSpace} onClick={() => startNewSpace()} />
+        )}
       </div>
     </div>
   );

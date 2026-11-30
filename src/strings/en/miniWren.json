@@ -1,0 +1,15 @@
+{
+  "peek": {
+    "close": "Close",
+    "openAsTab": "Open as Tab",
+    "openInSplitView": "Open in Split View"
+  },
+  "crash": {
+    "stopped": "This page stopped working.",
+    "reload": "Reload"
+  },
+  "toolbar": {
+    "openIn": "Open in {target}",
+    "openInAnotherSpace": "Open in Another Space"
+  }
+}

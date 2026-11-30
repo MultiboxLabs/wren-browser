@@ -3,6 +3,12 @@
     "back": "Back",
     "continue": "Continue",
     "skip": "Skip",
-    "tryAgain": "Try Again"
+    "tryAgain": "Try Again",
+    "close": "Close",
+    "cancel": "Cancel",
+    "delete": "Delete"
+  },
+  "app": {
+    "name": "Wren"
   }
 }

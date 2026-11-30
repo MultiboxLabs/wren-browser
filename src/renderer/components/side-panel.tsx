@@ -3,6 +3,7 @@
 
 import { BookOpen, Bookmark, ChevronDown, Glasses, PanelRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { strings } from "@/strings";
 import { Button } from "./ui/button";
 import { Menu } from "./ui/menu";
 import { ResizeHandle } from "./ui/resize-handle";
@@ -11,9 +12,9 @@ import { useWindowMargins } from "@/state/margins";
 
 /** The panels the menu offers, by Chromium's names for them. */
 export const sidePanels = [
-  { id: "ReadingList", label: "Reading List", icon: Glasses },
-  { id: "Bookmarks", label: "Bookmarks", icon: Bookmark },
-  { id: "ReadAnything", label: "Reading Mode", icon: BookOpen }
+  { id: "ReadingList", label: strings.pageInfo.sidePanel.readingList, icon: Glasses },
+  { id: "Bookmarks", label: strings.pageInfo.sidePanel.bookmarks, icon: Bookmark },
+  { id: "ReadAnything", label: strings.pageInfo.sidePanel.readingMode, icon: BookOpen }
 ] as const;
 
 export type SidePanelId = (typeof sidePanels)[number]["id"];
@@ -71,7 +72,7 @@ export function SidePanel({
             }
           />
           <div className="flex-1" />
-          <Button icon={X} label="Close Side Panel" iconSize={15} onClick={sidePanel.close} />
+          <Button icon={X} label={strings.pageInfo.sidePanel.close} iconSize={15} onClick={sidePanel.close} />
         </header>
         <wren-view data-id={`sidepanel-${browser}`} className="block min-h-0 flex-1" />
       </section>

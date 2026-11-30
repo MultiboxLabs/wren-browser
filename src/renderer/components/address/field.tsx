@@ -15,11 +15,9 @@ import { Anchor } from "@/components/ui/anchor";
 import { Button } from "@/components/ui/button";
 import { address, isNewTab } from "@/utils/url";
 import { useExtensionActions, useShowing } from "@/state/browser";
+import { strings } from "@/strings";
 import { ExtensionIcon, PageInfoButton } from "./page-info";
 import type { Tab } from "@/state/space";
-
-/** What an empty address field says, and the omnibox's. */
-export const SEARCH_PLACEHOLDER = "Search or Enter URL…";
 
 export function AddressField({
   tab,
@@ -46,7 +44,7 @@ export function AddressField({
       <div
         role="button"
         tabIndex={-1}
-        aria-label="Open Location"
+        aria-label={strings.address.field.openLocation}
         onClick={onOpenLocation}
         className="flex min-w-0 flex-1 items-center self-stretch"
       >
@@ -55,7 +53,7 @@ export function AddressField({
         ) : (
           <>
             <Search size={12} strokeWidth={2.25} className="ml-3 shrink-0 glyph-2" />
-            <span className="flex-1 truncate pl-2.5 text-fg-3">{SEARCH_PLACEHOLDER}</span>
+            <span className="flex-1 truncate pl-2.5 text-fg-3">{strings.address.field.placeholder}</span>
           </>
         )}
       </div>

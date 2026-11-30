@@ -13,6 +13,7 @@ import type { LibrarySettings } from "@/state/library";
 import type { TabItem } from "@/state/items";
 import { useSpace } from "@/state/space";
 import { cn } from "@/utils/cn";
+import { strings } from "@/strings";
 import { DropMarkView } from "./drop-mark";
 import { Favorite } from "./favorite";
 import type { ItemActions } from "./item-actions";
@@ -151,9 +152,15 @@ function FavoritesTip({ onDismiss, dropping }: { onDismiss: () => void; dropping
       )}
     >
       <Star size={20} strokeWidth={1.75} className="mb-1.5 text-fg-2" />
-      <span className="font-semibold">Drag to add Favourites</span>
-      <span className="text-caption text-fg-3">Favourites keep your most used sites and apps close</span>
-      <Button icon={X} iconSize={13} label="Close" className="no-drag absolute top-1 right-1" onClick={onDismiss} />
+      <span className="font-semibold">{strings.sidebar.favourites.tipTitle}</span>
+      <span className="text-caption text-fg-3">{strings.sidebar.favourites.tipBody}</span>
+      <Button
+        icon={X}
+        iconSize={13}
+        label={strings.common.buttons.close}
+        className="no-drag absolute top-1 right-1"
+        onClick={onDismiss}
+      />
     </div>
   );
 }

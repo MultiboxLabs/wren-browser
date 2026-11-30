@@ -42,6 +42,7 @@ import { useSpace } from "@/state/space";
 import { useMiniWrenTheme, useShowWindow, useWindowBlocked, useWindowOnNewTabPage } from "@/state/window";
 import { cn } from "@/utils/cn";
 import { address, isNewTab } from "@/utils/url";
+import { strings } from "@/strings";
 
 export function MiniWrenWindow({ miniWren }: { miniWren: WindowMiniWren }) {
   const { space } = useSpace();
@@ -87,7 +88,7 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
   // The space its page goes to, while that is the one the window takes its
   // colour from. The app finds another if it has gone
   // (windows/mini_wren/as_tab.rs), which the button does not name.
-  const target = miniWren.space !== null && space.id === miniWren.space ? space.name : "Wren";
+  const target = miniWren.space !== null && space.id === miniWren.space ? space.name : strings.common.app.name;
 
   return (
     <div data-scheme="system" inert={blocked} className="relative flex h-full flex-col">
@@ -173,7 +174,7 @@ function OpenButton({ disabled, target }: { disabled: boolean; target: string })
         onClick={() => open(null)}
         className={cn("gap-1 rounded-mini-wren-bar px-2 text-fg-2", choosing && "rounded-r-none")}
       >
-        Open in <span className="font-semibold text-fg">{target}</span>
+        {strings.miniWren.toolbar.openIn({ target: <span className="font-semibold text-fg">{target}</span> })}
         <Keycap>⌘O</Keycap>
       </Button>
       {choosing && (
@@ -183,7 +184,7 @@ function OpenButton({ disabled, target }: { disabled: boolean; target: string })
               variant="filled"
               icon={ChevronDown}
               iconSize={14}
-              label="Open in Another Space"
+              label={strings.miniWren.toolbar.openInAnotherSpace}
               disabled={disabled}
               className="w-5.5 rounded-l-none rounded-r-mini-wren-bar"
             />
@@ -203,9 +204,20 @@ function OpenButton({ disabled, target }: { disabled: boolean; target: string })
 function History({ tab }: { tab: BrowserTab }) {
   return (
     <div className="flex shrink-0">
-      <Button icon={ChevronLeft} iconSize={18} label="Back" disabled={!tab.canGoBack} onClick={() => browser.back()} />
+      <Button
+        icon={ChevronLeft}
+        iconSize={18}
+        label={strings.address.navigation.back}
+        disabled={!tab.canGoBack}
+        onClick={() => browser.back()}
+      />
       {tab.canGoForward && (
-        <Button icon={ChevronRight} iconSize={18} label="Forward" onClick={() => browser.forward()} />
+        <Button
+          icon={ChevronRight}
+          iconSize={18}
+          label={strings.address.navigation.forward}
+          onClick={() => browser.forward()}
+        />
       )}
     </div>
   );
@@ -229,7 +241,7 @@ function AddressField({ tab, onOpenLocation }: { tab?: BrowserTab; onOpenLocatio
         <div
           role="button"
           tabIndex={-1}
-          aria-label="Open Location"
+          aria-label={strings.address.field.openLocation}
           title={url || undefined}
           onClick={onOpenLocation}
           className="flex min-w-0 flex-1 items-center justify-center self-stretch px-1"

@@ -9,6 +9,7 @@ import { type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode,
 import { Button, type Icon } from "@/components/ui/button";
 import { press } from "@/components/ui/press";
 import { cn } from "@/utils/cn";
+import { strings } from "@/strings";
 import { useArrival, useMoving } from "./arrival";
 import { REORDER, ROW_IN, ROW_OUT } from "./row-motion";
 
@@ -269,7 +270,7 @@ export function IconSlot({ children }: { children: ReactNode }) {
 export function CloseButton({
   onClose,
   icon = X,
-  label = "Close Tab"
+  label = strings.sidebar.tabs.closeTab
 }: {
   onClose: () => void;
   icon?: Icon;

@@ -14,6 +14,7 @@
 // own size, clipped, and the dragged tab's half is drawn beside it.
 
 import { type CSSProperties, memo, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { strings } from "@/strings";
 import { PageAddressBar } from "./address/page-bar";
 import { FindBar } from "./find-bar";
 import { LinkStatus } from "./link-status";
@@ -515,7 +516,7 @@ function Crashed({ tab }: { tab: BrowserTab }) {
   return (
     <div className="absolute inset-0 grid place-items-center bg-card">
       <div className="flex flex-col items-center gap-3 text-fg-2">
-        <p className="font-semibold">This page stopped working.</p>
+        <p className="font-semibold">{strings.miniWren.crash.stopped}</p>
         <Button
           variant="filled"
           // Reload acts on the active tab, which the other side of a split
@@ -523,7 +524,7 @@ function Crashed({ tab }: { tab: BrowserTab }) {
           onClick={() => browser.activate(tab.id).then(() => browser.reload())}
           className="font-semibold"
         >
-          Reload
+          {strings.miniWren.crash.reload}
         </Button>
       </div>
     </div>

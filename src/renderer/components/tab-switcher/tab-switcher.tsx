@@ -19,6 +19,7 @@ import { useWindowActive } from "@/state/window";
 import { cn } from "@/utils/cn";
 import { host } from "@/utils/url";
 import { Favicon } from "@/components/favicon";
+import { strings } from "@/strings";
 import { useRecentTabs } from "./recent";
 
 // How long Control is held before the switcher shows.
@@ -104,7 +105,7 @@ export function TabSwitcher() {
         <div
           key={shown.key}
           role="listbox"
-          aria-label="Tabs"
+          aria-label={strings.address.tabSwitcher.label}
           // Over the window: light or dark as the system is, not the space.
           data-scheme="system"
           // Scrolled to a card, its ring stays clear of the edge.

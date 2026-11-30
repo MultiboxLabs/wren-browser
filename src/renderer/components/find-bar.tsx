@@ -7,6 +7,7 @@
 
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { strings } from "@/strings";
 import { Button } from "./ui/button";
 import { find } from "@/ipc";
 import { type FindState, useFind } from "@/state/find";
@@ -35,7 +36,7 @@ function FindField({ find: { bar, request, claim }, belowBar }: { find: FindStat
 
   const matches = bar.count > 0;
   // Nothing is said of a string that is empty, or has no result yet.
-  const tally = text && bar.count >= 0 ? `${bar.active}/${bar.count}` : "";
+  const tally = text && bar.count >= 0 ? strings.address.find.tally({ active: bar.active, count: bar.count }) : "";
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -68,7 +69,7 @@ function FindField({ find: { bar, request, claim }, belowBar }: { find: FindStat
           find.set(event.target.value);
         }}
         onKeyDown={onKeyDown}
-        aria-label="Find in Page"
+        aria-label={strings.address.find.label}
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
@@ -77,9 +78,19 @@ function FindField({ find: { bar, request, claim }, belowBar }: { find: FindStat
       <span aria-live="polite" className="mr-1 text-caption text-omnibox-dim tabular-nums">
         {tally}
       </span>
-      <Button icon={ChevronUp} label="Previous Match" disabled={!matches} onClick={() => find.step(true)} />
-      <Button icon={ChevronDown} label="Next Match" disabled={!matches} onClick={() => find.step(false)} />
-      <Button icon={X} label="Close" onClick={() => find.end()} />
+      <Button
+        icon={ChevronUp}
+        label={strings.address.find.previous}
+        disabled={!matches}
+        onClick={() => find.step(true)}
+      />
+      <Button
+        icon={ChevronDown}
+        label={strings.address.find.next}
+        disabled={!matches}
+        onClick={() => find.step(false)}
+      />
+      <Button icon={X} label={strings.common.buttons.close} onClick={() => find.end()} />
     </div>
   );
 }

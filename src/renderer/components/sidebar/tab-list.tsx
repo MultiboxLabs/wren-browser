@@ -14,6 +14,7 @@ import { useTabShape } from "@/state/browser";
 import type { Item } from "@/state/items";
 import { useDrawnSpace, useSpace } from "@/state/space";
 import { cn } from "@/utils/cn";
+import { strings } from "@/strings";
 import { DropMarkView } from "./drop-mark";
 import { FoldingRows } from "./folding";
 import type { ItemActions } from "./item-actions";
@@ -127,7 +128,7 @@ export function TabList({
                       className="-my-2.5 -mr-1.5 inline-flex h-5 items-center gap-1 px-1.5 text-subtitle font-semibold transition-colors duration-100"
                       onClick={() => browser.clear()}
                     >
-                      Clear
+                      {strings.sidebar.tabs.clear}
                     </Button>
                   </div>
                 </Appear>
@@ -140,7 +141,7 @@ export function TabList({
               onPress={() => omnibox.toggle("new-tab")}
             >
               <Plus size={14} strokeWidth={2} className={cn("mx-px", newTabOpen ? "glyph-1" : "glyph-3")} />
-              New Tab
+              {strings.sidebar.tabs.newTab}
             </Row>
 
             {/* Each tab brings its gap with it, so the list's gap goes from
@@ -237,7 +238,7 @@ function SpaceHeading({
           <ChevronDown
             size={17}
             strokeWidth={2.75}
-            aria-label={open ? "Collapse" : "Expand"}
+            aria-label={open ? strings.sidebar.tabs.collapse : strings.sidebar.tabs.expand}
             className={cn(
               "invisible absolute glyph-3 transition-[rotate] duration-120 group-hover:visible motion-reduce:transition-none",
               !open && "-rotate-90"

@@ -12,9 +12,9 @@ import { Search, X } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { OmniboxTarget } from "@/ipc";
-import { SEARCH_PLACEHOLDER } from "@/components/address/field";
 import { Favicon } from "@/components/favicon";
 import { Button } from "@/components/ui/button";
+import { strings } from "@/strings";
 import { useOmniboxField } from "./field";
 import type { OmniboxTabs } from "./items";
 import { OmniboxIcon, OmniboxRow } from "./row";
@@ -114,7 +114,7 @@ export function Omnibox({
       <div
         ref={panel}
         role="dialog"
-        aria-label={target === "new-tab" ? "New Tab" : "Open Location"}
+        aria-label={target === "new-tab" ? strings.address.omnibox.newTab : strings.address.omnibox.openLocation}
         // Over the window: light or dark as the system is, not the space.
         data-scheme="system"
         data-place={fills ? "window" : undefined}
@@ -173,8 +173,8 @@ export function Omnibox({
             readOnly={!ready}
             onChange={onChange}
             onKeyDown={onKeyDown}
-            placeholder={field.keyword ? "Search…" : SEARCH_PLACEHOLDER}
-            aria-label="Address and Search"
+            placeholder={field.keyword ? strings.address.omnibox.searchPlaceholder : strings.address.field.placeholder}
+            aria-label={strings.address.omnibox.label}
             aria-autocomplete="both"
             aria-controls="omnibox-list"
             spellCheck={false}
@@ -187,13 +187,21 @@ export function Omnibox({
           />
           {engine && (
             <span className="flex shrink-0 items-center gap-2.25 text-omnibox-row font-medium text-omnibox-dim">
-              Search {engine}
+              {strings.address.omnibox.searchEngine({ engine })}
               <kbd className="grid h-6 place-items-center rounded-control bg-omnibox-tile px-1.25 font-[inherit] text-omnibox-arrow">
-                Tab
+                {strings.address.omnibox.tabKey}
               </kbd>
             </span>
           )}
-          {fills && <Button icon={X} iconSize={16} label="Close" onClick={close} className="-mr-1.5 bg-omnibox-tile" />}
+          {fills && (
+            <Button
+              icon={X}
+              iconSize={16}
+              label={strings.common.buttons.close}
+              onClick={close}
+              className="-mr-1.5 bg-omnibox-tile"
+            />
+          )}
         </div>
 
         {items.length > 0 && (

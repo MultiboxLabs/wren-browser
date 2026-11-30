@@ -29,6 +29,7 @@ import {
   useSides
 } from "@/state/items";
 import { cn } from "@/utils/cn";
+import { strings } from "@/strings";
 import { pinIdentity, tabIdentity } from "./arrival";
 import { heldIn, type ItemActions } from "./item-actions";
 import { PeekMark } from "./peek-mark";
@@ -96,7 +97,9 @@ export function ItemRow({ item, indent, actions, holdout = false, strike }: Item
   const renaming = actions.renaming === itemKey(item);
   const title = itemTitle(item, sides);
   const rename = kept ? () => actions.onStartRename(item) : undefined;
-  const field = <TitleField initial={title} label="Pin Name" onDone={(name) => actions.onRename(item, name)} />;
+  const field = (
+    <TitleField initial={title} label={strings.sidebar.tabs.pinName} onDone={(name) => actions.onRename(item, name)} />
+  );
   const label = (side: DrawnSide, at: number, inset: keyof typeof BACK_INSET, title: string) =>
     side.away && side.tab && side.page ? (
       <AwayTitle
@@ -193,9 +196,9 @@ export function ItemRow({ item, indent, actions, holdout = false, strike }: Item
 function ItemButton({ kept, closes, onDismiss }: { kept: boolean; closes: boolean; onDismiss: () => void }) {
   if (!kept) return <CloseButton onClose={onDismiss} />;
   return closes ? (
-    <CloseButton icon={Minus} label="Close Tab" onClose={onDismiss} />
+    <CloseButton icon={Minus} label={strings.sidebar.tabs.closeTab} onClose={onDismiss} />
   ) : (
-    <CloseButton icon={X} label="Unpin" onClose={onDismiss} />
+    <CloseButton icon={X} label={strings.sidebar.tabs.unpin} onClose={onDismiss} />
   );
 }
 
@@ -255,7 +258,7 @@ function AwayTitle({
     <>
       <button
         type="button"
-        aria-label="Back to Pinned URL"
+        aria-label={strings.sidebar.tabs.backToPinnedUrl}
         tabIndex={-1}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={onBack}
@@ -283,7 +286,9 @@ function AwayTitle({
             {title}
           </span>
         </Tooltip>
-        <span className="hidden truncate text-caption text-fg-3 peer-hover/back:block">Back to Pinned URL</span>
+        <span className="hidden truncate text-caption text-fg-3 peer-hover/back:block">
+          {strings.sidebar.tabs.backToPinnedUrl}
+        </span>
       </span>
       <TabAlert tab={side.tab} trailing />
     </>

@@ -18,6 +18,7 @@ import { itemKey, itemTitle, type TabItem, useSelectedOf, useSides } from "@/sta
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
 import { host } from "@/utils/url";
+import { strings } from "@/strings";
 import { useArrival, useMoving } from "./arrival";
 import type { ItemActions } from "./item-actions";
 import { useItemDrag } from "./item-drag";
@@ -77,7 +78,9 @@ export function Favorite({
         ref={struck}
         variant="filled"
         shape="none"
-        label={away < 0 ? title : `${title} — Double-click to go back to ${host(sides[away].page?.url ?? "")}`}
+        label={
+          away < 0 ? title : strings.sidebar.favourites.awayTooltip({ title, host: host(sides[away].page?.url ?? "") })
+        }
         tooltip={false}
         pressed={isSelected}
         {...pressHandlers(() => actions.onSelect(item, 0), open ? closeTab : undefined)}
@@ -162,7 +165,7 @@ export function Favorite({
         open={renaming}
         onOpenChange={(open) => !open && keep(draft.current)}
         onEscape={() => (draft.current = null)}
-        label="Rename Favourite"
+        label={strings.sidebar.favourites.rename}
         trigger={tile}
       >
         {renaming && (
@@ -176,7 +179,7 @@ export function Favorite({
             <TextField
               autoFocus
               defaultValue={title}
-              aria-label="Favourite Name"
+              aria-label={strings.sidebar.favourites.name}
               onChange={(event) => (draft.current = event.currentTarget.value)}
               onFocus={(event) => event.currentTarget.select()}
               className="w-52"

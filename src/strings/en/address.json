@@ -1,0 +1,33 @@
+{
+  "field": {
+    "placeholder": "Search or Enter URL…",
+    "openLocation": "Open Location",
+    "closeTab": "Close Tab"
+  },
+  "navigation": {
+    "back": "Back",
+    "forward": "Forward",
+    "reload": "Reload",
+    "stop": "Stop"
+  },
+  "omnibox": {
+    "newTab": "New Tab",
+    "openLocation": "Open Location",
+    "searchPlaceholder": "Search…",
+    "label": "Address and Search",
+    "searchEngine": "Search {engine}",
+    "tabKey": "Tab",
+    "switchToTab": "Switch to Tab",
+    "searchSite": "Search {name} for “{query}”",
+    "goToSite": "Go to {name}"
+  },
+  "find": {
+    "label": "Find in Page",
+    "tally": "{active}/{count}",
+    "previous": "Previous Match",
+    "next": "Next Match"
+  },
+  "tabSwitcher": {
+    "label": "Tabs"
+  }
+}

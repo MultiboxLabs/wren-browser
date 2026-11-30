@@ -26,14 +26,14 @@ use std::rc::Rc;
 use wren::{ExitStatus, Scheme, SchemePrivileges, Startup};
 
 use crate::app::channel::{self, Channel};
-use crate::app::{State, Wren};
+use crate::app::{State, Wren, strings};
 use crate::pages::{SCHEME, Source};
 use crate::perf::Perf;
 
 /// The name of the profile Chromium makes at the first launch, in place of
 /// the one Chromium would choose. The first space is named for it too
 /// (`default_space`).
-const STARTUP_PROFILE_NAME: &str = "Personal";
+const STARTUP_PROFILE_NAME: &str = strings::sidebar::spaces::PERSONAL;
 
 fn main() {
     let channel = Channel::current();

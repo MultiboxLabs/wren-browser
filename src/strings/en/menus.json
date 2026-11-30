@@ -1,6 +1,5 @@
 {
   "app": {
-    "title": "Wren",
     "checkForUpdates": "Check for Updates…",
     "settings": "Settings…",
     "setAsDefaultBrowser": "Set as Default Browser",

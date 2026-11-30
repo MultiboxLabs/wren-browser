@@ -10,7 +10,7 @@ use wren::{MainThread, RequestedBounds};
 use super::mini_wren::MINI_WREN_MIN_SIZE;
 use super::session::unkept_window_key;
 use crate::analytics::Event;
-use crate::app::State;
+use crate::app::{State, strings};
 use crate::ipc::{self, WindowRef};
 use crate::menus;
 use crate::pages::UI;
@@ -98,7 +98,7 @@ pub(super) fn open_page_window(
     };
     let page = PageWindow::open(
         UI.web_view(&profile)?,
-        "Wren",
+        strings::common::app::NAME,
         WindowSize::Resizable {
             size: WINDOW_SIZE,
             min: min_size,
