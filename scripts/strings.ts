@@ -67,6 +67,9 @@ function leaves(node: Node, path: string[], out: Leaf[], problems: string[]) {
     problems.push(`${where}: a plural has exactly \`one\` and \`other\``);
   for (const [key, child] of Object.entries(node)) {
     if (!camelCase.test(key)) problems.push(`${where}.${key}: key isn't camelCase`);
+    // Rust warns of a module inside one of its own name.
+    if (key === path.at(-1) && typeof child === "object" && !isPlural(child as object))
+      problems.push(`${where}.${key}: a group is named as the one it's in`);
     leaves(child, [...path, key], out, problems);
   }
 }

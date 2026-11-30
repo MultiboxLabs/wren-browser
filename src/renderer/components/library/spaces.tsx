@@ -14,6 +14,7 @@ import { ThemeSwatch } from "@/components/theme-swatch";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
 import { contentScheme } from "@/utils/theme";
+import { strings } from "@/strings";
 import { Empty, type ListProps, Loading, LoadFailed, matches } from "./rows";
 import { CannotDeleteSpaceAlert, DeleteSpaceDialog, EditSpaceDialog } from "./space-dialogs";
 
@@ -59,7 +60,8 @@ export function Spaces({
   const serial = useRef(0);
   const ask = (kind: "edit" | "delete" | "last", space: SpaceEntry) =>
     setAsked({ kind, space, open: true, serial: ++serial.current });
-  if (!profiles || !spaces) return failed ? <LoadFailed what="Spaces" onRetry={onReload} /> : <Loading />;
+  if (!profiles || !spaces)
+    return failed ? <LoadFailed message={strings.library.spaces.loadFailed} onRetry={onReload} /> : <Loading />;
   const groups = profiles
     .map((profile) => ({
       profile,
@@ -68,7 +70,7 @@ export function Spaces({
       )
     }))
     .filter((group) => group.shown.length > 0);
-  if (groups.length === 0) return <Empty>No Spaces Found</Empty>;
+  if (groups.length === 0) return <Empty>{strings.library.spaces.noResults}</Empty>;
   const dialog = (open: boolean) => ({ open, onOpenChange: (next: boolean) => setAsked({ ...asked!, open: next }) });
   return (
     <div className="flex flex-col gap-2">
@@ -145,12 +147,18 @@ function SpaceCard({
             // A press on an action is not one on the card, which would let it go.
             onPointerDown={(event) => event.stopPropagation()}
           >
-            <Button icon={Pencil} iconSize={13} label="Edit…" onClick={onEdit} className="size-5.5" />
+            <Button
+              icon={Pencil}
+              iconSize={13}
+              label={strings.library.spaces.edit}
+              onClick={onEdit}
+              className="size-5.5"
+            />
             <Button
               icon={Trash2}
               iconSize={13}
               iconTone="inherit"
-              label="Delete…"
+              label={strings.library.spaces.delete}
               onClick={onDelete}
               className="size-5.5 text-danger"
             />

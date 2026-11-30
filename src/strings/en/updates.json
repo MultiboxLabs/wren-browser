@@ -1,0 +1,13 @@
+{
+  "card": {
+    "downloadUpdate": "Download Update",
+    "downloading": "Downloading…",
+    "restartAndUpdate": "Restart and Update",
+    "download": "Download",
+    "available": "New Version of Wren Available",
+    "complete": "Update Complete!",
+    "seeWhatsNew": "See What’s New",
+    "sendFeedback": "Send Feedback",
+    "label": "Update"
+  }
+}

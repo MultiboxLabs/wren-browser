@@ -10,13 +10,14 @@ import { motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
 import { Tooltip } from "@/components/ui/tooltip";
+import { strings } from "@/strings";
 import { CATEGORIES, type IconChoice, search } from "./catalog";
 
 type Kind = "icons" | "emoji";
 
 const KINDS: { kind: Kind; label: string }[] = [
-  { kind: "icons", label: "Icons" },
-  { kind: "emoji", label: "Emoji" }
+  { kind: "icons", label: strings.pickers.icons.icons },
+  { kind: "emoji", label: strings.pickers.icons.emoji }
 ];
 
 export function IconPicker({
@@ -77,14 +78,14 @@ export function IconPicker({
                 setQuery("");
               }
             }}
-            placeholder="Search"
-            aria-label="Search Icons and Emoji"
+            placeholder={strings.pickers.icons.search}
+            aria-label={strings.pickers.icons.searchLabel}
             className="min-w-0 flex-1 bg-transparent text-menu-item text-fg outline-none placeholder:text-fg-3"
           />
           {query && (
             <button
               type="button"
-              aria-label="Clear"
+              aria-label={strings.pickers.icons.clear}
               onClick={() => setQuery("")}
               className="grid size-4 place-items-center rounded-full bg-fg-3 text-(--popover)"
             >
@@ -128,13 +129,25 @@ export function IconPicker({
         {found ? (
           found.length ? (
             <>
-              <Section label="Icons" choices={found.filter(({ glyph }) => glyph)} value={value} onChange={onChange} />
-              <Section label="Emoji" choices={found.filter(({ emoji }) => emoji)} value={value} onChange={onChange} />
+              <Section
+                label={strings.pickers.icons.icons}
+                choices={found.filter(({ glyph }) => glyph)}
+                value={value}
+                onChange={onChange}
+              />
+              <Section
+                label={strings.pickers.icons.emoji}
+                choices={found.filter(({ emoji }) => emoji)}
+                value={value}
+                onChange={onChange}
+              />
             </>
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-1 pb-6 text-center">
-              <span className="text-menu-item font-medium text-fg-2">No Results</span>
-              <span className="text-subtitle text-fg-3">Nothing matches “{query.trim()}”.</span>
+              <span className="text-menu-item font-medium text-fg-2">{strings.pickers.icons.noResults}</span>
+              <span className="text-subtitle text-fg-3">
+                {strings.pickers.icons.nothingMatches({ query: query.trim() })}
+              </span>
             </div>
           )
         ) : (
@@ -151,7 +164,10 @@ export function IconPicker({
       </div>
 
       {!found && (
-        <nav aria-label="Categories" className="flex justify-between border-t border-separator px-2 py-1.5">
+        <nav
+          aria-label={strings.pickers.icons.categories}
+          className="flex justify-between border-t border-separator px-2 py-1.5"
+        >
           {sections.map(({ id, label, glyph: Glyph }, index) => (
             <Tooltip key={id} label={label}>
               <button

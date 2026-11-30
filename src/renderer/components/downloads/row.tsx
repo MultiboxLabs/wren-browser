@@ -11,6 +11,7 @@ import { Button, type Icon } from "@/components/ui/button";
 import { press } from "@/components/ui/press";
 import { isRunning, useDownloadThumbnail } from "@/state/downloads";
 import { cn } from "@/utils/cn";
+import { strings } from "@/strings";
 import { ProgressRing } from "./progress-ring";
 
 export function DownloadRow({
@@ -61,11 +62,21 @@ export function DownloadRow({
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-0.5">
-        {can("keep") && <RowButton icon={Check} label="Keep" onPress={() => perform("keep")} />}
-        {can("discard") && <RowButton icon={Trash2} label="Discard" onPress={() => perform("discard")} />}
-        {can("resume") && <RowButton icon={Play} label="Resume" onPress={() => perform("resume")} />}
-        {can("retry") && <RowButton icon={RotateCw} label="Try Again" onPress={() => perform("retry")} />}
-        {can("cancel") && <RowButton icon={X} label="Cancel" onPress={() => perform("cancel")} />}
+        {can("keep") && (
+          <RowButton icon={Check} label={strings.downloads.actions.keep} onPress={() => perform("keep")} />
+        )}
+        {can("discard") && (
+          <RowButton icon={Trash2} label={strings.downloads.actions.discard} onPress={() => perform("discard")} />
+        )}
+        {can("resume") && (
+          <RowButton icon={Play} label={strings.downloads.actions.resume} onPress={() => perform("resume")} />
+        )}
+        {can("retry") && (
+          <RowButton icon={RotateCw} label={strings.downloads.actions.tryAgain} onPress={() => perform("retry")} />
+        )}
+        {can("cancel") && (
+          <RowButton icon={X} label={strings.downloads.actions.cancel} onPress={() => perform("cancel")} />
+        )}
       </span>
     </motion.div>
   );

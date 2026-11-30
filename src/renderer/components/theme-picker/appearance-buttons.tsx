@@ -3,13 +3,14 @@
 // chosen one sits on a faint rounded square.
 
 import type { SpaceTheme } from "@/ipc";
+import { strings } from "@/strings";
 import { AppearanceIcon } from "./appearance-icons";
 import { PickerButton } from "./picker-button";
 
 const APPEARANCES: { value: SpaceTheme["appearance"]; label: string }[] = [
-  { value: "auto", label: "Automatic Appearance" },
-  { value: "light", label: "Light Appearance" },
-  { value: "dark", label: "Dark Appearance" }
+  { value: "auto", label: strings.pickers.theme.automatic },
+  { value: "light", label: strings.pickers.theme.light },
+  { value: "dark", label: strings.pickers.theme.dark }
 ];
 
 export function AppearanceButtons({
@@ -23,7 +24,11 @@ export function AppearanceButtons({
   onChange: (appearance: SpaceTheme["appearance"]) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label="Appearance" className="flex h-12 items-center justify-center gap-2">
+    <div
+      role="radiogroup"
+      aria-label={strings.pickers.theme.appearance}
+      className="flex h-12 items-center justify-center gap-2"
+    >
       {APPEARANCES.map(({ value, label }) => (
         <PickerButton
           key={value}

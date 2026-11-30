@@ -1,0 +1,50 @@
+{
+  "units": {
+    "bytes": "bytes",
+    "kilobytes": "KB",
+    "megabytes": "MB",
+    "gigabytes": "GB",
+    "terabytes": "TB",
+    "size": "{size} {unit}",
+    "progress": "{received}/{total} {unit}"
+  },
+  "timeLeft": {
+    "hours": "{hours}h {minutes}m",
+    "minutes": "{minutes}m {seconds}s",
+    "seconds": "{seconds}s"
+  },
+  "status": {
+    "paused": "Paused",
+    "cancelled": "Cancelled",
+    "fileRemoved": "Moved or Deleted",
+    "document": "Document",
+    "origin": "{kind} from {site}"
+  },
+  "failures": {
+    "failed": "Failed",
+    "file": "Couldn’t Save the File",
+    "network": "Network Error",
+    "server": "Server Error",
+    "blocked": "Blocked",
+    "interrupted": "Interrupted"
+  },
+  "list": {
+    "inProgress": {
+      "one": "{count} Download in Progress",
+      "other": "{count} Downloads in Progress"
+    },
+    "noResults": "No Downloads Found",
+    "none": "No Downloads",
+    "recent": "Recent Downloads",
+    "filter": "Filter",
+    "profiles": "Profiles",
+    "everyProfile": "Show Every Profile’s Downloads"
+  },
+  "actions": {
+    "keep": "Keep",
+    "discard": "Discard",
+    "resume": "Resume",
+    "tryAgain": "Try Again",
+    "cancel": "Cancel"
+  }
+}

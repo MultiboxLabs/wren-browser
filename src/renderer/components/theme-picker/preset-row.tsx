@@ -14,6 +14,7 @@ import { cssEase, EASE_SLIDE } from "@/utils/motion";
 import { colorCss, colorScheme, hueOffsets, rotate } from "@/utils/theme";
 import { withPreset } from "@/utils/theme-pad";
 import { isPreset, PRESET_PAGES, type PresetSwatch } from "@/utils/theme-presets";
+import { strings } from "@/strings";
 import type { EditProps } from "./edit";
 import { PickerButton } from "./picker-button";
 
@@ -45,7 +46,7 @@ export function PresetRow({
   return (
     <div className="flex h-8 items-center justify-center">
       <PickerButton
-        label="Previous Presets"
+        label={strings.pickers.theme.previousPresets}
         disabled={page === 0}
         onClick={() => onPage(page - 1)}
         className="text-(--picker-chevron)"
@@ -107,7 +108,7 @@ export function PresetRow({
         </div>
       </div>
       <PickerButton
-        label="Next Presets"
+        label={strings.pickers.theme.nextPresets}
         disabled={page === PRESET_PAGES.length - 1}
         onClick={() => onPage(page + 1)}
         className="text-(--picker-chevron)"

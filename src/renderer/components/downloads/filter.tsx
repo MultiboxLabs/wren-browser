@@ -11,6 +11,7 @@ import type { ProfileEntry } from "@/ipc";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
+import { strings } from "@/strings";
 
 export type DownloadsFilter = ReturnType<typeof useDownloadsFilter>;
 
@@ -58,7 +59,7 @@ export function FilterButton({ filter }: { filter: DownloadsFilter }) {
       onClick={() => filter.setOpen(!filter.open)}
       className="w-21 min-w-0 px-0 font-medium text-fg-2"
     >
-      {filter.open ? "Done" : "Filter"}
+      {filter.open ? strings.common.buttons.done : strings.downloads.list.filter}
     </Button>
   );
 }
@@ -73,8 +74,8 @@ export function FilterBar({ filter }: { filter: DownloadsFilter }) {
   return (
     <>
       <Folds shown={filter.open}>
-        <div role="group" aria-label="Profiles" className="flex flex-col gap-1.5 pt-3">
-          <h3 className="px-1.5 text-subtitle font-semibold text-fg-2">Profiles</h3>
+        <div role="group" aria-label={strings.downloads.list.profiles} className="flex flex-col gap-1.5 pt-3">
+          <h3 className="px-1.5 text-subtitle font-semibold text-fg-2">{strings.downloads.list.profiles}</h3>
           <div className="flex flex-wrap gap-1.5">
             {filter.choices.map(({ id, name }) => (
               <Button
@@ -97,7 +98,7 @@ export function FilterBar({ filter }: { filter: DownloadsFilter }) {
             icon={CircleX}
             iconSize={14}
             iconTone="dim"
-            label="Show Every Profile’s Downloads"
+            label={strings.downloads.list.everyProfile}
             onClick={() => filter.choose(null)}
             className="font-medium text-fg-2"
           >

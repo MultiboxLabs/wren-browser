@@ -13,7 +13,7 @@ use wren::{
 };
 
 use super::{WindowRef, failed, with_browser};
-use crate::app::State;
+use crate::app::{State, strings};
 use crate::pages::icons;
 use crate::windows::BrowserWindow;
 
@@ -33,10 +33,10 @@ pub enum OwnToast {
 impl OwnToast {
     fn text(self) -> String {
         match self {
-            OwnToast::UrlCopied => "Copied current URL".into(),
-            OwnToast::Zoom(percent) => format!("{percent}%"),
-            OwnToast::UpToDate => "Wren is up to date".into(),
-            OwnToast::UpdateCheckFailed => "Couldn’t check for updates".into(),
+            OwnToast::UrlCopied => strings::toasts::own::URL_COPIED.into(),
+            OwnToast::Zoom(percent) => strings::toasts::own::zoom(percent),
+            OwnToast::UpToDate => strings::toasts::own::UP_TO_DATE.into(),
+            OwnToast::UpdateCheckFailed => strings::toasts::own::CHECK_FAILED.into(),
         }
     }
 

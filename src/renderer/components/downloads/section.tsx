@@ -7,6 +7,7 @@ import type { Download } from "@/ipc";
 import { Empty, matches } from "@/components/library/rows";
 import { isRunning, lastChanged, newestFirst, useDownloadHistory } from "@/state/downloads";
 import { useNow } from "@/utils/now";
+import { strings } from "@/strings";
 import { ageHeading, origin, siteOf, statusLine } from "./format";
 import { DownloadRow } from "./row";
 
@@ -47,7 +48,7 @@ export function DownloadsSection({
     box.current?.querySelector(`[data-download="${CSS.escape(revealed)}"]`)?.scrollIntoView({ block: "nearest" });
   }, [revealed, any]);
 
-  if (!any) return <Empty>{query || profile ? "No Downloads Found" : "No Downloads"}</Empty>;
+  if (!any) return <Empty>{query || profile ? strings.downloads.list.noResults : strings.downloads.list.none}</Empty>;
   return (
     // Its first heading clear of the fields above, as a row would be.
     <div ref={box} className="flex flex-col gap-3 pt-2">

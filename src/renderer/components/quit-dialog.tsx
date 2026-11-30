@@ -7,6 +7,7 @@
 // and hides it.
 
 import { useEffect, useRef, useState } from "react";
+import { strings } from "@/strings";
 import { WrenMark } from "./icons";
 import { Dialog } from "./ui/dialog";
 import { hasApp, quit, type QuitAnswer, type QuitShown } from "@/ipc";
@@ -43,10 +44,12 @@ export function QuitDialog() {
           <WrenMark size={26} />
         </div>
       }
-      title="Quit Wren?"
-      description="Your windows and tabs will be here when you come back."
-      action={{ label: "Quit", onPress: () => answer("quit") }}
-      secondary={shown?.alwaysQuit ? { label: "Always Quit", onPress: () => answer("always") } : undefined}
+      title={strings.dialogs.quit.title}
+      description={strings.dialogs.quit.body}
+      action={{ label: strings.dialogs.quit.quit, onPress: () => answer("quit") }}
+      secondary={
+        shown?.alwaysQuit ? { label: strings.dialogs.quit.alwaysQuit, onPress: () => answer("always") } : undefined
+      }
       keys
       className="w-108"
     />

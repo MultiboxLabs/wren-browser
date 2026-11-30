@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import type { AdBlock, ProfileEntry, SpaceEntry } from "@/ipc";
 import { useAdBlock } from "@/state/library";
 import { cssColor } from "@/utils/color";
+import { strings } from "@/strings";
 import { DeleteDialog, RenameDialog } from "./profile-dialogs";
 import { Empty, type ListProps, Loading, LoadFailed, matches, Row, type RowAction, RowActions, Trailing } from "./rows";
 
@@ -54,9 +55,10 @@ export function Profiles({
   const { adBlock, toggle: toggleAdBlock } = useAdBlock(selected);
   const ask = (kind: "rename" | "delete", profile: ProfileEntry) =>
     setAsked({ kind, profile, open: true, serial: ++serial.current });
-  if (!profiles) return failed ? <LoadFailed what="Profiles" onRetry={onReload} /> : <Loading />;
+  if (!profiles)
+    return failed ? <LoadFailed message={strings.library.profiles.loadFailed} onRetry={onReload} /> : <Loading />;
   const shown = profiles.filter((profile) => matches(query, profile.name));
-  if (shown.length === 0) return <Empty>No Profiles Found</Empty>;
+  if (shown.length === 0) return <Empty>{strings.library.profiles.noResults}</Empty>;
   return (
     <div className="flex flex-col gap-0.5">
       {shown.map((profile) => (
@@ -74,11 +76,20 @@ export function Profiles({
               <RowActions
                 key="actions"
                 actions={[
-                  { label: "Open in New Window", icon: AppWindow, onPress: () => onOpenWindow(profile.id) },
-                  { label: "Rename", icon: Pencil, onPress: () => ask("rename", profile) },
+                  {
+                    label: strings.library.profiles.openInNewWindow,
+                    icon: AppWindow,
+                    onPress: () => onOpenWindow(profile.id)
+                  },
+                  { label: strings.library.profiles.rename, icon: Pencil, onPress: () => ask("rename", profile) },
                   // Left out until the profile has it.
                   ...(adBlock ? [adBlockAction(adBlock, toggleAdBlock)] : []),
-                  { label: "Delete", icon: Trash2, danger: true, onPress: () => ask("delete", profile) }
+                  {
+                    label: strings.library.profiles.delete,
+                    icon: Trash2,
+                    danger: true,
+                    onPress: () => ask("delete", profile)
+                  }
                 ]}
               />
             )}
@@ -111,9 +122,9 @@ export function Profiles({
 // end.
 function adBlockAction({ enabled, canChange }: AdBlock, onPress: () => void): RowAction {
   return {
-    label: "Ad Blocker",
+    label: strings.library.profiles.adBlocker,
     icon: enabled ? ShieldCheck : ShieldOff,
-    trailing: enabled ? "On" : "Off",
+    trailing: enabled ? strings.library.profiles.on : strings.library.profiles.off,
     disabled: !canChange,
     onPress
   };
@@ -121,7 +132,9 @@ function adBlockAction({ enabled, canChange }: AdBlock, onPress: () => void): Ro
 
 // How many spaces the profile has, at the row's end.
 function SpaceCount({ count }: { count: number }) {
-  return <Trailing>{count === 0 ? "No Spaces" : count === 1 ? "1 Space" : `${count} Spaces`}</Trailing>;
+  return (
+    <Trailing>{count === 0 ? strings.library.profiles.noSpaces : strings.library.profiles.spaces({ count })}</Trailing>
+  );
 }
 
 function ProfileTile({ name, color }: { name: string; color: string }) {

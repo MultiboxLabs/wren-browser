@@ -1,0 +1,29 @@
+{
+  "icons": {
+    "icons": "Icons",
+    "emoji": "Emoji",
+    "search": "Search",
+    "searchLabel": "Search Icons and Emoji",
+    "clear": "Clear",
+    "noResults": "No Results",
+    "nothingMatches": "Nothing matches “{query}”.",
+    "categories": "Categories"
+  },
+  "theme": {
+    "appearance": "Appearance",
+    "automatic": "Automatic Appearance",
+    "light": "Light Appearance",
+    "dark": "Dark Appearance",
+    "removeColour": "Remove Colour",
+    "addColour": "Add Colour",
+    "primaryColour": "Primary Colour",
+    "colour": "Colour {number}",
+    "intensity": "Intensity",
+    "addNoise": "Add Noise",
+    "nextTexture": "Next Texture",
+    "removeNoise": "Remove Noise",
+    "noise": "Noise",
+    "previousPresets": "Previous Presets",
+    "nextPresets": "Next Presets"
+  }
+}

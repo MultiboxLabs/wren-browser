@@ -13,6 +13,7 @@ import { press } from "@/components/ui/press";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/utils/cn";
 import { TEXTURES, textureImage } from "@/utils/theme";
+import { strings } from "@/strings";
 import type { EditProps } from "./edit";
 
 const SIZE = 80;
@@ -86,10 +87,10 @@ export function NoiseDial({ doc, edit, end }: EditProps) {
   const next = TEXTURES.indexOf(texture) + 1;
   const [label, pressed] =
     noise === 0
-      ? ["Add Noise", { ...doc.theme, noise: START }]
+      ? [strings.pickers.theme.addNoise, { ...doc.theme, noise: START }]
       : next < TEXTURES.length
-        ? ["Next Texture", { ...doc.theme, texture: TEXTURES[next] }]
-        : ["Remove Noise", { ...doc.theme, noise: 0, texture: TEXTURES[0] }];
+        ? [strings.pickers.theme.nextTexture, { ...doc.theme, texture: TEXTURES[next] }]
+        : [strings.pickers.theme.removeNoise, { ...doc.theme, noise: 0, texture: TEXTURES[0] }];
 
   const dots = (colour: string) =>
     DOTS.map((angle) => (
@@ -107,7 +108,7 @@ export function NoiseDial({ doc, edit, end }: EditProps) {
       ref={dial}
       role="slider"
       tabIndex={0}
-      aria-label="Noise"
+      aria-label={strings.pickers.theme.noise}
       aria-valuemin={0}
       aria-valuemax={1}
       aria-valuenow={noise}

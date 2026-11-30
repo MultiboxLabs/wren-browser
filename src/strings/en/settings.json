@@ -1,0 +1,64 @@
+{
+  "groups": {
+    "appearance": "Appearance",
+    "tabs": "Tabs",
+    "privacy": "Privacy & Security",
+    "autofill": "Autofill & Passwords",
+    "updates": "Updates"
+  },
+  "search": {
+    "noResults": "No Settings Found"
+  },
+  "choices": {
+    "byDefault": "{choice} (default)"
+  },
+  "windowMargins": {
+    "name": "Window Margins",
+    "about": "Leave a gap round the page, or let it fill the window."
+  },
+  "addressBar": {
+    "name": "Address Bar",
+    "about": "Show the page’s address in the sidebar, or above the page.",
+    "sidebar": "Sidebar",
+    "abovePage": "Above Page"
+  },
+  "openUrlsIn": {
+    "name": "Open URLs in",
+    "about": "Open links from Mail, Messages and your other apps in a Mini Wren, or in a new tab of your window.",
+    "miniWren": "Mini Wren",
+    "newTab": "New Tab"
+  },
+  "archiveTabsAfter": {
+    "name": "Archive Tabs After",
+    "about": "Close tabs you haven’t pinned once they’ve gone unused this long."
+  },
+  "askBeforeMovingTabs": {
+    "name": "Ask Before Moving Tabs",
+    "about": "Ask before you move tabs to a space in another profile, where they open again without their history."
+  },
+  "adBlockerInNewProfiles": {
+    "name": "Ad Blocker in New Profiles",
+    "about": "Block ads in each new profile. You can change it for each profile in Profiles."
+  },
+  "helpImproveWren": {
+    "name": "Help Improve Wren",
+    "about": "Send anonymous feature counts and crash reports. Wren never sends what you browse."
+  },
+  "passwordManager": {
+    "name": "Password Manager",
+    "about": "Offer to save and fill passwords. Turning it off keeps the ones already saved."
+  },
+  "formAutofill": {
+    "name": "Form Autofill",
+    "about": "Fill in forms with your saved addresses, cards and what you’ve typed before."
+  },
+  "automaticUpdates": {
+    "name": "Automatic Updates",
+    "about": "Download updates in the background, and install them when Wren quits, instead of asking first."
+  },
+  "betaUpdates": {
+    "name": "Beta Updates",
+    "about": "Get new versions before everyone else.",
+    "aboutOnBeta": "Get new versions before everyone else. Turning it off keeps you on this beta until the next release."
+  }
+}

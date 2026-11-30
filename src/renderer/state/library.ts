@@ -19,6 +19,7 @@ import {
   type SpaceEntry,
   spaces
 } from "@/ipc";
+import { strings } from "@/strings";
 
 /**
  * The user's profiles, as the app lists them, read again each time the
@@ -167,10 +168,10 @@ export const DEFAULT_ARCHIVE_AFTER: ArchiveAfter = "12h";
 export const DEFAULT_LINKS_FROM_APPS: LinksFromApps = "miniWren";
 
 export const archiveAfterOptions: { id: ArchiveAfter; label: string }[] = [
-  { id: "12h", label: "12 hours" },
-  { id: "24h", label: "24 hours" },
-  { id: "7d", label: "7 days" },
-  { id: "30d", label: "30 days" }
+  { id: "12h", label: strings.library.archiveAfter.hours12 },
+  { id: "24h", label: strings.library.archiveAfter.hours24 },
+  { id: "7d", label: strings.library.archiveAfter.days7 },
+  { id: "30d", label: strings.library.archiveAfter.days30 }
 ];
 
 export type LibrarySettings = ReturnType<typeof useSettings>;

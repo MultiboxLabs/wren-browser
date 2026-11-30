@@ -12,6 +12,7 @@ import { ThemeSwatch } from "@/components/theme-swatch";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
+import { strings } from "@/strings";
 
 type DialogProps = {
   open: boolean;
@@ -45,10 +46,10 @@ export function EditSpaceDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Edit Space"
-      description={failed ? "Could not save the space." : `Change the name, icon or theme of “${space.name}”.`}
+      title={strings.library.editSpace.title}
+      description={failed ? strings.library.editSpace.failed : strings.library.editSpace.body({ space: space.name })}
       action={{
-        label: "Save",
+        label: strings.common.buttons.save,
         disabled: !trimmed || Object.keys(change).length === 0,
         onPress: () =>
           onSave(space.id, change).catch((error) => {
@@ -68,8 +69,8 @@ export function EditSpaceDialog({
               setFailed(false);
             }}
             onFocus={(event) => event.target.select()}
-            placeholder="Space Name"
-            aria-label="Space Name"
+            placeholder={strings.library.editSpace.name}
+            aria-label={strings.library.editSpace.name}
             className="flex-1"
           />
         </div>
@@ -94,10 +95,10 @@ export function DeleteSpaceDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Delete “${space.name}”?`}
-      description={failed ? "Could not delete the space." : "Its bookmarks and pins will be deleted too."}
+      title={strings.library.deleteSpace.title({ space: space.name })}
+      description={failed ? strings.library.deleteSpace.failed : strings.library.deleteSpace.body}
       action={{
-        label: "Delete",
+        label: strings.common.buttons.delete,
         onPress: () =>
           onDelete(space.id).catch((error) => {
             setFailed(true);
@@ -120,10 +121,10 @@ export function CannotDeleteSpaceAlert({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`“${space.name}” Cannot Be Deleted`}
-      description="Wren needs at least one space, and this is its only one."
+      title={strings.library.lastSpace.title({ space: space.name })}
+      description={strings.library.lastSpace.body}
       cancel={null}
-      action={{ label: "OK", onPress: () => {} }}
+      action={{ label: strings.common.buttons.ok, onPress: () => {} }}
     />
   );
 }
@@ -135,7 +136,7 @@ function IconButton({ icon, theme, onChange }: { icon: string; theme: SpaceTheme
       icon={icon}
       onChange={onChange}
       trigger={
-        <Button shape="none" label="Icon" className="size-9 rounded-[9px]">
+        <Button shape="none" label={strings.library.editSpace.icon} className="size-9 rounded-[9px]">
           <ThemeSwatch theme={theme} className="size-9 rounded-[9px]">
             <SpaceIcon icon={icon} />
           </ThemeSwatch>
@@ -154,7 +155,7 @@ function ThemeButton({ theme, onChange }: { theme: SpaceTheme; onChange: (theme:
       trigger={
         <Button shape="none" className="h-9 w-full rounded-field">
           <ThemeSwatch theme={theme} className="h-9 w-full rounded-field" contentClassName="font-medium">
-            Theme
+            {strings.library.editSpace.theme}
           </ThemeSwatch>
         </Button>
       }

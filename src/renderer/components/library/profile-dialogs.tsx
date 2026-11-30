@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
 import type { ProfileEntry } from "@/ipc";
+import { strings } from "@/strings";
 
 type ProfileDialogProps = {
   profile: ProfileEntry;
@@ -28,14 +29,10 @@ export function CreateDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="New Profile"
-      description={
-        failed
-          ? "Could not create the profile."
-          : "Use profiles to keep parts of your life apart, like work and personal. Each has its own sign-ins, cookies and browsing history."
-      }
+      title={strings.library.newProfile.title}
+      description={failed ? strings.library.newProfile.failed : strings.library.newProfile.body}
       action={{
-        label: "Create",
+        label: strings.library.newProfile.create,
         disabled: !name.trim(),
         onPress: () =>
           onCreate(name.trim()).catch((error) => {
@@ -50,8 +47,8 @@ export function CreateDialog({
           setName(event.target.value);
           setFailed(false);
         }}
-        placeholder="Profile Name"
-        aria-label="Profile Name"
+        placeholder={strings.library.newProfile.name}
+        aria-label={strings.library.newProfile.name}
       />
     </Dialog>
   );
@@ -72,10 +69,12 @@ export function RenameDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Rename Profile"
-      description={failed ? "Could not rename the profile." : `Enter a new name for “${profile.name}”.`}
+      title={strings.library.renameProfile.title}
+      description={
+        failed ? strings.library.renameProfile.failed : strings.library.renameProfile.body({ profile: profile.name })
+      }
       action={{
-        label: "Rename",
+        label: strings.library.renameProfile.rename,
         // Left as it is, a rename is not one.
         disabled: !name.trim() || name.trim() === profile.name,
         onPress: () =>
@@ -92,8 +91,8 @@ export function RenameDialog({
           setFailed(false);
         }}
         onFocus={(event) => event.target.select()}
-        placeholder="Profile Name"
-        aria-label="Profile Name"
+        placeholder={strings.library.newProfile.name}
+        aria-label={strings.library.newProfile.name}
       />
     </Dialog>
   );
@@ -113,12 +112,10 @@ export function DeleteDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Delete “${profile.name}”?`}
-      description={
-        failed ? "Could not delete the profile." : "Its browsing data will be permanently deleted from this device."
-      }
+      title={strings.library.deleteProfile.title({ profile: profile.name })}
+      description={failed ? strings.library.deleteProfile.failed : strings.library.deleteProfile.body}
       action={{
-        label: "Delete",
+        label: strings.common.buttons.delete,
         onPress: () =>
           onDelete(profile.id).catch((error) => {
             setFailed(true);

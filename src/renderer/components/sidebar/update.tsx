@@ -19,6 +19,7 @@ import { browser } from "@/ipc";
 import { type Update, useUpdate } from "@/state/update";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
+import { strings } from "@/strings";
 
 // How long the pointer rests on it before it opens, and how long after it
 // leaves that it closes, in milliseconds: passing over it on the way to the
@@ -55,9 +56,9 @@ export function UpdateCard({ cover }: { cover: MotionValue<number> }) {
 // What the button says at each step. "none" only as the card goes, once
 // installed, and then it says it is ready.
 const ACTIONS = {
-  available: "Download Update",
-  downloading: "Downloading…",
-  ready: "Restart and Update"
+  available: strings.updates.card.downloadUpdate,
+  downloading: strings.updates.card.downloading,
+  ready: strings.updates.card.restartAndUpdate
 };
 
 function Available({ update, cover }: { update: Update; cover: MotionValue<number> }) {
@@ -94,7 +95,7 @@ function Available({ update, cover }: { update: Update; cover: MotionValue<numbe
             open, the button shows it. */}
         <motion.div
           role={downloading ? "progressbar" : undefined}
-          aria-label="Download"
+          aria-label={strings.updates.card.download}
           aria-valuenow={downloading && update.progress !== null ? Math.round(update.progress * 100) : undefined}
           initial={false}
           animate={{
@@ -104,12 +105,12 @@ function Available({ update, cover }: { update: Update; cover: MotionValue<numbe
           transition={{ width: { duration: 0.2, ease: "linear" }, opacity: ease }}
           className="absolute inset-y-0 left-0 bg-[color-mix(in_oklab,var(--update-accent)_22%,transparent)]"
         />
-        <span className="relative truncate">New Version of Wren Available</span>
+        <span className="relative truncate">{strings.updates.card.available}</span>
       </div>
       <Unfold open={shown}>
         <div className="flex flex-col items-center gap-2 border-t border-separator px-2 pt-2.5 pb-2">
           <Checkbox checked={update.automatic} onCheckedChange={update.setAutomatic}>
-            Automatic Updates
+            {strings.settings.automaticUpdates.name}
           </Checkbox>
           {/* Lit from above, as the platform's default button is. While it
               downloads, it is the progress: what is left of it pales. */}
@@ -169,13 +170,13 @@ function Complete({ update, cover }: { update: Update; cover: MotionValue<number
   return (
     <Shell cover={cover} open={shown}>
       <div className="relative flex h-6.5 items-center justify-center px-7 font-medium">
-        <span className="truncate">Update Complete!</span>
+        <span className="truncate">{strings.updates.card.complete}</span>
         {/* As far in from the card's top and right edges, with corners
             that follow the card's, which are 3 points out from its own. */}
         <Button
           icon={X}
           iconSize={12}
-          label="Close"
+          label={strings.common.buttons.close}
           className="absolute right-0.75 size-5 rounded-[8px]"
           onClick={update.dismiss}
         />
@@ -187,14 +188,14 @@ function Complete({ update, cover }: { update: Update; cover: MotionValue<number
             className="text-(--update-accent)"
             onClick={() => void browser.open(`https://wrenbrowser.com/releases/${update.installed}`)}
           >
-            See What’s New
+            {strings.updates.card.seeWhatsNew}
           </Row>
           <Row
             icon={<MessageSquare size={14} strokeWidth={1.75} />}
             className="text-fg-2"
             onClick={() => void browser.open(`${REPOSITORY}/issues/new`)}
           >
-            Send Feedback
+            {strings.updates.card.sendFeedback}
           </Row>
         </div>
       </Unfold>
@@ -279,7 +280,7 @@ function Shell({
           <div
             ref={box}
             role="group"
-            aria-label="Update"
+            aria-label={strings.updates.card.label}
             onPointerEnter={onPointerEnter}
             onPointerLeave={onPointerLeave}
             className={cn(

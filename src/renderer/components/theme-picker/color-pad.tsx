@@ -22,6 +22,7 @@ import { cn } from "@/utils/cn";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";
 import { colorCss, derivedColors, isBlank } from "@/utils/theme";
 import { dragKnob, knobAt, nudgeKnob, type Point, withAppearance, withColors } from "@/utils/theme-pad";
+import { strings } from "@/strings";
 import { AppearanceButtons } from "./appearance-buttons";
 import type { EditProps } from "./edit";
 import { PickerButton } from "./picker-button";
@@ -143,7 +144,7 @@ export function ColorPad({ doc, edit, end }: EditProps) {
       </div>
       <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2 text-(--picker-symbol)">
         <PickerButton
-          label="Remove Colour"
+          label={strings.pickers.theme.removeColour}
           disabled={theme.colors <= 1}
           quiet={lifted}
           onClick={() => edit(withColors(doc, theme.colors - 1))}
@@ -151,7 +152,7 @@ export function ColorPad({ doc, edit, end }: EditProps) {
           <Minus size={17} strokeWidth={2.25} />
         </PickerButton>
         <PickerButton
-          label="Add Colour"
+          label={strings.pickers.theme.addColour}
           disabled={blank || theme.colors >= MAX_COLORS}
           quiet={lifted}
           onClick={() => edit(withColors(doc, theme.colors + 1))}
@@ -183,7 +184,9 @@ export function ColorPad({ doc, edit, end }: EditProps) {
             data-knob={index}
             role="slider"
             tabIndex={0}
-            aria-label={primary ? "Primary Colour" : `Colour ${index + 1}`}
+            aria-label={
+              primary ? strings.pickers.theme.primaryColour : strings.pickers.theme.colour({ number: index + 1 })
+            }
             aria-valuemin={0}
             aria-valuemax={360}
             aria-valuenow={Math.round(color.hue * 360)}

@@ -16,18 +16,19 @@ import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
+import { strings } from "@/strings";
 import { Empty, matches } from "./rows";
 
 /** Where the page's address can show, as the Address Bar menu names each place. */
 const addressBarOptions: { id: AddressBar; label: string }[] = [
-  { id: "sidebar", label: "Sidebar" },
-  { id: "top", label: "Above Page" }
+  { id: "sidebar", label: strings.settings.addressBar.sidebar },
+  { id: "top", label: strings.settings.addressBar.abovePage }
 ];
 
 /** Where a link from another app can open, as the menu names each place. */
 const linksFromAppsOptions: { id: LinksFromApps; label: string }[] = [
-  { id: "miniWren", label: "Mini Wren" },
-  { id: "tab", label: "New Tab" }
+  { id: "miniWren", label: strings.settings.openUrlsIn.miniWren },
+  { id: "tab", label: strings.settings.openUrlsIn.newTab }
 ];
 
 type Setting = { name: string; about: string; control: ReactNode };
@@ -41,16 +42,18 @@ export function Settings({ query, settings }: { query: string; settings: Library
   );
   const groups: Group[] = [
     {
-      name: "Appearance",
+      name: strings.settings.groups.appearance,
       settings: [
         {
-          name: "Window Margins",
-          about: "Leave a gap round the page, or let it fill the window.",
-          control: toggle("Window Margins", values.windowMargins, (windowMargins) => update({ windowMargins }))
+          name: strings.settings.windowMargins.name,
+          about: strings.settings.windowMargins.about,
+          control: toggle(strings.settings.windowMargins.name, values.windowMargins, (windowMargins) =>
+            update({ windowMargins })
+          )
         },
         {
-          name: "Address Bar",
-          about: "Show the page’s address in the sidebar, or above the page.",
+          name: strings.settings.addressBar.name,
+          about: strings.settings.addressBar.about,
           control: (
             <ChoiceMenu
               options={addressBarOptions}
@@ -62,11 +65,11 @@ export function Settings({ query, settings }: { query: string; settings: Library
       ]
     },
     {
-      name: "Tabs",
+      name: strings.settings.groups.tabs,
       settings: [
         {
-          name: "Open URLs in",
-          about: "Open links from Mail, Messages and your other apps in a Mini Wren, or in a new tab of your window.",
+          name: strings.settings.openUrlsIn.name,
+          about: strings.settings.openUrlsIn.about,
           control: (
             <ChoiceMenu
               options={linksFromAppsOptions}
@@ -77,8 +80,8 @@ export function Settings({ query, settings }: { query: string; settings: Library
           )
         },
         {
-          name: "Archive Tabs After",
-          about: "Close tabs you haven’t pinned once they’ve gone unused this long.",
+          name: strings.settings.archiveTabsAfter.name,
+          about: strings.settings.archiveTabsAfter.about,
           control: (
             <ChoiceMenu
               options={archiveAfterOptions}
@@ -89,53 +92,61 @@ export function Settings({ query, settings }: { query: string; settings: Library
           )
         },
         {
-          name: "Ask Before Moving Tabs",
-          about: "Ask before you move tabs to a space in another profile, where they open again without their history.",
-          control: toggle("Ask Before Moving Tabs", values.askBeforeProfileMove, (askBeforeProfileMove) =>
-            update({ askBeforeProfileMove })
+          name: strings.settings.askBeforeMovingTabs.name,
+          about: strings.settings.askBeforeMovingTabs.about,
+          control: toggle(
+            strings.settings.askBeforeMovingTabs.name,
+            values.askBeforeProfileMove,
+            (askBeforeProfileMove) => update({ askBeforeProfileMove })
           )
         }
       ]
     },
     {
-      name: "Privacy & Security",
+      name: strings.settings.groups.privacy,
       settings: [
         {
-          name: "Ad Blocker in New Profiles",
-          about: "Block ads in each new profile. You can change it for each profile in Profiles.",
-          control: toggle("Ad Blocker in New Profiles", values.blockAdsInNewProfiles, (blockAdsInNewProfiles) =>
-            update({ blockAdsInNewProfiles })
+          name: strings.settings.adBlockerInNewProfiles.name,
+          about: strings.settings.adBlockerInNewProfiles.about,
+          control: toggle(
+            strings.settings.adBlockerInNewProfiles.name,
+            values.blockAdsInNewProfiles,
+            (blockAdsInNewProfiles) => update({ blockAdsInNewProfiles })
           )
         },
         {
-          name: "Help Improve Wren",
-          about: "Send anonymous feature counts and crash reports. Wren never sends what you browse.",
-          control: toggle("Help Improve Wren", values.shareUsageData, (shareUsageData) => update({ shareUsageData }))
+          name: strings.settings.helpImproveWren.name,
+          about: strings.settings.helpImproveWren.about,
+          control: toggle(strings.settings.helpImproveWren.name, values.shareUsageData, (shareUsageData) =>
+            update({ shareUsageData })
+          )
         }
       ]
     },
     {
-      name: "Autofill & Passwords",
+      name: strings.settings.groups.autofill,
       settings: [
         {
-          name: "Password Manager",
-          about: "Offer to save and fill passwords. Turning it off keeps the ones already saved.",
-          control: toggle("Password Manager", values.passwordManager, (passwordManager) => update({ passwordManager }))
+          name: strings.settings.passwordManager.name,
+          about: strings.settings.passwordManager.about,
+          control: toggle(strings.settings.passwordManager.name, values.passwordManager, (passwordManager) =>
+            update({ passwordManager })
+          )
         },
         {
-          name: "Form Autofill",
-          about: "Fill in forms with your saved addresses, cards and what you’ve typed before.",
-          control: toggle("Form Autofill", values.autofill, (autofill) => update({ autofill }))
+          name: strings.settings.formAutofill.name,
+          about: strings.settings.formAutofill.about,
+          control: toggle(strings.settings.formAutofill.name, values.autofill, (autofill) => update({ autofill }))
         }
       ]
     },
     {
-      name: "Updates",
+      name: strings.settings.groups.updates,
       settings: [
         {
-          name: "Automatic Updates",
-          about: "Download updates in the background, and install them when Wren quits, instead of asking first.",
-          control: toggle("Automatic Updates", values.automaticUpdates, (automaticUpdates) =>
+          name: strings.settings.automaticUpdates.name,
+          about: strings.settings.automaticUpdates.about,
+          control: toggle(strings.settings.automaticUpdates.name, values.automaticUpdates, (automaticUpdates) =>
             update({ automaticUpdates })
           )
         },
@@ -144,13 +155,15 @@ export function Settings({ query, settings }: { query: string; settings: Library
           ? []
           : [
               {
-                name: "Beta Updates",
+                name: strings.settings.betaUpdates.name,
                 // Never back to an older version: off, a beta stays until a release passes it.
                 about:
                   values.channel === "beta"
-                    ? "Get new versions before everyone else. Turning it off keeps you on this beta until the next release."
-                    : "Get new versions before everyone else.",
-                control: toggle("Beta Updates", values.betaUpdates, (betaUpdates) => update({ betaUpdates }))
+                    ? strings.settings.betaUpdates.aboutOnBeta
+                    : strings.settings.betaUpdates.about,
+                control: toggle(strings.settings.betaUpdates.name, values.betaUpdates, (betaUpdates) =>
+                  update({ betaUpdates })
+                )
               }
             ])
       ]
@@ -164,7 +177,7 @@ export function Settings({ query, settings }: { query: string; settings: Library
         : group.settings.filter(({ name, about }) => matches(query, name, about))
     }))
     .filter((group) => group.settings.length > 0);
-  if (shown.length === 0) return <Empty>No Settings Found</Empty>;
+  if (shown.length === 0) return <Empty>{strings.settings.search.noResults}</Empty>;
   return (
     <div className="no-drag flex flex-col gap-3 px-3">
       {shown.map((group) => (
@@ -215,7 +228,10 @@ function ChoiceMenu<Id extends string>({
     <Menu
       checked={chosen}
       onSelect={onChoose}
-      items={options.map(({ id, label }) => ({ id, label: id === byDefault ? `${label} (default)` : label }))}
+      items={options.map(({ id, label }) => ({
+        id,
+        label: id === byDefault ? strings.settings.choices.byDefault({ choice: label }) : label
+      }))}
       trigger={
         <Button variant="filled" className="gap-1 pr-1.5 font-medium">
           {options.find(({ id }) => id === chosen)?.label}

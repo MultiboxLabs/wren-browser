@@ -13,6 +13,7 @@ import { useHoldWhile } from "@/components/ui/hold";
 import { lastChanged, newestFirst, useDownloads } from "@/state/downloads";
 import { ago, useNow } from "@/utils/now";
 import { EASE_OUT } from "@/utils/motion";
+import { strings } from "@/strings";
 import { statusLine } from "./format";
 import { DownloadRow } from "./row";
 
@@ -148,7 +149,7 @@ export function Shelf({ shelf }: { shelf: ShelfState }) {
         <motion.div
           ref={box}
           role="list"
-          aria-label="Recent Downloads"
+          aria-label={strings.downloads.list.recent}
           initial={{ opacity: 0, ...(still ? {} : { y: 8 }) }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, ...(still ? {} : { y: 8 }) }}

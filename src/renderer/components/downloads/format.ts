@@ -4,6 +4,7 @@
 
 import type { Download } from "@/ipc";
 import { isRunning, lastChanged } from "@/state/downloads";
+import { strings } from "@/strings";
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 const counted = new Intl.RelativeTimeFormat(undefined, { numeric: "always" });
@@ -33,7 +34,13 @@ export function ageHeading(time: number, now: number) {
 }
 
 // Bytes as a file manager counts them, in thousands.
-const BYTE_UNITS = ["bytes", "KB", "MB", "GB", "TB"];
+const BYTE_UNITS = [
+  strings.downloads.units.bytes,
+  strings.downloads.units.kilobytes,
+  strings.downloads.units.megabytes,
+  strings.downloads.units.gigabytes,
+  strings.downloads.units.terabytes
+];
 
 // The unit to say `bytes` in, and how many decimals it takes.
 function unitOf(bytes: number) {
@@ -51,14 +58,18 @@ function inUnit(bytes: number, { power, decimals }: ReturnType<typeof unitOf>) {
 // A size: "10.74 GB".
 function size(bytes: number) {
   const unit = unitOf(bytes);
-  return `${inUnit(bytes, unit)} ${BYTE_UNITS[unit.power]}`;
+  return strings.downloads.units.size({ size: inUnit(bytes, unit), unit: BYTE_UNITS[unit.power] });
 }
 
 /** How far it has come: "1.50/10.74 GB", both in the total's unit; or what it has, without a total. */
 export function progress(received: number, total: number) {
   if (total <= 0) return size(received);
   const unit = unitOf(total);
-  return `${inUnit(received, unit)}/${inUnit(total, unit)} ${BYTE_UNITS[unit.power]}`;
+  return strings.downloads.units.progress({
+    received: inUnit(received, unit),
+    total: inUnit(total, unit),
+    unit: BYTE_UNITS[unit.power]
+  });
 }
 
 /** The time left: "7m 20s", "2h 5m", "40s". */
@@ -66,18 +77,18 @@ export function timeLeft(seconds: number) {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const rest = Math.floor(seconds % 60);
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  if (minutes > 0) return `${minutes}m ${rest}s`;
-  return `${rest}s`;
+  if (hours > 0) return strings.downloads.timeLeft.hours({ hours, minutes });
+  if (minutes > 0) return strings.downloads.timeLeft.minutes({ minutes, seconds: rest });
+  return strings.downloads.timeLeft.seconds({ seconds: rest });
 }
 
 const FAILURES: Record<Download["failure"], string> = {
-  none: "Failed",
-  file: "Couldn’t Save the File",
-  network: "Network Error",
-  server: "Server Error",
-  blocked: "Blocked",
-  crash: "Interrupted"
+  none: strings.downloads.failures.failed,
+  file: strings.downloads.failures.file,
+  network: strings.downloads.failures.network,
+  server: strings.downloads.failures.server,
+  blocked: strings.downloads.failures.blocked,
+  crash: strings.downloads.failures.interrupted
 };
 
 /**
@@ -90,21 +101,21 @@ export function statusLine(download: Download) {
   if (warning !== "none" && warningText) return warningText;
   if (isRunning(download)) {
     const parts = [progress(received, total)];
-    if (paused) parts.unshift("Paused");
+    if (paused) parts.unshift(strings.downloads.status.paused);
     else if (secondsLeft !== null) parts.push(timeLeft(secondsLeft));
     return parts.join(" · ");
   }
   if (status === "failed") return FAILURES[failure];
-  if (status === "cancelled") return "Cancelled";
-  if (fileRemoved) return "Moved or Deleted";
+  if (status === "cancelled") return strings.downloads.status.cancelled;
+  if (fileRemoved) return strings.downloads.status.fileRemoved;
   return null;
 }
 
 /** What it is, and where it came from: "PDF document from example.com", or either alone. */
 export function origin(download: Download) {
-  const kind = download.kind || "Document";
+  const kind = download.kind || strings.downloads.status.document;
   const site = siteOf(download.url);
-  return site ? `${kind} from ${site}` : kind;
+  return site ? strings.downloads.status.origin({ kind, site }) : kind;
 }
 
 /**

@@ -15,6 +15,7 @@ import { CornerDownLeft, LoaderCircle } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Dialog as Radix } from "radix-ui";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { strings } from "@/strings";
 import { answerOf } from "./answer-keys";
 import { Button } from "./button";
 import { useDialogTurn } from "./dialog-turn";
@@ -109,7 +110,7 @@ function Card({
   title,
   description,
   action,
-  cancel = "Cancel",
+  cancel = strings.common.buttons.cancel,
   secondary,
   aside,
   keys: showKeys = false,
@@ -281,7 +282,7 @@ function Card({
 // Escape a chip with its name (`Keycap`), Return its arrow alone.
 function Key({ name }: { name: "escape" | "return" }) {
   if (name === "return") return <CornerDownLeft size={14} strokeWidth={2.25} aria-hidden />;
-  return <Keycap>esc</Keycap>;
+  return <Keycap>{strings.dialogs.keys.escape}</Keycap>;
 }
 
 // The default button's label, or a spinner in its place while what it does

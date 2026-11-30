@@ -10,6 +10,7 @@ import { Button, type Icon } from "@/components/ui/button";
 import { useKeyboardWhile } from "@/components/ui/keyboard";
 import { BackIcon } from "@/components/icons";
 import { cn } from "@/utils/cn";
+import { strings } from "@/strings";
 import { LIBRARY_RAIL, type LibraryMotion, listShift, railShift, sidebarShift } from "./motion";
 import { useProfiles, useSettings, useSpaces } from "@/state/library";
 import { useSpace } from "@/state/space";
@@ -21,13 +22,31 @@ import { CreateDialog } from "./profile-dialogs";
 import { DefaultBrowserCard } from "./default-browser";
 import { FilterBar, FilterButton, useDownloadsFilter } from "@/components/downloads/filter";
 
-const sections: { id: Section; name: string; icon: Icon; item: string }[] = [
-  { id: "spaces", name: "Spaces", icon: Orbit, item: "Space" },
-  { id: "profiles", name: "Profiles", icon: CircleUserRound, item: "Profile" },
-  { id: "downloads", name: "Downloads", icon: ArrowDownToLine, item: "Download" },
+/** Each section, with what its search field says and, where the Library makes one, its New button. */
+const sections: { id: Section; name: string; icon: Icon; search: string; create?: string }[] = [
+  {
+    id: "spaces",
+    name: strings.library.spaces.name,
+    icon: Orbit,
+    search: strings.library.spaces.search,
+    create: strings.library.spaces.create
+  },
+  {
+    id: "profiles",
+    name: strings.library.profiles.name,
+    icon: CircleUserRound,
+    search: strings.library.profiles.search,
+    create: strings.library.profiles.create
+  },
+  {
+    id: "downloads",
+    name: strings.library.downloads.name,
+    icon: ArrowDownToLine,
+    search: strings.library.downloads.search
+  },
   // TODO: boosts feature
-  // { id: "boosts", name: "Boosts", icon: Paintbrush, item: "Boost" },
-  { id: "settings", name: "Settings", icon: Settings, item: "Setting" }
+  // { id: "boosts", name: "Boosts", icon: Paintbrush, search: "Search Boosts…", create: "New Boost" },
+  { id: "settings", name: strings.library.settings.name, icon: Settings, search: strings.library.settings.search }
 ];
 const DEFAULT_SECTION: Section = "spaces";
 
@@ -110,7 +129,7 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
       {/* A panel of its own from the window's edge, past the sidebar's left
           padding, a little lighter than the window. */}
       <motion.nav
-        aria-label="Library"
+        aria-label={strings.library.panel.label}
         style={{ x: railX, visibility: railVisibility, width: LIBRARY_RAIL + 8 }}
         className="absolute inset-y-0 -left-2 flex flex-col bg-fill/45"
       >
@@ -135,7 +154,7 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
         </div>
         {/* Where the sidebar's Library button was, so it is still under the pointer. */}
         <div className="flex h-12.5 shrink-0 items-center pl-2">
-          <Button icon={BackIcon} label="Close Library (Esc)" onClick={onClose} />
+          <Button icon={BackIcon} label={strings.library.panel.close} onClick={onClose} />
         </div>
       </motion.nav>
 
@@ -158,7 +177,7 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
                   setQuery("");
                 }
               }}
-              placeholder={`Search ${shown.name}…`}
+              placeholder={shown.search}
               spellCheck={false}
               className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-3"
             />
@@ -208,14 +227,14 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
                 browser.open("chrome://settings");
               }}
             >
-              More Settings…
+              {strings.library.panel.moreSettings}
             </Button>
           )}
           {/* Downloads and settings are not made here. */}
-          {section !== "downloads" && section !== "settings" && (
+          {shown.create && (
             <Button
               icon={Plus}
-              label={`New ${shown.item}`}
+              label={shown.create}
               // There is no list to add to until it has been read; a space is
               // made in a profile, so it needs both.
               disabled={(section === "profiles" && !profiles) || (section === "spaces" && !(profiles && spaces.spaces))}

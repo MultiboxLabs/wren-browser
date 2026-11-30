@@ -6,6 +6,7 @@
 import { type KeyboardEvent, type PointerEvent, useId, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";
+import { strings } from "@/strings";
 import type { EditProps } from "./edit";
 
 const WIDTH = 224;
@@ -73,7 +74,7 @@ export function IntensitySlider({ doc, edit, end }: EditProps) {
       ref={track}
       role="slider"
       tabIndex={0}
-      aria-label="Intensity"
+      aria-label={strings.pickers.theme.intensity}
       aria-valuemin={0}
       aria-valuemax={1}
       aria-valuenow={Number(intensity.toFixed(2))}

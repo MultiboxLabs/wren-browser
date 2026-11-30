@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 import type { SpaceTheme } from "@/ipc";
 import { useWindowAspect } from "@/utils/aspect";
 import { arrowFill } from "@/utils/theme";
+import { strings } from "@/strings";
 import { IconPicker } from "./icon-picker/icon-picker";
 import { ThemePicker } from "./theme-picker/theme-picker";
 import { Popover } from "./ui/popover";
@@ -29,7 +30,7 @@ export function IconPopover({
     setOpen(false);
   };
   return (
-    <Popover open={open} onOpenChange={setOpen} label="Icon" trigger={trigger}>
+    <Popover open={open} onOpenChange={setOpen} label={strings.library.editSpace.icon} trigger={trigger}>
       <IconPicker value={icon} onChange={choose} />
     </Popover>
   );
@@ -54,7 +55,7 @@ export function ThemePopover({
     <Popover
       open={open}
       onOpenChange={setOpen}
-      label="Theme"
+      label={strings.library.editSpace.theme}
       // Beside what it is in: it is taller than there is room for above or below it.
       side="right"
       arrowFill={arrowFill(theme, windowAspect, "right")}

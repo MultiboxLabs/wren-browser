@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import type { DownloadIndicator } from "@/ipc";
 import { EASE_OUT, scaleTo } from "@/utils/motion";
+import { strings } from "@/strings";
 import { ProgressRing } from "./progress-ring";
 
 // How long the filled ring shows before it goes, in milliseconds.
@@ -31,7 +32,7 @@ export function Indicator({ indicator }: { indicator: DownloadIndicator | null }
     <AnimatePresence>
       {shown && (
         <motion.span
-          aria-label={`${shown.inProgress} ${shown.inProgress === 1 ? "Download" : "Downloads"} in Progress`}
+          aria-label={strings.downloads.list.inProgress({ count: shown.inProgress })}
           initial={{ opacity: 0, ...scaleTo(still, 0.8) }}
           animate={{ opacity: 1, ...scaleTo(still, 1) }}
           exit={{ opacity: 0, ...scaleTo(still, 0.8) }}

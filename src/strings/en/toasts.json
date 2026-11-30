@@ -1,0 +1,8 @@
+{
+  "own": {
+    "urlCopied": "Copied current URL",
+    "zoom": "{percent}%",
+    "upToDate": "Wren is up to date",
+    "checkFailed": "Couldn’t check for updates"
+  }
+}

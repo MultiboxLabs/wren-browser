@@ -9,6 +9,7 @@ import { Button, type Icon as IconType } from "@/components/ui/button";
 import { press } from "@/components/ui/press";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
+import { strings } from "@/strings";
 
 /** Whether `query`, already lowercased, is in any of `texts`. */
 export const matches = (query: string, ...texts: (string | undefined)[]) =>
@@ -65,7 +66,7 @@ export function Loading() {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <div role="status" aria-label="Loading" className="grid justify-center pt-10">
+    <div role="status" aria-label={strings.library.panel.loading} className="grid justify-center pt-10">
       <LoaderCircle
         size={18}
         strokeWidth={2}
@@ -76,12 +77,12 @@ export function Loading() {
   );
 }
 
-export function LoadFailed({ what, onRetry }: { what: string; onRetry: () => void }) {
+export function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 pt-10">
-      <p className="text-fg-3">Could Not Load {what}</p>
+      <p className="text-fg-3">{message}</p>
       <Button variant="filled" onClick={onRetry}>
-        Try Again
+        {strings.common.buttons.tryAgain}
       </Button>
     </div>
   );

@@ -7,6 +7,7 @@
 // Settings' Ask Before Moving Tabs does.
 
 import { useEffect, useRef, useState } from "react";
+import { strings } from "@/strings";
 import { SpaceIcon } from "./space-icon";
 import { TileBadge, TileIcon, toneOf } from "./tile-icon";
 import { Checkbox } from "./ui/checkbox";
@@ -54,10 +55,10 @@ export function ProfileMoveDialog() {
       icon={<Destination space={to} />}
       title={question ? titleOf(question, to.name) : ""}
       description={question ? descriptionOf(question, to.name) : undefined}
-      action={{ label: "Move", onPress: move }}
+      action={{ label: strings.dialogs.moveToProfile.move, onPress: move }}
       aside={
         <Checkbox checked={dontAsk} onCheckedChange={setDontAsk}>
-          Don’t ask again
+          {strings.dialogs.moveToProfile.dontAsk}
         </Checkbox>
       }
       keys
@@ -68,19 +69,16 @@ export function ProfileMoveDialog() {
 
 /** The title, by what goes: a tab, a group or several tabs, as Move 3 Tabs to "Work"? */
 function titleOf({ what, tabs }: MoveQuestion, name: string) {
-  const moved = what === "tab" ? "Tab" : what === "group" ? "Group" : `${tabs} Tabs`;
-  return `Move ${moved} to “${name}”?`;
+  if (what === "tab") return strings.dialogs.moveToProfile.tabTitle({ space: name });
+  if (what === "group") return strings.dialogs.moveToProfile.groupTitle({ space: name });
+  return strings.dialogs.moveToProfile.tabsTitle({ count: tabs, space: name });
 }
 
 /** What the user loses of the tabs that go, which is the reason to ask. */
 function descriptionOf({ what }: MoveQuestion, name: string) {
-  const lost =
-    what === "tab"
-      ? "The tab opens again there, without its history or anything you’ve typed in it"
-      : what === "group"
-        ? "The group’s tabs open again there, without their history or anything you’ve typed in them"
-        : "The tabs open again there, without their history or anything you’ve typed in them";
-  return `“${name}” uses another profile. ${lost}, and you may need to sign in again.`;
+  if (what === "tab") return strings.dialogs.moveToProfile.tabBody({ space: name });
+  if (what === "group") return strings.dialogs.moveToProfile.groupBody({ space: name });
+  return strings.dialogs.moveToProfile.tabsBody({ space: name });
 }
 
 // The space the tabs go to: its icon in white on a tile of its colour, with

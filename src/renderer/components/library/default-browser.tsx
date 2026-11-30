@@ -8,13 +8,15 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { DefaultBrowser } from "@/ipc";
 import { TileBadge, WrenTile } from "@/components/tile-icon";
 import { Button } from "@/components/ui/button";
+import { strings } from "@/strings";
 
 // Its lines, by whether Wren is the default and may be made so.
 export function defaultBrowserText({ isDefault, canSet }: DefaultBrowser) {
-  if (isDefault) return { title: "Wren Is Your Default Browser", about: "Links you click in other apps open here." };
+  if (isDefault)
+    return { title: strings.library.defaultBrowser.isDefault, about: strings.library.defaultBrowser.isDefaultAbout };
   return {
-    title: "Make Wren Your Default",
-    about: canSet ? "Links you click in other apps will open here." : "Your organisation chooses the default browser."
+    title: strings.library.defaultBrowser.make,
+    about: canSet ? strings.library.defaultBrowser.makeAbout : strings.library.defaultBrowser.managed
   };
 }
 
@@ -64,7 +66,7 @@ export function DefaultBrowserCard({ state, onSet }: { state: DefaultBrowser; on
                 disabled={!state.canSet}
                 onClick={onSet}
               >
-                Make Default
+                {strings.library.defaultBrowser.makeDefault}
               </Button>
             </div>
           </motion.div>

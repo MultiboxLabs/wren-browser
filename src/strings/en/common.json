@@ -6,7 +6,10 @@
     "tryAgain": "Try Again",
     "close": "Close",
     "cancel": "Cancel",
-    "delete": "Delete"
+    "delete": "Delete",
+    "ok": "OK",
+    "save": "Save",
+    "done": "Done"
   },
   "app": {
     "name": "Wren"

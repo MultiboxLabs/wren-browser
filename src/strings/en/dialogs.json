@@ -1,0 +1,24 @@
+{
+  "moveToProfile": {
+    "move": "Move",
+    "dontAsk": "Don’t ask again",
+    "tabTitle": "Move Tab to “{space}”?",
+    "groupTitle": "Move Group to “{space}”?",
+    "tabsTitle": {
+      "one": "Move {count} Tab to “{space}”?",
+      "other": "Move {count} Tabs to “{space}”?"
+    },
+    "tabBody": "“{space}” uses another profile. The tab opens again there, without its history or anything you’ve typed in it, and you may need to sign in again.",
+    "groupBody": "“{space}” uses another profile. The group’s tabs open again there, without their history or anything you’ve typed in them, and you may need to sign in again.",
+    "tabsBody": "“{space}” uses another profile. The tabs open again there, without their history or anything you’ve typed in them, and you may need to sign in again."
+  },
+  "quit": {
+    "title": "Quit Wren?",
+    "body": "Your windows and tabs will be here when you come back.",
+    "quit": "Quit",
+    "alwaysQuit": "Always Quit"
+  },
+  "keys": {
+    "escape": "esc"
+  }
+}
