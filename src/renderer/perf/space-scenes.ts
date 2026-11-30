@@ -39,6 +39,7 @@ import {
   spaces,
   tab
 } from "./dragging";
+import { strings } from "@/strings";
 
 /** The scenes between spaces, for a run whose pages are at `url`. */
 export const spaceScenes = (url: string): Scene[] => [
@@ -88,7 +89,7 @@ export const spaceScenes = (url: string): Scene[] => [
       },
       {
         name: "Add to Favourites, which both spaces show",
-        does: chosen(tab(1), "Add to Favourites"),
+        does: chosen(tab(1), strings.menus.item.addToFavourites),
         shows: "favs 1 / favs 1 | pins 0 | tabs {2 3}"
       },
       keepsTabs(pin(1), 0, {
@@ -98,7 +99,7 @@ export const spaceScenes = (url: string): Scene[] => [
       }),
       {
         name: "a pinned tab's Close Tab",
-        does: chosen(pin(0), "Close Tab"),
+        does: chosen(pin(0), strings.menus.item.closeTab),
         shows: "pins 1 / pins 0 | tabs {2 3}"
       },
       {
@@ -117,7 +118,7 @@ export const spaceScenes = (url: string): Scene[] => [
         name: "Add to Favourites in the second space",
         does: async () => {
           await shownSpace(1)();
-          await chosen(tab(2), "Add to Favourites")();
+          await chosen(tab(2), strings.menus.item.addToFavourites)();
           await isOpenIn(pin(2), 1)();
         },
         shows: "favs 2 | pins 1 0 / favs 2 | tabs 0 {3}"
@@ -134,7 +135,7 @@ export const spaceScenes = (url: string): Scene[] => [
         name: "Close Tab from the favourite's menu in the second space, which closes its tab in the first",
         does: async () => {
           await shownSpace(1)();
-          await chosen(pin(2), "Close Tab")();
+          await chosen(pin(2), strings.menus.item.closeTab)();
           await isUnopened(pin(2))();
         },
         shows: "favs 2 | pins 1 0 / favs 2 | tabs 0 {3}"
@@ -148,7 +149,7 @@ export const spaceScenes = (url: string): Scene[] => [
           await shows("favs 2 | pins 1 0 / favs 2 | tabs 8 7 0 {3}");
           await dragged(tab(8), half(tab(7), "right"))();
           await shows("favs 2 | pins 1 0 / favs 2 | tabs (7|8) 0 {3}");
-          await chosen(tab(7), "Add to Favourites")();
+          await chosen(tab(7), strings.menus.item.addToFavourites)();
         },
         shows: "favs 2 (7|8) | pins 1 0 / favs 2 (7|8) | tabs 0 {3}"
       },
@@ -173,7 +174,7 @@ export const spaceScenes = (url: string): Scene[] => [
         does: async () => {
           await opened(pin(2))();
           await isOpenIn(pin(2), 1)();
-          await chosen(pin(2), "Close Tab")();
+          await chosen(pin(2), strings.menus.item.closeTab)();
           await isUnopened(pin(2))();
           await shownSpace(0)();
           await opened(pin(2))();
@@ -348,7 +349,7 @@ export const spaceScenes = (url: string): Scene[] => [
       },
       {
         name: "Pin to Space",
-        does: chosen(pin(0), "Pin to Space"),
+        does: chosen(pin(0), strings.menus.item.pinToSpace),
         shows: "pins (0|5) / nothing / tabs {3 4} (2|1)"
       },
       {

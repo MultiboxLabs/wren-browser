@@ -11,6 +11,8 @@ use wren::{
 
 use super::enabled;
 
+use crate::app::strings;
+
 pub const OPEN_LINK_IN_MINI_WREN: &str = "open-link-in-mini-wren";
 
 // Chromium's items that open a link in a tab or a window. When Open Link as
@@ -103,7 +105,10 @@ fn adjust_link_items(items: &mut Vec<MenuItem>, has_link: bool, link_enabled: bo
         items.insert(
             index + 1,
             enabled(
-                MenuItem::item(OPEN_LINK_IN_MINI_WREN, "Open Link in Mini Wren"),
+                MenuItem::item(
+                    OPEN_LINK_IN_MINI_WREN,
+                    strings::menus::page::OPEN_LINK_IN_MINI_WREN,
+                ),
                 link_enabled,
             ),
         );
@@ -125,7 +130,10 @@ mod tests {
 
     fn mini_wren(on: bool) -> MenuItem {
         enabled(
-            MenuItem::item(OPEN_LINK_IN_MINI_WREN, "Open Link in Mini Wren"),
+            MenuItem::item(
+                OPEN_LINK_IN_MINI_WREN,
+                strings::menus::page::OPEN_LINK_IN_MINI_WREN,
+            ),
             on,
         )
     }

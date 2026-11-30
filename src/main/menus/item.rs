@@ -12,6 +12,7 @@
 use wren::{BrowserTab, MenuItem, SplitLayout, TabGroup};
 
 use super::enabled;
+use crate::app::strings;
 use crate::db::PinId;
 use crate::pins;
 use crate::sidebar::items::menu::{Subject, What};
@@ -65,7 +66,10 @@ pub fn item_menu(subject: &Subject) -> Result<Vec<MenuItem>, String> {
             let own = tab.state().ok().and_then(|state| state.group);
             let mut with = joins(subject, own, false);
             if own.is_some() {
-                with.push(MenuItem::item(LEAVE_GROUP, "Remove from Group"));
+                with.push(MenuItem::item(
+                    LEAVE_GROUP,
+                    strings::menus::item::REMOVE_FROM_GROUP,
+                ));
             }
             with.extend(split(subject, *tab, true));
             vec![
@@ -77,7 +81,7 @@ pub fn item_menu(subject: &Subject) -> Result<Vec<MenuItem>, String> {
         }
         What::Marked { .. } => vec![
             joins(subject, None, true),
-            vec![MenuItem::item(CLOSE, "Close Tabs")],
+            vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TABS)],
             keeps_tab(&subject.place, true),
         ],
         What::MarkedPins {
@@ -92,7 +96,7 @@ pub fn item_menu(subject: &Subject) -> Result<Vec<MenuItem>, String> {
             vec![
                 joins_folder(folders),
                 if open {
-                    vec![MenuItem::item(CLOSE, "Close Tabs")]
+                    vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TABS)]
                 } else {
                     Vec::new()
                 },
@@ -114,17 +118,20 @@ pub fn item_menu(subject: &Subject) -> Result<Vec<MenuItem>, String> {
         }
         What::Folder(_) => vec![
             names(true),
-            vec![MenuItem::item(DELETE_FOLDER, "Delete Folder…")],
+            vec![MenuItem::item(
+                DELETE_FOLDER,
+                strings::menus::item::DELETE_FOLDER,
+            )],
         ],
         What::Group { group, .. } => vec![
             vec![
-                MenuItem::item(NEW_TAB_IN_GROUP, "New Tab in Group"),
-                MenuItem::item(RENAME, "Rename Group…"),
-                MenuItem::submenu("Colour", color_items(*group, COLOR)?),
+                MenuItem::item(NEW_TAB_IN_GROUP, strings::menus::item::NEW_TAB_IN_GROUP),
+                MenuItem::item(RENAME, strings::menus::item::RENAME_GROUP),
+                MenuItem::submenu(strings::menus::item::COLOUR, color_items(*group, COLOR)?),
             ],
             vec![
-                MenuItem::item(UNGROUP, "Ungroup"),
-                MenuItem::item(CLOSE_GROUP, "Close Group"),
+                MenuItem::item(UNGROUP, strings::menus::item::UNGROUP),
+                MenuItem::item(CLOSE_GROUP, strings::menus::item::CLOSE_GROUP),
             ],
         ],
     };
@@ -147,7 +154,7 @@ fn joined(sections: Vec<Vec<MenuItem>>) -> Vec<MenuItem> {
 fn opens(tab: Option<BrowserTab>) -> Vec<MenuItem> {
     match tab {
         Some(_) => Vec::new(),
-        None => vec![MenuItem::item(OPEN, "Open")],
+        None => vec![MenuItem::item(OPEN, strings::menus::item::OPEN)],
     }
 }
 
@@ -156,14 +163,18 @@ fn opens(tab: Option<BrowserTab>) -> Vec<MenuItem> {
 fn page(tab: Option<BrowserTab>) -> Vec<MenuItem> {
     let mut items = Vec::new();
     if tab.is_some() {
-        items.push(MenuItem::item(RELOAD, "Reload"));
+        items.push(MenuItem::item(RELOAD, strings::menus::item::RELOAD));
     }
-    items.push(MenuItem::item(COPY_LINK, "Copy Link"));
+    items.push(MenuItem::item(COPY_LINK, strings::menus::item::COPY_LINK));
     if let Some(tab) = tab {
         let muted = tab.state().is_ok_and(|state| state.muted);
         items.push(MenuItem::item(
             MUTE,
-            if muted { "Unmute Tab" } else { "Mute Tab" },
+            if muted {
+                strings::menus::item::UNMUTE_TAB
+            } else {
+                strings::menus::item::MUTE_TAB
+            },
         ));
     }
     items
@@ -172,7 +183,10 @@ fn page(tab: Option<BrowserTab>) -> Vec<MenuItem> {
 // A tab of the list's page section, with Duplicate after Reload, which
 // copies a split whole (`tabs::duplicate`).
 fn duplicates(mut items: Vec<MenuItem>) -> Vec<MenuItem> {
-    items.insert(1, MenuItem::item(DUPLICATE, "Duplicate"));
+    items.insert(
+        1,
+        MenuItem::item(DUPLICATE, strings::menus::item::DUPLICATE),
+    );
     items
 }
 
@@ -182,8 +196,8 @@ fn goes_back(away: bool) -> Vec<MenuItem> {
         return Vec::new();
     }
     vec![
-        MenuItem::item(GO_BACK, "Go Back to Pinned URL"),
-        MenuItem::item(UPDATE_URL, "Update to Current URL"),
+        MenuItem::item(GO_BACK, strings::menus::item::GO_BACK_TO_PINNED_URL),
+        MenuItem::item(UPDATE_URL, strings::menus::item::UPDATE_TO_CURRENT_URL),
     ]
 }
 
@@ -191,11 +205,15 @@ fn goes_back(away: bool) -> Vec<MenuItem> {
 // the window it is in allows: pins only in a window on a space, and
 // favourites not in an off-the-record one.
 fn keeps_tab(place: &Place, several: bool) -> Vec<MenuItem> {
-    let pin = if several { "Pin Tabs" } else { "Pin Tab" };
+    let pin = if several {
+        strings::menus::item::PIN_TABS
+    } else {
+        strings::menus::item::PIN_TAB
+    };
     vec![
         enabled(MenuItem::item(PIN_TAB, pin), place.space().is_some()),
         enabled(
-            MenuItem::item(ADD_FAVORITE, "Add to Favourites"),
+            MenuItem::item(ADD_FAVORITE, strings::menus::item::ADD_TO_FAVOURITES),
             !place.is_off_the_record(),
         ),
     ]
@@ -208,13 +226,16 @@ fn keeps_pin(favorite: bool, place: &Place) -> Vec<MenuItem> {
     if favorite {
         let in_space = place.space().is_some();
         vec![
-            enabled(MenuItem::item(TO_SPACE, "Pin to Space"), in_space),
-            MenuItem::item(REMOVE, "Remove from Favourites"),
+            enabled(
+                MenuItem::item(TO_SPACE, strings::menus::item::PIN_TO_SPACE),
+                in_space,
+            ),
+            MenuItem::item(REMOVE, strings::menus::item::REMOVE_FROM_FAVOURITES),
         ]
     } else {
         vec![
-            MenuItem::item(TO_FAVORITES, "Move to Favourites"),
-            MenuItem::item(REMOVE, "Unpin"),
+            MenuItem::item(TO_FAVORITES, strings::menus::item::MOVE_TO_FAVOURITES),
+            MenuItem::item(REMOVE, strings::menus::item::UNPIN),
         ]
     }
 }
@@ -223,9 +244,15 @@ fn keeps_pin(favorite: bool, place: &Place) -> Vec<MenuItem> {
 // marked together, which may each be in any.
 fn joins(subject: &Subject, own: Option<TabGroup>, several: bool) -> Vec<MenuItem> {
     let (new, join) = if several {
-        ("Add Tabs to New Group", "Add Tabs to Group")
+        (
+            strings::menus::item::ADD_TABS_TO_NEW_GROUP,
+            strings::menus::item::ADD_TABS_TO_GROUP,
+        )
     } else {
-        ("Add Tab to New Group", "Add Tab to Group")
+        (
+            strings::menus::item::ADD_TAB_TO_NEW_GROUP,
+            strings::menus::item::ADD_TAB_TO_GROUP,
+        )
     };
     let others: Vec<MenuItem> = subject
         .browser()
@@ -258,24 +285,30 @@ fn split(subject: &Subject, tab: BrowserTab, leaves: bool) -> Vec<MenuItem> {
         let free = active.is_some_and(|active| {
             active != tab && active.state().is_ok_and(|state| state.split.is_none())
         });
-        return vec![enabled(MenuItem::item(SPLIT, "Open in Split View"), free)];
+        return vec![enabled(
+            MenuItem::item(SPLIT, strings::menus::item::OPEN_IN_SPLIT_VIEW),
+            free,
+        )];
     };
     let stacked = split
         .state()
         .is_ok_and(|state| state.layout == SplitLayout::Stacked);
     let mut items = vec![
-        MenuItem::item(SWAP, "Swap Sides"),
+        MenuItem::item(SWAP, strings::menus::item::SWAP_SIDES),
         MenuItem::item(
             LAYOUT,
             if stacked {
-                "Show Side by Side"
+                strings::menus::item::SHOW_SIDE_BY_SIDE
             } else {
-                "Show Stacked"
+                strings::menus::item::SHOW_STACKED
             },
         ),
     ];
     if leaves {
-        items.push(MenuItem::item(UNSPLIT, "Exit Split View"));
+        items.push(MenuItem::item(
+            UNSPLIT,
+            strings::menus::item::EXIT_SPLIT_VIEW,
+        ));
     }
     items
 }
@@ -287,9 +320,15 @@ fn joins_folder(folders: &[(PinId, String)]) -> Vec<MenuItem> {
         .iter()
         .map(|(id, name)| MenuItem::item(format!("{JOIN_FOLDER}{id}"), name.as_str()))
         .collect();
-    let mut items = vec![MenuItem::item(NEW_FOLDER, "Add Tabs to New Folder")];
+    let mut items = vec![MenuItem::item(
+        NEW_FOLDER,
+        strings::menus::item::ADD_TABS_TO_NEW_FOLDER,
+    )];
     if !into.is_empty() {
-        items.push(MenuItem::submenu("Add Tabs to Folder", into));
+        items.push(MenuItem::submenu(
+            strings::menus::item::ADD_TABS_TO_FOLDER,
+            into,
+        ));
     }
     items
 }
@@ -297,9 +336,9 @@ fn joins_folder(folders: &[(PinId, String)]) -> Vec<MenuItem> {
 // A kept tab's name, and a folder's; and a folder made beside a pinned tab
 // or in a folder (`folders`), which the favourites take none of.
 fn names(folders: bool) -> Vec<MenuItem> {
-    let mut items = vec![MenuItem::item(RENAME, "Rename…")];
+    let mut items = vec![MenuItem::item(RENAME, strings::menus::item::RENAME)];
     if folders {
-        items.push(MenuItem::item(NEW_FOLDER, "New Folder"));
+        items.push(MenuItem::item(NEW_FOLDER, strings::menus::item::NEW_FOLDER));
     }
     items
 }
@@ -311,13 +350,13 @@ fn closes_tab(subject: &Subject, tab: BrowserTab) -> Result<Vec<MenuItem>, Strin
     let row = tabs::with_split(tab);
     let last = all.iter().rposition(|each| row.contains(each));
     Ok(vec![
-        MenuItem::item(CLOSE, "Close Tab"),
+        MenuItem::item(CLOSE, strings::menus::item::CLOSE_TAB),
         enabled(
-            MenuItem::item(CLOSE_OTHERS, "Close Other Tabs"),
+            MenuItem::item(CLOSE_OTHERS, strings::menus::item::CLOSE_OTHER_TABS),
             all.len() > row.len(),
         ),
         enabled(
-            MenuItem::item(CLOSE_BELOW, "Close Tabs Below"),
+            MenuItem::item(CLOSE_BELOW, strings::menus::item::CLOSE_TABS_BELOW),
             last.is_some_and(|last| last + 1 < all.len()),
         ),
     ])
@@ -326,7 +365,7 @@ fn closes_tab(subject: &Subject, tab: BrowserTab) -> Result<Vec<MenuItem>, Strin
 // Closing an open kept tab's tabs, which leaves it unopened.
 fn closes_pin(tab: Option<BrowserTab>) -> Vec<MenuItem> {
     match tab {
-        Some(_) => vec![MenuItem::item(CLOSE, "Close Tab")],
+        Some(_) => vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TAB)],
         None => Vec::new(),
     }
 }

@@ -15,6 +15,7 @@ import {
   linked,
   makesFolder,
   menuComes,
+  menuText,
   markedMenuHolds,
   marks,
   menuHolds,
@@ -28,6 +29,7 @@ import {
   selected,
   selects,
   shows,
+  submenu,
   splitWith,
   stays
 } from "./drag-steps";
@@ -54,6 +56,7 @@ import {
   tileEdge
 } from "./dragging";
 import { spaceScenes } from "./space-scenes";
+import { strings } from "@/strings";
 
 /** The scenes, for a run whose pages are at `url`. */
 export const scenes = (url: string): Scene[] => [
@@ -364,83 +367,141 @@ export const scenes = (url: string): Scene[] => [
         name: "a tab's menu",
         does: menuHolds(
           tab(1),
-          "Reload, Duplicate, Copy Link, Mute Tab | Add Tab to New Group, Open in Split View | Close Tab, Close Other Tabs, Close Tabs Below | Pin Tab, Add to Favourites"
+          menuText(
+            [
+              strings.menus.item.reload,
+              strings.menus.item.duplicate,
+              strings.menus.item.copyLink,
+              strings.menus.item.muteTab
+            ],
+            [strings.menus.item.addTabToNewGroup, strings.menus.item.openInSplitView],
+            [strings.menus.item.closeTab, strings.menus.item.closeOtherTabs, strings.menus.item.closeTabsBelow],
+            [strings.menus.item.pinTab, strings.menus.item.addToFavourites]
+          )
         ),
         shows: "tabs 0 1 2 3 4 5"
       },
-      { name: "Pin Tab", does: chosen(tab(1), "Pin Tab"), shows: "pins 1 | tabs 0 2 3 4 5" },
-      { name: "Pin Tab, above the pins there are", does: chosen(tab(2), "Pin Tab"), shows: "pins 2 1 | tabs 0 3 4 5" },
+      { name: "Pin Tab", does: chosen(tab(1), strings.menus.item.pinTab), shows: "pins 1 | tabs 0 2 3 4 5" },
+      {
+        name: "Pin Tab, above the pins there are",
+        does: chosen(tab(2), strings.menus.item.pinTab),
+        shows: "pins 2 1 | tabs 0 3 4 5"
+      },
       {
         name: "an open pinned tab's menu",
         does: menuHolds(
           pin(2),
-          "Reload, Copy Link, Mute Tab | Rename…, New Folder | Close Tab | Move to Favourites, Unpin"
+          menuText(
+            [strings.menus.item.reload, strings.menus.item.copyLink, strings.menus.item.muteTab],
+            [strings.menus.item.rename, strings.menus.item.newFolder],
+            [strings.menus.item.closeTab],
+            [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
+          )
         ),
         shows: "pins 2 1 | tabs 0 3 4 5"
       },
       {
         name: "Move to Favourites",
-        does: chosen(pin(1), "Move to Favourites"),
+        does: chosen(pin(1), strings.menus.item.moveToFavourites),
         shows: "favs 1 | pins 2 | tabs 0 3 4 5"
       },
       {
         name: "Add to Favourites",
-        does: chosen(tab(0), "Add to Favourites"),
+        does: chosen(tab(0), strings.menus.item.addToFavourites),
         shows: "favs 1 0 | pins 2 | tabs 3 4 5"
       },
-      { name: "Pin to Space", does: chosen(pin(0), "Pin to Space"), shows: "favs 1 | pins 0 2 | tabs 3 4 5" },
-      { name: "Unpin", does: chosen(pin(0), "Unpin"), shows: "favs 1 | pins 2 | tabs 3 4 5" },
+      {
+        name: "Pin to Space",
+        does: chosen(pin(0), strings.menus.item.pinToSpace),
+        shows: "favs 1 | pins 0 2 | tabs 3 4 5"
+      },
+      { name: "Unpin", does: chosen(pin(0), strings.menus.item.unpin), shows: "favs 1 | pins 2 | tabs 3 4 5" },
       {
         name: "Remove from Favourites",
-        does: chosen(pin(1), "Remove from Favourites"),
+        does: chosen(pin(1), strings.menus.item.removeFromFavourites),
         shows: "pins 2 | tabs 3 4 5"
       },
-      { name: "a pinned tab's Close Tab", does: chosen(pin(2), "Close Tab"), shows: "pins 2 | tabs 3 4 5" },
+      {
+        name: "a pinned tab's Close Tab",
+        does: chosen(pin(2), strings.menus.item.closeTab),
+        shows: "pins 2 | tabs 3 4 5"
+      },
       {
         name: "an unopened pinned tab's menu",
-        does: menuHolds(pin(2), "Open | Copy Link | Rename…, New Folder | Move to Favourites, Unpin"),
+        does: menuHolds(
+          pin(2),
+          menuText(
+            [strings.menus.item.open],
+            [strings.menus.item.copyLink],
+            [strings.menus.item.rename, strings.menus.item.newFolder],
+            [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
+          )
+        ),
         shows: "pins 2 | tabs 3 4 5"
       },
       { name: "a tab onto a tab", does: dragged(tab(4), half(tab(5), "right")), shows: "pins 2 | tabs 3 (5|4)" },
       {
         name: "a split's Add Tab to New Group, which keeps the split",
-        does: chosen(tab(4), "Add Tab to New Group"),
+        does: chosen(tab(4), strings.menus.item.addTabToNewGroup),
         shows: "pins 2 | tabs 3 {(5|4)}"
       },
       {
         name: "a split's Remove from Group, which keeps the split",
-        does: chosen(tab(5), "Remove from Group"),
+        does: chosen(tab(5), strings.menus.item.removeFromGroup),
         shows: "pins 2 | tabs 3 (5|4)"
       },
       {
         name: "a split's Close Other Tabs, which keeps its other side",
-        does: chosen(tab(4), "Close Other Tabs"),
+        does: chosen(tab(4), strings.menus.item.closeOtherTabs),
         shows: "pins 2 | tabs (5|4)"
       },
       {
         name: "a group's menu",
         does: async () => {
-          await chosen(tab(4), "Add Tab to New Group")();
+          await chosen(tab(4), strings.menus.item.addTabToNewGroup)();
           await shows("pins 2 | tabs {(5|4)}");
-          await menuHolds(group(4), "New Tab in Group, Rename Group…, Colour > | Ungroup, Close Group")();
+          await menuHolds(
+            group(4),
+            menuText(
+              [strings.menus.item.newTabInGroup, strings.menus.item.renameGroup, submenu(strings.menus.item.colour)],
+              [strings.menus.item.ungroup, strings.menus.item.closeGroup]
+            )
+          )();
         },
         shows: "pins 2 | tabs {(5|4)}"
       },
-      { name: "Ungroup", does: chosen(group(4), "Ungroup"), shows: "pins 2 | tabs (5|4)" },
+      { name: "Ungroup", does: chosen(group(4), strings.menus.item.ungroup), shows: "pins 2 | tabs (5|4)" },
       { name: "a split onto the space's heading", does: dragged(tab(5), heading), shows: "pins (5|4) 2" },
       {
         name: "an open pinned split's menu",
         does: menuHolds(
           pin(5),
-          "Reload, Copy Link, Mute Tab | Swap Sides, Show Stacked | Rename…, New Folder | Close Tab | Move to Favourites, Unpin"
+          menuText(
+            [strings.menus.item.reload, strings.menus.item.copyLink, strings.menus.item.muteTab],
+            [strings.menus.item.swapSides, strings.menus.item.showStacked],
+            [strings.menus.item.rename, strings.menus.item.newFolder],
+            [strings.menus.item.closeTab],
+            [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
+          )
         ),
         shows: "pins (5|4) 2"
       },
-      { name: "a pinned split's Swap Sides", does: chosen(pin(5), "Swap Sides"), shows: "pins (4|5) 2" },
-      { name: "a pinned tab's New Folder", does: chosen(pin(2), "New Folder"), shows: "pins (4|5) 2 []" },
+      {
+        name: "a pinned split's Swap Sides",
+        does: chosen(pin(5), strings.menus.item.swapSides),
+        shows: "pins (4|5) 2"
+      },
+      {
+        name: "a pinned tab's New Folder",
+        does: chosen(pin(2), strings.menus.item.newFolder),
+        shows: "pins (4|5) 2 []"
+      },
       {
         name: "a folder's menu",
-        does: menuHolds(folder, "Rename…, New Folder | Delete Folder…"),
+        does: menuHolds(
+          folder,
+          menuText([strings.menus.item.rename, strings.menus.item.newFolder], [strings.menus.item.deleteFolder])
+        ),
         shows: "pins (4|5) 2 []"
       }
     ]
@@ -532,13 +593,17 @@ export const scenes = (url: string): Scene[] => [
         name: "the menu of marked rows",
         does: markedMenuHolds(
           [tab(5), tab(2), tab(4), tab(6)],
-          "Add Tabs to New Group | Close Tabs | Pin Tabs, Add to Favourites"
+          menuText(
+            [strings.menus.item.addTabsToNewGroup],
+            [strings.menus.item.closeTabs],
+            [strings.menus.item.pinTabs, strings.menus.item.addToFavourites]
+          )
         ),
         shows: "tabs 0 1 3 5 2 4 6 7"
       },
       {
         name: "Add Tabs to New Group",
-        does: chosenOfMarked([tab(5), tab(2), tab(4), tab(6)], "Add Tabs to New Group"),
+        does: chosenOfMarked([tab(5), tab(2), tab(4), tab(6)], strings.menus.item.addTabsToNewGroup),
         shows: "tabs 0 1 3 {5 2 4 6} 7"
       },
       {
@@ -563,7 +628,7 @@ export const scenes = (url: string): Scene[] => [
         does: async () => {
           await pressed(tab(0), { command: true }, tab(0))();
           await pressed(tab(3), { command: true }, tab(0), tab(3))();
-          await chosenOfMarked([tab(0), tab(3), tab(6)], "Close Tabs")();
+          await chosenOfMarked([tab(0), tab(3), tab(6)], strings.menus.item.closeTabs)();
         },
         shows: "tabs {5 2 4} 7"
       },
@@ -572,7 +637,7 @@ export const scenes = (url: string): Scene[] => [
         does: async () => {
           await selected(4)();
           await pressed(tab(7), { command: true }, tab(7))();
-          await chosenOfMarked([tab(4), tab(7)], "Pin Tabs")();
+          await chosenOfMarked([tab(4), tab(7)], strings.menus.item.pinTabs)();
         },
         shows: "pins 4 7 | tabs {5 2}"
       },
@@ -634,12 +699,19 @@ export const scenes = (url: string): Scene[] => [
       },
       {
         name: "the menu of marked pinned tabs",
-        does: markedMenuHolds([pin(1), pin(3)], "Add Tabs to New Folder | Close Tabs | Move to Favourites, Unpin"),
+        does: markedMenuHolds(
+          [pin(1), pin(3)],
+          menuText(
+            [strings.menus.item.addTabsToNewFolder],
+            [strings.menus.item.closeTabs],
+            [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
+          )
+        ),
         shows: "pins 0 2 4 1 3 | tabs 5 6"
       },
       {
         name: "Add Tabs to New Folder, which makes it where the first of them was",
-        does: chosenOfMarked([pin(1), pin(3)], "Add Tabs to New Folder"),
+        does: chosenOfMarked([pin(1), pin(3)], strings.menus.item.addTabsToNewFolder),
         shows: "pins 0 2 4 [1 3] | tabs 5 6"
       },
       {
@@ -659,13 +731,17 @@ export const scenes = (url: string): Scene[] => [
         name: "their menu, which has the space's folders",
         does: markedMenuHolds(
           [pin(0), pin(2), pin(4)],
-          "Add Tabs to New Folder, Add Tabs to Folder > | Close Tabs | Move to Favourites, Unpin"
+          menuText(
+            [strings.menus.item.addTabsToNewFolder, submenu(strings.menus.item.addTabsToFolder)],
+            [strings.menus.item.closeTabs],
+            [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
+          )
         ),
         shows: "pins 0 2 4 [1 3] | tabs 5 6"
       },
       {
         name: "Add Tabs to Folder, which puts them last in it",
-        does: chosenOfMarked([pin(0), pin(2), pin(4)], "New Folder"),
+        does: chosenOfMarked([pin(0), pin(2), pin(4)], strings.menus.item.newFolder),
         shows: "pins [1 3 0 2 4] | tabs 5 6"
       },
       {
@@ -678,7 +754,7 @@ export const scenes = (url: string): Scene[] => [
         does: async () => {
           await pressed(pin(1), { command: true }, pin(1))();
           await pressed(pin(3), { command: true }, pin(1), pin(3))();
-          await chosenOfMarked([pin(1), pin(3)], "Move to Favourites")();
+          await chosenOfMarked([pin(1), pin(3)], strings.menus.item.moveToFavourites)();
         },
         shows: "favs 1 3 | pins [] | tabs 5 0 2 4 6"
       },
@@ -687,12 +763,12 @@ export const scenes = (url: string): Scene[] => [
         does: async () => {
           await selected(5)();
           await pressed(tab(6), { command: true }, tab(6))();
-          await chosenOfMarked([tab(5), tab(6)], "Pin Tabs")();
+          await chosenOfMarked([tab(5), tab(6)], strings.menus.item.pinTabs)();
           await shows("favs 1 3 | pins 5 6 [] | tabs 0 2 4");
           await selected(0)();
           await pressed(pin(5), { command: true }, pin(5))();
           await pressed(pin(6), { command: true }, pin(5), pin(6))();
-          await chosenOfMarked([pin(5), pin(6)], "Unpin")();
+          await chosenOfMarked([pin(5), pin(6)], strings.menus.item.unpin)();
         },
         shows: "favs 1 3 | pins [] | tabs 0 2 4"
       },
@@ -736,8 +812,16 @@ export const scenes = (url: string): Scene[] => [
       {
         name: "a pinned tab's Close Tab, which leaves its pin unopened",
         does: async () => {
-          await chosen(pin(0), "Close Tab")();
-          await menuComes(pin(0), "Open | Copy Link | Rename…, New Folder | Move to Favourites, Unpin")();
+          await chosen(pin(0), strings.menus.item.closeTab)();
+          await menuComes(
+            pin(0),
+            menuText(
+              [strings.menus.item.open],
+              [strings.menus.item.copyLink],
+              [strings.menus.item.rename, strings.menus.item.newFolder],
+              [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
+            )
+          )();
         },
         shows: "pins 0 | tabs 1 2 3 4"
       },
@@ -747,7 +831,12 @@ export const scenes = (url: string): Scene[] => [
           await perf.reopenClosedTab();
           await menuComes(
             pin(0),
-            "Reload, Copy Link, Mute Tab | Rename…, New Folder | Close Tab | Move to Favourites, Unpin"
+            menuText(
+              [strings.menus.item.reload, strings.menus.item.copyLink, strings.menus.item.muteTab],
+              [strings.menus.item.rename, strings.menus.item.newFolder],
+              [strings.menus.item.closeTab],
+              [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
+            )
           )();
         },
         shows: "pins 0 | tabs 1 2 3 4"

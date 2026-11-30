@@ -1,0 +1,122 @@
+{
+  "app": {
+    "title": "Wren",
+    "checkForUpdates": "Check for Updates…",
+    "settings": "Settings…",
+    "setAsDefaultBrowser": "Set as Default Browser",
+    "import": "Import from Another Browser…",
+    "warnBeforeQuitting": "Warn Before Quitting (⌘Q)"
+  },
+  "file": {
+    "title": "File",
+    "newWindow": "New Window",
+    "newIncognitoWindow": "New Incognito Window",
+    "newMiniWren": "New Mini Wren",
+    "newTab": "New Tab",
+    "openLocation": "Open Location…",
+    "openAsTab": "Open as Tab",
+    "closeTab": "Close Tab",
+    "closeWindow": "Close Window"
+  },
+  "edit": {
+    "title": "Edit",
+    "copyUrl": "Copy URL"
+  },
+  "view": {
+    "title": "View",
+    "toggleSidebar": "Toggle Sidebar",
+    "toggleAddressBar": "Toggle Address Bar"
+  },
+  "spaces": {
+    "title": "Spaces"
+  },
+  "history": {
+    "title": "History",
+    "back": "Back"
+  },
+  "tab": {
+    "title": "Tab",
+    "openFavourite": "Open Favourite {number}",
+    "duplicateTab": "Duplicate Tab",
+    "moveTabUp": "Move Tab Up",
+    "moveTabDown": "Move Tab Down",
+    "closeTabsBelow": "Close Tabs Below"
+  },
+  "window": {
+    "downloads": "Downloads"
+  },
+  "help": {
+    "title": "Help"
+  },
+  "item": {
+    "open": "Open",
+    "reload": "Reload",
+    "duplicate": "Duplicate",
+    "copyLink": "Copy Link",
+    "muteTab": "Mute Tab",
+    "unmuteTab": "Unmute Tab",
+    "goBackToPinnedUrl": "Go Back to Pinned URL",
+    "updateToCurrentUrl": "Update to Current URL",
+    "addTabToNewGroup": "Add Tab to New Group",
+    "addTabsToNewGroup": "Add Tabs to New Group",
+    "addTabToGroup": "Add Tab to Group",
+    "addTabsToGroup": "Add Tabs to Group",
+    "removeFromGroup": "Remove from Group",
+    "openInSplitView": "Open in Split View",
+    "swapSides": "Swap Sides",
+    "showSideBySide": "Show Side by Side",
+    "showStacked": "Show Stacked",
+    "exitSplitView": "Exit Split View",
+    "addTabsToNewFolder": "Add Tabs to New Folder",
+    "addTabsToFolder": "Add Tabs to Folder",
+    "rename": "Rename…",
+    "newFolder": "New Folder",
+    "closeTab": "Close Tab",
+    "closeTabs": "Close Tabs",
+    "closeOtherTabs": "Close Other Tabs",
+    "closeTabsBelow": "Close Tabs Below",
+    "pinTab": "Pin Tab",
+    "pinTabs": "Pin Tabs",
+    "addToFavourites": "Add to Favourites",
+    "pinToSpace": "Pin to Space",
+    "removeFromFavourites": "Remove from Favourites",
+    "moveToFavourites": "Move to Favourites",
+    "unpin": "Unpin",
+    "deleteFolder": "Delete Folder…",
+    "newTabInGroup": "New Tab in Group",
+    "renameGroup": "Rename Group…",
+    "colour": "Colour",
+    "ungroup": "Ungroup",
+    "closeGroup": "Close Group"
+  },
+  "tabGroups": {
+    "untitled": "{colour} Group",
+    "grey": "Grey",
+    "blue": "Blue",
+    "red": "Red",
+    "yellow": "Yellow",
+    "green": "Green",
+    "pink": "Pink",
+    "purple": "Purple",
+    "cyan": "Cyan",
+    "orange": "Orange"
+  },
+  "page": {
+    "openLinkInMiniWren": "Open Link in Mini Wren"
+  },
+  "download": {
+    "open": "Open",
+    "showInFinder": "Show in Finder",
+    "copyDownloadLink": "Copy Download Link",
+    "alwaysOpenFilesOfThisType": "Always Open Files of This Type",
+    "removeFromList": "Remove from List"
+  },
+  "site": {
+    "siteSettings": "Site Settings",
+    "cookiesAndSiteData": "Cookies and Site Data…",
+    "default": "{setting} (Default)",
+    "allow": "Allow",
+    "block": "Block",
+    "ask": "Ask"
+  }
+}

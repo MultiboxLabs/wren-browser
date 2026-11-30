@@ -188,6 +188,15 @@ export const switchesTo = (at: number, step: Step): Step => ({
   }
 });
 
+/**
+ * A menu as `perf.menu` pictures it (src/main/ipc/perf.rs): its sections of
+ * labels, read from the catalog, so a label's wording can change.
+ */
+export const menuText = (...sections: string[][]) => sections.map((section) => section.join(", ")).join(" | ");
+
+/** A submenu's label, as `perf.menu` pictures it. */
+export const submenu = (label: string) => `${label} >`;
+
 /** What an item's menu would do for the item of a label, done as if it were chosen there. */
 export const chosen = (what: What, label: string) => async () => {
   const { item, side } = await menuRef(what);

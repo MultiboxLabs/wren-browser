@@ -7,6 +7,7 @@ use wren::{
 };
 
 use super::enabled;
+use crate::app::strings;
 
 const SETTINGS: &str = "settings";
 const DATA: &str = "data";
@@ -31,7 +32,7 @@ pub fn show_permission_menu(
     };
     let mut items = vec![choice(
         PermissionSetting::Default,
-        format!("{} (Default)", setting_label(permission.default_setting)),
+        strings::menus::site::default(setting_label(permission.default_setting)),
     )];
     items.extend(
         [PermissionSetting::Allow, PermissionSetting::Block]
@@ -66,8 +67,14 @@ pub fn show_site_menu(
     done: impl FnOnce(Option<String>) + 'static,
 ) -> Result<(), Error> {
     let items = [
-        enabled(MenuItem::item(SETTINGS, "Site Settings"), web),
-        enabled(MenuItem::item(DATA, "Cookies and Site Data…"), web),
+        enabled(
+            MenuItem::item(SETTINGS, strings::menus::site::SITE_SETTINGS),
+            web,
+        ),
+        enabled(
+            MenuItem::item(DATA, strings::menus::site::COOKIES_AND_SITE_DATA),
+            web,
+        ),
     ];
     super::show_context_menu(mt, view, point, &items, done)
 }
@@ -92,8 +99,8 @@ fn setting_name(setting: PermissionSetting) -> &'static str {
 
 fn setting_label(setting: PermissionSetting) -> &'static str {
     match setting {
-        PermissionSetting::Allow => "Allow",
-        PermissionSetting::Block => "Block",
-        PermissionSetting::Ask | PermissionSetting::Default => "Ask",
+        PermissionSetting::Allow => strings::menus::site::ALLOW,
+        PermissionSetting::Block => strings::menus::site::BLOCK,
+        PermissionSetting::Ask | PermissionSetting::Default => strings::menus::site::ASK,
     }
 }

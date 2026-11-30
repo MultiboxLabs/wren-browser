@@ -9,7 +9,7 @@ use wren::{
 };
 
 use super::{enabled, set_icon_menu};
-use crate::app::State;
+use crate::app::{State, strings};
 use crate::db::SpaceId;
 use crate::peeks;
 use crate::spaces;
@@ -204,40 +204,74 @@ fn main_menu(
     let mut menu = vec![
         app_menu(mt, updates, true, default),
         MenuItem::submenu(
-            "File",
+            strings::menus::file::TITLE,
             vec![
                 // A window of spaces, on the key window's space, or the one
                 // used last (`windows::new_window`).
-                keyed(NEW_WINDOW, "New Window", "n", MenuModifiers::PRIMARY),
+                keyed(
+                    NEW_WINDOW,
+                    strings::menus::file::NEW_WINDOW,
+                    "n",
+                    MenuModifiers::PRIMARY,
+                ),
                 // The off-the-record side of the key window's profile, in a
                 // window of its own that shows only it: ⇧⌘N.
                 keyed(
                     NEW_INCOGNITO_WINDOW,
-                    "New Incognito Window",
+                    strings::menus::file::NEW_INCOGNITO_WINDOW,
                     "N",
                     MenuModifiers::PRIMARY,
                 ),
                 // An empty Mini Wren (windows/mini_wren/from_apps.rs).
-                keyed_by(NEW_MINI_WREN, "New Mini Wren", mini_wren_key()),
+                keyed_by(
+                    NEW_MINI_WREN,
+                    strings::menus::file::NEW_MINI_WREN,
+                    mini_wren_key(),
+                ),
                 // The app's own, not Chromium's: both open the page's
                 // omnibox, which opens what is chosen in a new tab at the
                 // top of the sidebar's list, or in the active tab. Chromium's
                 // New Tab page is never shown.
-                keyed(NEW_TAB, "New Tab", "t", MenuModifiers::PRIMARY),
-                keyed(OPEN_LOCATION, "Open Location…", "l", MenuModifiers::PRIMARY),
+                keyed(
+                    NEW_TAB,
+                    strings::menus::file::NEW_TAB,
+                    "t",
+                    MenuModifiers::PRIMARY,
+                ),
+                keyed(
+                    OPEN_LOCATION,
+                    strings::menus::file::OPEN_LOCATION,
+                    "l",
+                    MenuModifiers::PRIMARY,
+                ),
                 // A Mini Wren's page to a tab, as its toolbar's Open button
                 // does, or the peek shown to a tab of the list, as its
                 // Open as Tab button does; greyed out otherwise (`allowed`).
-                keyed(OPEN_AS_TAB, "Open as Tab", "o", MenuModifiers::PRIMARY),
+                keyed(
+                    OPEN_AS_TAB,
+                    strings::menus::file::OPEN_AS_TAB,
+                    "o",
+                    MenuModifiers::PRIMARY,
+                ),
                 MenuItem::chromium(Command::NewSplitTab),
                 MenuItem::Separator,
                 // The app's own: the last tab closes the space's Browser, and
                 // with no tab, the window.
-                keyed(CLOSE_TAB, "Close Tab", "w", MenuModifiers::PRIMARY),
+                keyed(
+                    CLOSE_TAB,
+                    strings::menus::file::CLOSE_TAB,
+                    "w",
+                    MenuModifiers::PRIMARY,
+                ),
                 // The app's own, so the close button's path is taken: the
                 // last window closes the app. An upper-case key is the key
                 // with Shift: ⇧⌘W.
-                keyed(CLOSE_WINDOW, "Close Window", "W", MenuModifiers::PRIMARY),
+                keyed(
+                    CLOSE_WINDOW,
+                    strings::menus::file::CLOSE_WINDOW,
+                    "W",
+                    MenuModifiers::PRIMARY,
+                ),
                 MenuItem::Separator,
                 MenuItem::chromium(Command::ReopenClosedTab),
             ],
@@ -245,7 +279,12 @@ fn main_menu(
         edit_menu(
             // The active tab's address, with a toast saying so.
             // An upper-case key is the key with Shift: ⇧⌘C.
-            vec![keyed(COPY_URL, "Copy URL", "C", MenuModifiers::PRIMARY)],
+            vec![keyed(
+                COPY_URL,
+                strings::menus::edit::COPY_URL,
+                "C",
+                MenuModifiers::PRIMARY,
+            )],
             // Each opens the page's find bar.
             vec![
                 MenuItem::Separator,
@@ -255,11 +294,11 @@ fn main_menu(
             ],
         ),
         MenuItem::submenu(
-            "View",
+            strings::menus::view::TITLE,
             vec![
                 keyed(
                     TOGGLE_SIDEBAR,
-                    "Toggle Sidebar",
+                    strings::menus::view::TOGGLE_SIDEBAR,
                     "s",
                     MenuModifiers::PRIMARY,
                 ),
@@ -267,7 +306,7 @@ fn main_menu(
                 // Address Bar in the Library's settings is: ⇧⌘D.
                 keyed(
                     TOGGLE_ADDRESS_BAR,
-                    "Toggle Address Bar",
+                    strings::menus::view::TOGGLE_ADDRESS_BAR,
                     "D",
                     MenuModifiers::PRIMARY,
                 ),
@@ -288,14 +327,19 @@ fn main_menu(
                 MenuItem::role(MenuRole::ToggleFullScreen),
             ],
         ),
-        MenuItem::submenu("Spaces", space_items(spaces)),
+        MenuItem::submenu(strings::menus::spaces::TITLE, space_items(spaces)),
         MenuItem::submenu(
-            "History",
+            strings::menus::history::TITLE,
             vec![
                 // The app's own: with nothing to go back to, it closes the
                 // active tab and returns to the tab that opened it
                 // (tabs/back.rs).
-                keyed(BACK, "Back", "[", MenuModifiers::PRIMARY),
+                keyed(
+                    BACK,
+                    strings::menus::history::BACK,
+                    "[",
+                    MenuModifiers::PRIMARY,
+                ),
                 back_by_arrow(),
                 MenuItem::chromium(Command::Forward),
                 MenuItem::chromium(Command::Home),
@@ -305,7 +349,7 @@ fn main_menu(
             ],
         ),
         MenuItem::submenu(
-            "Tab",
+            strings::menus::tab::TITLE,
             vec![
                 MenuItem::chromium(Command::SelectNextTab),
                 MenuItem::chromium(Command::SelectPreviousTab),
@@ -317,20 +361,25 @@ fn main_menu(
                 // The app's own, as the sidebar's Duplicate is: the copy
                 // stays in the background, and a split is copied whole
                 // (`tabs::duplicate`). ⌥⇧D.
-                keyed(DUPLICATE_TAB, "Duplicate Tab", "D", MenuModifiers::ALT),
+                keyed(
+                    DUPLICATE_TAB,
+                    strings::menus::tab::DUPLICATE_TAB,
+                    "D",
+                    MenuModifiers::ALT,
+                ),
                 MenuItem::chromium(Command::MuteSite),
                 MenuItem::chromium(Command::GroupTab),
                 MenuItem::Separator,
                 // Up and down the sidebar's list.
                 keyed(
                     MOVE_TAB_UP,
-                    "Move Tab Up",
+                    strings::menus::tab::MOVE_TAB_UP,
                     "ArrowUp",
                     MenuModifiers::PRIMARY | MenuModifiers::ALT,
                 ),
                 keyed(
                     MOVE_TAB_DOWN,
-                    "Move Tab Down",
+                    strings::menus::tab::MOVE_TAB_DOWN,
                     "ArrowDown",
                     MenuModifiers::PRIMARY | MenuModifiers::ALT,
                 ),
@@ -339,7 +388,7 @@ fn main_menu(
                 // The tabs after it are below it in the sidebar.
                 MenuItem::Chromium {
                     command: Command::CloseTabsToRight,
-                    label: Some("Close Tabs Below".into()),
+                    label: Some(strings::menus::tab::CLOSE_TABS_BELOW.into()),
                     key: None,
                     enabled: true,
                 },
@@ -352,7 +401,7 @@ fn main_menu(
             // The Library's downloads, not chrome://downloads.
             keyed(
                 SHOW_DOWNLOADS,
-                "Downloads",
+                strings::menus::window::DOWNLOADS,
                 "l",
                 MenuModifiers::PRIMARY | MenuModifiers::ALT,
             ),
@@ -379,26 +428,28 @@ fn app_menu(
 ) -> MenuItem {
     let warning = mt.quit_warning();
     MenuItem::submenu(
-        "Wren",
+        strings::menus::app::TITLE,
         vec![
             MenuItem::role(MenuRole::About),
             // Below About, as the platform's apps have it.
             enabled(
-                MenuItem::item(CHECK_FOR_UPDATES, "Check for Updates…"),
+                MenuItem::item(CHECK_FOR_UPDATES, strings::menus::app::CHECK_FOR_UPDATES),
                 updates,
             ),
             MenuItem::Separator,
             // The Library's settings, not chrome://settings.
             enabled(
-                keyed(SHOW_SETTINGS, "Settings…", ",", MenuModifiers::PRIMARY),
+                keyed(
+                    SHOW_SETTINGS,
+                    strings::menus::app::SETTINGS,
+                    ",",
+                    MenuModifiers::PRIMARY,
+                ),
                 windows,
             ),
             default_browser_item(default),
             // wren://migrate, in a tab of the window the user browses in.
-            enabled(
-                MenuItem::item(IMPORT, "Import from Another Browser…"),
-                windows,
-            ),
+            enabled(MenuItem::item(IMPORT, strings::menus::app::IMPORT), windows),
             MenuItem::Separator,
             system(MenuRole::Services, None, vec![]),
             MenuItem::Separator,
@@ -410,7 +461,7 @@ fn app_menu(
             // (ipc/quit.rs). Policy may set it.
             MenuItem::Item {
                 id: TOGGLE_QUIT_WARNING.into(),
-                label: "Warn Before Quitting (⌘Q)".into(),
+                label: strings::menus::app::WARN_BEFORE_QUITTING.into(),
                 enabled: !warning.managed,
                 checked: warning.on,
                 hidden: false,
@@ -435,7 +486,7 @@ fn default_browser_item(default: Option<DefaultBrowserState>) -> MenuItem {
     let is_default = default.is_some_and(|default| default.state == DefaultBrowser::Yes);
     MenuItem::Item {
         id: SET_DEFAULT_BROWSER.into(),
-        label: "Set as Default Browser".into(),
+        label: strings::menus::app::SET_AS_DEFAULT_BROWSER.into(),
         enabled: !is_default && default.is_none_or(|default| default.can_set),
         checked: is_default,
         hidden: false,
@@ -492,7 +543,7 @@ const BACK_BY_ARROW: &str = "back-by-arrow";
 fn back_by_arrow() -> MenuItem {
     MenuItem::Item {
         id: BACK_BY_ARROW.into(),
-        label: "Back".into(),
+        label: strings::menus::history::BACK.into(),
         enabled: true,
         checked: false,
         hidden: true,
@@ -535,7 +586,7 @@ fn space_items(spaces: &[(SpaceId, String)]) -> Vec<MenuItem> {
 fn favorite_items() -> impl Iterator<Item = MenuItem> {
     (1..=9).map(|number| MenuItem::Item {
         id: format!("{FAVORITE}{number}"),
-        label: format!("Open Favourite {number}"),
+        label: strings::menus::tab::open_favourite(number),
         enabled: true,
         checked: false,
         hidden: true,
@@ -563,7 +614,7 @@ fn edit_menu(after_copy: Vec<MenuItem>, after: Vec<MenuItem>) -> MenuItem {
     ])
     .chain(after)
     .collect();
-    MenuItem::submenu("Edit", items)
+    MenuItem::submenu(strings::menus::edit::TITLE, items)
 }
 
 // The system's Window menu, with `after_minimize` after Minimize.
@@ -580,7 +631,7 @@ fn window_menu(after_minimize: Vec<MenuItem>) -> MenuItem {
 }
 
 fn help_menu() -> MenuItem {
-    system(MenuRole::Help, Some("Help"), vec![])
+    system(MenuRole::Help, Some(strings::menus::help::TITLE), vec![])
 }
 
 // For working on the app, in a development build only.

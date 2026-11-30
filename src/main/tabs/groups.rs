@@ -4,6 +4,8 @@
 
 use wren::{Error, TabGroup, TabGroupColor};
 
+use crate::app::strings;
+
 /// Gives a group the colour of a name (`color_name`); an unknown name
 /// changes nothing.
 pub fn set_color(group: TabGroup, name: &str) -> Result<(), Error> {
@@ -66,15 +68,15 @@ pub fn color_name(color: TabGroupColor) -> &'static str {
 /// A group colour's name, as a menu shows it.
 pub fn color_label(color: TabGroupColor) -> &'static str {
     match color {
-        TabGroupColor::Grey => "Grey",
-        TabGroupColor::Blue => "Blue",
-        TabGroupColor::Red => "Red",
-        TabGroupColor::Yellow => "Yellow",
-        TabGroupColor::Green => "Green",
-        TabGroupColor::Pink => "Pink",
-        TabGroupColor::Purple => "Purple",
-        TabGroupColor::Cyan => "Cyan",
-        TabGroupColor::Orange => "Orange",
+        TabGroupColor::Grey => strings::menus::tab_groups::GREY,
+        TabGroupColor::Blue => strings::menus::tab_groups::BLUE,
+        TabGroupColor::Red => strings::menus::tab_groups::RED,
+        TabGroupColor::Yellow => strings::menus::tab_groups::YELLOW,
+        TabGroupColor::Green => strings::menus::tab_groups::GREEN,
+        TabGroupColor::Pink => strings::menus::tab_groups::PINK,
+        TabGroupColor::Purple => strings::menus::tab_groups::PURPLE,
+        TabGroupColor::Cyan => strings::menus::tab_groups::CYAN,
+        TabGroupColor::Orange => strings::menus::tab_groups::ORANGE,
     }
 }
 
@@ -86,7 +88,7 @@ pub fn name(group: TabGroup) -> String {
             let color = group
                 .visuals()
                 .map_or(TabGroupColor::Grey, |(color, _)| color);
-            format!("{} Group", color_label(color))
+            strings::menus::tab_groups::untitled(color_label(color))
         }
     }
 }

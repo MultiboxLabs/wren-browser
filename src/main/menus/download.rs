@@ -3,6 +3,7 @@
 
 use wren::{DownloadAction, DownloadState, Error, MainThread, MenuItem, NativeView};
 
+use crate::app::strings;
 use crate::downloads;
 
 pub const OPEN: &str = "open";
@@ -23,18 +24,24 @@ pub fn show_download_menu(
     let available = state.available();
     let mut items = Vec::new();
     if available.contains(DownloadAction::OPEN) {
-        items.push(MenuItem::item(OPEN, "Open"));
+        items.push(MenuItem::item(OPEN, strings::menus::download::OPEN));
     }
     if available.contains(DownloadAction::SHOW_IN_FINDER) {
-        items.push(MenuItem::item(SHOW, "Show in Finder"));
+        items.push(MenuItem::item(
+            SHOW,
+            strings::menus::download::SHOW_IN_FINDER,
+        ));
     }
-    items.push(MenuItem::item(COPY_LINK, "Copy Download Link"));
+    items.push(MenuItem::item(
+        COPY_LINK,
+        strings::menus::download::COPY_DOWNLOAD_LINK,
+    ));
     if available.contains(DownloadAction::OPEN_WHEN_DONE) {
         items.extend([
             MenuItem::Separator,
             MenuItem::Item {
                 id: OPEN_WHEN_DONE.into(),
-                label: "Always Open Files of This Type".into(),
+                label: strings::menus::download::ALWAYS_OPEN_FILES_OF_THIS_TYPE.into(),
                 enabled: true,
                 checked: state.open_when_done,
                 hidden: false,
@@ -45,7 +52,7 @@ pub fn show_download_menu(
     if downloads::removable(state) {
         items.extend([
             MenuItem::Separator,
-            MenuItem::item(REMOVE, "Remove from List"),
+            MenuItem::item(REMOVE, strings::menus::download::REMOVE_FROM_LIST),
         ]);
     }
     super::show_context_menu(mt, view, point, &items, done)
