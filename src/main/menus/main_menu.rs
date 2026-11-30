@@ -94,7 +94,7 @@ pub fn update_main_menu(state: &State, mt: MainThread) {
     state.menu_front.set(front);
     let updates = state.updates.available();
     let default = state.default_browser.get();
-    set_main_menu(mt, &spaces::ordered(state, mt), front, updates, default);
+    set_main_menu(mt, &spaces::ordered(state), front, updates, default);
 }
 
 /// Greys out the main menu's items the window in front does not allow,
@@ -107,7 +107,7 @@ pub fn update_front_menu(state: &State, mt: MainThread) {
     }
     let front = front_menu(state);
     if state.menu_front.replace(front) != front {
-        enable_front(mt, &spaces::ordered(state, mt), front);
+        enable_front(mt, &spaces::ordered(state), front);
     }
 }
 

@@ -34,31 +34,18 @@ pub fn recent(state: &State, mt: MainThread, profile: &Profile) -> Option<SpaceI
     })
 }
 
-/// Every space, in the user's order, of any profile. Each is named, with
-/// its profile's name when there is more than one.
-pub fn ordered(state: &State, mt: MainThread) -> Vec<(SpaceId, String)> {
-    let profiles = mt.profile_list();
-    let spaces = match state.db.list_spaces() {
-        Ok(spaces) => spaces,
+/// Every space, in the user's order, of any profile, with its name.
+pub fn ordered(state: &State) -> Vec<(SpaceId, String)> {
+    match state.db.list_spaces() {
+        Ok(spaces) => spaces
+            .into_iter()
+            .map(|space| (space.id, space.name))
+            .collect(),
         Err(error) => {
             eprintln!("Wren could not read the spaces: {error}");
             Vec::new()
         }
-    };
-    let many = spaces
-        .windows(2)
-        .any(|pair| pair[0].profile != pair[1].profile);
-    spaces
-        .into_iter()
-        .map(|space| {
-            let owner = profiles.iter().find(|entry| entry.id == space.profile);
-            let name = match owner {
-                Some(owner) if many => format!("{} — {}", space.name, owner.name),
-                _ => space.name,
-            };
-            (space.id, name)
-        })
-        .collect()
+    }
 }
 
 /// Whether `space` is one of `profile`'s, and still there.
