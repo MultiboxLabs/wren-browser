@@ -6,6 +6,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use crate::app::strings;
 use crate::import::data::{Bookmarks, Pin, PinPage, is_page};
 use crate::import::source::ReadError;
 
@@ -18,7 +19,7 @@ pub fn from_json(file: &Value) -> Bookmarks {
     let roots = &file["roots"];
     let mut other = children(&roots["other"]);
     other.push(Pin::closed_folder(
-        "Mobile Bookmarks",
+        strings::import::names::MOBILE_BOOKMARKS,
         children(&roots["synced"]),
     ));
     Bookmarks {

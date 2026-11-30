@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, Profile, WebView};
 
-use crate::app::State;
+use crate::app::{State, strings};
 use crate::extensions::bridge;
 use crate::import::listing;
 use crate::import::run::{self, Plan, RunState};
@@ -100,10 +100,10 @@ pub fn handle_migrate(mt: MainThread, state: &Rc<State>) {
     let weak = Rc::downgrade(state);
     handle_calls(&MIGRATE, mt, move |here, plan| {
         if here.incognito {
-            return Err("Open wren://migrate in a normal window to bring your things over.".into());
+            return Err(strings::import::errors::INCOGNITO.into());
         }
-        let state = weak.upgrade().ok_or("The app is closing.")?;
-        let this = here.profile.ok_or("The page's profile is gone.")?;
+        let state = weak.upgrade().ok_or(strings::import::errors::CLOSING)?;
+        let this = here.profile.ok_or(strings::import::errors::PROFILE_GONE)?;
         run::start(&state, Some(this), plan, None)
     });
 }
@@ -113,7 +113,7 @@ pub fn handle_migrate(mt: MainThread, state: &Rc<State>) {
 pub fn handle_migrate_in(web_view: &WebView, state: &Rc<State>, mt: MainThread) {
     let weak = Rc::downgrade(state);
     handle_calls(web_view, mt, move |_, plan| {
-        let state = weak.upgrade().ok_or("The app is closing.")?;
+        let state = weak.upgrade().ok_or(strings::import::errors::CLOSING)?;
         onboarding::import(&state, mt, plan)
     });
 }

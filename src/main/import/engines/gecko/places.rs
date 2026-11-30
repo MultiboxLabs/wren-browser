@@ -10,6 +10,7 @@ use std::path::Path;
 use rusqlite::Connection;
 use wren::HistoryEntry;
 
+use crate::app::strings;
 use crate::import::data::{Bookmarks, Pin, PinPage, is_page};
 use crate::import::engines::unix_micros;
 use crate::import::snapshot::{self, Snapshot};
@@ -89,9 +90,15 @@ fn tree(db: &Connection) -> Result<Bookmarks, ReadError> {
             .map(|&id| pins(id, &children))
             .unwrap_or_default()
     };
-    let mut other = vec![Pin::closed_folder("Bookmarks Menu", root(MENU))];
+    let mut other = vec![Pin::closed_folder(
+        strings::import::names::BOOKMARKS_MENU,
+        root(MENU),
+    )];
     other.extend(root(OTHER));
-    other.push(Pin::closed_folder("Mobile Bookmarks", root(MOBILE)));
+    other.push(Pin::closed_folder(
+        strings::import::names::MOBILE_BOOKMARKS,
+        root(MOBILE),
+    ));
     Ok(Bookmarks {
         bar: root(TOOLBAR),
         other,

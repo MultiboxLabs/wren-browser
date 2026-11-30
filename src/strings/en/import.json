@@ -1,0 +1,115 @@
+{
+  "names": {
+    "otherBookmarks": "Other Bookmarks",
+    "bookmarksBar": "Bookmarks Bar",
+    "mobileBookmarks": "Mobile Bookmarks",
+    "bookmarksMenu": "Bookmarks Menu",
+    "readingList": "Reading List",
+    "unnamedSpace": "Space",
+    "unnamedFolder": "Folder",
+    "importedProfile": "Imported"
+  },
+  "errors": {
+    "incognito": "Open wren://migrate in a normal window to bring your things over.",
+    "closing": "The app is closing.",
+    "profileGone": "The page's profile is gone.",
+    "alreadyRunning": "Wren is already bringing things over.",
+    "notInstalled": "That browser is not installed.",
+    "nothingChosen": "There is nothing to bring over.",
+    "profilesGone": "None of those profiles are there now.",
+    "profileNotThere": "That profile is not there now.",
+    "landingGone": "That profile is gone.",
+    "noProfileHere": "There is no profile here to bring things into.",
+    "couldNotOpenProfile": "Wren could not open the profile: {error}",
+    "couldNotMakeProfile": "Wren could not make the profile: {error}"
+  },
+  "read": {
+    "missing": "{source} has none of it.",
+    "noAccess": "Wren needs Full Disk Access to read it.",
+    "refused": "Wren was not let read {source}’s keys.",
+    "unreadable": "Wren could not read it: {why}"
+  },
+  "notes": {
+    "notInStore": {
+      "one": "{count} is not in the Chrome Web Store.",
+      "other": "{count} are not in the Chrome Web Store."
+    },
+    "pinnedAlready": {
+      "one": "{count} was pinned already.",
+      "other": "{count} were pinned already."
+    },
+    "spacesThereAlready": {
+      "one": "{count} space was there already.",
+      "other": "{count} spaces were there already."
+    },
+    "leftOut": "{count} couldn't be brought over."
+  },
+  "things": {
+    "spaces": "Spaces",
+    "bookmarks": "Bookmarks",
+    "history": "History",
+    "cookies": "Cookies",
+    "extensions": "Extensions",
+    "everySpace": "Every space and its pins",
+    "spacesAndPins": "{spaces} · {pins}",
+    "spaceCount": {
+      "one": "{count} space",
+      "other": "{count} spaces"
+    },
+    "pinCount": {
+      "one": "{count} pin",
+      "other": "{count} pins"
+    },
+    "past90Days": "The past 90 days",
+    "signedIn": {
+      "one": "Stay signed in to {count} site",
+      "other": "Stay signed in to {count} sites"
+    },
+    "pinsLanded": {
+      "one": "{count} pin landed",
+      "other": "{count} pins landed"
+    },
+    "landed": "{count} landed",
+    "chooseExtensions": "{chosen} of {total} · Choose…",
+    "waiting": "Waiting",
+    "didntLand": "Didn’t land",
+    "openSettings": "Open Settings"
+  },
+  "extensionsDialog": {
+    "title": "Choose Extensions",
+    "body": "Each is installed from the Chrome Web Store, with the permissions it asks for."
+  },
+  "page": {
+    "astrayTitle": "Something went",
+    "astrayFlourish": "astray",
+    "incognitoTitle": "Not from",
+    "incognitoFlourish": "here",
+    "noneTitle": "No other browsers",
+    "noneFlourish": "nearby",
+    "noneBody": "Wren found no other browser on this Mac.",
+    "flyingTitle": "On the",
+    "flyingFlourish": "wing",
+    "flyingBody": "Keep browsing if you like. This tab shows when everything has landed.",
+    "chooseTitle": "Time to",
+    "chooseFlourish": "migrate",
+    "chooseBody": "Bring your things over from the browser you used before. It all stays on this Mac.",
+    "nothing": "{browser} has nothing to bring over.",
+    "migrateFrom": "Migrate from {browser}",
+    "needsAccess": "Wren needs Full Disk Access to read this browser’s things. Allow it, then come back here.",
+    "oldBrowser": "your old browser",
+    "mostLandedTitle": "Most of it",
+    "allLandedTitle": "Everything has",
+    "landedFlourish": "landed",
+    "landedBody": "Your things from {browser} are in Wren now.",
+    "again": "Migrate from Another Browser",
+    "browsers": "Browser",
+    "tabTitle": "Migrate to Wren"
+  },
+  "landing": {
+    "profiles": "Profiles",
+    "bringInto": "Bring into",
+    "thisProfile": "This Profile ({profile})",
+    "newProfile": "New Profile “{profile}”",
+    "newShort": "New “{profile}”"
+  }
+}

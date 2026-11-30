@@ -6,6 +6,8 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
+use crate::app::strings;
+
 /// A browser's bookmarks, as the pins they come over as: its bar's, as pins
 /// of their own, and the rest, in a folder (`OTHER_BOOKMARKS`).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -15,11 +17,11 @@ pub struct Bookmarks {
 }
 
 /// The folder the bookmarks off the bar come over in.
-pub const OTHER_BOOKMARKS: &str = "Other Bookmarks";
+pub const OTHER_BOOKMARKS: &str = strings::import::names::OTHER_BOOKMARKS;
 
 /// The folder the bar's bookmarks come over in, from a source whose bar's
 /// don't come over as pins of their own (`Source::bookmarks_bar_in_folder`).
-pub const BOOKMARKS_BAR: &str = "Bookmarks Bar";
+pub const BOOKMARKS_BAR: &str = strings::import::names::BOOKMARKS_BAR;
 
 impl Bookmarks {
     /// How many pages there are, in folders too.
@@ -177,8 +179,8 @@ pub fn count_pins(pins: &[Pin]) -> usize {
 }
 
 /// What a space or a folder the source left unnamed comes over as.
-pub const UNNAMED_SPACE: &str = "Space";
-pub const UNNAMED_FOLDER: &str = "Folder";
+pub const UNNAMED_SPACE: &str = strings::import::names::UNNAMED_SPACE;
+pub const UNNAMED_FOLDER: &str = strings::import::names::UNNAMED_FOLDER;
 
 /// `name`, or `unnamed` if the source left it empty.
 pub fn name_or(name: Option<&str>, unnamed: &str) -> String {

@@ -7,7 +7,7 @@ use std::rc::Rc;
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, Profile};
 
-use crate::app::State;
+use crate::app::{State, strings};
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -30,34 +30,30 @@ pub fn resolve(
     match landing {
         Landing::This => done(
             this.map(|this| (this.clone(), false))
-                .ok_or_else(|| "There is no profile here to bring things into.".into()),
+                .ok_or_else(|| strings::import::errors::NO_PROFILE_HERE.into()),
         ),
         Landing::Existing { id } => {
             if !mt.profile_list().iter().any(|entry| entry.id == *id) {
-                return done(Err("That profile is gone.".into()));
+                return done(Err(strings::import::errors::LANDING_GONE.into()));
             }
             mt.open_profile(Some(id), move |result| {
-                done(
-                    result
-                        .map(|profile| (profile, false))
-                        .map_err(|error| format!("Wren could not open the profile: {error:?}")),
-                )
+                done(result.map(|profile| (profile, false)).map_err(|error| {
+                    strings::import::errors::could_not_open_profile(format!("{error:?}"))
+                }))
             });
         }
         Landing::New { name } => {
             let name = match name.trim() {
-                "" => "Imported",
+                "" => strings::import::names::IMPORTED_PROFILE,
                 name => name,
             };
             let state = state.clone();
             mt.create_profile(Some(name), move |result| {
                 state.db.sync_profiles(&mt.profile_list());
                 crate::spaces::changed(&state);
-                done(
-                    result
-                        .map(|profile| (profile, true))
-                        .map_err(|error| format!("Wren could not make the profile: {error:?}")),
-                )
+                done(result.map(|profile| (profile, true)).map_err(|error| {
+                    strings::import::errors::could_not_make_profile(format!("{error:?}"))
+                }))
             });
         }
     }

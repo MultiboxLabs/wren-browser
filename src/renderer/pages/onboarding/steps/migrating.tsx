@@ -82,8 +82,7 @@ function Things({ things }: { things: ThingProgress[] }) {
 }
 
 function Progress({ progress: { state, done, total, note, thing } }: { progress: ThingProgress }) {
-  if (state === "waiting")
-    return <span className="text-subtitle text-fg-3">{strings.onboarding.migrating.waiting}</span>;
+  if (state === "waiting") return <span className="text-subtitle text-fg-3">{strings.import.things.waiting}</span>;
   if (state === "flying") {
     return (
       <span className="h-1 w-30 overflow-hidden rounded-full bg-fill">
@@ -98,7 +97,7 @@ function Progress({ progress: { state, done, total, note, thing } }: { progress:
   return (
     <span className="flex min-w-0 flex-col items-end text-subtitle leading-tight">
       <span className={cn("tabular-nums", failed ? "text-danger" : "text-fg-2")}>
-        {failed ? strings.onboarding.migrating.failed : landedText(thing, done)}
+        {failed ? strings.import.things.didntLand : landedText(thing, done)}
       </span>
       {note && <span className="truncate text-fg-3">{note}</span>}
     </span>

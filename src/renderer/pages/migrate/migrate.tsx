@@ -12,6 +12,7 @@ import { iconUrl, migrate } from "@/ipc";
 import { type MigrateState, useMigrate } from "@/state/migrate";
 import { useSystemScheme } from "@/state/window";
 import { ExtensionsDialog } from "@/components/migrate/extensions-dialog";
+import { strings } from "@/strings";
 import { Destination, Profiles } from "./profiles";
 import { type Flight, Sky } from "./sky";
 import { Sources } from "./sources";
@@ -118,24 +119,34 @@ function Content({ state }: { state: MigrateState }) {
   const { phase, error } = state;
   switch (phase) {
     case "loading":
-      return error ? <Heading title="Something went" flourish="astray" body={error} /> : <Choose state={state} />;
+      return error ? (
+        <Heading title={strings.import.page.astrayTitle} flourish={strings.import.page.astrayFlourish} body={error} />
+      ) : (
+        <Choose state={state} />
+      );
     case "incognito":
       return (
         <Heading
-          title="Not from"
-          flourish="here"
-          body="Open wren://migrate in a normal window to bring your things over."
+          title={strings.import.page.incognitoTitle}
+          flourish={strings.import.page.incognitoFlourish}
+          body={strings.import.errors.incognito}
         />
       );
     case "none":
-      return <Heading title="No other browsers" flourish="nearby" body="Wren found no other browser on this Mac." />;
+      return (
+        <Heading
+          title={strings.import.page.noneTitle}
+          flourish={strings.import.page.noneFlourish}
+          body={strings.import.page.noneBody}
+        />
+      );
     case "flying":
       return (
         <>
           <Heading
-            title="On the"
-            flourish="wing"
-            body="Keep browsing if you like. This tab shows when everything has landed."
+            title={strings.import.page.flyingTitle}
+            flourish={strings.import.page.flyingFlourish}
+            body={strings.import.page.flyingBody}
           />
           <div className="mt-8 w-full">
             <FlyingThings things={state.run!.things} />
@@ -165,9 +176,9 @@ function Choose({ state }: { state: MigrateState }) {
   const { source, sources, context } = state;
   const heading = (
     <Heading
-      title="Time to"
-      flourish="migrate"
-      body="Bring your things over from the browser you used before. It all stays on this Mac."
+      title={strings.import.page.chooseTitle}
+      flourish={strings.import.page.chooseFlourish}
+      body={strings.import.page.chooseBody}
     />
   );
   if (!sources || !context) return heading;
@@ -203,7 +214,9 @@ function Choose({ state }: { state: MigrateState }) {
           />
         )}
         {state.surveyed && !state.needsAccess && state.summaries.length === 0 && (
-          <p className="py-3 text-center text-[13px] text-(--fg-faint)">{source?.name} has nothing to bring over.</p>
+          <p className="py-3 text-center text-[13px] text-(--fg-faint)">
+            {strings.import.page.nothing({ browser: source?.name ?? "" })}
+          </p>
         )}
         {source && (
           <Button
@@ -213,7 +226,7 @@ function Choose({ state }: { state: MigrateState }) {
             disabled={!state.canStart}
             onClick={() => void state.start()}
           >
-            Migrate from {source.name}
+            {strings.import.page.migrateFrom({ browser: source.name })}
           </Button>
         )}
       </div>
@@ -232,11 +245,9 @@ function Choose({ state }: { state: MigrateState }) {
 function AccessNotice() {
   return (
     <div className="flex items-center gap-3 rounded-[12px] bg-(--group) px-3.5 py-3 text-[13px]">
-      <span className="flex-1 text-(--fg-quiet)">
-        Wren needs Full Disk Access to read this browser’s things. Allow it, then come back here.
-      </span>
+      <span className="flex-1 text-(--fg-quiet)">{strings.import.page.needsAccess}</span>
       <Button variant="filled" onClick={() => void migrate.openAccessSettings()}>
-        Open Settings
+        {strings.import.things.openSettings}
       </Button>
     </div>
   );
@@ -245,18 +256,18 @@ function AccessNotice() {
 function Landed({ state }: { state: MigrateState }) {
   const things = state.run!.things;
   const failed = things.some(({ state }) => state === "failed");
-  const name = state.sources?.find(({ id }) => id === state.run!.source)?.name ?? "your old browser";
+  const name = state.sources?.find(({ id }) => id === state.run!.source)?.name ?? strings.import.page.oldBrowser;
   return (
     <>
       <Heading
-        title={failed ? "Most of it" : "Everything has"}
-        flourish="landed"
-        body={`Your things from ${name} are in Wren now.`}
+        title={failed ? strings.import.page.mostLandedTitle : strings.import.page.allLandedTitle}
+        flourish={strings.import.page.landedFlourish}
+        body={strings.import.page.landedBody({ browser: name })}
       />
       <div className="mt-8 flex w-full flex-col gap-4">
         <FlyingThings things={things} />
         <Button variant="plain" className="self-center text-(--fg-quiet)" onClick={state.again}>
-          Migrate from Another Browser
+          {strings.import.page.again}
         </Button>
       </div>
     </>

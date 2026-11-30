@@ -7,6 +7,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use crate::app::strings;
 use crate::import::data::{Bookmarks, Pin, PinPage, is_page};
 use crate::import::source::ReadError;
 use crate::platform;
@@ -46,8 +47,8 @@ fn item(node: &Value) -> Option<Pin> {
         }
         "WebBookmarkTypeList" => {
             let name = match node["Title"].as_str().unwrap_or("") {
-                "BookmarksMenu" => "Bookmarks Menu",
-                "com.apple.ReadingList" => "Reading List",
+                "BookmarksMenu" => strings::import::names::BOOKMARKS_MENU,
+                "com.apple.ReadingList" => strings::import::names::READING_LIST,
                 title => title,
             };
             Some(Pin::closed_folder(name, children(node)))

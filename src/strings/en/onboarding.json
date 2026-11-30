@@ -22,10 +22,8 @@
     "body": "From {browser}. It all stays on this Mac.",
     "go": "Import",
     "needsAccess": "Wren needs Full Disk Access to read {browser}’s things. Allow it, then come back here.",
-    "openSettings": "Open Settings",
     "profiles": "Profiles",
     "things": "Things",
-    "extensions": "{chosen} of {total} · Choose…",
     "nothing": "{browser} has nothing to bring over."
   },
   "migrating": {
@@ -36,9 +34,7 @@
     "allLanded": "Everything has landed",
     "flying": "Bringing your things over",
     "landedBody": "Your things from {browser} are in Wren now.",
-    "flyingBody": "From {browser}. Keep this window open until everything has landed.",
-    "waiting": "Waiting",
-    "failed": "Didn’t land"
+    "flyingBody": "From {browser}. Keep this window open until everything has landed."
   },
   "icon": {
     "title": "Give your space an icon",

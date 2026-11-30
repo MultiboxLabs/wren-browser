@@ -15,6 +15,7 @@ import { WrenMark } from "@/components/icons";
 import { WrenTile } from "@/components/tile-icon";
 import type { MigrateSource } from "@/ipc";
 import { EASE_SLIDE } from "@/utils/motion";
+import { strings } from "@/strings";
 import { CloudSea } from "./cloud-sea";
 import { SourceIcon } from "@/components/migrate/source-icon";
 
@@ -78,7 +79,7 @@ export function Sky({ source, flight }: { source?: MigrateSource; flight: Flight
         <Perch at={FROM} label={source?.name ?? ""}>
           {source && <SourceIcon source={source} size={TILE} body />}
         </Perch>
-        <Perch at={TO} label="Wren">
+        <Perch at={TO} label={strings.common.app.name}>
           <WrenTile size={TILE} />
         </Perch>
         <motion.div

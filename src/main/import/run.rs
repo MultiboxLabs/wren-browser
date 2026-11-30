@@ -21,7 +21,7 @@ use super::data::{Bookmarks, Spaces};
 use super::land::profiles::{self, Landing};
 use super::land::{bookmarks, extensions, spaces};
 use super::source::{ReadError, Source, SourceProfile, SpaceSurvey, Survey};
-use crate::app::State;
+use crate::app::{State, strings};
 use crate::extensions::bridge;
 use crate::pages::MIGRATE;
 
@@ -167,11 +167,11 @@ pub fn start(
     watch: Option<Watch>,
 ) -> Result<RunState, String> {
     if current().is_some_and(|run| !run.finished) {
-        return Err("Wren is already bringing things over.".into());
+        return Err(strings::import::errors::ALREADY_RUNNING.into());
     }
-    let source = super::source(&plan.source).ok_or("That browser is not installed.")?;
+    let source = super::source(&plan.source).ok_or(strings::import::errors::NOT_INSTALLED)?;
     if plan.profiles.is_empty() || plan.things.is_empty() {
-        return Err("There is nothing to bring over.".into());
+        return Err(strings::import::errors::NOTHING_CHOSEN.into());
     }
     let id = NEXT_ID.with(|next| next.replace(next.get() + 1));
     let mut things: Vec<Thing> = Vec::new();
@@ -249,7 +249,7 @@ fn surveyed(
 ) {
     let read = match read {
         Ok(read) if !read.is_empty() => read,
-        Ok(_) => return fail_all(id, "None of those profiles are there now."),
+        Ok(_) => return fail_all(id, strings::import::errors::PROFILES_GONE),
         Err(error) => return fail_all(id, &error),
     };
     let counted = with(id, |run| {
@@ -479,11 +479,7 @@ fn install_extensions(mt: MainThread, step: Step, to: &Profile) {
                 extensions::pin(&profile, pins);
                 let missing = installed.iter().filter(|each| !**each).count();
                 if missing > 0 {
-                    let are = plural(missing, "is", "are");
-                    note(
-                        step,
-                        format!("{missing} {are} not in the Chrome Web Store."),
-                    );
+                    note(step, strings::import::notes::not_in_store(missing));
                 }
                 Landed::all(results.len() - missing)
             })
@@ -596,7 +592,7 @@ fn land_bookmarks(mt: MainThread, step: Step, read: Bookmarks) -> Option<String>
         )
     })?;
     let Some(entry) = mt.profile_list().into_iter().find(|entry| entry.id == to) else {
-        return Some("That profile is gone.".into());
+        return Some(strings::import::errors::LANDING_GONE.into());
     };
     let count = read.count();
     let added = match bookmarks::land(&app?, &entry, read, bar_in_folder) {
@@ -606,8 +602,7 @@ fn land_bookmarks(mt: MainThread, step: Step, read: Bookmarks) -> Option<String>
     landed(step, added);
     let skipped = count.saturating_sub(added);
     if skipped > 0 {
-        let were = plural(skipped, "was", "were");
-        note(step, format!("{skipped} {were} pinned already."));
+        note(step, strings::import::notes::pinned_already(skipped));
     }
     None
 }
@@ -632,15 +627,9 @@ fn land_spaces(_: MainThread, step: Step, read: Spaces) -> Option<String> {
     landed(step, added.pins);
     let skipped = added.skipped_spaces;
     if skipped > 0 {
-        let were = plural(skipped, "space was", "spaces were");
-        note(step, format!("{skipped} {were} there already."));
+        note(step, strings::import::notes::spaces_there_already(skipped));
     }
     None
-}
-
-// `one` or `many`, as `count` takes.
-fn plural<'a>(count: usize, one: &'a str, many: &'a str) -> &'a str {
-    if count == 1 { one } else { many }
 }
 
 // So much more of the step's thing has landed.
@@ -736,7 +725,7 @@ fn step_over(mt: MainThread, step: Step) {
             if let Some(first) = failures.into_iter().next() {
                 progress.note = Some(first);
             } else if left_out > 0 {
-                progress.note = Some(format!("{left_out} couldn't be brought over."));
+                progress.note = Some(strings::import::notes::left_out(left_out));
             }
             progress.total = progress.total.max(progress.done);
         }

@@ -6,6 +6,7 @@ import { press } from "@/components/ui/press";
 import type { MigrateSource } from "@/ipc";
 import { cn } from "@/utils/cn";
 import { SourceIcon } from "@/components/migrate/source-icon";
+import { strings } from "@/strings";
 
 export function Sources({
   sources,
@@ -17,7 +18,7 @@ export function Sources({
   onChoose: (id: string) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label="Browser" className="flex flex-wrap justify-center gap-2.5">
+    <div role="radiogroup" aria-label={strings.import.page.browsers} className="flex flex-wrap justify-center gap-2.5">
       {sources.map((source) => {
         const on = source.id === chosen;
         return (

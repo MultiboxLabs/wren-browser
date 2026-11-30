@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { ProfileAvatar } from "@/components/migrate/profile-avatar";
 import type { Landing, MigrateContext, SourceProfile } from "@/ipc";
 import type { ProfileChoice } from "@/state/migrate";
+import { strings } from "@/strings";
 import { Group, Row } from "./group";
 
 type Props = {
@@ -21,7 +22,7 @@ type Props = {
 
 export function Profiles({ profiles, choices, context, onChange }: Props) {
   return (
-    <Group title="Profiles">
+    <Group title={strings.import.landing.profiles}>
       {profiles.map((profile) => {
         const choice = choices[profile.id];
         if (!choice) return null;
@@ -54,7 +55,7 @@ export function Destination({ profiles: [profile], choices, context, onChange }:
     <Group>
       <Row
         icon={<ProfileAvatar name={landingName(choice.landing, context)} className="bg-(--space) text-white" />}
-        name="Bring into"
+        name={strings.import.landing.bringInto}
       >
         <LandingMenu
           profile={profile}
@@ -97,11 +98,15 @@ function LandingMenu({
 }) {
   const others = context.profiles.filter(({ id }) => id !== context.profile?.id);
   const items = [
-    { id: "this", label: `This Profile (${context.profile?.name ?? "Wren"})` },
+    {
+      id: "this",
+      label: strings.import.landing.thisProfile({ profile: context.profile?.name ?? strings.common.app.name })
+    },
     ...others.map(({ id, name }) => ({ id: `existing:${id}`, label: name })),
-    { id: "new", label: `New Profile “${profile.name}”` }
+    { id: "new", label: strings.import.landing.newProfile({ profile: profile.name }) }
   ];
-  const label = landing.kind === "new" ? `New “${landing.name}”` : landingName(landing, context);
+  const label =
+    landing.kind === "new" ? strings.import.landing.newShort({ profile: landing.name }) : landingName(landing, context);
   return (
     <Menu
       trigger={

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import type { StoreExtension } from "@/ipc";
+import { strings } from "@/strings";
 import { SourceIcon } from "./source-icon";
 
 export function ExtensionsDialog({
@@ -28,9 +29,9 @@ export function ExtensionsDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Choose Extensions"
-      description="Each is installed from the Chrome Web Store, with the permissions it asks for."
-      action={{ label: "Done", onPress: () => onChoose(ticked) }}
+      title={strings.import.extensionsDialog.title}
+      description={strings.import.extensionsDialog.body}
+      action={{ label: strings.common.buttons.done, onPress: () => onChoose(ticked) }}
     >
       <div className="flex max-h-72 flex-col gap-2 overflow-y-auto py-1">
         {extensions.map((extension) => (

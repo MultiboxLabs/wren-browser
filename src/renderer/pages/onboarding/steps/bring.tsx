@@ -44,7 +44,7 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
             <div className="flex items-center gap-3 px-3.5 py-2.5 text-onboarding-option-body">
               <span className="flex-1 text-fg-2">{strings.onboarding.bring.needsAccess({ browser: name })}</span>
               <Button variant="raised" onClick={() => void onboardingMigrate.openAccessSettings()}>
-                {strings.onboarding.bring.openSettings}
+                {strings.import.things.openSettings}
               </Button>
             </div>
           </Group>
@@ -89,7 +89,7 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
                     className="text-subtitle text-fg-3 tabular-nums hover:underline"
                     onClick={() => setChoosing(true)}
                   >
-                    {strings.onboarding.bring.extensions({
+                    {strings.import.things.chooseExtensions({
                       chosen: migrate.chosenExtensions.size,
                       total: migrate.storeExtensions.length
                     })}

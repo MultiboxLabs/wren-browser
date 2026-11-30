@@ -12,6 +12,7 @@ use serde::Serialize;
 use wren::{MainThread, Profile, ProfileListEntry};
 
 use super::{Landing, ReadError, SourceProfile, SpaceCount, SpaceSurvey, Survey};
+use crate::app::strings;
 use crate::pages::icons;
 
 /// A profile of the user's in Wren.
@@ -212,7 +213,7 @@ pub fn survey(
     answer: impl FnOnce(Result<ListedSurvey, String>) + 'static,
 ) {
     let Some(source) = super::source(source) else {
-        return answer(Err("That browser is not installed.".into()));
+        return answer(Err(strings::import::errors::NOT_INSTALLED.into()));
     };
     on_a_thread(
         move || {
@@ -223,7 +224,7 @@ pub fn survey(
             answer(
                 survey
                     .map(listed_survey)
-                    .ok_or_else(|| "That profile is not there now.".into()),
+                    .ok_or_else(|| strings::import::errors::PROFILE_NOT_THERE.into()),
             )
         },
     );

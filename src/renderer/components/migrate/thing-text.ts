@@ -3,27 +3,32 @@
 
 import type { Thing } from "@/ipc";
 import type { ThingSummary } from "@/state/migrate";
+import { strings } from "@/strings";
 
 export const NAMES: Record<Thing, string> = {
-  spaces: "Spaces",
-  bookmarks: "Bookmarks",
-  history: "History",
-  cookies: "Cookies",
-  extensions: "Extensions"
+  spaces: strings.import.things.spaces,
+  bookmarks: strings.import.things.bookmarks,
+  history: strings.import.things.history,
+  cookies: strings.import.things.cookies,
+  extensions: strings.import.things.extensions
 };
 
 export const count = (n: number) => n.toLocaleString();
-const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
 
 /** How much of a thing there is, as its row says it before it flies. */
 export function detail({ thing, count: n, pins = 0, locked }: ThingSummary) {
   switch (thing) {
     case "spaces":
-      return locked ? "Every space and its pins" : `${plural(n, "space")} · ${plural(pins, "pin")}`;
+      return locked
+        ? strings.import.things.everySpace
+        : strings.import.things.spacesAndPins({
+            spaces: strings.import.things.spaceCount({ count: n }),
+            pins: strings.import.things.pinCount({ count: pins })
+          });
     case "history":
-      return "The past 90 days";
+      return strings.import.things.past90Days;
     case "cookies":
-      return `Stay signed in to ${plural(n, "site")}`;
+      return strings.import.things.signedIn({ count: n });
     default:
       return count(n);
   }
@@ -31,4 +36,6 @@ export function detail({ thing, count: n, pins = 0, locked }: ThingSummary) {
 
 /** How much of a thing landed, `done` of it: a space's pins are what are counted. */
 export const landedText = (thing: Thing, done: number) =>
-  thing === "spaces" ? `${plural(done, "pin")} landed` : `${count(done)} landed`;
+  thing === "spaces"
+    ? strings.import.things.pinsLanded({ count: done })
+    : strings.import.things.landed({ count: done });

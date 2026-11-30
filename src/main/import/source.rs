@@ -13,6 +13,7 @@ use std::time::{Duration, SystemTime};
 use wren::{Cookie, HistoryEntry};
 
 use super::data::{Bookmarks, Favicons, SpaceCount, Spaces, StoreExtension};
+use crate::app::strings;
 
 /// How many history entries a reader hands over at once: one of Wren's
 /// `add_history` calls.
@@ -73,10 +74,10 @@ impl ReadError {
     /// What the page says of it.
     pub fn message(&self, source: &str) -> String {
         match self {
-            ReadError::Missing => format!("{source} has none of it."),
-            ReadError::NoAccess => "Wren needs Full Disk Access to read it.".into(),
-            ReadError::Refused => format!("Wren was not let read {source}’s keys."),
-            ReadError::Unreadable(why) => format!("Wren could not read it: {why}"),
+            ReadError::Missing => strings::import::read::missing(source),
+            ReadError::NoAccess => strings::import::read::NO_ACCESS.into(),
+            ReadError::Refused => strings::import::read::refused(source),
+            ReadError::Unreadable(why) => strings::import::read::unreadable(why),
         }
     }
 }
