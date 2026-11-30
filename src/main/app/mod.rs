@@ -1,12 +1,15 @@
 // The core: the app's state (`State`) and startup, here; Wren Runtime's
-// callbacks (callbacks.rs); the main menu's commands (commands.rs); and
-// which release channel this build is (channel.rs). A callback or a command
+// callbacks (callbacks.rs); the main menu's commands (commands.rs); which
+// release channel this build is (channel.rs); and the UI's text
+// (strings.rs, generated from src/strings/ by scripts/strings.ts). A callback or a command
 // finds the part an event is for and calls it. What happens then is the
 // part's to decide.
 
 mod callbacks;
 pub mod channel;
 mod commands;
+#[rustfmt::skip]
+pub mod strings;
 
 pub use callbacks::Wren;
 

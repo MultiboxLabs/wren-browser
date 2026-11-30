@@ -12,7 +12,7 @@ use std::rc::Rc;
 use serde::Deserialize;
 use wren::MainThread;
 
-use crate::app::State;
+use crate::app::{State, strings};
 use crate::db::{FirstSpace, SettingsChange};
 use crate::extensions::ad_block;
 use crate::import::Landing;
@@ -60,7 +60,8 @@ pub(crate) fn open(state: &Rc<State>, mt: MainThread) -> bool {
     };
     let page = Rc::new(PageWindow::open(
         web_view,
-        "Welcome to Wren",
+        // The first step's title, as the step shows it.
+        strings::onboarding::get_started::TITLE,
         WindowSize::Fixed(SIZE),
         WindowKind::Window,
         move || {

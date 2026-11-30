@@ -7,12 +7,13 @@ import { IconPicker } from "@/components/icon-picker/icon-picker";
 import { rise } from "@/pages/onboarding/rise";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
+import { strings } from "@/strings";
 
 export function Icon({ choices: { icon }, choose, next, back, finishing, last }: StepProps) {
   return (
     <Split
-      title="Give your space an icon"
-      body="Spaces keep what you do apart. Pick something that says what your first one is for."
+      title={strings.onboarding.icon.title}
+      body={strings.onboarding.icon.body}
       back={back}
       go={() => next()}
       last={last}

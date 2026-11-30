@@ -3,8 +3,9 @@ import react from "@vitejs/plugin-react";
 import { cn } from "cn/vite";
 import { existsSync, readdirSync } from "fs";
 import { fileURLToPath } from "url";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { cnTables } from "./scripts/cn-tables.ts";
+import { catalogDir, generateStrings } from "./scripts/strings.ts";
 
 // The renderer: an entry for each page, src/renderer/pages/<page>/index.html,
 // which the app serves as wren://<page>/. Each entry's HTML preloads all of
@@ -16,12 +17,34 @@ import { cnTables } from "./scripts/cn-tables.ts";
 const pagesDir = fileURLToPath(new URL("src/renderer/pages", import.meta.url));
 const pages = readdirSync(pagesDir).filter((page) => existsSync(`${pagesDir}/${page}/index.html`));
 
+// Generates the modules that read the UI's text (scripts/strings.ts) as the
+// build or the dev server starts, and again as the catalog changes.
+function strings(): Plugin {
+  return {
+    name: "wren-strings",
+    buildStart() {
+      generateStrings({ unread: "warn" });
+    },
+    configureServer(server) {
+      server.watcher.add(catalogDir);
+      server.watcher.on("all", (_, file) => {
+        if (!file.startsWith(catalogDir)) return;
+        try {
+          generateStrings({ unread: "warn" });
+        } catch (error) {
+          server.config.logger.error((error as Error).message);
+        }
+      });
+    }
+  };
+}
+
 export default defineConfig({
   root: "src/renderer",
   base: "/",
   // React Compiler memoizes the components and hooks it can prove pure.
   // `cn` compiles its class-merging tables (scripts/cn-tables.ts).
-  plugins: [react({ compiler: true }), tailwindcss(), cn(cnTables)],
+  plugins: [strings(), react({ compiler: true }), tailwindcss(), cn(cnTables)],
   define: { __PAGES__: JSON.stringify(pages) },
   // `@/` is src/renderer/, as tsconfig.json's `paths` has it.
   resolve: { alias: { "@": fileURLToPath(new URL("src/renderer", import.meta.url)) } },

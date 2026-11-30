@@ -11,11 +11,12 @@ import { cn } from "@/utils/cn";
 import { Group, GroupRow } from "@/pages/onboarding/group";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
+import { strings } from "@/strings";
 import { Import } from "./import";
 
 export function Migrating({ migrate, next, backTo, finishing, last }: StepProps) {
   const { phase, run, error } = migrate;
-  const name = migrate.source?.name ?? "your browser";
+  const name = migrate.source?.name ?? strings.onboarding.import.yourBrowser;
   // The run shows once it has started; until then, and if it could not
   // start, there is none.
   const shown = phase === "flying" || phase === "landed" ? run : null;
@@ -27,12 +28,16 @@ export function Migrating({ migrate, next, backTo, finishing, last }: StepProps)
     const why = error ?? shown?.things.find(({ note }) => note)?.note;
     return (
       <Split
-        title="Nothing came over"
-        body={`Wren could not bring your things over from ${name}.${why ? ` ${why}` : ""}`}
+        title={strings.onboarding.migrating.stoppedTitle}
+        body={
+          why
+            ? strings.onboarding.migrating.stoppedBecause({ browser: name, reason: why })
+            : strings.onboarding.migrating.stopped({ browser: name })
+        }
         back={() => next({ importFrom: null, spaces: false })}
-        backLabel="Skip"
+        backLabel={strings.common.buttons.skip}
         go={() => backTo(Import)}
-        goLabel="Try Again"
+        goLabel={strings.common.buttons.tryAgain}
         last={last}
         finishing={finishing}
       >
@@ -42,11 +47,17 @@ export function Migrating({ migrate, next, backTo, finishing, last }: StepProps)
   }
   return (
     <Split
-      title={done ? (failed ? "Most of it has landed" : "Everything has landed") : "Bringing your things over"}
+      title={
+        done
+          ? failed
+            ? strings.onboarding.migrating.mostLanded
+            : strings.onboarding.migrating.allLanded
+          : strings.onboarding.migrating.flying
+      }
       body={
         done
-          ? `Your things from ${name} are in Wren now.`
-          : `From ${name}. Keep this window open until everything has landed.`
+          ? strings.onboarding.migrating.landedBody({ browser: name })
+          : strings.onboarding.migrating.flyingBody({ browser: name })
       }
       go={() => next()}
       canGo={done}
@@ -71,7 +82,8 @@ function Things({ things }: { things: ThingProgress[] }) {
 }
 
 function Progress({ progress: { state, done, total, note, thing } }: { progress: ThingProgress }) {
-  if (state === "waiting") return <span className="text-subtitle text-fg-3">Waiting</span>;
+  if (state === "waiting")
+    return <span className="text-subtitle text-fg-3">{strings.onboarding.migrating.waiting}</span>;
   if (state === "flying") {
     return (
       <span className="h-1 w-30 overflow-hidden rounded-full bg-fill">
@@ -86,7 +98,7 @@ function Progress({ progress: { state, done, total, note, thing } }: { progress:
   return (
     <span className="flex min-w-0 flex-col items-end text-subtitle leading-tight">
       <span className={cn("tabular-nums", failed ? "text-danger" : "text-fg-2")}>
-        {failed ? "Didn’t land" : landedText(thing, done)}
+        {failed ? strings.onboarding.migrating.failed : landedText(thing, done)}
       </span>
       {note && <span className="truncate text-fg-3">{note}</span>}
     </span>

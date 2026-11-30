@@ -17,22 +17,23 @@ import { onboardingMigrate } from "@/ipc";
 import { Group, GroupRow } from "@/pages/onboarding/group";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
+import { strings } from "@/strings";
 
 export function Bring({ migrate, next, back, finishing, last }: StepProps) {
   const [choosing, setChoosing] = useState(false);
   const { source } = migrate;
-  const name = source?.name ?? "your browser";
+  const name = source?.name ?? strings.onboarding.import.yourBrowser;
   const go = () => {
     void migrate.start();
     next({ spaces: migrate.things.includes("spaces") });
   };
   return (
     <Split
-      title="Choose what comes over"
-      body={`From ${name}. It all stays on this Mac.`}
+      title={strings.onboarding.bring.title}
+      body={strings.onboarding.bring.body({ browser: name })}
       back={back}
       go={go}
-      goLabel="Import"
+      goLabel={strings.onboarding.bring.go}
       canGo={migrate.canStart}
       last={last}
       finishing={finishing}
@@ -41,17 +42,15 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
         {migrate.needsAccess && (
           <Group>
             <div className="flex items-center gap-3 px-3.5 py-2.5 text-onboarding-option-body">
-              <span className="flex-1 text-fg-2">
-                Wren needs Full Disk Access to read {name}’s things. Allow it, then come back here.
-              </span>
+              <span className="flex-1 text-fg-2">{strings.onboarding.bring.needsAccess({ browser: name })}</span>
               <Button variant="raised" onClick={() => void onboardingMigrate.openAccessSettings()}>
-                Open Settings
+                {strings.onboarding.bring.openSettings}
               </Button>
             </div>
           </Group>
         )}
         {source && source.profiles.length > 1 && (
-          <Group title="Profiles">
+          <Group title={strings.onboarding.bring.profiles}>
             {source.profiles.map((profile) => {
               const choice = migrate.profiles[profile.id];
               if (!choice) return null;
@@ -78,7 +77,7 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
           </Group>
         )}
         {migrate.summaries.length > 0 && (
-          <Group title="Things">
+          <Group title={strings.onboarding.bring.things}>
             {migrate.summaries.map((summary) => (
               <GroupRow
                 key={summary.thing}
@@ -90,7 +89,10 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
                     className="text-subtitle text-fg-3 tabular-nums hover:underline"
                     onClick={() => setChoosing(true)}
                   >
-                    {migrate.chosenExtensions.size} of {migrate.storeExtensions.length} · Choose…
+                    {strings.onboarding.bring.extensions({
+                      chosen: migrate.chosenExtensions.size,
+                      total: migrate.storeExtensions.length
+                    })}
                   </button>
                 ) : (
                   <span className="text-subtitle text-fg-3 tabular-nums">{detail(summary)}</span>
@@ -106,7 +108,9 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
         )}
         {!migrate.surveyed && !migrate.needsAccess && <Loading />}
         {migrate.surveyed && !migrate.needsAccess && migrate.summaries.length === 0 && (
-          <p className="py-3 text-center text-subtitle text-fg-3">{name} has nothing to bring over.</p>
+          <p className="py-3 text-center text-subtitle text-fg-3">
+            {strings.onboarding.bring.nothing({ browser: name })}
+          </p>
         )}
       </div>
       <ExtensionsDialog

@@ -1,6 +1,6 @@
 # Developing Wren
 
-This page is for working on Wren Browser. It covers how Wren is built, running it from source, the checks, the build channels, the app's own `wren://` pages, the data the app bundles, the sidebar's performance budget, and the check of the sidebar's drags. [AGENTS.md](../AGENTS.md) has the project's conventions.
+This page is for working on Wren Browser. It covers how Wren is built, running it from source, the checks, the build channels, the app's own `wren://` pages, the UI's text, the data the app bundles, the sidebar's performance budget, and the check of the sidebar's drags. [AGENTS.md](../AGENTS.md) has the project's conventions.
 
 ## How Wren is built
 
@@ -91,6 +91,35 @@ To add a page:
 
 1. Make `src/renderer/pages/<name>/` with an `index.html` and a `main.tsx` that calls `boot`, as the other pages do. Vite finds it by its folder.
 2. Add a `Page` for it in `src/main/pages/mod.rs`, and put it in `PAGES`. The build fails until you do. The `Page`'s fields say what the page may do, such as call the app, show tabs, or open in a tab from a typed address.
+
+## The UI's text
+
+Every string Wren shows a person is in `src/strings/en/`, one JSON file a feature, with `common.json` for words that mean the same thing wherever they show, such as Back and Skip. A file is an object of groups, and a group an object of keys:
+
+```json
+{
+  "bring": {
+    "title": "Choose what comes over",
+    "body": "From {browser}. It all stays on this Mac."
+  },
+  "notes": {
+    "pinned": { "one": "{count} was pinned already.", "other": "{count} were pinned already." }
+  }
+}
+```
+
+A placeholder is `{name}`. A plural is an object of `one` and `other`, and English picks `one` when the count is 1. Keys and placeholders are camelCase.
+
+`scripts/strings.ts` generates a module for each side from the catalog. Neither is kept in git. Vite writes them on every build and dev start, and again when the catalog changes, and `bun run check` and `bun run test:cargo` write them first. A fresh checkout's bare `cargo check` fails until one of these has run.
+
+| Side             | Module                    | A string                                              | With placeholders                                       |
+| ---------------- | ------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| The renderer     | `src/renderer/strings.ts` | `strings.onboarding.bring.title`                      | `strings.onboarding.bring.body({ browser })`            |
+| The main process | `src/main/app/strings.rs` | `strings::onboarding::bring::TITLE`, a `&'static str` | `strings::onboarding::bring::body(browser)`, a `String` |
+
+In the renderer, a placeholder may take a React node, and the function then returns a node. In the main process, the arguments come in the order the English text names its placeholders, and a plural's count is a `usize`.
+
+`bun run check` fails on a catalog it can't read, a plural without both forms or with different placeholders in each, and a key nothing under `src/` reads. It looks for each key by its whole path from `strings`, so write the whole path, and never destructure `strings` or `use` a module inside it.
 
 ## Bundled data
 

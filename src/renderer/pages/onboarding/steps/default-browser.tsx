@@ -13,6 +13,7 @@ import { Choice } from "@/pages/onboarding/choice";
 import { LaterIcon } from "@/pages/onboarding/option-icons";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
+import { strings } from "@/strings";
 
 export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
   const [make, setMake] = useState(true);
@@ -39,8 +40,8 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
   };
   return (
     <Split
-      title="Make Wren your browser"
-      body="Links you open from mail, messages and other apps open here, in the space you were in."
+      title={strings.onboarding.defaultBrowser.title}
+      body={strings.onboarding.defaultBrowser.body}
       back={back}
       go={go}
       last={last}
@@ -54,22 +55,22 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
             <Building2 size={40} strokeWidth={1.5} className="glyph-2" />
           )}
           <p className="text-onboarding-body text-fg-2">
-            {already ? "Wren is your default browser." : defaultBrowserText(state).about}
+            {already ? strings.onboarding.defaultBrowser.already : defaultBrowserText(state).about}
           </p>
         </div>
       ) : (
-        <div role="radiogroup" aria-label="Default Browser" className="flex flex-col gap-3">
+        <div role="radiogroup" aria-label={strings.onboarding.defaultBrowser.choices} className="flex flex-col gap-3">
           <Choice
             icon={<WrenTile size={44} />}
-            title="Make Wren my default"
-            body="Links from Mail, Messages and your other apps open in Wren. macOS asks you to confirm."
+            title={strings.onboarding.defaultBrowser.make}
+            body={strings.onboarding.defaultBrowser.makeBody}
             chosen={make}
             onChoose={() => setMake(true)}
           />
           <Choice
             icon={<LaterIcon />}
-            title="Not now"
-            body="Links keep opening where they do now. You can change it any time in System Settings."
+            title={strings.onboarding.defaultBrowser.later}
+            body={strings.onboarding.defaultBrowser.laterBody}
             chosen={!make}
             onChoose={() => setMake(false)}
           />

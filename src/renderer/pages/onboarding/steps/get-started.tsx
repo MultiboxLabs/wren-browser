@@ -7,6 +7,7 @@ import { useAnswerKeys } from "@/components/ui/answer-keys";
 import { GoButton } from "@/pages/onboarding/go-button";
 import { EASE, rise } from "@/pages/onboarding/rise";
 import type { StepProps } from "@/pages/onboarding/step";
+import { strings } from "@/strings";
 
 // A little later than a later step's parts: the window has only just shown.
 const START = 0.2;
@@ -26,16 +27,16 @@ export function GetStarted({ next, finishing }: StepProps) {
           <WrenMark size={88} />
         </motion.div>
         <motion.h1 {...rise(1, START)} className="mt-6 text-onboarding-title font-bold tracking-[-0.02em]">
-          Welcome to Wren
+          {strings.onboarding.getStarted.title}
         </motion.h1>
         <motion.p {...rise(2, START)} className="mt-2 text-onboarding-body text-fg-2">
-          A calm, private browser that keeps out of your way.
+          {strings.onboarding.getStarted.body}
         </motion.p>
       </div>
       {/* At the bottom right, where a setup assistant's Continue is. */}
       <motion.footer {...rise(3, START)} className="flex justify-end px-8 pb-7">
         <GoButton disabled={finishing} onClick={() => next()}>
-          Get Started
+          {strings.onboarding.getStarted.go}
         </GoButton>
       </motion.footer>
     </div>

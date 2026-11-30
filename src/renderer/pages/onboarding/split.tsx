@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { useAnswerKeys } from "@/components/ui/answer-keys";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
+import { strings } from "@/strings";
 import { GoButton } from "./go-button";
 import { rise } from "./rise";
 
@@ -57,11 +58,11 @@ export function Split({
         <motion.div {...rise(2)} className="mt-auto flex flex-col gap-2">
           {back && (
             <Button shape="large" className="w-full font-medium" onClick={back}>
-              {backLabel ?? "Back"}
+              {backLabel ?? strings.common.buttons.back}
             </Button>
           )}
           <GoButton className="w-full" disabled={!ready} onClick={go}>
-            {goLabel ?? (last ? "Start Browsing" : "Continue")}
+            {goLabel ?? (last ? strings.onboarding.steps.startBrowsing : strings.common.buttons.continue)}
           </GoButton>
         </motion.div>
       </div>

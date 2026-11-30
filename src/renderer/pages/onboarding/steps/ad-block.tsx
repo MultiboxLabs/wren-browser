@@ -8,31 +8,32 @@ import { Choice } from "@/pages/onboarding/choice";
 import { AdsIcon, ShieldIcon } from "@/pages/onboarding/option-icons";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
+import { strings } from "@/strings";
 
 export function AdBlock({ choices, next, back, finishing, last }: StepProps) {
   const [on, setOn] = useState(choices.adBlock);
   return (
     <Split
-      title="Fewer ads, no trackers"
-      body="Wren blocks ads and the trackers that follow you from site to site, so pages load faster and what you do stays yours."
+      title={strings.onboarding.adBlock.title}
+      body={strings.onboarding.adBlock.body}
       back={back}
       go={() => next({ adBlock: on })}
       last={last}
       finishing={finishing}
     >
-      <div role="radiogroup" aria-label="Ad Blocker" className="flex flex-col gap-3">
+      <div role="radiogroup" aria-label={strings.onboarding.adBlock.choices} className="flex flex-col gap-3">
         <Choice
           icon={<ShieldIcon />}
-          title="Block ads and trackers"
-          note="Recommended"
-          body="Pages load faster, and sites can’t follow you from one to the next."
+          title={strings.onboarding.adBlock.block}
+          note={strings.onboarding.adBlock.recommended}
+          body={strings.onboarding.adBlock.blockBody}
           chosen={on}
           onChoose={() => setOn(true)}
         />
         <Choice
           icon={<AdsIcon />}
-          title="Show everything"
-          body="Pages load as their sites made them, ads and all. You can turn blocking on later."
+          title={strings.onboarding.adBlock.show}
+          body={strings.onboarding.adBlock.showBody}
           chosen={!on}
           onChoose={() => setOn(false)}
         />

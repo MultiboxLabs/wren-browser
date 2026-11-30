@@ -8,12 +8,13 @@ import { ThemePicker } from "@/components/theme-picker/theme-picker";
 import { rise } from "@/pages/onboarding/rise";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
+import { strings } from "@/strings";
 
 export function Colour({ choices: { theme }, choose, next, back, finishing, last }: StepProps) {
   return (
     <Split
-      title="Add some colour"
-      body="Pick one for your first space, and its window takes it on. You can change it any time."
+      title={strings.onboarding.colour.title}
+      body={strings.onboarding.colour.body}
       back={back}
       go={() => next()}
       last={last}
