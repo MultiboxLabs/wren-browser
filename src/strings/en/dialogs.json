@@ -8,9 +8,9 @@
       "one": "Move {count} Tab to “{space}”?",
       "other": "Move {count} Tabs to “{space}”?"
     },
-    "tabBody": "“{space}” uses another profile. The tab opens again there, without its history or anything you’ve typed in it, and you may need to sign in again.",
-    "groupBody": "“{space}” uses another profile. The group’s tabs open again there, without their history or anything you’ve typed in them, and you may need to sign in again.",
-    "tabsBody": "“{space}” uses another profile. The tabs open again there, without their history or anything you’ve typed in them, and you may need to sign in again."
+    "tabBody": "{space} is using another profile, so you might get logged out or lose your progress on the tab.",
+    "groupBody": "{space} is using another profile, so you might get logged out or lose your progress on the group’s tabs.",
+    "tabsBody": "{space} is using another profile, so you might get logged out or lose your progress on the tabs."
   },
   "quit": {
     "title": "Quit Wren?",

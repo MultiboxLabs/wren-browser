@@ -19,7 +19,7 @@
     "profilesGone": "None of those profiles are there now.",
     "profileNotThere": "That profile is not there now.",
     "landingGone": "That profile is gone.",
-    "noProfileHere": "There is no profile here to bring things into.",
+    "noProfileHere": "Wren couldn't find a profile to import into.",
     "couldNotOpenProfile": "Wren could not open the profile: {error}",
     "couldNotMakeProfile": "Wren could not make the profile: {error}"
   },
@@ -77,7 +77,7 @@
   },
   "extensionsDialog": {
     "title": "Choose Extensions",
-    "body": "Each is installed from the Chrome Web Store, with the permissions it asks for."
+    "body": "Each of these extensions will be reinstalled from the Chrome Web Store, with the permissions that you have granted."
   },
   "page": {
     "astrayTitle": "Something went",
@@ -92,15 +92,15 @@
     "flyingBody": "Keep browsing if you like. This tab shows when everything has landed.",
     "chooseTitle": "Time to",
     "chooseFlourish": "migrate",
-    "chooseBody": "Bring your things over from the browser you used before. It all stays on this Mac.",
+    "chooseBody": "Bring your things over from the browser you used before.",
     "nothing": "{browser} has nothing to bring over.",
     "migrateFrom": "Migrate from {browser}",
-    "needsAccess": "Wren needs Full Disk Access to read this browser’s things. Allow it, then come back here.",
+    "needsAccess": "Wren needs Full Disk Access to read this browser’s things. Grant this permission in System Settings, then come back here.",
     "oldBrowser": "your old browser",
     "mostLandedTitle": "Most of it",
     "allLandedTitle": "Everything has",
     "landedFlourish": "landed",
-    "landedBody": "Your things from {browser} are in Wren now.",
+    "landedBody": "Your things from {browser} has been successfully migrated to Wren.",
     "again": "Migrate from Another Browser",
     "browsers": "Browser",
     "tabTitle": "Migrate to Wren"

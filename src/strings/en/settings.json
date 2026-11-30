@@ -14,51 +14,51 @@
   },
   "windowMargins": {
     "name": "Window Margins",
-    "about": "Leave a gap round the page, or let it fill the window."
+    "about": "Leave a small gap around the page."
   },
   "addressBar": {
     "name": "Address Bar",
-    "about": "Show the page’s address in the sidebar, or above the page.",
+    "about": "Where the address bar is shown.",
     "sidebar": "Sidebar",
     "abovePage": "Above Page"
   },
   "openUrlsIn": {
     "name": "Open URLs in",
-    "about": "Open links from Mail, Messages and your other apps in a Mini Wren, or in a new tab of your window.",
+    "about": "Open links from other apps in a Mini Wren, or in a new tab of your window.",
     "miniWren": "Mini Wren",
     "newTab": "New Tab"
   },
   "archiveTabsAfter": {
     "name": "Archive Tabs After",
-    "about": "Close tabs you haven’t pinned once they’ve gone unused this long."
+    "about": "Automatically close tabs that have been unused for a while."
   },
   "askBeforeMovingTabs": {
     "name": "Ask Before Moving Tabs",
-    "about": "Ask before you move tabs to a space in another profile, where they open again without their history."
+    "about": "Ask before moving tabs to a space in another profile."
   },
   "adBlockerInNewProfiles": {
     "name": "Ad Blocker in New Profiles",
-    "about": "Block ads in each new profile. You can change it for each profile in Profiles."
+    "about": "Block ads in each new profile. You can change this individually for existing profiles."
   },
   "helpImproveWren": {
     "name": "Help Improve Wren",
-    "about": "Send anonymous feature counts and crash reports. Wren never sends what you browse."
+    "about": "Send anonymous feature counts and crash reports. Wren never sends the sites you visit."
   },
   "passwordManager": {
     "name": "Password Manager",
-    "about": "Offer to save and fill passwords. Turning it off keeps the ones already saved."
+    "about": "Offer to save and fill passwords. Turning it off keeps the passwords that are already saved."
   },
   "formAutofill": {
     "name": "Form Autofill",
-    "about": "Fill in forms with your saved addresses, cards and what you’ve typed before."
+    "about": "Toggle Chromium's autofill feature on forms."
   },
   "automaticUpdates": {
     "name": "Automatic Updates",
-    "about": "Download updates in the background, and install them when Wren quits, instead of asking first."
+    "about": "Download and install updates automatically in the background."
   },
   "betaUpdates": {
     "name": "Beta Updates",
-    "about": "Get new versions before everyone else.",
-    "aboutOnBeta": "Get new versions before everyone else. Turning it off keeps you on this beta until the next release."
+    "about": "Receive beta updates before they are released to the public.",
+    "aboutOnBeta": "Receive beta updates before they are released to the public. Turning this off keeps you on this beta until the next release."
   }
 }

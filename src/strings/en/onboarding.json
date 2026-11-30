@@ -9,7 +9,7 @@
   },
   "import": {
     "title": "Bring your things over",
-    "body": "Your spaces, bookmarks and history, from the browser you use now.",
+    "body": "Spaces, bookmarks and history from your current browser.",
     "go": "Import from {browser}",
     "browsers": "Browser",
     "keepsSpaces": "Includes your spaces",
@@ -19,9 +19,9 @@
   },
   "bring": {
     "title": "Choose what comes over",
-    "body": "From {browser}. It all stays on this Mac.",
+    "body": "Select the things you want to bring over from {browser}.",
     "go": "Import",
-    "needsAccess": "Wren needs Full Disk Access to read {browser}’s things. Allow it, then come back here.",
+    "needsAccess": "Wren needs Full Disk Access to read {browser}’s things. Grant this permission, then come back here.",
     "profiles": "Profiles",
     "things": "Things",
     "nothing": "{browser} has nothing to bring over."
@@ -38,39 +38,39 @@
   },
   "icon": {
     "title": "Give your space an icon",
-    "body": "Spaces keep what you do apart. Pick something that says what your first one is for."
+    "body": "Spaces keep what parts of your life apart. Pick an icon for your first space."
   },
   "colour": {
     "title": "Add some colour",
-    "body": "Pick one for your first space, and its window takes it on. You can change it any time."
+    "body": "Pick a colour for your first space, which is shown as the window's background. You can change this later."
   },
   "adBlock": {
     "title": "Fewer ads, no trackers",
-    "body": "Wren blocks ads and the trackers that follow you from site to site, so pages load faster and what you do stays yours.",
+    "body": "Wren blocks ads and trackers that follow you around the web, so pages load faster and your activity is private.",
     "choices": "Ad Blocker",
     "block": "Block ads and trackers",
     "recommended": "Recommended",
-    "blockBody": "Pages load faster, and sites can’t follow you from one to the next.",
+    "blockBody": "Pages load faster and there is less clutter on the web.",
     "show": "Show everything",
-    "showBody": "Pages load as their sites made them, ads and all. You can turn blocking on later."
+    "showBody": "Pages load normally, with ads and trackers."
   },
   "passwordManager": {
     "title": "Your passwords",
-    "body": "Wren can save the passwords you sign in with and fill them in next time. Each profile keeps its own.",
+    "body": "Wren can save the passwords you sign in with and fill them in. Each profile keeps its own passwords.",
     "choices": "Password Manager",
     "save": "Save passwords in Wren",
     "saveBody": "Wren offers to save a password when you sign in to a site, and fills it in when you come back.",
     "another": "Use another password manager",
-    "anotherBody": "Wren won’t offer to save passwords or fill them in. You can turn it on later in Settings."
+    "anotherBody": "Wren won’t offer to save passwords or fill them in. You can turn it back on later in Settings."
   },
   "defaultBrowser": {
     "title": "Make Wren your browser",
-    "body": "Links you open from mail, messages and other apps open here, in the space you were in.",
+    "body": "Links from other apps will open here.",
     "already": "Wren is your default browser.",
     "choices": "Default Browser",
     "make": "Make Wren my default",
-    "makeBody": "Links from Mail, Messages and your other apps open in Wren. macOS asks you to confirm.",
+    "makeBody": "Links from other apps will open in Wren. macOS will ask you to confirm this change.",
     "later": "Not now",
-    "laterBody": "Links keep opening where they do now. You can change it any time in System Settings."
+    "laterBody": "Links will keep opening where they do now. You can change this later in Wren Settings."
   }
 }

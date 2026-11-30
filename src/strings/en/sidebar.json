@@ -28,7 +28,7 @@
     "searchLabel": "Search {folder}",
     "noPins": "No Pins",
     "deleteTitle": "Delete “{folder}”?",
-    "deleteBody": "Everything in it will be deleted too, and its tabs closed.",
+    "deleteBody": "Deleting this folder will close all its tabs.",
     "name": "Folder Name",
     "newFolder": "New Folder"
   },

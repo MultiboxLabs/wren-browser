@@ -48,9 +48,9 @@
   },
   "defaultBrowser": {
     "isDefault": "Wren Is Your Default Browser",
-    "isDefaultAbout": "Links you click in other apps open here.",
+    "isDefaultAbout": "Links from other apps will open here.",
     "make": "Make Wren Your Default",
-    "makeAbout": "Links you click in other apps will open here.",
+    "makeAbout": "Links from other apps will open here.",
     "managed": "Your organisation chooses the default browser.",
     "makeDefault": "Make Default"
   },
