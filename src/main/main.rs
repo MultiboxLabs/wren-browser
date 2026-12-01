@@ -35,6 +35,36 @@ use crate::perf::Perf;
 /// (`default_space`).
 const STARTUP_PROFILE_NAME: &str = strings::sidebar::spaces::PERSONAL;
 
+/// Chromium switches every launch passes. Wren has no account to sync to, so
+/// Chromium's sync is off, and so are its Gemini and AI Mode features.
+const CHROMIUM_SWITCHES: &[&str] = &[
+    "--disable-sync",
+    "--disable-features=Glic,ApiGlicPrivate,AllowAiModeMatches",
+];
+
+/// Folds every `--disable-features=` switch into one, in the place of the
+/// first. Chromium reads only the last of them, so a second would turn the
+/// first's features back on.
+fn merge_disabled_features(switches: Vec<String>) -> Vec<String> {
+    const PREFIX: &str = "--disable-features=";
+    let features: Vec<&str> = switches
+        .iter()
+        .filter_map(|switch| switch.strip_prefix(PREFIX))
+        .collect();
+    let merged = format!("{PREFIX}{}", features.join(","));
+    let mut merged = Some(merged);
+    switches
+        .into_iter()
+        .filter_map(|switch| {
+            if switch.starts_with(PREFIX) {
+                merged.take()
+            } else {
+                Some(switch)
+            }
+        })
+        .collect()
+}
+
 fn main() {
     let channel = Channel::current();
     let perf = Perf::from_env(channel);
@@ -55,12 +85,12 @@ fn main() {
         SchemePrivileges::STANDARD | SchemePrivileges::SECURE | SchemePrivileges::FETCH,
     )];
     let source = Source::from_env();
-    startup.development_switches = source.development_switches();
+    let mut switches: Vec<String> = CHROMIUM_SWITCHES.iter().map(|s| s.to_string()).collect();
+    switches.extend(source.development_switches());
     if let Some(perf) = &perf {
-        startup
-            .development_switches
-            .extend(perf.development_switches());
+        switches.extend(perf.development_switches());
     }
+    startup.development_switches = merge_disabled_features(switches);
     extensions::components::ship(&mut startup);
     // Not in a performance run, which measures the app alone.
     if perf.is_none() {
