@@ -342,6 +342,11 @@
       display: none;
     }
 
+    /* The first visible Appearance row sits against the card's own border. */
+    :host(settings-appearance-page) [route-path="default"] > :nth-child(1 of :not([hidden], [style*="display: none"])) {
+      border-top: none;
+    }
+
     /* Links are the text's colour here, so they are underlined to read as
        links. */
     :where(a[href]:not(.cr-nav-menu-item)) {
@@ -391,12 +396,43 @@
     new MutationObserver(apply).observe(root, { childList: true, subtree: true });
   }
 
+  function hideUnusedAppearanceSettings(root) {
+    const rows = `
+      #themeRow,
+      #toolbarRow,
+      #colorSchemeModeRow,
+      settings-toggle-button[pref-key="browser.show_home_button"],
+      #home-button-options,
+      div.hr:has(+ [pref-key="browser.show_home_button"]),
+      [pref-key="browser.show_home_button"] + .hr,
+      #home-button-options + .hr,
+      #showBookmarksBar,
+      .cr-row:has(> :is(#bookmarksBarVisibilityDropdown, #glassEffect, #tabStripPosition)),
+      .list-frame.indented-toggles,
+      settings-toggle-button[pref-key="tab_search.pinned_to_tabstrip"],
+      #showSavedTabGroups,
+      #autoPinNewTabGroups,
+      #ctrlTabMru,
+      .cr-row:has(+ .indented-rows #sidePanelPosition),
+      .indented-rows:has(#sidePanelPosition),
+      div.hr:has(+ #hoverCardMemoryUsageToggle),
+      .cr-row:has(+ .indented-toggles #hoverCardImagesToggle),
+      #hoverCardMemoryUsageToggle,
+      #splitViewDragAndDrop
+    `;
+    // Settings search skips rows with display: none in their inline style.
+    new MutationObserver(() => {
+      for (const row of root.querySelectorAll(rows)) row.style.display = "none";
+    }).observe(root, { childList: true, subtree: true });
+  }
+
   const attachShadow = Element.prototype.attachShadow;
   Element.prototype.attachShadow = function (init) {
     const root = attachShadow.call(this, init);
     adopt(root);
     const replacements = icons[this.localName];
     if (replacements) replaceIcons(root, replacements);
+    if (this.localName === "settings-appearance-page") hideUnusedAppearanceSettings(root);
     return root;
   };
 
