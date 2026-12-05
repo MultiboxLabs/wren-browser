@@ -35,11 +35,11 @@ export function AddressField({
   // bubbles hanging off its mark.
   const showing = useShowing();
   return (
-    // Lit while its address is hovered, as a favourite is; its own buttons
-    // light themselves.
+    // Lit while its address is hovered or pressed, as a favourite is; its own
+    // buttons light themselves.
     <div
       ref={ref}
-      className="no-drag mt-0.5 flex h-9 shrink-0 items-center rounded-field bg-fill pr-1 text-fg-2 has-[>[role=button]:hover]:bg-hover"
+      className="no-drag mt-0.5 flex h-9 shrink-0 items-center rounded-field bg-fill pr-1 text-fg-2 has-[>[role=button]:hover]:bg-hover has-[>[role=button]:active]:bg-pressed"
     >
       <div
         role="button"

@@ -30,6 +30,7 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 export function IntensitySlider({ doc, edit, end }: EditProps) {
   const { intensity } = doc.theme;
   const track = useRef<SVGSVGElement>(null);
+  const grabOffset = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [hovered, setHovered] = useState(false);
   const clip = useId();
@@ -42,6 +43,7 @@ export function IntensitySlider({ doc, edit, end }: EditProps) {
   };
   const stop = () => {
     if (!dragging) return;
+    grabOffset.current = 0;
     setDragging(false);
     end();
   };
@@ -88,9 +90,17 @@ export function IntensitySlider({ doc, edit, end }: EditProps) {
         if (event.button !== 0) return;
         setDragging(true);
         event.currentTarget.setPointerCapture(event.pointerId);
-        set(valueAt(event), true);
+        const at = valueAt(event);
+        // Grabbing the thumb preserves where on it the pointer landed so it
+        // does not jump to the cursor.
+        if (Math.abs(at - intensity) <= thumbWidth / 2 / RUN) {
+          grabOffset.current = at - intensity;
+        } else {
+          grabOffset.current = 0;
+          set(at, true);
+        }
       }}
-      onPointerMove={(event) => dragging && set(valueAt(event), true)}
+      onPointerMove={(event) => dragging && set(valueAt(event) - grabOffset.current, true)}
       onPointerUp={stop}
       onPointerCancel={stop}
       className={cn(

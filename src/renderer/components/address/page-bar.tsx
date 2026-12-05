@@ -58,15 +58,14 @@ export function PageAddressBar({
       <div className="flex flex-1 basis-0">
         <Navigation tab={tab} className="gap-1" />
       </div>
-      {/* The host alone, the whole address in its tooltip; lit only while
-          hovered. */}
+      {/* The host alone, the whole address in its tooltip; lit while hovered or pressed. */}
       <div
         role="button"
         tabIndex={-1}
         aria-label={strings.address.field.openLocation}
         title={url || undefined}
         onClick={() => activate().then(onOpenLocation, () => {})}
-        className="no-drag flex h-7 min-w-0 items-center rounded-control px-3 text-fg-2 hover:bg-hover"
+        className="no-drag flex h-7 min-w-0 items-center rounded-control px-3 text-fg-2 hover:bg-hover active:bg-pressed"
       >
         {url ? (
           <span className="truncate">{address(url)}</span>

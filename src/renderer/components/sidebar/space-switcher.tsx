@@ -91,7 +91,7 @@ function SpaceRow() {
               const here = id === space.id;
               return (
                 <Appear key={id}>
-                  <div
+                  <motion.div
                     data-space-slot={id}
                     style={reorder.styleOf(id)}
                     onPointerDown={reorder.onPointerDown(id)}
@@ -106,7 +106,7 @@ function SpaceRow() {
                       pressed={drop.over === id}
                       onClick={() => show(id)}
                     />
-                  </div>
+                  </motion.div>
                 </Appear>
               );
             })}

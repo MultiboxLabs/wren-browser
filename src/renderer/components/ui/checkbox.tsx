@@ -24,21 +24,22 @@ export function Checkbox({
 }) {
   const id = useId();
   return (
-    <label htmlFor={id} className={cn("group/checkbox no-drag inline-flex items-center gap-1.5", className)}>
+    <label htmlFor={id} className={cn("group/checkbox no-drag flex w-fit items-center gap-1.5", className)}>
       <Radix.Root
         id={id}
         checked={checked}
         onCheckedChange={(state) => onCheckedChange(state === true)}
         className={cn(
-          "relative grid size-3 shrink-0 place-items-center rounded-[3px]",
-          checked && "bg-prominent text-white"
+          "relative block size-3.5 shrink-0 rounded-[4px]",
+          checked ? "bg-prominent text-white group-active/checkbox:brightness-90" : "group-active/checkbox:bg-pressed"
         )}
       >
         {!checked && (
           <span className="absolute inset-0 rounded-[inherit] opacity-(--glyph-3) shadow-[inset_0_0_0_1px_var(--fg)] transition-opacity duration-150 group-hover/checkbox:opacity-100" />
         )}
-        <Radix.Indicator className="grid">
-          <Check size={9} strokeWidth={3} />
+        {/* Positioned out of flow so checking it never shifts the row's baseline. */}
+        <Radix.Indicator className="pointer-events-none absolute inset-0 grid place-items-center">
+          <Check size={10} strokeWidth={3} />
         </Radix.Indicator>
       </Radix.Root>
       <span className="opacity-(--glyph-2) transition-opacity duration-150 group-hover/checkbox:opacity-100">

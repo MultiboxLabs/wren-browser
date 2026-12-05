@@ -225,13 +225,13 @@ function History({ tab }: { tab: BrowserTab }) {
 
 // Where the page is: page info, which the site's bubbles hang off, the
 // page's host in the field's middle, and reload. Its two sides are as wide,
-// so the text is in the middle. It is lit while the address is hovered, as
-// the sidebar's field is. A Mini Wren that shows no address (`onOpenLocation`
-// is undefined) has its page's title there, and no page info.
+// so the text is in the middle. It is lit while the address is hovered or
+// pressed, as the sidebar's field is. A Mini Wren that shows no address
+// (`onOpenLocation` is undefined) has its page's title there, and no page info.
 function AddressField({ tab, onOpenLocation }: { tab?: BrowserTab; onOpenLocation?: () => void }) {
   const url = tab && !isNewTab(tab.url) ? tab.url : "";
   return (
-    <div className="no-drag flex h-7 min-w-0 flex-1 items-center rounded-mini-wren-bar bg-fill px-0.5 text-fg-2 has-[>[role=button]:hover]:bg-hover">
+    <div className="no-drag flex h-7 min-w-0 flex-1 items-center rounded-mini-wren-bar bg-fill px-0.5 text-fg-2 has-[>[role=button]:hover]:bg-hover has-[>[role=button]:active]:bg-pressed">
       <div className="flex size-6 shrink-0">
         {onOpenLocation && (
           <PageInfoButton tab={tab} miniWren iconSize={16} className="size-6 rounded-mini-wren-field" />
