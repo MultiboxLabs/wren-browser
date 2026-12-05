@@ -5,10 +5,13 @@
 // elsewhere, focus moving to a tab's <wren-view> or out of the window, a
 // context menu, or a drag of what it is beside.
 
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { HoverCard as Radix } from "radix-ui";
-import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useRef } from "react";
+import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { cn } from "@/utils/cn";
+import { scaleTo } from "@/utils/motion";
 import { useHoldWhile } from "./hold";
+import { POPOVER_IN, POPOVER_OUT } from "./popover";
 import { useSafeTriangle } from "./safe-triangle";
 
 // How long the pointer may be off the trigger and the card, and off the way
@@ -133,27 +136,84 @@ export function HoverCard({
       >
         {trigger}
       </Radix.Trigger>
-      <Radix.Portal>
-        <Radix.Content
-          ref={content}
-          aria-label={label}
-          side={side}
-          align={align}
-          sideOffset={sideOffset}
-          collisionPadding={8}
+      <AnimatePresence>
+        {open && (
+          <HoverCardPanel
+            key="hover-card"
+            content={content}
+            label={label}
+            side={side}
+            align={align}
+            sideOffset={sideOffset}
+            onPointerEnter={enter}
+            onPointerLeave={contentLeave.leave}
+            className={className}
+          >
+            {children}
+          </HoverCardPanel>
+        )}
+      </AnimatePresence>
+      {triangle.overlay}
+    </Radix.Root>
+  );
+}
+
+function HoverCardPanel({
+  content,
+  label,
+  side,
+  align,
+  sideOffset,
+  onPointerEnter,
+  onPointerLeave,
+  className,
+  children
+}: {
+  content: RefObject<HTMLDivElement | null>;
+  label: string;
+  side: "top" | "right" | "bottom" | "left";
+  align: "start" | "center" | "end";
+  sideOffset: number;
+  onPointerEnter: () => void;
+  onPointerLeave: (event: ReactPointerEvent<HTMLElement>) => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  const still = useReducedMotion();
+  const present = useIsPresent();
+  return (
+    <Radix.Portal forceMount>
+      <Radix.Content
+        asChild
+        forceMount
+        ref={content}
+        aria-label={label}
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        collisionPadding={8}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+      >
+        <motion.div
           data-scheme="system"
-          onPointerEnter={enter}
-          onPointerLeave={contentLeave.leave}
+          inert={!present}
+          initial={{ opacity: 0, ...scaleTo(still, 0.95) }}
+          animate={{ opacity: 1, ...scaleTo(still, 1), transition: POPOVER_IN }}
+          exit={{ opacity: 0, ...scaleTo(still, 0.96), transition: POPOVER_OUT }}
           // Over the window's title bar too: a press in it is the card's,
           // not a drag of the window. Radix makes what is in the card
           // selectable during a press, inline; it holds controls, no document,
           // so a field in it says `select-text` for itself.
-          className={cn("popover no-drag z-50 overflow-hidden outline-none select-none!", className)}
+          className={cn(
+            "popover no-drag z-50 overflow-hidden outline-none select-none!",
+            !present && "pointer-events-none",
+            className
+          )}
         >
           {children}
-        </Radix.Content>
-      </Radix.Portal>
-      {triangle.overlay}
-    </Radix.Root>
+        </motion.div>
+      </Radix.Content>
+    </Radix.Portal>
   );
 }

@@ -4,8 +4,6 @@
 
 import { type ReactNode, useState } from "react";
 import type { SpaceTheme } from "@/ipc";
-import { useWindowAspect } from "@/utils/aspect";
-import { arrowFill } from "@/utils/theme";
 import { strings } from "@/strings";
 import { IconPicker } from "./icon-picker/icon-picker";
 import { ThemePicker } from "./theme-picker/theme-picker";
@@ -50,7 +48,6 @@ export function ThemePopover({
   trigger: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const windowAspect = useWindowAspect();
   return (
     <Popover
       open={open}
@@ -58,7 +55,8 @@ export function ThemePopover({
       label={strings.library.editSpace.theme}
       // Beside what it is in: it is taller than there is room for above or below it.
       side="right"
-      arrowFill={arrowFill(theme, windowAspect, "right")}
+      // The theme swatch fills the card edge to edge, so a neutral arrow would show a seam.
+      arrow={false}
       trigger={trigger}
     >
       <div className="max-h-(--radix-popover-content-available-height) overflow-y-auto rounded-popover scrollbar-none">
