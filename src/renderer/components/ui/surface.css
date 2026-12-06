@@ -3,7 +3,9 @@
    system draws its own: a neutral fill, frosted where it can be, a light
    rim inside and a hairline outside, and a shadow below. They differ only
    in size, which sets the corners and how far the shadow reaches, and in
-   their fill, which is as clear as what is under them allows. Light or
+   their fill, which is as clear as what is under them allows. One that lies
+   close over a page, as the find bar does, takes a smaller shadow than its
+   size would give it. Light or
    dark as the system is, not the space: a surface says
    data-scheme="system". A toast, drawn in the space's colour, takes its
    corners and shadow alone.
@@ -18,6 +20,14 @@
   --radius-surface-small: 10px;
   --radius-surface: 14px;
   --radius-surface-large: 20px;
+  /* A button 6px in from the edge of a surface of the middle size, as in
+     the find bar, so that its corners run beside the surface's. */
+  --radius-surface-control: calc(var(--radius-surface) - 6px);
+  /* How far below a surface the small shadow reaches, the far shadow's
+     offset and blur, the same in light and dark. The find bar slides out of
+     sight this much further, so that its shadow goes with it. Change it with
+     --surface-drop-small. */
+  --spacing-surface-shadow-small: 24px;
 }
 
 /* Fills: solid, for a dialog, which dims the window and stands alone, and
@@ -39,7 +49,8 @@
   --surface-rim-mid: rgb(255 255 255 / 0.22);
   --surface-rim-bottom: rgb(255 255 255 / 0.35);
   /* Each a near shadow, which sets the edge on what is under it, and a far
-     one, which lifts it: one blur alone reads as a glow. */
+     one, which lifts it: one blur alone reads as a glow. How far the small
+     one reaches is --spacing-surface-shadow-small. */
   --surface-drop-small: 0 0.5px 1.5px rgb(0 0 0 / 0.1), 0 6px 18px rgb(0 0 0 / 0.14);
   --surface-drop-medium: 0 2px 8px -1px rgb(0 0 0 / 0.12), 0 10px 28px rgb(0 0 0 / 0.18);
   --surface-drop-large: 0 4px 12px -1px rgb(0 0 0 / 0.13), 0 12px 34px rgb(0 0 0 / 0.23);
@@ -121,6 +132,11 @@
   }
   .surface-small {
     --surface-radius: var(--radius-surface-small);
+    --surface-shadow: var(--surface-drop-small);
+  }
+  /* The small shadow alone, for a surface of the middle size that lies
+     close over a page, such as the find bar. */
+  .surface-shadow-small {
     --surface-shadow: var(--surface-drop-small);
   }
   .surface-large {

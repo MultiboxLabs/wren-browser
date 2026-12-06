@@ -461,11 +461,11 @@ const TabSlot = memo(function TabSlot({
           <div className={cn("page-under", inFront && "peek-under")} />
           <wren-view data-id={`tab-${id}`} hidden={hidden} className="absolute inset-0 block rounded-[inherit]" />
           {!hidden && <TabOverlays id={id} surface={surface} line={inFront} />}
+          {!hidden && active && <FindBar tab={id} />}
         </div>
         {/* A peek's edge, over its page and its bar (peek/peek.css). */}
         {inFront && <div className="peek-edge" />}
       </div>
-      {!hidden && active && <FindBar tab={id} belowBar={bar} />}
     </div>
   );
 });

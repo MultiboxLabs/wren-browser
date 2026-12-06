@@ -13,6 +13,8 @@ export const EASE_LEAVE = [0, 0, 0.58, 1] as const;
 export const EASE_SLIDE = [0.25, 1, 0.5, 1] as const;
 /** Moving off at once, and settling long and smooth, as a sheet does on iOS. */
 export const EASE_DRAWER = [0.32, 0.72, 0, 1] as const;
+/** A quadratic ease-out, 1 − (1 − t)², drawn exactly: brisk and even, for a bar sliding out of an edge and back, as Chromium's find bar moves. */
+export const EASE_OUT_QUAD = [1 / 3, 2 / 3, 2 / 3, 1] as const;
 
 /** A curve as CSS writes it, for a Web Animation or a style. */
 export const cssEase = (curve: Curve) => `cubic-bezier(${curve.join(", ")})`;
