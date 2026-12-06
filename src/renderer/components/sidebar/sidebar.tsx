@@ -3,13 +3,12 @@
 // on no space, the form for a new one (new-space.tsx). At the bottom, a new
 // version of Wren, if there is one (update.tsx).
 
-import { Archive, Plus } from "lucide-react";
 import { motion, type MotionValue, useMotionValue, useMotionValueEvent, useTransform } from "motion/react";
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AddressField } from "@/components/address/field";
 import { useAddressBar } from "@/state/address-bar";
-import { SidebarIcon } from "@/components/icons";
+import { LibraryIcon, SidebarIcon } from "@/components/icons";
 import { Navigation } from "@/components/address/navigation";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { cn } from "@/utils/cn";
@@ -27,6 +26,7 @@ import { MarkingProvider, useSpaceMarking } from "./marking";
 import { NewSpaceForm } from "./new-space";
 import { SpaceColours } from "./space-colours";
 import { useSpaceSwipe } from "./space-swipe";
+import { FOOTER_BUTTON, FooterPlus } from "./footer";
 import { SpaceSwitcher } from "./space-switcher";
 import { ListBelowContext } from "./list-edge";
 import { TabList } from "./tab-list";
@@ -298,8 +298,10 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
         {!newSpace && (
           <div ref={library} className="relative shrink-0" {...shelf.button}>
             <Button
-              icon={Archive}
+              variant="quiet"
+              icon={<LibraryIcon />}
               label={strings.sidebar.buttons.library}
+              className={FOOTER_BUTTON}
               onClick={() => {
                 shelf.hide();
                 onOpenLibrary();
@@ -314,7 +316,13 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
         </div>
         {/* A window on a profile never switches, so makes no space. */}
         {!profile && !newSpace && (
-          <Button icon={Plus} label={strings.sidebar.buttons.newSpace} onClick={() => startNewSpace()} />
+          <Button
+            variant="quiet"
+            icon={<FooterPlus />}
+            className={FOOTER_BUTTON}
+            label={strings.sidebar.buttons.newSpace}
+            onClick={() => startNewSpace()}
+          />
         )}
       </div>
     </div>

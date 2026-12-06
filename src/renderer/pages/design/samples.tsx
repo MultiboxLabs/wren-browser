@@ -12,7 +12,17 @@ import { Menu } from "@/components/ui/menu";
 import { Switch } from "@/components/ui/switch";
 import { TextField } from "@/components/ui/text-field";
 
-const VARIANTS: ButtonVariant[] = ["plain", "filled", "faint", "raised", "prominent", "bright", "solid", "bare"];
+const VARIANTS: ButtonVariant[] = [
+  "plain",
+  "quiet",
+  "filled",
+  "faint",
+  "raised",
+  "prominent",
+  "bright",
+  "solid",
+  "bare"
+];
 
 // The palette's named colours, as Tailwind has them (index.css), and the
 // space's colour as what is drawn of it alone shows it.

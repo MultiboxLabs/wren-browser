@@ -13,7 +13,9 @@ export type Icon = ComponentType<{ size?: number; strokeWidth?: number; classNam
 
 /**
  * How it stands on what is around it: `plain`, a fill only under the
- * pointer (a toolbar's); `filled`, a fill of its own (the favourites);
+ * pointer (a toolbar's); `quiet`, as plain with a fainter fill, for a row of
+ * large buttons side by side, such as the sidebar footer's, where plain's
+ * would stand out as a block; `filled`, a fill of its own (the favourites);
  * `faint`, a fainter one, for items of a grid that are many (extensions);
  * `raised`, a bezel standing on a popover; `prominent`, the space's colour,
  * for the default button of a dialog; `bright`, white, for what a card on
@@ -26,7 +28,7 @@ export type Icon = ComponentType<{ size?: number; strokeWidth?: number; classNam
  * such as the one on the list's separator.
  */
 export type ButtonVariant =
-  "plain" | "filled" | "faint" | "raised" | "prominent" | "bright" | "solid" | "overlay" | "bare";
+  "plain" | "quiet" | "filled" | "faint" | "raised" | "prominent" | "bright" | "solid" | "overlay" | "bare";
 
 /**
  * Its size and corners: `square`, a toolbar's 28 points; `text`, as tall,
@@ -45,7 +47,7 @@ type ButtonProps = Omit<HTMLMotionProps<"button">, "children"> & {
   /** The size `icon` is drawn at, when it is an Icon. */
   iconSize?: number;
   /**
-   * The icon's tone: the variant's (`plain` dim, as a toolbar's;
+   * The icon's tone: the variant's (`plain` and `quiet` dim, as a toolbar's;
    * `prominent`, `bright`, `solid`, `overlay` and `bare` their text's; the rest full), or the text's
    * colour, for a coloured button.
    */
@@ -73,6 +75,10 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
   plain: {
     off: "enabled:not-data-[state=open]:hover:bg-hover enabled:not-data-[state=open]:active:bg-pressed data-[state=open]:bg-pressed",
     on: "bg-pressed"
+  },
+  quiet: {
+    off: "enabled:not-data-[state=open]:hover:bg-fill enabled:not-data-[state=open]:active:bg-hover data-[state=open]:bg-hover",
+    on: "bg-hover"
   },
   // Its fill is --button-fill, for what in it draws the fill in its place:
   // a split favourite's halves, a gap between them.
@@ -164,7 +170,7 @@ export function Button({
     variant === "solid" ||
     variant === "overlay" ||
     variant === "bare";
-  const tone = tones[iconTone ?? (variant === "plain" ? "dim" : coloured ? "inherit" : "full")];
+  const tone = tones[iconTone ?? (variant === "plain" || variant === "quiet" ? "dim" : coloured ? "inherit" : "full")];
   return (
     <Tooltip label={tooltip ? label : undefined} side={tooltipSide}>
       <motion.button

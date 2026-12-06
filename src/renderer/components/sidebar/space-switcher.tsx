@@ -1,10 +1,11 @@
 // The sidebar footer's spaces, one button each, in the user's order, of any
-// profile: the one the window shows is pressed, in the accent. A press brings
-// one forward. With room for all, each is an icon. With less, the one shown
-// is the only icon and the others are dots, and with less still, the dots
-// farthest from it are left out (space-fit.ts). The space the window makes
-// is one after the last, current until it is made. A window on a profile has
-// none.
+// profile: the one the window shows is in the accent, and the others recede
+// in the space's ink, as the unselected items of the system's own bars do.
+// A press brings one forward. With room for all, each is an icon. With less,
+// the one shown is the only icon and the others are dots, and with less
+// still, the dots farthest from it are left out (space-fit.ts). The space the
+// window makes is one after the last, current until it is made. A window on a
+// profile has none.
 //
 // A space is dragged along the row to another place: the others make way as
 // it passes, and letting it go asks the app to move it there. One that comes
@@ -16,16 +17,25 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_ICON, SpaceIcon } from "@/components/space-icon";
+import { FaintEmojiFilter } from "@/components/faint-emoji";
+import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/components/space-icon";
 import { useSpace } from "@/state/space";
 import { cn } from "@/utils/cn";
 import { EASE_SLIDE, scaleTo } from "@/utils/motion";
 import { strings } from "@/strings";
+import { FOOTER_BUTTON } from "./footer";
 import { fit, GAP } from "./space-fit";
 import { useSpaceDrop } from "./space-drop";
 import { useSpaceReorder } from "./space-reorder";
 
 const transition = { duration: 0.18, ease: EASE_SLIDE } as const;
+
+/**
+ * A space's icon: small, as an outline fills its whole box, and heavy, so it
+ * reads at that size as the system's glyphs do.
+ */
+const SIZE = 15;
+const STROKE = 2.25;
 
 // A button's icon and dot fade and scale into each other. Each is shown or
 // hidden, and a dot's pair swap while the pointer is over the button
@@ -43,10 +53,11 @@ export function SpaceSwitcher() {
   if (!newSpace && !spaces.some(({ id }) => id === space.id)) {
     return (
       <Button
-        icon={<SpaceIcon icon={space.icon} size={15} />}
+        variant="quiet"
+        icon={<SpaceIcon icon={space.icon} size={SIZE} strokeWidth={STROKE} />}
         iconTone="inherit"
         label={space.name}
-        className="text-accent"
+        className={cn(FOOTER_BUTTON, "text-accent")}
       />
     );
   }
@@ -82,6 +93,7 @@ function SpaceRow() {
 
   return (
     <div ref={box} className="flex min-w-0 flex-1 justify-center">
+      <FaintEmojiFilter />
       <div className="flex items-center" style={{ gap: GAP }}>
         <div className="flex shrink-0 items-center" style={{ gap: GAP }} onClickCapture={reorder.onClickCapture}>
           <AnimatePresence initial={false}>
@@ -128,7 +140,7 @@ function SpaceRow() {
 type SpaceButtonProps = {
   icon: string;
   label: string;
-  /** The space the window shows: in the accent. */
+  /** The space the window shows: in the accent, where the others are faint. */
   current: boolean;
   /** Drawn as a dot, not an icon. */
   dot: boolean;
@@ -146,20 +158,32 @@ function SpaceButton({ icon, label, current, dot, pressed, onClick }: SpaceButto
   const grown = !dot || pressed;
   return (
     <Button
+      variant="quiet"
       shape="none"
       scale={0.94}
       label={label}
       pressed={pressed}
       className={cn(
-        "inline-grid place-items-center rounded-control transition-[width,height] duration-180 motion-reduce:transition-none",
-        !dot ? "size-7" : pressed ? "size-6" : "size-5 hover:size-6",
-        current && "text-accent"
+        "inline-grid place-items-center transition-[width,height] duration-180 motion-reduce:transition-none",
+        FOOTER_BUTTON,
+        dot && (pressed ? "size-6" : "size-5 hover:size-6")
       )}
       onClick={onClick}
     >
-      <span className={cn("grid place-items-center *:col-start-1 *:row-start-1", !current && "glyph-2")}>
+      {/* The others are faint, so the current one stands alone, and come
+          part way back under the pointer; an emoji, in its colours. */}
+      <span
+        className={cn(
+          "grid place-items-center transition-[opacity,filter] duration-150 *:col-start-1 *:row-start-1 motion-reduce:transition-none",
+          current ? "text-accent" : "text-(--fg)",
+          !current &&
+            (isEmoji(icon)
+              ? "faint-emoji group-hover/button:opacity-100 group-hover/button:filter-none"
+              : "opacity-35 group-hover/button:opacity-(--glyph-2)")
+        )}
+      >
         <span className={cn(GLYPH, grown ? SHOWN : `${HIDDEN} ${REVEAL}`)}>
-          <SpaceIcon icon={icon} size={15} />
+          <SpaceIcon icon={icon} size={SIZE} strokeWidth={STROKE} />
         </span>
         <span className={cn(GLYPH, grown ? HIDDEN : `${SHOWN} ${CONCEAL}`)}>
           <span className="size-[7px] rounded-full bg-current" />

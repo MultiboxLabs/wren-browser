@@ -95,6 +95,26 @@ export function DotIcon({ size = 15 }: Props) {
   );
 }
 
+/** The Library: a box under a lid a little wider than it, with a handle. */
+export function LibraryIcon({ size = 16, strokeWidth = 2.25 }: Props) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="2" y="3" width="20" height="5.5" rx="1.5" />
+      <path d="M4 8.5v10a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-10M10 13h4" />
+    </svg>
+  );
+}
+
 /**
  * Down: an arrow pointing down, as heavy as 12-point semibold text. Its
  * shaft and head are one path, so drawn in a translucent colour they show

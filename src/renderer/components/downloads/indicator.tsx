@@ -37,7 +37,7 @@ export function Indicator({ indicator }: { indicator: DownloadIndicator | null }
           animate={{ opacity: 1, ...scaleTo(still, 1) }}
           exit={{ opacity: 0, ...scaleTo(still, 0.8) }}
           transition={{ duration: 0.2, ease: EASE_OUT }}
-          className="pointer-events-none absolute -top-1.5 -right-1.5"
+          className="pointer-events-none absolute -top-1 -right-1"
         >
           <ProgressRing fraction={fraction} size={17} />
         </motion.span>

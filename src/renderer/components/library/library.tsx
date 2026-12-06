@@ -3,12 +3,13 @@
 // window's buttons, and the list of the one chosen, with a field to search it
 // (and for the downloads, a filter by profile).
 
-import { ArrowDownToLine, CircleUserRound, Orbit, Paintbrush, Plus, Search, Settings } from "lucide-react";
+import { ArrowDownToLine, CircleUserRound, Orbit, Paintbrush, Search, Settings } from "lucide-react";
 import { motion, useTransform } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, type Icon } from "@/components/ui/button";
 import { useKeyboardWhile } from "@/components/ui/keyboard";
 import { BackIcon } from "@/components/icons";
+import { FOOTER_BUTTON, FooterPlus } from "@/components/sidebar/footer";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
 import { LIBRARY_RAIL, type LibraryMotion, listShift, railShift, sidebarShift } from "./motion";
@@ -154,7 +155,13 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
         </div>
         {/* Where the sidebar's Library button was, so it is still under the pointer. */}
         <div className="flex h-12.5 shrink-0 items-center pl-2">
-          <Button icon={BackIcon} label={strings.library.panel.close} onClick={onClose} />
+          <Button
+            variant="quiet"
+            icon={BackIcon}
+            label={strings.library.panel.close}
+            className={FOOTER_BUTTON}
+            onClick={onClose}
+          />
         </div>
       </motion.nav>
 
@@ -233,8 +240,10 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
           {/* Downloads and settings are not made here. */}
           {shown.create && (
             <Button
-              icon={Plus}
+              variant="quiet"
+              icon={<FooterPlus />}
               label={shown.create}
+              className={FOOTER_BUTTON}
               // There is no list to add to until it has been read; a space is
               // made in a profile, so it needs both.
               disabled={(section === "profiles" && !profiles) || (section === "spaces" && !(profiles && spaces.spaces))}

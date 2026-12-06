@@ -62,8 +62,11 @@ body,
   /* A row's second line: a permission's state. */
   --text-subtitle: 12px;
 
-  --shadow-tooltip: 0 2px 8px rgb(0 0 0 / 0.15);
-  --shadow-menu: 0 6px 20px rgb(0 0 0 / 0.2);
+  /* Each a near shadow and a far one, as the system draws a surface's: the
+     near one sets its edge on what is under it, and the far one lifts it.
+     One blur alone reads as a glow. */
+  --shadow-tooltip: 0 1px 2px rgb(0 0 0 / 0.1), 0 3px 10px rgb(0 0 0 / 0.12);
+  --shadow-menu: 0 1px 3px rgb(0 0 0 / 0.1), 0 10px 30px rgb(0 0 0 / 0.18);
 
   /* Curves, as utils/motion.ts has them for Motion: what comes or goes,
      and a fade away. Not --ease-out, which would change Tailwind's own
@@ -198,9 +201,13 @@ body,
   --glyph-2: 0.57;
   --glyph-3: 0.45;
   --glyph-4: 0.3;
+  /* A faint emoji (faint-emoji below): in the space's ink, as the glyphs
+     beside it are (components/faint-emoji.tsx), and as faint. */
+  --faint-emoji: url(#faint-emoji);
+  --faint-emoji-opacity: 0.6;
   --fill: color(display-p3 0.055 0.059 0.063 / 0.05);
-  --hover: color(display-p3 0.055 0.059 0.063 / 0.1);
-  --pressed: color(display-p3 0.055 0.059 0.063 / 0.14);
+  --hover: color(display-p3 0.055 0.059 0.063 / 0.08);
+  --pressed: color(display-p3 0.055 0.059 0.063 / 0.12);
   --selected: rgb(255 255 255 / 0.75);
   --separator: rgb(0 0 0 / 0.15);
   --accent: oklch(from var(--space) 0.5 calc(c * 1.4) h);
@@ -239,9 +246,11 @@ body,
   --glyph-2: 0.6;
   --glyph-3: 0.45;
   --glyph-4: 0.3;
+  --faint-emoji: grayscale(1);
+  --faint-emoji-opacity: var(--glyph-2);
   --fill: color(display-p3 0.98 0.984 1 / 0.1);
-  --hover: color(display-p3 0.98 0.984 1 / 0.15);
-  --pressed: color(display-p3 0.98 0.984 1 / 0.2);
+  --hover: color(display-p3 0.98 0.984 1 / 0.12);
+  --pressed: color(display-p3 0.98 0.984 1 / 0.17);
   --selected: rgb(255 255 255 / 0.2);
   --separator: rgb(255 255 255 / 0.15);
   --accent: var(--ink);
@@ -317,6 +326,15 @@ body,
 @utility glyph-4 {
   color: var(--glyph);
   opacity: var(--glyph-4);
+}
+
+/* An emoji set among faint glyphs, such as a space's that isn't shown: grey
+   in a dark space and in the space's ink in a light one, as the glyphs are,
+   and as faint to the eye. An emoji has colours of its own, so opacity alone leaves it
+   standing out of the row. A page that uses it draws FaintEmojiFilter. */
+@utility faint-emoji {
+  filter: var(--faint-emoji);
+  opacity: var(--faint-emoji-opacity);
 }
 
 /* Liquid Glass (Wren's `-wren-glass`), for the UI's page alone, whose web
