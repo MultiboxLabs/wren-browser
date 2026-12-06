@@ -4,7 +4,7 @@
 // profile is a choice, one with no downloads too; it is there only while
 // there is more than one.
 
-import { CircleX, ListFilter } from "lucide-react";
+import { Check, CircleX, ListFilter } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import type { ProfileEntry } from "@/ipc";
@@ -44,22 +44,26 @@ export function useDownloadsFilter(profiles: ProfileEntry[] | null) {
 
 /**
  * Beside the search field: opens the choice, and closes it. As wide either
- * way, so the field beside it stays as it is.
+ * way, so the field beside it stays as it is. In a row too narrow for its
+ * name and a field worth typing in (`@container/search`, library.tsx), only
+ * its icon: a filter's, and a check while the choice is open.
  */
 export function FilterButton({ filter }: { filter: DownloadsFilter }) {
   if (!filter.shown) return null;
+  const label = filter.open ? strings.common.buttons.done : strings.downloads.list.filter;
   return (
     <Button
       variant="filled"
       shape="large"
-      icon={filter.open ? undefined : ListFilter}
-      iconSize={14}
-      iconTone="dim"
+      label={label}
       pressed={filter.open}
       onClick={() => filter.setOpen(!filter.open)}
-      className="w-21 min-w-0 px-0 font-medium text-fg-2"
+      className="w-9 min-w-0 px-0 font-medium text-fg-2 @min-[300px]/search:w-21"
     >
-      {filter.open ? strings.common.buttons.done : strings.downloads.list.filter}
+      <span className={cn("grid glyph-2", filter.open && "@min-[300px]/search:hidden")}>
+        {filter.open ? <Check size={15} strokeWidth={2.25} /> : <ListFilter size={14} strokeWidth={1.75} />}
+      </span>
+      <span className="hidden @min-[300px]/search:inline">{label}</span>
     </Button>
   );
 }

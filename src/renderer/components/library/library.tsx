@@ -171,8 +171,10 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
       >
         {/* As tall as the address field, and as far down as the window's
             buttons beside it (BUTTONS_ON_RAIL in motion.ts). */}
-        <div className="flex shrink-0 gap-1.5 pt-2">
-          <label className="no-drag flex h-9 flex-1 items-center gap-2 rounded-field bg-fill px-3 text-fg-2">
+        <div className="@container/search flex shrink-0 gap-1.5 pt-2">
+          {/* min-w-0: a text field is as wide as its own size at least, and
+              would push the Filter button past the sidebar's edge. */}
+          <label className="no-drag flex h-9 min-w-0 flex-1 items-center gap-2 rounded-field bg-fill px-3 text-fg-2">
             <Search size={13} strokeWidth={2.25} className="shrink-0 glyph-2" />
             <input
               value={query}
