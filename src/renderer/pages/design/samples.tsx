@@ -58,6 +58,7 @@ const CORNERS = [
   { name: "tooltip", className: "rounded-tooltip" },
   { name: "control", className: "rounded-control" },
   { name: "tile", className: "rounded-tile" },
+  { name: "tab", className: "rounded-tab" },
   { name: "row", className: "rounded-row" },
   { name: "panel", className: "rounded-panel" },
   { name: "field", className: "rounded-field" },

@@ -107,7 +107,7 @@ export function Row({
       // A percentage of padding is of the list's width, not this row's.
       style={{ marginLeft: indent, "--indent": `${indent}px` } as CSSProperties}
       className={cn(
-        "no-drag group flex h-9 shrink-0 items-center gap-2.75 rounded-row pr-1.25 pl-2.5 transition-[padding] duration-120 motion-reduce:transition-none",
+        "no-drag group flex h-9 shrink-0 items-center gap-2.75 rounded-tab pr-1.25 pl-2.5 transition-[padding] duration-120 motion-reduce:transition-none",
         // A tab dragged to its left or right half has the other half left to
         // it, past the row's own padding: its title shortens, as the tab's would in a split.
         "in-data-[drop-side=left]:pl-[calc(50%-var(--indent)/2+var(--spacing)*2.5)] in-data-[drop-side=right]:pr-[calc(50%-var(--indent)/2+var(--spacing)*1.25)]",
@@ -150,7 +150,7 @@ export function SplitFrame({
       {...{ [MARKED_MARK]: marked ? "" : undefined }}
       style={{ marginLeft: indent }}
       className={cn(
-        "no-drag group flex h-9 shrink-0 items-center rounded-row p-1",
+        "no-drag group flex h-9 shrink-0 items-center rounded-tab p-1",
         active || marked ? "bg-selected" : "hover:bg-hover"
       )}
     >
@@ -206,7 +206,7 @@ export function SplitHalf({
         // what the row shows past the second (a pin's button, as it is
         // hovered) takes the second's room alone.
         className={cn(
-          "flex h-full min-w-0 items-center gap-2.75 rounded-[calc(var(--radius-row)-4px)] pr-0.75 pl-1.5",
+          "flex h-full min-w-0 items-center gap-2.75 rounded-[calc(var(--radius-tab)-4px)] pr-0.75 pl-1.5",
           side === 0 ? "flex-none basis-[calc(50%-2px)]" : "flex-1",
           active && "bg-fill"
         )}

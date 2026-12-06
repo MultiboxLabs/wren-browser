@@ -42,7 +42,10 @@ body,
   --radius-tooltip: 5px;
   /* Icon buttons and other small controls. */
   --radius-control: 6px;
-  /* Tab and folder rows. */
+  /* The sidebar's tabs and folders, a little rounder than the rows of a
+     list elsewhere, such as the Library's. */
+  --radius-tab: 10.5px;
+  /* A list's rows, and the sidebar footer's buttons among them. */
   --radius-row: 9px;
   /* The sidebar floating over the page. */
   --radius-panel: 10px;

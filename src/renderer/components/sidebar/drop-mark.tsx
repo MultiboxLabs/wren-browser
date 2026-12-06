@@ -21,7 +21,7 @@ export function DropMarkView({ mark }: { mark: DropMark }) {
     return (
       <div
         style={{ top: mark.top, left: mark.left, width: mark.width, height: mark.height }}
-        className="pointer-events-none absolute z-10 rounded-row bg-fg/15"
+        className="pointer-events-none absolute z-10 rounded-tab bg-fg/15"
       />
     );
   }
