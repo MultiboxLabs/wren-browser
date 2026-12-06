@@ -33,14 +33,15 @@ body,
    are in its own file. */
 @theme {
   --radius-favicon: 4px;
-  --radius-menu-item: 4px;
+  /* A menu's item, nested in the menu's corners (ui/surface.css) at its
+     padding. */
+  --radius-menu-item: 5px;
   /* A page, the side panel: as round as the window's own corners, less the
      gap between them (card.css). */
   --radius-card: var(--window-corner);
   --radius-tooltip: 5px;
   /* Icon buttons and other small controls. */
   --radius-control: 6px;
-  --radius-menu: 8px;
   /* Tab and folder rows. */
   --radius-row: 9px;
   /* The sidebar floating over the page. */
@@ -55,18 +56,11 @@ body,
   --radius-mini-wren-field: max(var(--radius-favicon), calc(var(--window-corner) - 8px));
 
   --text-ui: 13.5px;
-  /* Not --text-menu: text-menu would also take --color-menu, the menu's
-     background, as the text colour. */
+  /* A menu's items. */
   --text-menu-item: 13px;
   --text-caption: 11px;
   /* A row's second line: a permission's state. */
   --text-subtitle: 12px;
-
-  /* Each a near shadow and a far one, as the system draws a surface's: the
-     near one sets its edge on what is under it, and the far one lifts it.
-     One blur alone reads as a glow. */
-  --shadow-tooltip: 0 1px 2px rgb(0 0 0 / 0.1), 0 3px 10px rgb(0 0 0 / 0.12);
-  --shadow-menu: 0 1px 3px rgb(0 0 0 / 0.1), 0 10px 30px rgb(0 0 0 / 0.18);
 
   /* Curves, as utils/motion.ts has them for Motion: what comes or goes,
      and a fade away. Not --ease-out, which would change Tailwind's own
@@ -87,9 +81,7 @@ body,
   --color-selected: var(--selected);
   --color-accent: var(--accent);
   --color-danger: var(--danger);
-  --color-menu: var(--menu);
   --color-menu-fg: var(--menu-fg);
-  --color-menu-border: var(--menu-border);
   --color-menu-highlight: var(--menu-highlight);
   --color-raised: var(--raised);
   --color-raised-hover: var(--raised-hover);
@@ -213,10 +205,8 @@ body,
   --accent: oklch(from var(--space) 0.5 calc(c * 1.4) h);
   /* A site that is not secure. */
   --danger: oklch(0.52 0.2 27);
-  --menu: rgb(246 246 246 / 0.92);
   /* Text in menus, tooltips and popovers: neutral, not the space's. */
   --menu-fg: rgb(0 0 0 / 0.85);
-  --menu-border: rgb(0 0 0 / 0.12);
   --menu-highlight: oklch(from var(--space) 0.55 c h);
   /* What stands out of the popover: an allowed permission's circle. */
   --inverse: rgb(28 28 30 / 0.88);
@@ -255,9 +245,7 @@ body,
   --separator: rgb(255 255 255 / 0.15);
   --accent: var(--ink);
   --danger: oklch(0.78 0.15 27);
-  --menu: rgb(40 40 42 / 0.92);
   --menu-fg: rgb(255 255 255 / 0.9);
-  --menu-border: rgb(255 255 255 / 0.12);
   --menu-highlight: oklch(from var(--space) 0.55 c h);
   --inverse: rgb(255 255 255 / 0.92);
   --on-inverse: rgb(28 28 30);
@@ -467,11 +455,11 @@ body,
 @import "./components/space-background.css";
 @import "./components/sidebar/sidebar.css";
 @import "./components/sidebar/favorite.css";
+@import "./components/ui/surface.css";
 @import "./components/ui/popover.css";
 @import "./components/downloads/flight.css";
 @import "./components/ui/dialog.css";
 @import "./components/omnibox/omnibox.css";
-@import "./components/find-bar.css";
 @import "./components/tab-switcher/tab-switcher.css";
 @import "./components/link-status.css";
 @import "./components/card.css";

@@ -51,7 +51,7 @@ export function Menu<Id extends string>({
           data-scheme="system"
           // Over the window's title bar or sidebar too: a press on an item is
           // the item's, not a drag of the window.
-          className="no-drag z-50 min-w-45 rounded-menu border border-menu-border bg-menu p-1.25 text-menu-item text-menu-fg shadow-menu backdrop-blur-xl"
+          className="surface surface-small surface-over-page no-drag z-50 min-w-45 p-1.25 text-menu-item text-menu-fg"
         >
           {items.map(({ id, label, icon: Icon, mark }) => (
             <DropdownMenu.Item key={id} onSelect={() => onSelect(id)} className={ITEM}>
@@ -60,7 +60,7 @@ export function Menu<Id extends string>({
               {label}
             </DropdownMenu.Item>
           ))}
-          {commands.length > 0 && <DropdownMenu.Separator className="mx-1.5 my-1.25 h-px bg-menu-border" />}
+          {commands.length > 0 && <DropdownMenu.Separator className="mx-1.5 my-1.25 h-px bg-separator" />}
           {commands.map(({ label, onSelect }) => (
             <DropdownMenu.Item key={label} onSelect={onSelect} className={ITEM}>
               {checks && <span className="w-3" />}

@@ -1,13 +1,12 @@
-/* The tab switcher (tab-switcher.tsx), a row of the space's tabs: the
-   omnibox's palette (omnibox/omnibox.css) on a lighter, clearer panel.
+/* The tab switcher (tab-switcher.tsx), a row of the space's tabs: a large
+   surface over the page (ui/surface.css), in the omnibox's palette
+   (omnibox/omnibox.css).
    Each tab is its page's picture with its favicon and title under it. The
    selected one's picture has a ring round it in the space's colour, clear
    of its edge. */
 
-/* Its corners, and those of each tab's picture, which nest in the panel's
-   at its padding. */
+/* The corners of each tab's picture. */
 @theme {
-  --radius-tab-switcher: 24px;
   --radius-tab-switcher-preview: 8px;
 }
 
@@ -15,28 +14,16 @@
   /* Kept between light and dark, so the ring shows on either panel. */
   --tab-switcher-selected: oklch(from var(--space) clamp(0.5, l, 0.68) min(c, 0.22) h);
   --tab-switcher-hover: color-mix(in oklab, var(--omnibox-fg) 22%, transparent);
-  border-radius: var(--radius-tab-switcher);
-  background: var(--tab-switcher-bg);
-  backdrop-filter: blur(4px) saturate(1.6);
-  box-shadow:
-    inset 0 0 0 1px var(--omnibox-edge),
-    0 0 0 0.5px var(--omnibox-outline),
-    0 20px 56px rgb(0 0 0 / 0.4);
 }
 
-/* Lighter and clearer than the omnibox's, so more of the page shows
-   through. It closes as the window goes to the background, so it has no
-   solid one for then, as the omnibox has. The dims are the opacity of a
-   site's favicon under a title that isn't selected, and under one hovered:
-   the placeholder's and the rows' text's alpha over the typed text's, so
-   the favicon dims as much as its title. */
+/* The opacity of a site's favicon under a title that isn't selected, and
+   under one hovered: the placeholder's and the rows' text's alpha over the
+   typed text's, so the favicon dims as much as its title. */
 :root[data-system-scheme="dark"] .tab-switcher {
-  --tab-switcher-bg: rgb(36 36 40 / 0.8);
   --tab-switcher-dim: 0.61;
   --tab-switcher-hover-dim: 0.91;
 }
 :root[data-system-scheme="light"] .tab-switcher {
-  --tab-switcher-bg: rgb(252 252 252 / 0.8);
   --tab-switcher-dim: 0.45;
   --tab-switcher-hover-dim: 0.93;
 }

@@ -85,7 +85,7 @@ export function HoverCard({
   align?: "start" | "center" | "end";
   /** How far from the trigger. */
   sideOffset?: number;
-  /** Its own classes: say, a radius (`--radius-popover`) its rows nest in. */
+  /** Its own classes: say, its size and fill (surface.css). */
   className?: string;
   children: ReactNode;
 }) {
@@ -206,7 +206,7 @@ function HoverCardPanel({
           // selectable during a press, inline; it holds controls, no document,
           // so a field in it says `select-text` for itself.
           className={cn(
-            "popover no-drag z-50 overflow-hidden outline-none select-none!",
+            "popover surface no-drag z-50 overflow-hidden outline-none select-none!",
             !present && "pointer-events-none",
             className
           )}

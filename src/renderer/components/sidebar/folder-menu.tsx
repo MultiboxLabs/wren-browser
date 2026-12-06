@@ -82,7 +82,7 @@ export function FolderMenu({
       // Over the sidebar's edge by 4px, which is 8px past its rows.
       sideOffset={4}
       // Its corners nest a row's (`rounded-control`) at the list's padding.
-      className="popover-deep [--radius-popover:10px]"
+      className="surface-small surface-deep"
     >
       <FolderMenuBody
         folder={folder}

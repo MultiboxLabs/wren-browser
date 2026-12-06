@@ -133,7 +133,7 @@ export function Omnibox({
         // a window, a press that moves on its background moves the window,
         // as its title bar's would; its field, rows and buttons say no-drag.
         className={cn(
-          "omnibox absolute isolate flex flex-col",
+          "omnibox surface surface-over-page absolute isolate flex flex-col",
           place === "center" && "left-1/2 -translate-x-1/2",
           fills && "drag inset-0"
         )}

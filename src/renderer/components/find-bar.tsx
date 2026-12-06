@@ -56,7 +56,7 @@ function FindField({ find: { bar, request, claim }, belowBar }: { find: FindStat
       // Over the page: light or dark as the system is, not the space.
       data-scheme="system"
       className={cn(
-        "find-bar no-drag absolute right-2.5 z-10 flex h-10 w-75 items-center gap-0.5 pr-1.5 pl-3.5",
+        "find-bar surface surface-over-page no-drag absolute right-2.5 z-10 flex h-10 w-75 items-center gap-0.5 pr-1.5 pl-3.5",
         // 2.5 below the page's address bar (page-bar.tsx), as below the card's top.
         belowBar ? "top-12.5" : "top-2.5"
       )}

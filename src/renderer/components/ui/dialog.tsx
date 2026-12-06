@@ -224,7 +224,7 @@ function Card({
             exit={{ opacity: 0, ...grown(0.97), transition: OUT }}
             data-scheme="system"
             className={cn(
-              "dialog no-drag pointer-events-auto flex w-96 max-w-full flex-col gap-6 px-7 pt-7 pb-6 outline-none",
+              "surface surface-large surface-solid no-drag pointer-events-auto flex w-96 max-w-full flex-col gap-6 px-7 pt-7 pb-6 outline-none",
               className
             )}
           >

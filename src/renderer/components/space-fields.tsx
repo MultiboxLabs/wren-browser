@@ -59,7 +59,7 @@ export function ThemePopover({
       arrow={false}
       trigger={trigger}
     >
-      <div className="max-h-(--radix-popover-content-available-height) overflow-y-auto rounded-popover scrollbar-none">
+      <div className="max-h-(--radix-popover-content-available-height) overflow-y-auto rounded-surface-large scrollbar-none">
         <ThemePicker value={theme} onChange={onChange} className="rounded-none" />
       </div>
     </Popover>

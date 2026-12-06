@@ -57,12 +57,13 @@ const CORNERS = [
   { name: "card", className: "rounded-card" },
   { name: "tooltip", className: "rounded-tooltip" },
   { name: "control", className: "rounded-control" },
-  { name: "menu", className: "rounded-menu" },
   { name: "tile", className: "rounded-tile" },
   { name: "row", className: "rounded-row" },
   { name: "panel", className: "rounded-panel" },
   { name: "field", className: "rounded-field" },
-  { name: "popover", className: "rounded-popover" }
+  { name: "surface-small", className: "rounded-surface-small" },
+  { name: "surface", className: "rounded-surface" },
+  { name: "surface-large", className: "rounded-surface-large" }
 ];
 
 type Sort = "name" | "date" | "size";

@@ -381,7 +381,7 @@ function ExtensionTile({ action, onRun }: { action: ExtensionAction; onRun: () =
           disabled={action.forcePinned}
           onClick={() => extensions.setPinned(action.id, !pinned)}
           className={cn(
-            "absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full bg-inverse text-on-inverse shadow-tooltip transition-opacity duration-150 ease-out",
+            "absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full bg-inverse text-on-inverse shadow-(--surface-drop-small) transition-opacity duration-150 ease-out",
             !pinned && "opacity-0 group-hover/extension:opacity-40 hover:opacity-70!"
           )}
         >

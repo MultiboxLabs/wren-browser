@@ -125,7 +125,8 @@ function PopoverPanel({
           className={cn(
             "no-drag relative z-50 outline-none",
             !present && "pointer-events-none",
-            arrow ? "popover-shell" : "popover"
+            "popover surface surface-large",
+            arrow && "popover-shell"
           )}
         >
           {arrow ? <ArrowedPopover>{children}</ArrowedPopover> : children}
@@ -150,7 +151,7 @@ function ArrowedPopover({ children }: { children: ReactNode }) {
       const w = content.offsetWidth;
       const h = content.offsetHeight;
       if (!w || !h) return;
-      const radius = parseFloat(getComputedStyle(content).getPropertyValue("--radius-popover")) || 20;
+      const radius = parseFloat(getComputedStyle(content).getPropertyValue("--surface-radius")) || 20;
       let placed: PopoverArrow | null = null;
       const shownSide = content.dataset.side as PopoverSide | undefined;
       if (shownSide && tipNode.style.visibility !== "hidden") {
@@ -195,7 +196,7 @@ function ArrowedPopover({ children }: { children: ReactNode }) {
           style={{ inset: -SHAPE_PAD }}
           className="pointer-events-none absolute overflow-visible"
         >
-          <path d={shape.cap} fill="var(--popover-glass)" />
+          <path d={shape.cap} fill="var(--surface-fill)" />
         </svg>
       )}
       <div className="relative">{children}</div>
@@ -246,12 +247,12 @@ function PopoverRim({ width, height, outline }: { width: number; height: number;
           <path d={outline} fill="black" />
         </mask>
         <linearGradient id={rimId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--popover-rim-top)" />
-          <stop offset="45%" stopColor="var(--popover-rim-mid)" />
-          <stop offset="100%" stopColor="var(--popover-rim-bottom)" />
+          <stop offset="0%" stopColor="var(--surface-rim-top)" />
+          <stop offset="45%" stopColor="var(--surface-rim-mid)" />
+          <stop offset="100%" stopColor="var(--surface-rim-bottom)" />
         </linearGradient>
       </defs>
-      <path d={outline} fill="none" stroke="var(--popover-edge)" strokeWidth="1.5" mask={`url(#${outerMaskId})`} />
+      <path d={outline} fill="none" stroke="var(--surface-edge)" strokeWidth="1.5" mask={`url(#${outerMaskId})`} />
       <path d={outline} fill="none" stroke={`url(#${rimId})`} strokeWidth="2" clipPath={`url(#${clipId})`} />
     </svg>
   );

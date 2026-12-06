@@ -1,0 +1,164 @@
+/* A surface over the window: a menu, a tooltip, a popover, the omnibox, the
+   find bar, the tab switcher, a dialog. Each is the one material, as the
+   system draws its own: a neutral fill, frosted where it can be, a light
+   rim inside and a hairline outside, and a shadow below. They differ only
+   in size, which sets the corners and how far the shadow reaches, and in
+   their fill, which is as clear as what is under them allows. Light or
+   dark as the system is, not the space: a surface says
+   data-scheme="system". A toast, drawn in the space's colour, takes its
+   corners and shadow alone.
+
+   In the components layer, so a page's utilities override it: a tooltip's
+   corners (`rounded-tooltip`), say. A component's own file sets what is its
+   own on top: the omnibox's palette, a popover's origin. */
+
+/* Corners, by size: small for a menu and a list of rows, the middle for a
+   bar, large for a card of controls. */
+@theme {
+  --radius-surface-small: 10px;
+  --radius-surface: 14px;
+  --radius-surface-large: 20px;
+}
+
+/* Fills: solid, for a dialog, which dims the window and stands alone, and
+   for Reduce Transparency; glass, over Wren's own UI, whose blur shows
+   through; deep, a little denser, to stand off the sidebar under it; and
+   over a page, denser still, as backdrop-filter blurs nothing of a page in
+   a tab (its own view, under Wren's), and a busy page would show through.
+   Rims, a gradient along an arrowed popover's outline (popover.tsx). */
+:root[data-scheme="light"],
+:root[data-system-scheme="light"] [data-scheme="system"] {
+  --surface: rgb(246 246 246);
+  --surface-glass: rgb(255 255 255 / 0.58);
+  --surface-deep: rgb(248 248 250 / 0.72);
+  --surface-over-page: rgb(250 250 250 / 0.86);
+  --surface-blur: blur(14px) saturate(1.35);
+  --surface-edge: rgb(0 0 0 / 0.22);
+  --surface-highlight: rgb(255 255 255 / 0.45);
+  --surface-rim-top: rgb(255 255 255 / 0.55);
+  --surface-rim-mid: rgb(255 255 255 / 0.22);
+  --surface-rim-bottom: rgb(255 255 255 / 0.35);
+  /* Each a near shadow, which sets the edge on what is under it, and a far
+     one, which lifts it: one blur alone reads as a glow. */
+  --surface-drop-small: 0 0.5px 1.5px rgb(0 0 0 / 0.1), 0 6px 18px rgb(0 0 0 / 0.14);
+  --surface-drop-medium: 0 2px 8px -1px rgb(0 0 0 / 0.12), 0 10px 28px rgb(0 0 0 / 0.18);
+  --surface-drop-large: 0 4px 12px -1px rgb(0 0 0 / 0.13), 0 12px 34px rgb(0 0 0 / 0.23);
+}
+:root[data-scheme="dark"],
+:root[data-system-scheme="dark"] [data-scheme="system"] {
+  --surface: rgb(40 40 42);
+  --surface-glass: rgb(36 36 40 / 0.66);
+  --surface-deep: rgb(34 34 38 / 0.78);
+  --surface-over-page: rgb(30 30 33 / 0.88);
+  --surface-blur: blur(14px) saturate(1.25);
+  --surface-edge: rgb(0 0 0 / 0.55);
+  --surface-highlight: rgb(255 255 255 / 0.16);
+  --surface-rim-top: rgb(255 255 255 / 0.26);
+  --surface-rim-mid: rgb(255 255 255 / 0.14);
+  --surface-rim-bottom: rgb(255 255 255 / 0.18);
+  --surface-drop-small: 0 0.5px 1.5px rgb(0 0 0 / 0.3), 0 6px 18px rgb(0 0 0 / 0.4);
+  --surface-drop-medium: 0 3px 10px -1px rgb(0 0 0 / 0.26), 0 12px 32px rgb(0 0 0 / 0.48);
+  --surface-drop-large: 0 4px 14px -1px rgb(0 0 0 / 0.28), 0 14px 36px rgb(0 0 0 / 0.54);
+}
+
+/* Unfocused, the blur behind a surface is not live, so what showed through
+   would be flat and muddy: each fill is solid. */
+:root[data-system-scheme="light"][data-active="false"] [data-scheme="system"] {
+  --surface-glass: rgb(242 242 242);
+  --surface-deep: rgb(238 238 238);
+  --surface-over-page: rgb(238 238 238);
+}
+:root[data-system-scheme="dark"][data-active="false"] [data-scheme="system"] {
+  --surface-glass: rgb(42 42 44);
+  --surface-deep: rgb(39 39 41);
+  --surface-over-page: rgb(40 40 43);
+}
+
+/* What is on a surface: crisper text, and fills and raised controls that
+   read over a blur. */
+:root[data-scheme="light"] .surface,
+:root[data-system-scheme="light"] .surface[data-scheme="system"] {
+  --menu-fg: rgb(0 0 0 / 0.9);
+  --glyph-2: 0.76;
+  --glyph-3: 0.54;
+  --fill: rgb(0 0 0 / 0.07);
+  --hover: rgb(0 0 0 / 0.12);
+  --pressed: rgb(0 0 0 / 0.17);
+  --separator: rgb(0 0 0 / 0.12);
+  --raised: rgb(255 255 255 / 0.94);
+  --raised-hover: rgb(246 246 248 / 0.96);
+  --raised-edge: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 3px rgb(0 0 0 / 0.13), 0 0.5px 1px rgb(0 0 0 / 0.08);
+}
+:root[data-scheme="dark"] .surface,
+:root[data-system-scheme="dark"] .surface[data-scheme="system"] {
+  --menu-fg: rgb(255 255 255 / 0.92);
+  --glyph-2: 0.68;
+  --glyph-3: 0.52;
+  --fill: rgb(255 255 255 / 0.1);
+  --hover: rgb(255 255 255 / 0.15);
+  --pressed: rgb(255 255 255 / 0.22);
+  --separator: rgb(255 255 255 / 0.14);
+  --raised: rgb(255 255 255 / 0.11);
+  --raised-hover: rgb(255 255 255 / 0.16);
+  --raised-edge: inset 0 0.5px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+@layer components {
+  /* The middle size and the glass fill unless a class below says other. Its
+     corners are --surface-radius, which an arrowed popover reads to draw
+     its outline. */
+  .surface {
+    --surface-radius: var(--radius-surface);
+    --surface-shadow: var(--surface-drop-medium);
+    --surface-fill: var(--surface-glass);
+    border-radius: var(--surface-radius);
+    background: var(--surface-fill);
+    backdrop-filter: var(--surface-blur);
+    box-shadow:
+      inset 0 0 0 1px var(--surface-highlight),
+      0 0 0 0.5px var(--surface-edge),
+      var(--surface-shadow);
+  }
+  .surface-small {
+    --surface-radius: var(--radius-surface-small);
+    --surface-shadow: var(--surface-drop-small);
+  }
+  .surface-large {
+    --surface-radius: var(--radius-surface-large);
+    --surface-shadow: var(--surface-drop-large);
+  }
+  .surface-deep {
+    --surface-fill: var(--surface-deep);
+  }
+  .surface-over-page {
+    --surface-fill: var(--surface-over-page);
+  }
+  .surface-solid {
+    --surface-fill: var(--surface);
+    backdrop-filter: none;
+  }
+  :root[data-active="false"] .surface {
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface {
+    --surface-fill: var(--surface);
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root[data-scheme="light"],
+  :root[data-system-scheme="light"] [data-scheme="system"] {
+    --surface-edge: rgb(0 0 0 / 0.4);
+  }
+  :root[data-scheme="dark"],
+  :root[data-system-scheme="dark"] [data-scheme="system"] {
+    --surface-edge: rgb(255 255 255 / 0.36);
+  }
+  .surface {
+    --surface-fill: var(--surface);
+    backdrop-filter: none;
+  }
+}

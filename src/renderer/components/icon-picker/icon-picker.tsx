@@ -87,7 +87,7 @@ export function IconPicker({
               type="button"
               aria-label={strings.pickers.icons.clear}
               onClick={() => setQuery("")}
-              className="grid size-4 place-items-center rounded-full bg-fg-3 text-(--popover)"
+              className="grid size-4 place-items-center rounded-full bg-fg-3 text-(--surface)"
             >
               <X size={10} strokeWidth={3} />
             </button>

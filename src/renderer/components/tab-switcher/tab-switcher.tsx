@@ -109,7 +109,7 @@ export function TabSwitcher() {
           // Over the window: light or dark as the system is, not the space.
           data-scheme="system"
           // Scrolled to a card, its ring stays clear of the edge.
-          className="tab-switcher pointer-events-auto flex max-w-full scroll-px-4 gap-4 overflow-x-auto p-4 scrollbar-none"
+          className="tab-switcher surface surface-large surface-over-page pointer-events-auto flex max-w-full scroll-px-4 gap-4 overflow-x-auto p-4 scrollbar-none"
         >
           <Cards ids={shown.tabs} selected={selected} onChoose={(id) => go(id, true)} />
         </div>
