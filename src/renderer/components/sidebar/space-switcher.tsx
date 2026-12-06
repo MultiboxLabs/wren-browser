@@ -46,6 +46,14 @@ const HIDDEN = "opacity-0 scale-50";
 const REVEAL = "group-hover/button:opacity-100 group-hover/button:scale-100";
 const CONCEAL = "group-hover/button:opacity-0 group-hover/button:scale-50";
 
+// A space that isn't shown is faint, so the current one stands alone, and
+// comes part way back under the pointer. An emoji is faint in its own way
+// (`faint-emoji`, index.css) and comes back in its colours; its dot is a dot
+// like any other.
+const FADE = "transition-[opacity,filter] duration-150 motion-reduce:transition-none";
+const FAINT = "opacity-35 group-hover/button:opacity-(--glyph-2)";
+const FAINT_EMOJI = "faint-emoji group-hover/button:opacity-100 group-hover/button:filter-none";
+
 export function SpaceSwitcher() {
   const { space, spaces, profile, newSpace } = useSpace();
   if (profile) return null;
@@ -170,23 +178,16 @@ function SpaceButton({ icon, label, current, dot, pressed, onClick }: SpaceButto
       )}
       onClick={onClick}
     >
-      {/* The others are faint, so the current one stands alone, and come
-          part way back under the pointer; an emoji, in its colours. */}
       <span
-        className={cn(
-          "grid place-items-center transition-[opacity,filter] duration-150 *:col-start-1 *:row-start-1 motion-reduce:transition-none",
-          current ? "text-accent" : "text-(--fg)",
-          !current &&
-            (isEmoji(icon)
-              ? "faint-emoji group-hover/button:opacity-100 group-hover/button:filter-none"
-              : "opacity-35 group-hover/button:opacity-(--glyph-2)")
-        )}
+        className={cn("grid place-items-center *:col-start-1 *:row-start-1", current ? "text-accent" : "text-(--fg)")}
       >
         <span className={cn(GLYPH, grown ? SHOWN : `${HIDDEN} ${REVEAL}`)}>
-          <SpaceIcon icon={icon} size={SIZE} strokeWidth={STROKE} />
+          <span className={cn("grid place-items-center", FADE, !current && (isEmoji(icon) ? FAINT_EMOJI : FAINT))}>
+            <SpaceIcon icon={icon} size={SIZE} strokeWidth={STROKE} />
+          </span>
         </span>
         <span className={cn(GLYPH, grown ? HIDDEN : `${SHOWN} ${CONCEAL}`)}>
-          <span className="size-[7px] rounded-full bg-current" />
+          <span className={cn("size-[7px] rounded-full bg-current", FADE, !current && FAINT)} />
         </span>
       </span>
     </Button>
