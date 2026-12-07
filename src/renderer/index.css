@@ -196,8 +196,8 @@ body,
   --glyph-2: 0.57;
   --glyph-3: 0.45;
   --glyph-4: 0.3;
-  /* A faint emoji (faint-emoji below): in the space's ink, as the glyphs
-     beside it are (components/faint-emoji.tsx), and as faint. */
+  /* A faint emoji (components/faint.tsx): in the space's ink, as the glyphs
+     beside it are, and as faint to the eye. */
   --faint-emoji: url(#faint-emoji);
   --faint-emoji-opacity: 0.6;
   --fill: color(display-p3 0.055 0.059 0.063 / 0.05);
@@ -317,15 +317,6 @@ body,
 @utility glyph-4 {
   color: var(--glyph);
   opacity: var(--glyph-4);
-}
-
-/* An emoji set among faint glyphs, such as a space's that isn't shown: grey
-   in a dark space and in the space's ink in a light one, as the glyphs are,
-   and as faint to the eye. An emoji has colours of its own, so opacity alone leaves it
-   standing out of the row. A page that uses it draws FaintEmojiFilter. */
-@utility faint-emoji {
-  filter: var(--faint-emoji);
-  opacity: var(--faint-emoji-opacity);
 }
 
 /* Liquid Glass (Wren's `-wren-glass`), for the UI's page alone, whose web

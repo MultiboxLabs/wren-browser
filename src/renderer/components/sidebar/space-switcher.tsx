@@ -17,7 +17,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FaintEmojiFilter } from "@/components/faint-emoji";
+import { Faint, FaintEmojiFilter } from "@/components/faint";
 import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/components/space-icon";
 import { useSpace } from "@/state/space";
 import { cn } from "@/utils/cn";
@@ -45,14 +45,6 @@ const SHOWN = "opacity-100 scale-100";
 const HIDDEN = "opacity-0 scale-50";
 const REVEAL = "group-hover/button:opacity-100 group-hover/button:scale-100";
 const CONCEAL = "group-hover/button:opacity-0 group-hover/button:scale-50";
-
-// A space that isn't shown is faint, so the current one stands alone, and
-// comes part way back under the pointer. An emoji is faint in its own way
-// (`faint-emoji`, index.css) and comes back in its colours; its dot is a dot
-// like any other.
-const FADE = "transition-[opacity,filter] duration-150 motion-reduce:transition-none";
-const FAINT = "opacity-35 group-hover/button:opacity-(--glyph-2)";
-const FAINT_EMOJI = "faint-emoji group-hover/button:opacity-100 group-hover/button:filter-none";
 
 export function SpaceSwitcher() {
   const { space, spaces, profile, newSpace } = useSpace();
@@ -182,12 +174,14 @@ function SpaceButton({ icon, label, current, dot, pressed, onClick }: SpaceButto
         className={cn("grid place-items-center *:col-start-1 *:row-start-1", current ? "text-accent" : "text-(--fg)")}
       >
         <span className={cn(GLYPH, grown ? SHOWN : `${HIDDEN} ${REVEAL}`)}>
-          <span className={cn("grid place-items-center", FADE, !current && (isEmoji(icon) ? FAINT_EMOJI : FAINT))}>
+          <Faint faint={!current} emoji={isEmoji(icon)}>
             <SpaceIcon icon={icon} size={SIZE} strokeWidth={STROKE} />
-          </span>
+          </Faint>
         </span>
         <span className={cn(GLYPH, grown ? HIDDEN : `${SHOWN} ${CONCEAL}`)}>
-          <span className={cn("size-[7px] rounded-full bg-current", FADE, !current && FAINT)} />
+          <Faint faint={!current}>
+            <span className="size-[7px] rounded-full bg-current" />
+          </Faint>
         </span>
       </span>
     </Button>
