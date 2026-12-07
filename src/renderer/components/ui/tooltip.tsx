@@ -57,7 +57,7 @@ export function Tooltip({
           sideOffset={6}
           collisionPadding={6}
           data-scheme="system"
-          className="surface surface-small surface-over-page z-50 rounded-tooltip px-1.75 py-0.75 text-caption text-menu-fg"
+          className="surface surface-tooltip z-50 rounded-tooltip px-1.75 py-0.75 text-caption text-menu-fg"
         >
           {label}
         </Radix.Content>

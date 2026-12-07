@@ -5,8 +5,8 @@
    in size, which sets the corners and how far the shadow reaches, and in
    their fill, which is as clear as what is under them allows. One that lies
    close over a page, as the find bar does, takes a smaller shadow than its
-   size would give it. Light or
-   dark as the system is, not the space: a surface says
+   size would give it, and a tooltip, too small for a rim, has a hairline
+   alone. Light or dark as the system is, not the space: a surface says
    data-scheme="system". A toast, drawn in the space's colour, takes its
    corners and shadow alone.
 
@@ -36,8 +36,9 @@
    over a page, denser still, as backdrop-filter blurs nothing of a page in
    a tab (its own view, under Wren's), and a busy page would show through;
    it is blurred less and saturated more, so that the sidebar's colour
-   still shows bright through the denser fill.
-   Rims, a gradient along an arrowed popover's outline (popover.tsx). */
+   still shows bright through the denser fill. A tooltip's is its own,
+   between glass and solid, with its hairline. Rims, a gradient along an
+   arrowed popover's outline (popover.tsx). */
 :root[data-scheme="light"],
 :root[data-system-scheme="light"] [data-scheme="system"] {
   --surface: rgb(246 246 246);
@@ -57,6 +58,8 @@
   --surface-drop-small: 0 0.5px 1.5px rgb(0 0 0 / 0.1), 0 6px 18px rgb(0 0 0 / 0.14);
   --surface-drop-medium: 0 2px 8px -1px rgb(0 0 0 / 0.12), 0 10px 28px rgb(0 0 0 / 0.18);
   --surface-drop-large: 0 4px 12px -1px rgb(0 0 0 / 0.13), 0 12px 34px rgb(0 0 0 / 0.23);
+  --surface-tooltip: rgb(246 246 246 / 0.92);
+  --surface-tooltip-edge: rgb(0 0 0 / 0.12);
 }
 :root[data-scheme="dark"],
 :root[data-system-scheme="dark"] [data-scheme="system"] {
@@ -76,6 +79,8 @@
   --surface-drop-small: 0 0.5px 1.5px rgb(0 0 0 / 0.18), 0 6px 18px rgb(0 0 0 / 0.22);
   --surface-drop-medium: 0 2px 8px -1px rgb(0 0 0 / 0.16), 0 10px 28px rgb(0 0 0 / 0.28);
   --surface-drop-large: 0 4px 12px -1px rgb(0 0 0 / 0.18), 0 12px 34px rgb(0 0 0 / 0.32);
+  --surface-tooltip: rgb(40 40 42 / 0.92);
+  --surface-tooltip-edge: rgb(255 255 255 / 0.12);
 }
 
 /* Unfocused, the blur behind a surface is not live, so what showed through
@@ -144,6 +149,16 @@
      close over a page, such as the find bar. */
   .surface-shadow-small {
     --surface-shadow: var(--surface-drop-small);
+  }
+  /* A tooltip, a word or two: a rim and an outline round it would read as
+     a thick border, so it has one faint hairline and the faintest shadow,
+     the same in light and dark. */
+  .surface-tooltip {
+    --surface-fill: var(--surface-tooltip);
+    box-shadow:
+      inset 0 0 0 1px var(--surface-tooltip-edge),
+      0 1px 2px rgb(0 0 0 / 0.1),
+      0 3px 10px rgb(0 0 0 / 0.12);
   }
   .surface-large {
     --surface-radius: var(--radius-surface-large);
