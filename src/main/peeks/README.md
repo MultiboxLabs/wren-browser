@@ -16,7 +16,7 @@ A part. It is the peeks, the tabs another tab opens, drawn in front of it until 
 
 ## Rules
 
-- **Only a pin's tab opens peeks for now.** `opens_peeks` is the one place that says so. Everything else takes any tab as the tab behind, so a tab of the list can open them once something turns that on.
+- **Only a pin's tab opens peeks from its links for now.** `opens_peeks` is the one place that says so. Any tab opens one from a link Shift-clicked in its page, and everything else takes any tab as the tab behind.
 - **A peek goes with the tab behind it.** Closing that tab closes the peek too. One whose tab behind closes some other way, or goes to another Browser without it, becomes a tab of the list, never closed, so a page the person was reading is never lost.
 - **A page never takes its tab to another origin.** A tab that opens peeks, or is behind one, watches its navigations, and any its page starts to another origin, by a click or by a script, opens a new tab instead: a peek from a pin's tab, and a tab of the list from a tab behind a peek, so the page under the overlay never changes unseen. A navigation the person starts, such as from the omnibox, stays in the tab.
 - **The tab behind a peek is never shown alone.** When it becomes active, the peek is made active instead, so its overlay never covers nothing.

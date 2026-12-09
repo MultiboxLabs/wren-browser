@@ -7,9 +7,9 @@ use std::rc::Rc;
 
 use wren::{
     App, Browser, BrowserType, Change, ChangeKind, ContextMenuRequest, MainThread,
-    NavigationAnswer, NavigationRequest, OpenURLsRequest, PopoverAnswer, PopoverKind,
-    PopoverRequest, ProfileExtensionsRequest, QuitPrompt, ShortcutAnswer, ShortcutEvent,
-    WindowRequest,
+    NavigationAnswer, NavigationRequest, OpenTabAnswer, OpenTabRequest, OpenURLsRequest,
+    PopoverAnswer, PopoverKind, PopoverRequest, ProfileExtensionsRequest, QuitPrompt,
+    ShortcutAnswer, ShortcutEvent, WindowRequest,
 };
 
 use super::{State, commands};
@@ -192,7 +192,13 @@ impl App for Wren {
     // A pin's tab watches its navigations, and one that leaves for another
     // origin opens in a peek (peeks/navigation.rs).
     fn navigation(&self, _: MainThread, request: &NavigationRequest) -> NavigationAnswer {
-        peeks::answer(request)
+        peeks::answer_navigation(request)
+    }
+
+    // A link Shift-clicked in a tab's page opens in a peek in front of it,
+    // not a window (peeks/shift_click.rs).
+    fn open_tab(&self, _: MainThread, request: &OpenTabRequest) -> OpenTabAnswer {
+        peeks::answer_open_tab(&self.state, request)
     }
 
     // A page's context menu (menus/page.rs): a link's replaces Open Link as

@@ -6,27 +6,31 @@
 // ways. Its page opens a tab in front, which becomes a peek as it first comes
 // (settle.rs). Or it starts going to another origin, by a click or a script,
 // and Wren sends that to a new tab in front instead (navigation.rs), which
-// then becomes a peek the same way. The rest of the part takes any tab as
-// the tab behind, a pin's or one of the list, as Development's Open Peek Tab
-// shows (`open`).
+// then becomes a peek the same way. Any tab makes one from a link
+// Shift-clicked in its page, which would open a window (shift_click.rs). The
+// rest of the part takes any tab as the tab behind, a pin's or one of the
+// list, as Development's Open Peek Tab shows (`open`).
 //
 // Which tab is a peek, and which tab it is in front of, is its role
 // (tabs/roles.rs). What the part keeps beside it (`Peeks`) is the tabs
-// already judged, and each peek's hold on the tabs behind it (hold.rs).
+// already judged, each peek's hold on the tabs behind it (hold.rs), and the
+// Shift-clicks whose tabs have yet to come.
 // settle.rs follows Chromium's changes with them, and navigation.rs says
 // which tabs watch their navigations and what Wren answers each.
 
 mod hold;
 mod navigation;
 mod settle;
+mod shift_click;
 
-pub use navigation::answer;
+pub use navigation::answer as answer_navigation;
 pub use settle::settle;
+pub use shift_click::answer as answer_open_tab;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use wren::{Browser, BrowserTab, MainThread, SplitLayout};
+use wren::{Browser, BrowserTab, MainThread, NavigationID, SplitLayout};
 
 use crate::app::State;
 use crate::ipc::{self, PeekLeaving};
@@ -42,11 +46,15 @@ pub struct Peeks {
     judged: RefCell<HashSet<BrowserTab>>,
     // Each open peek's hold on the tabs behind it, by the peek.
     holds: RefCell<HashMap<BrowserTab, hold::Hold>>,
+    // The tab each Shift-click asked for a peek in front of, by its request,
+    // until the request's tab comes (shift_click.rs).
+    asked: RefCell<HashMap<NavigationID, BrowserTab>>,
 }
 
-/// Whether `tab` opens peeks. Only a pin's tab does for now: nothing yet
-/// turns them on for a tab of the list, though a peek in front of one
-/// behaves as it does in front of a pin's.
+/// Whether `tab` opens peeks from its page's links and its navigations to
+/// another origin. Only a pin's tab does for now: nothing yet turns them on
+/// for a tab of the list, though a peek in front of one, as a Shift-click
+/// opens, behaves as it does in front of a pin's.
 pub fn opens_peeks(tab: BrowserTab) -> bool {
     roles::pin_of(tab).is_some()
 }
@@ -64,7 +72,7 @@ pub fn active(browser: &Browser) -> Option<BrowserTab> {
 /// is how a peek is tried in front of any tab. A peek can't have one, and a
 /// tab has one at most.
 pub fn open(state: &State, browser: &Browser, behind: BrowserTab, url: &str) -> Result<(), String> {
-    if roles::behind(behind).is_some() || roles::peek_of(behind).is_some() {
+    if !can_have_peek(behind) {
         return Err("That tab is a peek, or has one already.".into());
     }
     let tab = browser.add_tab(url, None, true).map_err(failed)?;
@@ -165,6 +173,11 @@ pub fn split(
 fn pointer_over(state: &State, browser: &Browser) -> Option<(i32, i32)> {
     let (x, y) = state.windows.of(browser)?.page.pointer()?;
     Some((x.round() as i32, y.round() as i32))
+}
+
+// Whether `tab` can have a peek in front of it: it is no peek, and has none.
+fn can_have_peek(tab: BrowserTab) -> bool {
+    roles::behind(tab).is_none() && roles::peek_of(tab).is_none()
 }
 
 // The tab peek `tab` is in front of, or why there is none.
