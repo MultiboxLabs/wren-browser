@@ -151,7 +151,6 @@ export function useOmniboxField(
   // new tab; and lists what Chromium has for that.
   const ready = field.start !== null;
   useEffect(() => {
-    loadBangs().catch(() => {});
     const location = target === "current" ? omnibox.location() : Promise.resolve("");
     location.then(
       (typed) => {

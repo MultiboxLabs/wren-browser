@@ -65,8 +65,11 @@ export function useShelf(visible: boolean) {
 
   // By itself, as Chromium's bubble would show: not while the sidebar is
   // away, or with nothing to show, when the bubble's request closes at once.
+  const can = visible && latest.length > 0;
   const canShow = useRef(false);
-  canShow.current = visible && latest.length > 0;
+  useLayoutEffect(() => {
+    canShow.current = can;
+  }, [can]);
   useEffect(
     () =>
       hasApp
@@ -79,8 +82,8 @@ export function useShelf(visible: boolean) {
     []
   );
   useEffect(() => {
-    if (!canShow.current) setShown(false);
-  }, [visible, latest.length]);
+    if (!can) setShown(false);
+  }, [can]);
   // The bubble's request closes as the shelf goes; the app ignores this
   // for a shelf it did not show.
   const wasShown = useRef(false);
@@ -133,7 +136,6 @@ export function useShelf(visible: boolean) {
 /** The shelf, over the bottom of the content `shelf.mask` fades. */
 export function Shelf({ shelf }: { shelf: ShelfState }) {
   const still = useReducedMotion();
-  const now = useNow();
   const box = useRef<HTMLDivElement>(null);
   useHoldWhile(shelf.shown);
   // The content fades as far up as the shelf reaches.
@@ -157,16 +159,23 @@ export function Shelf({ shelf }: { shelf: ShelfState }) {
           {...shelf.shelf}
           className="absolute inset-x-0 bottom-full flex flex-col gap-0.5 pb-1"
         >
-          {shelf.latest.map((download) => (
-            <DownloadRow
-              key={download.id}
-              download={download}
-              line={statusLine(download) ?? ago(lastChanged(download), now)}
-              onMenu={shelf.onMenu}
-            />
-          ))}
+          <ShelfRows shelf={shelf} />
         </motion.div>
       )}
     </AnimatePresence>
   );
+}
+
+// The shelf's rows, each under how long ago it last changed: mounted only
+// while the shelf shows, so the time is kept up to date only then.
+function ShelfRows({ shelf }: { shelf: ShelfState }) {
+  const now = useNow();
+  return shelf.latest.map((download) => (
+    <DownloadRow
+      key={download.id}
+      download={download}
+      line={statusLine(download) ?? ago(lastChanged(download), now)}
+      onMenu={shelf.onMenu}
+    />
+  ));
 }

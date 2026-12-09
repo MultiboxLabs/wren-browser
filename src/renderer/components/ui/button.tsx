@@ -3,7 +3,15 @@
 // pressed while what it opens is open, and dims while disabled.
 
 import { type HTMLMotionProps, motion } from "motion/react";
-import { isValidElement, type ReactElement, type ReactNode, type Ref } from "react";
+import {
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef
+} from "react";
 import { press, restingBox } from "./press";
 import { Tooltip, type TooltipSide } from "./tooltip";
 import { cn } from "@/utils/cn";
@@ -171,21 +179,17 @@ export function Button({
     variant === "overlay" ||
     variant === "bare";
   const tone = tones[iconTone ?? (variant === "plain" || variant === "quiet" ? "dim" : coloured ? "inherit" : "full")];
+  // The element is the forwarded ref's too. Neither is written as the button
+  // draws, so React Compiler compiles it, and a button is drawn again only
+  // as its props change.
+  const ref = useRef<HTMLButtonElement>(null);
+  useImperativeHandle(forwarded, () => ref.current!, []);
+  useLayoutEffect(() => (opens && ref.current ? restingBox(ref.current) : undefined), [opens]);
   return (
     <Tooltip label={tooltip ? label : undefined} side={tooltipSide}>
       <motion.button
         {...press(scale ?? shapes[form].scale)}
-        ref={(node) => {
-          const stop = opens && node ? restingBox(node) : undefined;
-          const back = typeof forwarded === "function" ? forwarded(node) : undefined;
-          if (forwarded && typeof forwarded === "object") forwarded.current = node;
-          return () => {
-            stop?.();
-            if (typeof back === "function") back();
-            else if (typeof forwarded === "function") forwarded(null);
-            else if (forwarded) forwarded.current = null;
-          };
-        }}
+        ref={ref}
         type="button"
         aria-label={form === "text" ? undefined : label}
         className={cn(

@@ -22,11 +22,12 @@ import {
 import { strings } from "@/strings";
 
 /**
- * The user's profiles, as the app lists them, read again each time the
- * Library opens: another window may have made one since. `profiles` is null
- * until the first reading, and `failed` if that one could not be made (a
- * later one that fails leaves the last list, which is still the best there
- * is); `reload` tries again. `create` makes a profile and answers with it,
+ * The user's profiles, as the app lists them, while `open`: read again each
+ * time the Library opens, as another window may have made one since, and as
+ * the spaces change while it is open. `profiles` is null until the first
+ * reading, and `failed` if that one could not be made (a later one that
+ * fails leaves the last list, which is still the best there is); `reload`
+ * tries again. `create` makes a profile and answers with it,
  * `rename` and `remove` change one, and each rejects if the app can't;
  * `openWindow` opens a window for one.
  */
@@ -42,7 +43,7 @@ export function useProfiles(open: boolean) {
     if (open && hasApp) refresh();
   }, [open]);
   // A profile comes or goes with its spaces, in this window or another.
-  useEffect(() => (hasApp ? spaces.onChanged(() => void refresh()) : undefined), []);
+  useEffect(() => (open && hasApp ? spaces.onChanged(() => void refresh()) : undefined), [open]);
   const create = async (name: string) => {
     const entry = await profiles.create(name);
     setList((list) => {
@@ -66,11 +67,11 @@ export function useProfiles(open: boolean) {
 }
 
 /**
- * The user's spaces, as the app lists them, read again each time the Library
- * opens and whenever they change, here or in another window. Shaped as
- * `useProfiles` is: `spaces` is null until the first reading, `failed` if it
- * could not be made, and each of `update`, `move` and `remove` rejects if the
- * app can't. A space is made in the sidebar (new-space.ts).
+ * The user's spaces, as the app lists them, while `open`: read again each
+ * time the Library opens, and whenever they change while it is open, here or
+ * in another window. Shaped as `useProfiles` is: `spaces` is null until the
+ * first reading, `failed` if it could not be made, and each of `update`,
+ * `move` and `remove` rejects if the app can't. A space is made in the sidebar (new-space.ts).
  */
 export function useSpaces(open: boolean) {
   const [list, setList] = useState<SpaceEntry[] | null>(hasApp ? null : []);
@@ -82,7 +83,7 @@ export function useSpaces(open: boolean) {
   useEffect(() => {
     if (open && hasApp) refresh();
   }, [open]);
-  useEffect(() => (hasApp ? spaces.onChanged(() => void refresh()) : undefined), []);
+  useEffect(() => (open && hasApp ? spaces.onChanged(() => void refresh()) : undefined), [open]);
   // The app tells every window of a change, this one too, which reads it again.
   const update = async (id: number, change: Partial<NewSpace>) => {
     await spaces.update(id, change);

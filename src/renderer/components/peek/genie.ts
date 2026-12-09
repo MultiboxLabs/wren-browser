@@ -190,10 +190,21 @@ export class Genie {
     mesh.draw();
   }
 
-  /** Draws nothing. */
+  /**
+   * Draws nothing, and lets go of the picture and of the canvas's size, which
+   * would otherwise hold a page-sized picture and drawing in the GPU's memory
+   * until the window closes. `show` must come before the next `draw`.
+   */
   clear() {
-    this.gl.clearColor(0, 0, 0, 0);
-    this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+    const gl = this.gl;
+    const canvas = gl.canvas as HTMLCanvasElement;
+    canvas.width = 1;
+    canvas.height = 1;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindTexture(gl.TEXTURE_2D, this.picture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   }
 
   // Places the shadow's mesh: the card's, as it is placed, with a ring round

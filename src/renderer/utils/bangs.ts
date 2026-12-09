@@ -1,6 +1,10 @@
 // Bangs: "!yt lofi beats" searches YouTube, "!gh" goes to GitHub. The list
-// (data/bangs.json, from scripts/sync-bangs.ts) is big, so it loads on
-// demand, the first time the omnibox opens.
+// (data/bangs.json, from scripts/sync-bangs.ts) is nearly a megabyte, so a
+// window's page loads it only once a "!" is typed in its omnibox, and keeps
+// only the table it builds from it: fetched as a file, not imported as a
+// module, the list itself is let go once read.
+
+import bangsFile from "@/data/bangs.json?url";
 
 /** A bang typed in the field, and where it goes. */
 export type BangMatch = {
@@ -23,13 +27,16 @@ let loading: Promise<void> | null = null;
 
 /** Loads the list; the same promise every time. */
 export function loadBangs() {
-  loading ??= import("@/data/bangs.json").then(({ default: rows }) => {
-    bangs = new Map(
-      (rows as string[][]).flatMap(([name, url, ...triggers]) =>
-        triggers.map((trigger) => [trigger, { name, url }] as const)
-      )
-    );
-  });
+  loading ??= fetch(bangsFile)
+    .then((response) => response.json() as Promise<string[][]>)
+    .then((rows) => {
+      const table = new Map<string, Bang>();
+      for (const [name, url, ...triggers] of rows) {
+        const bang = { name, url };
+        for (const trigger of triggers) table.set(trigger, bang);
+      }
+      bangs = table;
+    });
   return loading;
 }
 

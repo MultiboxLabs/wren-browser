@@ -250,11 +250,14 @@ export async function expandPeek(parts: PeekParts, join: string | undefined) {
  */
 export function stop(parts: PeekParts, { keepClosing = false } = {}) {
   const drawn = drawing.get(parts.canvas);
-  if (drawn && !(drawn.closing && keepClosing)) drawn.stop();
+  const goingOn = drawn?.closing && keepClosing;
+  if (drawn && !goingOn) drawn.stop();
   restoring.get(parts.card)?.();
   restoring.delete(parts.card);
   for (const animation of parts.canvas.getAnimations()) animation.cancel();
-  genies.get(parts.canvas)?.clear();
+  // Not while a card goes on back, as clearing lets go of its picture, and
+  // it would be drawn black from there on.
+  if (!goingOn) genies.get(parts.canvas)?.clear();
   for (const part of [parts.card, ...parts.buttons]) {
     for (const animation of part.getAnimations()) animation.cancel();
     part.style.opacity = "";
