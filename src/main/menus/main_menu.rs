@@ -203,42 +203,7 @@ fn main_menu(
 ) -> Vec<MenuItem> {
     let mut menu = vec![
         app_menu(mt, updates, true, default),
-        MenuItem::submenu(
-            strings::menus::file::TITLE,
-            vec![
-                // A window of spaces, on the key window's space, or the one
-                // used last (`windows::new_window`).
-                MenuItem::item(NEW_WINDOW, strings::menus::file::NEW_WINDOW),
-                // The off-the-record side of the key window's profile, in a
-                // window of its own that shows only it.
-                MenuItem::item(
-                    NEW_INCOGNITO_WINDOW,
-                    strings::menus::file::NEW_INCOGNITO_WINDOW,
-                ),
-                // An empty Mini Wren (windows/mini_wren/from_apps.rs).
-                MenuItem::item(NEW_MINI_WREN, strings::menus::file::NEW_MINI_WREN),
-                // The app's own, not Chromium's: both open the page's
-                // omnibox, which opens what is chosen in a new tab at the
-                // top of the sidebar's list, or in the active tab. Chromium's
-                // New Tab page is never shown.
-                MenuItem::item(NEW_TAB, strings::menus::file::NEW_TAB),
-                MenuItem::item(OPEN_LOCATION, strings::menus::file::OPEN_LOCATION),
-                // A Mini Wren's page to a tab, as its toolbar's Open button
-                // does, or the peek shown to a tab of the list, as its
-                // Open as Tab button does; greyed out otherwise (`allowed`).
-                MenuItem::item(OPEN_AS_TAB, strings::menus::file::OPEN_AS_TAB),
-                MenuItem::chromium(Command::NewSplitTab),
-                MenuItem::Separator,
-                // The app's own: the last tab closes the space's Browser, and
-                // with no tab, the window.
-                MenuItem::item(CLOSE_TAB, strings::menus::file::CLOSE_TAB),
-                // The app's own, so the close button's path is taken: the
-                // last window closes the app.
-                MenuItem::item(CLOSE_WINDOW, strings::menus::file::CLOSE_WINDOW),
-                MenuItem::Separator,
-                MenuItem::chromium(Command::ReopenClosedTab),
-            ],
-        ),
+        file_menu(),
         edit_menu(
             // The active tab's address, with a toast saying so.
             vec![MenuItem::item(COPY_URL, strings::menus::edit::COPY_URL)],
@@ -250,71 +215,10 @@ fn main_menu(
                 MenuItem::chromium(Command::FindPrevious),
             ],
         ),
-        MenuItem::submenu(
-            strings::menus::view::TITLE,
-            vec![
-                MenuItem::item(TOGGLE_SIDEBAR, strings::menus::view::TOGGLE_SIDEBAR),
-                // Atop the sidebar or atop the page, in every window, as
-                // Address Bar in the Library's settings is.
-                MenuItem::item(TOGGLE_ADDRESS_BAR, strings::menus::view::TOGGLE_ADDRESS_BAR),
-                MenuItem::Separator,
-                MenuItem::chromium(Command::Reload),
-                MenuItem::chromium(Command::ForceReload),
-                MenuItem::chromium(Command::Stop),
-                MenuItem::Separator,
-                MenuItem::chromium(Command::ActualSize),
-                MenuItem::chromium(Command::ZoomIn),
-                MenuItem::chromium(Command::ZoomOut),
-                MenuItem::Separator,
-                MenuItem::chromium(Command::DeveloperTools),
-                MenuItem::chromium(Command::JavascriptConsole),
-                MenuItem::chromium(Command::InspectElements),
-                MenuItem::chromium(Command::ViewSource),
-                MenuItem::Separator,
-                MenuItem::role(MenuRole::ToggleFullScreen),
-            ],
-        ),
-        MenuItem::submenu(strings::menus::spaces::TITLE, space_items(spaces)),
-        MenuItem::submenu(
-            strings::menus::history::TITLE,
-            vec![
-                // The app's own: with nothing to go back to, it closes the
-                // active tab and returns to the tab that opened it
-                // (tabs/back.rs).
-                MenuItem::item(BACK, strings::menus::history::BACK),
-                MenuItem::chromium(Command::Forward),
-                MenuItem::chromium(Command::Home),
-                MenuItem::Separator,
-                MenuItem::chromium(Command::History),
-                MenuItem::chromium(Command::ClearBrowsingData),
-            ],
-        ),
-        MenuItem::submenu(
-            strings::menus::tab::TITLE,
-            vec![
-                MenuItem::chromium(Command::SelectNextTab),
-                MenuItem::chromium(Command::SelectPreviousTab),
-                MenuItem::Separator,
-                // The app's own, as the sidebar's Duplicate is: the copy
-                // stays in the background, and a split is copied whole
-                // (`tabs::duplicate`).
-                MenuItem::item(DUPLICATE_TAB, strings::menus::tab::DUPLICATE_TAB),
-                MenuItem::chromium(Command::MuteSite),
-                MenuItem::chromium(Command::GroupTab),
-                MenuItem::Separator,
-                // Up and down the sidebar's list.
-                MenuItem::item(MOVE_TAB_UP, strings::menus::tab::MOVE_TAB_UP),
-                MenuItem::item(MOVE_TAB_DOWN, strings::menus::tab::MOVE_TAB_DOWN),
-                MenuItem::Separator,
-                MenuItem::chromium(Command::CloseOtherTabs),
-                // The tabs after it are below it in the sidebar.
-                MenuItem::Chromium {
-                    command: Command::CloseTabsToRight,
-                    label: Some(strings::menus::tab::CLOSE_TABS_BELOW.into()),
-                    enabled: true,
-                },
-            ],
-        ),
+        view_menu(),
+        spaces_menu(spaces),
+        history_menu(),
+        tab_menu(),
         window_menu(vec![
             MenuItem::role(MenuRole::Zoom),
             MenuItem::Separator,
@@ -330,6 +234,132 @@ fn main_menu(
     }
     allow(&mut menu, front);
     menu
+}
+
+// File: new windows and tabs, and closing them.
+fn file_menu() -> MenuItem {
+    MenuItem::submenu(
+        strings::menus::file::TITLE,
+        vec![
+            // A window of spaces, on the key window's space, or the one
+            // used last (`windows::new_window`).
+            MenuItem::item(NEW_WINDOW, strings::menus::file::NEW_WINDOW),
+            // The off-the-record side of the key window's profile, in a
+            // window of its own that shows only it.
+            MenuItem::item(
+                NEW_INCOGNITO_WINDOW,
+                strings::menus::file::NEW_INCOGNITO_WINDOW,
+            ),
+            // An empty Mini Wren (windows/mini_wren/from_apps.rs).
+            MenuItem::item(NEW_MINI_WREN, strings::menus::file::NEW_MINI_WREN),
+            // The app's own, not Chromium's: both open the page's
+            // omnibox, which opens what is chosen in a new tab at the
+            // top of the sidebar's list, or in the active tab. Chromium's
+            // New Tab page is never shown.
+            MenuItem::item(NEW_TAB, strings::menus::file::NEW_TAB),
+            MenuItem::item(OPEN_LOCATION, strings::menus::file::OPEN_LOCATION),
+            // A Mini Wren's page to a tab, as its toolbar's Open button
+            // does, or the peek shown to a tab of the list, as its
+            // Open as Tab button does; greyed out otherwise (`allowed`).
+            MenuItem::item(OPEN_AS_TAB, strings::menus::file::OPEN_AS_TAB),
+            MenuItem::chromium(Command::NewSplitTab),
+            MenuItem::Separator,
+            // The app's own: the last tab closes the space's Browser, and
+            // with no tab, the window.
+            MenuItem::item(CLOSE_TAB, strings::menus::file::CLOSE_TAB),
+            // The app's own, so the close button's path is taken: the
+            // last window closes the app.
+            MenuItem::item(CLOSE_WINDOW, strings::menus::file::CLOSE_WINDOW),
+            MenuItem::Separator,
+            MenuItem::chromium(Command::ReopenClosedTab),
+        ],
+    )
+}
+
+// View: the window's sidebar and address bar, and Chromium's for the page.
+fn view_menu() -> MenuItem {
+    MenuItem::submenu(
+        strings::menus::view::TITLE,
+        vec![
+            MenuItem::item(TOGGLE_SIDEBAR, strings::menus::view::TOGGLE_SIDEBAR),
+            // Atop the sidebar or atop the page, in every window, as
+            // Address Bar in the Library's settings is.
+            MenuItem::item(TOGGLE_ADDRESS_BAR, strings::menus::view::TOGGLE_ADDRESS_BAR),
+            MenuItem::Separator,
+            MenuItem::chromium(Command::Reload),
+            MenuItem::chromium(Command::ForceReload),
+            MenuItem::chromium(Command::Stop),
+            MenuItem::Separator,
+            MenuItem::chromium(Command::ActualSize),
+            MenuItem::chromium(Command::ZoomIn),
+            MenuItem::chromium(Command::ZoomOut),
+            MenuItem::Separator,
+            MenuItem::chromium(Command::DeveloperTools),
+            MenuItem::chromium(Command::JavascriptConsole),
+            MenuItem::chromium(Command::InspectElements),
+            MenuItem::chromium(Command::ViewSource),
+            MenuItem::Separator,
+            MenuItem::role(MenuRole::ToggleFullScreen),
+        ],
+    )
+}
+
+// Spaces: an item for each of `spaces`, which brings it forward in the
+// window in front.
+fn spaces_menu(spaces: &[(SpaceId, String)]) -> MenuItem {
+    let items = spaces
+        .iter()
+        .map(|(id, name)| MenuItem::item(space_item(*id), name.clone()))
+        .collect();
+    MenuItem::submenu(strings::menus::spaces::TITLE, items)
+}
+
+// History: going back and forward, and the history kept.
+fn history_menu() -> MenuItem {
+    MenuItem::submenu(
+        strings::menus::history::TITLE,
+        vec![
+            // The app's own: with nothing to go back to, it closes the
+            // active tab and returns to the tab that opened it
+            // (tabs/back.rs).
+            MenuItem::item(BACK, strings::menus::history::BACK),
+            MenuItem::chromium(Command::Forward),
+            MenuItem::chromium(Command::Home),
+            MenuItem::Separator,
+            MenuItem::chromium(Command::History),
+            MenuItem::chromium(Command::ClearBrowsingData),
+        ],
+    )
+}
+
+// Tab: the active tab, and its place in the sidebar.
+fn tab_menu() -> MenuItem {
+    MenuItem::submenu(
+        strings::menus::tab::TITLE,
+        vec![
+            MenuItem::chromium(Command::SelectNextTab),
+            MenuItem::chromium(Command::SelectPreviousTab),
+            MenuItem::Separator,
+            // The app's own, as the sidebar's Duplicate is: the copy
+            // stays in the background, and a split is copied whole
+            // (`tabs::duplicate`).
+            MenuItem::item(DUPLICATE_TAB, strings::menus::tab::DUPLICATE_TAB),
+            MenuItem::chromium(Command::MuteSite),
+            MenuItem::chromium(Command::GroupTab),
+            MenuItem::Separator,
+            // Up and down the sidebar's list.
+            MenuItem::item(MOVE_TAB_UP, strings::menus::tab::MOVE_TAB_UP),
+            MenuItem::item(MOVE_TAB_DOWN, strings::menus::tab::MOVE_TAB_DOWN),
+            MenuItem::Separator,
+            MenuItem::chromium(Command::CloseOtherTabs),
+            // The tabs after it are below it in the sidebar.
+            MenuItem::Chromium {
+                command: Command::CloseTabsToRight,
+                label: Some(strings::menus::tab::CLOSE_TABS_BELOW.into()),
+                enabled: true,
+            },
+        ],
+    )
 }
 
 // The app's own menu, Wren, with Quit; Check for Updates… is greyed out
@@ -455,14 +485,6 @@ fn allowed(id: &str, front: Front) -> bool {
         return front.back && !front.blocked;
     }
     !front.blocked && (front.switching || !id.starts_with(SPACE))
-}
-
-// A space's item each, which brings it forward in the window in front.
-fn space_items(spaces: &[(SpaceId, String)]) -> Vec<MenuItem> {
-    spaces
-        .iter()
-        .map(|(id, name)| MenuItem::item(space_item(*id), name.clone()))
-        .collect()
 }
 
 // The ID of space `id`'s item.
