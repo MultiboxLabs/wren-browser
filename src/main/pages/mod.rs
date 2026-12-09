@@ -4,6 +4,7 @@
 mod dev_server;
 mod embedded;
 pub mod icons;
+mod policy;
 pub mod previews;
 
 use wren::{
@@ -266,9 +267,13 @@ pub fn serve_page(request: SchemeRequest, source: &Source) {
     }
     match source {
         #[cfg(debug_assertions)]
-        Source::DevServer(server) => dev_server::proxy(request, format!("{server}/{path}")),
+        Source::DevServer(server) => {
+            dev_server::proxy(request, format!("{server}/{path}"), policy::of(source));
+        }
         Source::Embedded => {
-            let _ = request.respond(embedded::file(path));
+            let mut response = embedded::file(path);
+            policy::apply(&mut response, &policy::of(source));
+            let _ = request.respond(response);
         }
     }
 }

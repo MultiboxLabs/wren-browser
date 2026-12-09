@@ -6,6 +6,7 @@ A layer. It serves `wren://`. [The main process](../README.md) says what a layer
 
 - Each of Wren's pages, and serving it from the app or from Vite's dev server.
 - The icons and pictures a page draws by an ID, such as a favicon or a tab's picture.
+- The pages' Content-Security-Policy, which runs only their own files' scripts.
 
 ## What goes elsewhere
 

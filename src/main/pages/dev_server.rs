@@ -19,6 +19,8 @@ const FETCHERS: usize = 6;
 struct Fetch {
     id: u64,
     url: String,
+    /// The pages' policy (policy.rs), for the response if it is a page.
+    policy: String,
 }
 
 thread_local! {
@@ -30,13 +32,13 @@ thread_local! {
 }
 
 /// Fetches `url` off the main thread, and answers `request` with it back on
-/// the main thread.
-pub fn proxy(request: SchemeRequest, url: String) {
+/// the main thread, with `policy` if it is a page.
+pub fn proxy(request: SchemeRequest, url: String, policy: String) {
     let id = NEXT_ID.with(|next| next.replace(next.get() + 1));
     WAITING.with(|waiting| waiting.borrow_mut().insert(id, request));
     FETCHES.with(|fetches| {
         // The fetchers end only with the process.
-        let _ = fetches.send(Fetch { id, url });
+        let _ = fetches.send(Fetch { id, url, policy });
     });
 }
 
@@ -59,10 +61,11 @@ fn fetcher(agent: &ureq::Agent, fetches: &Mutex<Receiver<Fetch>>) {
     loop {
         // Held only while it waits for the next, not while it fetches.
         let next = fetches.lock().map(|fetches| fetches.recv());
-        let Ok(Ok(Fetch { id, url })) = next else {
+        let Ok(Ok(Fetch { id, url, policy })) = next else {
             return;
         };
-        let response = fetch(agent, &url);
+        let mut response = fetch(agent, &url);
+        super::policy::apply(&mut response, &policy);
         let _ = wren::post_to_main_thread(move |_| {
             if let Some(request) = WAITING.with(|waiting| waiting.borrow_mut().remove(&id)) {
                 let _ = request.respond(response);
