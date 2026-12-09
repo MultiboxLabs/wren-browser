@@ -223,7 +223,11 @@ impl PageWindow {
 
     // The Window menu, the Dock and Mission Control show the title. A new one
     // has AppKit lay the title bar out, which puts the buttons back at once.
+    // It is set as the tabs change, most often to the title it has.
     pub fn set_title(&self, title: &str) {
+        if self.window.title().to_string() == title {
+            return;
+        }
         self.window.setTitle(&NSString::from_str(title));
         self.title_bar.apply(&self.window);
     }

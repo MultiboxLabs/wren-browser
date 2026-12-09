@@ -38,7 +38,9 @@ use crate::windows::Place;
 pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
     let structure = TabFields::PINNED | TabFields::SPLIT;
     if change.kind == ChangeKind::Tab && !change.tab_fields.intersects(structure) {
-        if change.tab.is_some_and(|tab| keep_look_of(state, tab)) {
+        if change.tab_fields.intersects(look_fields())
+            && change.tab.is_some_and(|tab| keep_look_of(state, tab))
+        {
             crate::ipc::broadcast_pins(state);
         }
         return false;
@@ -52,6 +54,8 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
     let place = window.and_then(|window| window.place_of(browser));
     let mut changed = false;
     let mut kept_pins = false;
+    // The pins whose last use alone changed, and when it was.
+    let mut used: Vec<(PinId, i64)> = Vec::new();
     let openings = open::openings(browser);
     // A second tab that claims a side another has is no pin's.
     for (tab, claim) in roles::claims(browser) {
@@ -62,12 +66,12 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
         }
     }
     for opening in openings {
-        let Some(kept) = open::kept(opening.pin) else {
+        let Some(shown) =
+            open::read_kept(opening.pin, |kept| is_shown(kept, browser, place.as_ref()))
+        else {
             continue;
         };
-        if !is_shown(&kept, browser, place.as_ref())
-            || is_open_elsewhere(state, browser, opening.pin)
-        {
+        if !shown || is_open_elsewhere(state, browser, opening.pin) {
             changed = true;
             opening.tabs().into_iter().for_each(roles::release);
             continue;
@@ -90,7 +94,9 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
             changed = true;
             kept_pins = true;
         }
-        kept_pins |= keep_active(state, opening.pin, &whole);
+        if let Some(at) = keep_active(state, opening.pin, &whole) {
+            used.push((opening.pin, at));
+        }
     }
     for tab in pinned {
         if roles::of(tab) == Role::Listed {
@@ -99,8 +105,15 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
         }
     }
     open::forget_unopened();
+    // A pin's last use changes as its tab is switched to or from, which is
+    // often, so the pages are told it alone, without reading every pin
+    // again; unless they read them all for another change.
     if kept_pins {
         crate::ipc::broadcast_pins(state);
+    } else {
+        for (pin, at) in used {
+            crate::ipc::broadcast_pin_used(state, pin, at);
+        }
     }
     changed
 }
@@ -171,6 +184,12 @@ fn keep_side(state: &State, opening: &Opening, side: usize, found: &[Option<Brow
     crate::ipc::broadcast_pins(state);
 }
 
+// The fields of a tab that `keep_look` reads: a change to any other, such as
+// its load's progress or the link under the pointer, leaves the pin's look.
+fn look_fields() -> TabFields {
+    TabFields::TITLE | TabFields::URL | TabFields::FAVICON | TabFields::SHOWS_LOADING
+}
+
 // Keeps the look of the pin `tab` is open for, if it is a pin's
 // (`keep_look`). Whether it changed.
 fn keep_look_of(state: &State, tab: BrowserTab) -> bool {
@@ -211,7 +230,7 @@ fn keep_split(state: &State, browser: &Browser, pin: PinId, whole: &[BrowserTab]
     let [first, second] = whole else {
         return false;
     };
-    let Some(kept) = open::kept(pin).and_then(|kept| kept.split) else {
+    let Some(kept) = open::read_kept(pin, |kept| kept.split).flatten() else {
         return false;
     };
     let Some(now) = tabs::split_of(*first).and_then(|split| split.state().ok()) else {
@@ -252,24 +271,21 @@ fn arrange(split: TabSplit, swapped: bool, layout: SplitLayout, ratio: f64) -> R
 }
 
 // Keeps when a whole pin's tabs were last active, the latest of them, as
-// its last use. Whether it changed.
-fn keep_active(state: &State, pin: PinId, whole: &[BrowserTab]) -> bool {
-    let Some(at) = whole
+// its last use, in seconds since the epoch. That time, if it changed.
+fn keep_active(state: &State, pin: PinId, whole: &[BrowserTab]) -> Option<i64> {
+    let at = whole
         .iter()
         .filter_map(|tab| tabs::last_active(*tab).duration_since(UNIX_EPOCH).ok())
         .map(|since| since.as_secs() as i64)
-        .max()
-    else {
-        return false;
-    };
-    if open::kept(pin).is_some_and(|kept| kept.last_active == Some(at)) {
-        return false;
+        .max()?;
+    if open::read_kept(pin, |kept| kept.last_active == Some(at)) == Some(true) {
+        return None;
     }
     if let Err(error) = open::set_active(state, pin, at) {
         eprintln!("Wren could not keep when a pin was last used: {error}");
-        return false;
+        return None;
     }
-    true
+    Some(at)
 }
 
 // A tab Chromium has pinned that is a tab of the list by its role: it

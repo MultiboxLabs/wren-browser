@@ -57,6 +57,27 @@ impl Told {
         *sent = Some(history.to_vec());
         true
     }
+
+    /// Notes `changed`, downloads of the history the page was told of, as
+    /// they are now, and answers those that differ from what it was told,
+    /// for it to hear. None if it was told no history, or of none of these,
+    /// and must be told the history whole.
+    pub fn note_history_changes(
+        &self,
+        changed: Vec<downloads::Item>,
+    ) -> Option<Vec<downloads::Item>> {
+        let mut sent = self.history.borrow_mut();
+        let sent = sent.as_mut()?;
+        let mut news = Vec::new();
+        for item in changed {
+            let told = sent.iter_mut().find(|told| told.id() == item.id())?;
+            if *told != item {
+                *told = item.clone();
+                news.push(item);
+            }
+        }
+        Some(news)
+    }
 }
 
 /// What a window's page has been told of its tabs.

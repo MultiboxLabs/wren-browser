@@ -92,7 +92,17 @@ fn prepare(conn: &Connection) -> Result<(), String> {
         .map_err(|error| error.to_string())?;
     conn.execute_batch("PRAGMA foreign_keys = ON;")
         .map_err(|error| error.to_string())?;
+    lazy_sync(conn).map_err(|error| error.to_string())?;
     migrate(conn).map_err(|error| error.to_string())
+}
+
+/// Has `conn`'s writes wait for the disk only as the log is checkpointed,
+/// not at every commit. The database is written on the main thread, as
+/// often as a pin's title changes, so each write would wait for the disk.
+/// With the log, a crash of the app loses nothing, and a crash of the
+/// system at most the last writes, never the database.
+pub(super) fn lazy_sync(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute_batch("PRAGMA synchronous = NORMAL;")
 }
 
 // Runs the steps the database has not had, each in a transaction of its own.

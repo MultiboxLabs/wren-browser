@@ -1,6 +1,6 @@
 // The favourites and pins a window's page draws, and what it changes of them
 // (pins/). The page reads them for a space, and hears "pins.changed" when
-// any window changes any.
+// any window changes any, or "pins.used" when only a pin's last use did.
 
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, WebView};
@@ -61,6 +61,16 @@ enum Layout {
 struct Pins {
     favorites: Vec<Pin>,
     pinned: Vec<Pin>,
+}
+
+/// What "pins.used" says: a pin's last use, which changes as its tabs are
+/// switched to and from, more often than anything else of it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Used {
+    pin: PinId,
+    /// In milliseconds since the epoch, as a pin's `last_active` is.
+    last_active: i64,
 }
 
 #[derive(Deserialize)]
@@ -189,6 +199,18 @@ pub fn broadcast_pins(state: &State) {
     }
 }
 
+/// Tells every window's page that pin `pin` was last used at `at`, in
+/// seconds since the epoch, when that is all that changed of it.
+pub fn broadcast_pin_used(state: &State, pin: PinId, at: i64) {
+    let used = Used {
+        pin,
+        last_active: millis(at),
+    };
+    for window in state.windows.all() {
+        let _ = window.page.web_view.send("pins.used", &used);
+    }
+}
+
 fn space_pins(state: &State, space: SpaceId) -> Result<Pins, String> {
     let profile = state.db.space(space)?.ok_or("That space is gone.")?.profile;
     Ok(Pins {
@@ -224,8 +246,7 @@ fn pin(row: PinRow) -> Pin {
         kind,
         last_active,
     } = row;
-    // In milliseconds, as the page's `Date` takes it.
-    let last_active = last_active * 1000;
+    let last_active = millis(last_active);
     match kind {
         PinKind::Tab(page) => Pin::Tab {
             id,
@@ -256,6 +277,12 @@ fn pin(row: PinRow) -> Pin {
             items: pins(items),
         },
     }
+}
+
+// A time in seconds since the epoch, in milliseconds, as the page's `Date`
+// takes it.
+fn millis(seconds: i64) -> i64 {
+    seconds * 1000
 }
 
 fn drawn(page: PinPage) -> Page {

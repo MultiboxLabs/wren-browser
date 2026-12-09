@@ -94,6 +94,10 @@ pub fn adopt(browser: &Browser) {
 /// one closing already), and is a tab like any other once it leaves the New
 /// Tab page. It stays hidden as it closes; one that has closed is forgotten.
 pub fn settle(browser: &Browser) {
+    // Most often none is held, and the Browser's tabs need not be read.
+    if HELD.with(|held| held.borrow().is_empty()) {
+        return;
+    }
     let tabs = browser.tabs();
     let held: Vec<(BrowserTab, Vec<BrowserTab>)> = HELD.with(|held| {
         let mut held = held.borrow_mut();

@@ -42,16 +42,22 @@ use crate::sidebar::items;
 use crate::windows::Place;
 
 /// What follows a change to `browser`'s tabs, to one of them, or to a split
-/// (`change`). A placeholder goes, or stays, as the tabs change, and the
-/// pins' links follow them, then the peeks in front of the pins' tabs. A tab
-/// left for another has its picture taken, and one whose page changes has it
-/// go stale. The page is told of the tabs when a pin or a peek settled. Tabs
+/// (`change`). What was kept of the tabs that closed is forgotten. A
+/// placeholder goes, or stays, as the tabs change, and the pins' links
+/// follow them, then the peeks in front of the pins' tabs. A tab left for
+/// another has its picture taken, and one whose page changes has it go
+/// stale. The page is told of the tabs when a pin or a peek settled. Tabs
 /// that come to a Browser take on its window's locks on their input.
 pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) {
-    closes::settle(&state.analytics);
-    roles::forget_closed();
-    input::forget_closed();
-    items::carry::forget_gone();
+    // Only a change to the list closes a tab. One tab's change comes often,
+    // as a page loads or the pointer goes over its links, and each of these
+    // asks Chromium of every tab it has kept.
+    if change.kind == ChangeKind::Tabs {
+        closes::settle(&state.analytics);
+        roles::forget_closed();
+        input::forget_closed();
+        items::carry::forget_gone();
+    }
     placeholder::settle(browser);
     previews::follow_active(browser);
     if let Some(tab) = change.tab

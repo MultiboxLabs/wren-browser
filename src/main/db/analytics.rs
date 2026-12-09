@@ -31,6 +31,8 @@ impl UsageStore {
     /// Opens the database in `data`, which `Db::open` has migrated already.
     pub fn open(data: &Path) -> Result<UsageStore, String> {
         let conn = Connection::open(data.join(FILE)).map_err(|error| error.to_string())?;
+        // Saved at every event counted, so as `Db`'s writes are.
+        super::lazy_sync(&conn).map_err(|error| error.to_string())?;
         Ok(UsageStore { conn })
     }
 

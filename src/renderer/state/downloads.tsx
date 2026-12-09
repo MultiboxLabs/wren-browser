@@ -1,20 +1,15 @@
 // The downloads the window lists, the shelf's and the Library's, and the
 // Library button's indicator, as the app last said (ipc/downloads.ts): kept
-// once for the whole window.
+// once for the whole window, each in a context of its own, so what reads one
+// is not drawn again as another changes. A download's progress changes the
+// history's one item, and the rest stay the objects they were.
 
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { type Download, type DownloadIndicator, downloads, follow, hasApp, iconUrl } from "@/ipc";
 
-type DownloadsState = {
-  /** The shelf's, as the app lists them; empty until it has said. */
-  list: Download[];
-  /** The Library's, the whole history; empty until the app has said. */
-  history: Download[];
-  /** Null while no download runs. */
-  indicator: DownloadIndicator | null;
-};
-
-const DownloadsContext = createContext<DownloadsState>({ list: [], history: [], indicator: null });
+const ListContext = createContext<Download[]>([]);
+const HistoryContext = createContext<Download[]>([]);
+const IndicatorContext = createContext<DownloadIndicator | null>(null);
 
 export function DownloadsProvider({ children }: { children: ReactNode }) {
   const [list, setList] = useState<Download[]>([]);
@@ -22,19 +17,37 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
   const [indicator, setIndicator] = useState<DownloadIndicator | null>(null);
   useEffect(() => (hasApp ? follow(downloads.list, downloads.onList, setList) : undefined), []);
   useEffect(() => (hasApp ? follow(downloads.history, downloads.onHistory, setHistory) : undefined), []);
+  useEffect(
+    () =>
+      hasApp
+        ? downloads.onHistoryChanged((changed) => setHistory((history) => withChanged(history, changed)))
+        : undefined,
+    []
+  );
   useEffect(() => (hasApp ? follow(downloads.indicator, downloads.onIndicator, setIndicator) : undefined), []);
-  const state = useMemo(() => ({ list, history, indicator }), [list, history, indicator]);
-  return <DownloadsContext value={state}>{children}</DownloadsContext>;
+  return (
+    <ListContext value={list}>
+      <HistoryContext value={history}>
+        <IndicatorContext value={indicator}>{children}</IndicatorContext>
+      </HistoryContext>
+    </ListContext>
+  );
+}
+
+/** `history` with each of `changed` in place of the download of its ID. */
+function withChanged(history: Download[], changed: Download[]) {
+  const byId = new Map(changed.map((download) => [download.id, download]));
+  return history.map((download) => byId.get(download.id) ?? download);
 }
 
 /** The downloads the window's shelf lists, Chrome's bubble's. */
-export const useDownloads = () => useContext(DownloadsContext).list;
+export const useDownloads = () => useContext(ListContext);
 
 /** The downloads the window's Library lists: the whole history. */
-export const useDownloadHistory = () => useContext(DownloadsContext).history;
+export const useDownloadHistory = () => useContext(HistoryContext);
 
 /** The Library button's indicator; null while no download runs. */
-export const useDownloadIndicator = () => useContext(DownloadsContext).indicator;
+export const useDownloadIndicator = () => useContext(IndicatorContext);
 
 /** Whether it runs still, paused or not. */
 export const isRunning = (download: Download) => download.status === "inProgress";

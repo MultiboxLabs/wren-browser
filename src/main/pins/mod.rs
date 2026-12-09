@@ -437,13 +437,13 @@ pub fn open_pin(state: &State, browser: &Browser, id: PinId) -> Option<OpenPin> 
 // An opening as `open_pins` has it, if it is whole.
 fn open_pin_of(opening: open::Opening) -> Option<OpenPin> {
     let tabs = opening.whole()?;
-    let kept = open::kept(opening.pin)?;
-    let away = kept
-        .pages
-        .iter()
-        .zip(&tabs)
-        .map(|(page, tab)| is_away(&page.url, &tab.url()))
-        .collect();
+    let away = open::read_kept(opening.pin, |kept| {
+        kept.pages
+            .iter()
+            .zip(&tabs)
+            .map(|(page, tab)| is_away(&page.url, &tab.url()))
+            .collect()
+    })?;
     Some(OpenPin {
         pin: opening.pin,
         tabs,

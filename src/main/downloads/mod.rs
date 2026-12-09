@@ -60,6 +60,13 @@ pub struct Item {
     actions: Vec<&'static str>,
 }
 
+impl Item {
+    /// The page's ID for it.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+}
+
 /// The Library button's indicator: Chromium's download button, as its
 /// toolbar would show it.
 #[derive(Serialize)]
@@ -103,6 +110,22 @@ pub fn list(browser: &Browser) -> Vec<Item> {
 /// whole history, as chrome://downloads has it, newest first.
 pub fn history(browser: &Browser) -> Vec<Item> {
     items(browser, Profile::download_history)
+}
+
+/// Of `changed`, each download with its own Profile, those `browser`'s
+/// window lists, as it lists them; not one Chromium no longer has.
+pub fn items_of<'a>(
+    browser: &Browser,
+    changed: impl IntoIterator<Item = (&'a Download, &'a Profile)>,
+) -> Vec<Item> {
+    changed
+        .into_iter()
+        .filter(|(_, profile)| lists(browser, &profile.id()))
+        .filter_map(|(download, profile)| {
+            let state = download.state().ok()?;
+            Some(item(*download, &state, &profile.original().id()))
+        })
+        .collect()
 }
 
 /// The download with the page's ID, among those `browser`'s window lists.

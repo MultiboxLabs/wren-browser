@@ -58,7 +58,8 @@ pub use anchors::send_anchors;
 pub use browser::send_status;
 pub use default_browser::broadcast_default_browser;
 pub use downloads::{
-    downloads_changed, send_downloads, send_indicator, send_reveal, show_downloads_bubble,
+    downloads_changed, send_download_changes, send_downloads, send_indicator, send_reveal,
+    show_downloads_bubble,
 };
 pub use extensions::send_extensions;
 pub use find::{send_find, show_find_bar};
@@ -71,7 +72,7 @@ pub use omnibox::{
 pub use onboarding::handle_onboarding;
 pub use peeks::send_expand_peek;
 pub use permission::{send_permission, show_permission_prompt};
-pub use pins::broadcast_pins;
+pub use pins::{broadcast_pin_used, broadcast_pins};
 pub use profile_move::{ask_before_profile_move, forget_move_question};
 pub use quit::{OpenQuitPrompt, quit_window_closing, show_quit_prompt};
 pub use settings::broadcast_settings;

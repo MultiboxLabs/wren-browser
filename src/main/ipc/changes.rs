@@ -4,7 +4,7 @@
 // as it swipes to their spaces. Each Browser's tabs are told once a batch,
 // in as few messages as say what changed (`ipc::TabChanges`).
 
-use wren::{Browser, Change, ChangeKind, TabFields};
+use wren::{Browser, Change, ChangeKind, Download, Profile, TabFields};
 
 use crate::ipc;
 use crate::tabs;
@@ -36,10 +36,19 @@ fn apply_batch(window: &BrowserWindow, changes: &[Change]) -> bool {
     let mut site_changed = false;
     let mut extensions_changed = false;
     let mut title_changed = false;
-    let mut downloads_changed = false;
+    // The lists of downloads changed, or only these downloads.
+    let mut downloads_listed = false;
+    let mut downloads_changed: Vec<(&Download, &Profile)> = Vec::new();
     for change in changes {
         // Not a Browser's but a profile's.
-        downloads_changed |= ipc::downloads_changed(change, &browser);
+        if ipc::downloads_changed(change, &browser) {
+            match (change.kind, &change.download, &change.profile) {
+                (ChangeKind::Download, Some(download), Some(profile)) => {
+                    downloads_changed.push((download, profile));
+                }
+                _ => downloads_listed = true,
+            }
+        }
         // A new extension's anchor is named, in the background too.
         if change.kind == ChangeKind::ExtensionActions
             && let Some(changed) = &change.browser
@@ -98,8 +107,10 @@ fn apply_batch(window: &BrowserWindow, changes: &[Change]) -> bool {
     if site_changed {
         ipc::send_site(window, &browser);
     }
-    if downloads_changed {
+    if downloads_listed {
         ipc::send_downloads(window, &browser);
+    } else if !downloads_changed.is_empty() {
+        ipc::send_download_changes(window, &browser, &downloads_changed);
     }
     // A pin or a pop-out shows or hides an extension's button, its mark.
     if extensions_changed {

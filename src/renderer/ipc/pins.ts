@@ -29,11 +29,16 @@ export type PinFolder = Extract<Pin, { kind: "folder" }>;
 /** What a space shows: its profile's favourites, and its own pins. */
 export type Pins = { favorites: Pin[]; pinned: Pin[] };
 
+/** A pin's last use, as `lastActive`. */
+export type PinUsed = { pin: number; lastActive: number };
+
 export const pins = {
   /** A space's favourites and pins; null for the favourites of the profile a window on one shows. */
   list: (space: number | null) => wren.invoke<Pins>("pins.list", space),
   /** Pins changed, here or in another window: read them again. */
   onChanged: (listener: () => void) => wren.on<null>("pins.changed", listener),
+  /** Hears that only a pin's last use changed, as its tab was switched to or from: nothing need be read again. */
+  onUsed: (listener: (used: PinUsed) => void) => wren.on<PinUsed>("pins.used", listener),
   /** Makes a folder named "New Folder" among a space's pins, at `index` (null: last), and answers its ID. */
   newFolder: (space: number, parent: number | null, index: number | null) =>
     wren.invoke<number>("pins.newFolder", { space, parent, index }),

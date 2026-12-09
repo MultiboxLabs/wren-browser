@@ -1,10 +1,12 @@
 // The favourites and pins the window's spaces show, as the app keeps them
 // (ipc/pins.ts). Every space's are read up front, so a space the window
 // switches to shows its own at once, however long the app takes to answer;
-// and all are read again whenever any window changes any.
+// and all are read again whenever any window changes any. A pin's last use,
+// which changes as its tab is switched to or from, is changed where it is
+// kept, without reading anything again.
 
 import { createContext, type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { hasApp, type Pin, type Pins, pins as pinsIpc } from "@/ipc";
+import { hasApp, type Pin, type PinFolder, type Pins, type PinUsed, pins as pinsIpc } from "@/ipc";
 import { useSpace } from "./space";
 
 const NONE: Pins = { favorites: [], pinned: [] };
@@ -22,6 +24,26 @@ const withOpen = (items: Pin[], folder: number, open: boolean): Pin[] =>
         : { ...item, items: withOpen(item.items, folder, open) }
   );
 
+/** `items` with pin `used.pin`'s last use as `used` says, wherever it is among them; `items` itself if it isn't. */
+function withUsed(items: Pin[], used: PinUsed): Pin[] {
+  let changed = false;
+  const next = items.map((item) => {
+    const updated =
+      item.kind === "folder"
+        ? withFolderItems(item, withUsed(item.items, used))
+        : item.id === used.pin && item.lastActive !== used.lastActive
+          ? { ...item, lastActive: used.lastActive }
+          : item;
+    if (updated !== item) changed = true;
+    return updated;
+  });
+  return changed ? next : items;
+}
+
+/** `folder` with `items`, or itself if they are its own. */
+const withFolderItems = (folder: PinFolder, items: Pin[]): PinFolder =>
+  items === folder.items ? folder : { ...folder, items };
+
 /**
  * The pins read so far, by whose. Each part of the page hears only of its
  * own owner's changing; an answer the same as the last keeps the last, so
@@ -38,6 +60,19 @@ class PinsStore {
     if (kept && JSON.stringify(kept) === JSON.stringify(pins)) return;
     this.read.set(owner, pins);
     for (const listener of this.listeners) listener();
+  }
+
+  /** Keeps a pin's last use, wherever it is read. */
+  setUsed(used: PinUsed) {
+    let changed = false;
+    for (const [owner, pins] of this.read) {
+      const favorites = withUsed(pins.favorites, used);
+      const pinned = withUsed(pins.pinned, used);
+      if (favorites === pins.favorites && pinned === pins.pinned) continue;
+      this.read.set(owner, { favorites, pinned });
+      changed = true;
+    }
+    if (changed) for (const listener of this.listeners) listener();
   }
 
   /** Opens or closes a folder of `owner`'s, as shown, before the app has. */
@@ -95,10 +130,10 @@ export function PinsProvider({ children }: { children: ReactNode }) {
       reading = false;
     };
     void readAll();
-    const stop = pinsIpc.onChanged(() => void readAll());
+    const stops = [pinsIpc.onChanged(() => void readAll()), pinsIpc.onUsed((used) => store.setUsed(used))];
     return () => {
       live = false;
-      stop();
+      stops.forEach((stop) => stop());
     };
   }, [key]);
 

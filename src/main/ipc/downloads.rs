@@ -9,8 +9,8 @@ use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use wren::{
-    Browser, Change, ChangeKind, MainThread, Popover, PopoverAnswer, PopoverRequest,
-    PopoverTrigger, WebView,
+    Browser, Change, ChangeKind, Download, MainThread, Popover, PopoverAnswer, PopoverRequest,
+    PopoverTrigger, Profile, WebView,
 };
 
 use super::{MenuAt, WindowRef, failed, menu_call, with_browser};
@@ -138,13 +138,51 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 /// since, the window the user is in hears of too, after the shelf's list
 /// that has it: it was started there, by what the pointer did, most likely.
 pub fn send_downloads(window: &BrowserWindow, browser: &Browser) {
-    // A Mini Wren has no Library.
+    send_history(window, browser);
+    send_list(window, browser);
+}
+
+/// Tells `window`'s page of `changed`, downloads whose progress or state
+/// changed, each with its own Profile, while the lists they are in stay as
+/// they were. A download's progress changes many times a second, and the
+/// history may hold thousands, so the Library hears only the downloads that
+/// changed ("downloads.historyChanged"). The shelf hears its list, as
+/// `send_downloads` tells it.
+pub fn send_download_changes(
+    window: &BrowserWindow,
+    browser: &Browser,
+    changed: &[(&Download, &Profile)],
+) {
     if !window.is_mini_wren() {
-        let history = downloads::history(browser);
-        if window.told.note_history(&history) {
-            let _ = window.page.web_view.send("downloads.history", &history);
+        let items = downloads::items_of(browser, changed.iter().copied());
+        match window.told.note_history_changes(items) {
+            Some(news) if news.is_empty() => {}
+            Some(news) => {
+                let _ = window.page.web_view.send("downloads.historyChanged", &news);
+            }
+            None => send_history(window, browser),
         }
     }
+    send_list(window, browser);
+}
+
+// Tells `window`'s page of the Library's history, unless it is as it was
+// told last.
+fn send_history(window: &BrowserWindow, browser: &Browser) {
+    // A Mini Wren has no Library.
+    if window.is_mini_wren() {
+        return;
+    }
+    let history = downloads::history(browser);
+    if window.told.note_history(&history) {
+        let _ = window.page.web_view.send("downloads.history", &history);
+    }
+}
+
+// Tells `window`'s page of the shelf's list, unless it is as it was told
+// last, and of each download that has started since, as `send_downloads`
+// says.
+fn send_list(window: &BrowserWindow, browser: &Browser) {
     let list = downloads::list(browser);
     let Some(started) = window.told.note_downloads(&list) else {
         return;

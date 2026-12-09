@@ -70,7 +70,14 @@ thread_local! {
 
 /// What open pin `pin` keeps; None for a pin with no tab open.
 pub fn kept(pin: PinId) -> Option<Kept> {
-    KEPT.with(|kept| kept.borrow().get(&pin).cloned())
+    read_kept(pin, Kept::clone)
+}
+
+/// What `read` reads of what open pin `pin` keeps, which is not copied, as
+/// its pages' favicons would be; None for a pin with no tab open. `read`
+/// must not change what any pin keeps.
+pub fn read_kept<R>(pin: PinId, read: impl FnOnce(&Kept) -> R) -> Option<R> {
+    KEPT.with(|kept| kept.borrow().get(&pin).map(read))
 }
 
 /// Forgets what the pins with no tab open any more kept.

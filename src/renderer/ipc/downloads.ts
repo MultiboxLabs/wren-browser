@@ -58,6 +58,9 @@ export const downloads = {
   /** The downloads the Library lists: the same profiles' whole history, as chrome://downloads has it, each profile's newest first. */
   history: () => wren.invoke<Download[]>("downloads.history"),
   onHistory: (listener: (history: Download[]) => void) => wren.on<Download[]>("downloads.history", listener),
+  /** Hears downloads of the history whose progress or state changed, each whole, while the history's list stays as it was. */
+  onHistoryChanged: (listener: (changed: Download[]) => void) =>
+    wren.on<Download[]>("downloads.historyChanged", listener),
   /** Null while no download runs. */
   indicator: () => wren.invoke<DownloadIndicator | null>("downloads.indicator"),
   onIndicator: (listener: (indicator: DownloadIndicator | null) => void) =>
