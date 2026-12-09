@@ -44,6 +44,8 @@ pub const SPACE: &str = "space:";
 /// The actions of ⌘1 to ⌘9, which no item shows, are this and the
 /// favourite's number, from 1.
 pub const FAVORITE: &str = "favorite:";
+/// Escape's action in a peek's page, which no item shows.
+pub const CLOSE_PEEK: &str = "close-peek";
 
 /// What the window in front allows of the items that act on it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -55,7 +57,8 @@ pub struct Front {
     /// The window in use is a Mini Wren, whose page Open as Tab moves; not
     /// one on the New Tab page, which is no page to move.
     pub mini_wren: bool,
-    /// The window in use shows a peek, which Open as Tab expands.
+    /// The window in use shows a peek, which Open as Tab expands and Escape
+    /// closes.
     pub peek: bool,
     /// Go Back does something in the active tab of the window it acts on
     /// (`tabs::back::can_go_back`).
@@ -431,7 +434,11 @@ pub fn is_allowed(id: &str, front: Front) -> bool {
 
 // Whether item `id` acts on the window in front, which allows it or not.
 fn acts_on_front(id: &str) -> bool {
-    id.starts_with(SPACE) || BLOCKED.contains(&id) || id == OPEN_AS_TAB || id == BACK
+    id.starts_with(SPACE)
+        || BLOCKED.contains(&id)
+        || id == OPEN_AS_TAB
+        || id == CLOSE_PEEK
+        || id == BACK
 }
 
 // Whether `front` allows item `id`, one that acts on it. A window on a
@@ -440,6 +447,9 @@ fn acts_on_front(id: &str) -> bool {
 fn allowed(id: &str, front: Front) -> bool {
     if id == OPEN_AS_TAB {
         return front.mini_wren || front.peek;
+    }
+    if id == CLOSE_PEEK {
+        return front.peek && !front.blocked;
     }
     if id == BACK {
         return front.back && !front.blocked;

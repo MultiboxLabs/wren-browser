@@ -20,7 +20,7 @@ pub use icon::set_icon_menu;
 pub use item::item_menu;
 pub use main_menu::*;
 pub use page::show_page_menu;
-pub use shortcuts::mini_wren_key;
+pub use shortcuts::{is_tabs_only, mini_wren_key};
 pub use site::{show_permission_menu, show_site_menu};
 
 /// Shows `items` as a context menu at `point` in `view`, and hands the ID

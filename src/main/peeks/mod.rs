@@ -52,7 +52,7 @@ pub fn opens_peeks(tab: BrowserTab) -> bool {
 }
 
 /// `browser`'s active tab, if it is a peek, which the main menu's Open as
-/// Tab expands (`expand_active`).
+/// Tab expands (`expand_active`) and Escape closes (`close_active`).
 pub fn active(browser: &Browser) -> Option<BrowserTab> {
     browser
         .active_tab()
@@ -84,6 +84,14 @@ pub fn close(tab: BrowserTab) -> Result<(), String> {
 /// asks for `close` as it starts to go.
 pub fn close_animated(window: &BrowserWindow, tab: BrowserTab) {
     ipc::send_leave_peek(window, tab, PeekLeaving::Close);
+}
+
+/// Closes `browser`'s active tab if it is a peek, as Escape in its page
+/// asks, as its Close button does.
+pub fn close_active(window: &BrowserWindow, browser: &Browser) {
+    if let Some(tab) = active(browser) {
+        close_animated(window, tab);
+    }
 }
 
 /// Takes a picture of peek `tab`'s page as it is, at its own size, which the

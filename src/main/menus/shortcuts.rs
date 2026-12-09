@@ -1,12 +1,13 @@
 // The main menu's keys, Wren Runtime's shortcut list: Wren's own, by the IDs
-// of its items, and Chrome's for the Chromium commands the menu shows. An
-// item shows the key of its action's first entry. A key runs its entry,
-// which `App::shortcut` hears (app/commands.rs), and a click still reaches
-// `App::menu_command`. The list is set with each main menu, as the spaces'
-// items come and go with the spaces.
+// of its items, and Chrome's for the Chromium commands the menu shows, and
+// for Close Find. An item shows the key of its action's first entry. A key
+// runs its entry, which `App::shortcut` hears (app/commands.rs), and a click
+// still reaches `App::menu_command`. The list is set with each main menu, as
+// the spaces' items come and go with the spaces.
 
 use wren::{
-    MainThread, MenuItem, Shortcut, ShortcutAction, ShortcutModifiers as Held, ShortcutMoment,
+    ChromiumCommand, MainThread, MenuItem, Shortcut, ShortcutAction, ShortcutModifiers as Held,
+    ShortcutMoment,
 };
 
 use super::main_menu::*;
@@ -19,20 +20,37 @@ pub fn mini_wren_key() -> Shortcut {
 }
 
 /// Sets the keys of `menu`, the main menu just set, whose Spaces menu lists
-/// `spaces`. Chrome's keys for the commands it doesn't show do nothing, as
-/// before Wren Runtime had a list, and Chrome's for a key of Wren's are left
-/// out.
+/// `spaces`. Of Chrome's keys, only those for the commands it shows and for
+/// Close Find run, as before Wren Runtime had a list, and none that Wren
+/// uses for its own.
 pub(super) fn set_shortcuts(mt: MainThread, menu: &[MenuItem], spaces: &[(SpaceId, String)]) {
     let mut list = wren_keys(spaces);
-    let mut shown = Vec::new();
-    chromium_commands(menu, &mut shown);
+    let mut kept = vec![ChromiumCommand::CloseFind];
+    chromium_commands(menu, &mut kept);
     let chrome = mt.default_shortcuts().into_iter().filter(|entry| {
-        matches!(entry.action, ShortcutAction::Chromium(command) if shown.contains(&command))
+        matches!(entry.action, ShortcutAction::Chromium(command) if kept.contains(&command))
             && !list.iter().any(|own| same_key(own, entry))
     });
     list.extend(chrome.collect::<Vec<_>>());
+    // Escape closes the active peek, but only once the page and Close Find
+    // have left it: Close Find takes it after the page while a find is open,
+    // and an entry after the text editing runs after those.
+    list.push(Shortcut {
+        moment: ShortcutMoment::AfterTextEditing,
+        ..key(CLOSE_PEEK, "Escape", Held::empty())
+    });
     if let Err(error) = mt.set_shortcuts(&list) {
         eprintln!("Wren took no shortcuts: {error:?}");
+    }
+}
+
+/// Whether `action` is for a key in a tab's page alone. Escape's are:
+/// Wren's own pages use Escape themselves, as to close the omnibox, so it
+/// ends no find and closes no peek there.
+pub fn is_tabs_only(action: &ShortcutAction) -> bool {
+    match action {
+        ShortcutAction::Chromium(command) => *command == ChromiumCommand::CloseFind,
+        ShortcutAction::App(id) => id == CLOSE_PEEK,
     }
 }
 
@@ -97,7 +115,7 @@ fn key(id: &str, key: &str, held: Held) -> Shortcut {
 }
 
 // Adds the Chromium commands of `items` and their submenus to `commands`.
-fn chromium_commands(items: &[MenuItem], commands: &mut Vec<wren::ChromiumCommand>) {
+fn chromium_commands(items: &[MenuItem], commands: &mut Vec<ChromiumCommand>) {
     for item in items {
         match item {
             MenuItem::Submenu { items, .. } => chromium_commands(items, commands),
