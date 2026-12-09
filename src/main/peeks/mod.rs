@@ -33,7 +33,7 @@ use std::collections::{HashMap, HashSet};
 use wren::{Browser, BrowserTab, MainThread, NavigationID, SplitLayout};
 
 use crate::app::State;
-use crate::ipc::{self, PeekLeaving};
+use crate::ipc;
 use crate::pins;
 use crate::tabs::{self, roles};
 use crate::windows::BrowserWindow;
@@ -79,37 +79,23 @@ pub fn open(state: &State, browser: &Browser, behind: BrowserTab, url: &str) -> 
     roles::peek(tab, behind, pointer_over(state, browser)).map_err(failed)
 }
 
-/// Closes peek `tab`, as its Close button or a click on its overlay asks.
-/// Its page may ask first. Once it has closed, the tab behind it takes
+/// Closes peek `tab`, as its Close button, a click on its overlay, Close
+/// Tab and Escape ask. Its page may ask first. The window's page takes it
+/// back into where it came from as it closes, however it closes, by a
+/// picture of its last frame. Once it has closed, the tab behind it takes
 /// input again and is made active (settle.rs).
 pub fn close(tab: BrowserTab) -> Result<(), String> {
     behind(tab)?;
     tab.close().map_err(failed)
 }
 
-/// Closes peek `tab` as its Close button does, as the main menu's Close
-/// Tab asks: `window`'s page takes it back into where it came from, and
-/// asks for `close` as it starts to go.
-pub fn close_animated(window: &BrowserWindow, tab: BrowserTab) {
-    ipc::send_leave_peek(window, tab, PeekLeaving::Close);
-}
-
 /// Closes `browser`'s active tab if it is a peek, as Escape in its page
-/// asks, as its Close button does.
-pub fn close_active(window: &BrowserWindow, browser: &Browser) {
-    if let Some(tab) = active(browser) {
-        close_animated(window, tab);
-    }
-}
-
-/// Takes a picture of peek `tab`'s page as it is, at its own size, which the
-/// page draws the peek by as it goes back into where it came from, and
-/// gives `then` the ID it is served at (tabs/previews.rs). A tab that is no
-/// peek, or gives none, gives `then` None.
-pub fn picture(tab: BrowserTab, then: impl FnOnce(Option<String>) + 'static) {
-    match roles::behind(tab) {
-        Some(_) => tabs::previews::take_whole(tab, then),
-        None => then(None),
+/// asks.
+pub fn close_active(browser: &Browser) {
+    if let Some(tab) = active(browser)
+        && let Err(error) = close(tab)
+    {
+        eprintln!("Wren could not close the peek: {error}");
     }
 }
 
@@ -133,7 +119,7 @@ pub fn expand(
 /// it one.
 pub fn expand_active(window: &BrowserWindow, browser: &Browser) {
     if let Some(tab) = active(browser) {
-        ipc::send_leave_peek(window, tab, PeekLeaving::Expand);
+        ipc::send_expand_peek(window, tab);
     }
 }
 

@@ -12,7 +12,6 @@ use crate::analytics::{Analytics, Event, TabFrom};
 use crate::app::State;
 use crate::peeks;
 use crate::pins;
-use crate::windows::BrowserWindow;
 
 thread_local! {
     // The tabs asked to close, and where from. One the user kept stays here,
@@ -20,20 +19,19 @@ thread_local! {
     static ASKED: RefCell<HashMap<BrowserTab, TabFrom>> = RefCell::default();
 }
 
-/// Closes `tab` of `window`'s `browser` as the user asked from `from`, as
-/// Close Tab does. A peek goes back into where it came from, as its Close
-/// button takes it. A pin's tab closes with the rest of the pin's, if it is
-/// a split's, and leaves the pin unopened. Any other tab closes alone.
+/// Closes `tab` of `browser` as the user asked from `from`, as Close Tab
+/// does. A peek closes alone, as its Close button closes it, and goes back
+/// into where it came from as it does (peeks/). A pin's tab closes with the
+/// rest of the pin's, if it is a split's, and leaves the pin unopened. Any
+/// other tab closes alone.
 pub fn close_as_asked(
     state: &State,
-    window: &BrowserWindow,
     browser: &Browser,
     tab: BrowserTab,
     from: TabFrom,
 ) -> Result<(), String> {
     if super::roles::behind(tab).is_some() {
-        peeks::close_animated(window, tab);
-        return Ok(());
+        return peeks::close(tab);
     }
     close_then(state, browser, tab, from, || {})
 }

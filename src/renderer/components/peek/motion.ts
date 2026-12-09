@@ -12,13 +12,15 @@
 //
 // The card bends on its way, which the page in it can't, so it is drawn in a
 // canvas meanwhile (genie.ts), and its page is hidden until it has landed:
-// by its colour as it comes, as its page has drawn nothing yet, and by a
-// picture of its page as it goes. The card is the peek's slot in
-// tab-view.tsx, which this page doesn't render, so it is hidden and moved by
-// hand, as are the buttons, so they keep time with it.
+// by its colour as it comes, as its page has drawn nothing yet, and by the
+// picture of its last frame as it goes, once its tab has closed. A card
+// going back stops once a tab behind it has gone, as it has nowhere to go
+// into. The card is the peek's slot in tab-view.tsx, which this page doesn't
+// render, so it is hidden and moved by hand, as are the buttons, so they
+// keep time with it.
 
 import { Genie, type Place, type Shadow } from "./genie";
-import { bendOf, type Rect } from "./bend";
+import { type Bend, bendOf, type Rect } from "./bend";
 import { cssEase, EASE_OUT, prefersReducedMotion } from "@/utils/motion";
 import { clamp, mix, remaining, sample, settling, smoothstep } from "@/utils/spring";
 
@@ -28,6 +30,13 @@ import { clamp, mix, remaining, sample, settling, smoothstep } from "@/utils/spr
  * darkening lifts as it expands.
  */
 export type PeekParts = { card: HTMLElement; canvas: HTMLCanvasElement; buttons: HTMLElement[]; behind: HTMLElement[] };
+
+/**
+ * The pictures of its page a peek is drawn from, as it expands and as it
+ * goes back: as large as the page, and taken where policy forbids pictures
+ * of pages too, as they stay in Wren's own UI.
+ */
+export const PICTURE: WrenViewCaptureOptions = { ignorePolicy: true };
 
 // What the card grows out of: a link's size round the pointer, and how
 // round its corners are there.
@@ -44,11 +53,6 @@ const REVEAL = 0.1;
 // Expanding: quick, on a strong ease-out, so nearly all of the way is made
 // in its first frames and it reads as fast.
 const EXPAND = { duration: 0.15, ease: cssEase(EASE_OUT) };
-// How long Chromium may take to draw a page at a new size, which an
-// expanding frame waits for, its page covered, before it grows. A guess:
-// Wren Runtime doesn't say when a page has drawn at its new size. 60 ms
-// was too short for a quick frame, which showed the old drawing as it grew.
-const RESIZED = 0.1;
 // The buttons: a pop from small with a little overshoot, one after another.
 const BUTTON = { from: 0.4, response: 0.32, damping: 0.7, stagger: 0.05, fade: 0.14 };
 // Reduced Motion's fades.
@@ -98,22 +102,28 @@ export async function enterPeek(parts: PeekParts, from: [number, number] | null)
 }
 
 /**
- * Takes the peek back into `from` (as `enterPeek`), drawn by `picture` of
- * its page, or its colour without one, and answers once it has gone. Its
- * page and buttons are hidden at once, and the canvas draws the card, so
- * the peek may close as this starts: the canvas isn't the peek's
- * (tab-view.tsx), and goes on drawing once it has.
+ * Takes the closed peek back into `from` (as `enterPeek`), drawn by
+ * `picture` of its last frame, or its colour without one, and answers once
+ * it has gone. Its page and buttons are hidden at once, and the canvas draws
+ * the card: the canvas isn't the peek's (tab-view.tsx), and goes on drawing
+ * once the peek has left the page. It takes `picture`, and closes it
+ * however it goes, as the genie copies it.
  */
-export async function closePeek(parts: PeekParts, from: [number, number] | null, picture: HTMLImageElement | null) {
-  stop(parts);
-  for (const button of parts.buttons) button.style.opacity = "0";
-  const genie = genieOf(parts.canvas);
-  if (prefersReducedMotion() || !genie) {
+export async function closePeek(parts: PeekParts, from: [number, number] | null, picture: ImageBitmap | null) {
+  let genie: Genie | null;
+  try {
+    stop(parts);
+    for (const button of parts.buttons) button.style.opacity = "0";
+    genie = genieOf(parts.canvas);
+    genie?.show(picture, colourOf(parts.card));
+  } finally {
+    picture?.close();
+  }
+  if (!genie) {
     await fade(parts.card, 1, 0, FADE);
     return;
   }
-  genie.show(picture, colourOf(parts.card));
-  await travel(parts, genie, from, false);
+  await travel(parts, genie, from, false, prefersReducedMotion());
 }
 
 /**
@@ -124,17 +134,17 @@ export async function closePeek(parts: PeekParts, from: [number, number] | null,
  * Its page doesn't move with it: it takes the place and size it has in the
  * whole box at once, so it lays itself out once only, and stays there as
  * the frame, clipping it, reveals more of it. As a page takes a new size,
- * Chromium draws it at its old one for a frame or two, from the element's
- * top left, which would show the page's old drawing moved. So `picture` of
- * the page as it was covers the card meanwhile, and the frame grows once
- * Chromium has drawn the page anew. Without one, the frame grows at once.
- * All of it is held there until `stop`, once its page is a tab of the
- * list's, which fills the box anyway.
+ * Chromium draws it at its old one until it has drawn again, from the
+ * element's top left, showing the page's old drawing moved. So a picture
+ * of the page as it was covers the card meanwhile, and the frame grows once
+ * the page has drawn at its new size (`whenDrawn`), however long that
+ * takes. The page is held at its place until `stop`, once it is a tab of
+ * the list's, which fills the box anyway.
  */
-export async function expandPeek(parts: PeekParts, picture: HTMLImageElement | null, join: string | undefined) {
+export async function expandPeek(parts: PeekParts, join: string | undefined) {
   stop(parts);
   for (const button of parts.buttons) button.style.opacity = "0";
-  const { card, canvas, behind } = parts;
+  const { card, behind } = parts;
   const box = card.offsetParent as HTMLElement;
   // The tabs behind brighten as it grows: the darkening is theirs (peek.css).
   const brighten = (duration: number, easing: string) =>
@@ -167,26 +177,6 @@ export async function expandPeek(parts: PeekParts, picture: HTMLImageElement | n
   // Below the address bar atop it, if it has one.
   const bar = page.offsetTop;
   const brightening = brighten(EXPAND.duration, EXPAND.ease);
-
-  // The page as it was, over the card, as it takes its place in the whole
-  // box under it.
-  const genie = picture ? genieOf(canvas) : null;
-  if (genie && picture) {
-    const shown: Rect = {
-      left: card.offsetLeft,
-      top: card.offsetTop + bar,
-      width: page.offsetWidth,
-      height: page.offsetHeight
-    };
-    const resting: Place = (u, v) => [shown.left + u * shown.width, shown.top + v * shown.height];
-    genie.show(picture, colourOf(card));
-    const corner = cornerOf(face);
-    genie.draw({ width, height }, shown, resting, {
-      corner: { top: corner, bottom: corner },
-      opacity: 1,
-      edge: edgeOf()
-    });
-  }
   const px = (value: number) => `${value}px`;
   const laidOut = {
     position: "absolute",
@@ -195,7 +185,6 @@ export async function expandPeek(parts: PeekParts, picture: HTMLImageElement | n
     width: px(width),
     height: px(height - bar)
   };
-  Object.assign(page.style, laidOut);
   let stopped = false;
   const growing: Animation[] = [];
   restoring.set(card, () => {
@@ -203,11 +192,25 @@ export async function expandPeek(parts: PeekParts, picture: HTMLImageElement | n
     for (const animation of [...growing, ...brightening]) animation.cancel();
     for (const property of Object.keys(laidOut)) page.style.removeProperty(property);
   });
-  if (genie) {
-    await new Promise((resolve) => setTimeout(resolve, RESIZED * 1000));
-    genie.clear();
-    if (stopped) return;
+
+  // The page as it is, over the card, as it takes its place in the whole
+  // box under it. Without a picture, its old drawing shows moved meanwhile.
+  const view = page.querySelector("wren-view");
+  const picture = (await view?.capture(PICTURE).catch(() => null)) ?? null;
+  if (stopped) {
+    picture?.close();
+    return;
   }
+  const cover = coverPage(parts, face, page, picture);
+  Object.assign(page.style, laidOut);
+  if (view) {
+    // Laid out now, so the size `whenDrawn` waits for is the new one. False
+    // for a page that didn't draw within a second, which grows all the same.
+    view.getBoundingClientRect();
+    await view.whenDrawn();
+  }
+  if (stopped) return;
+  cover?.clear();
 
   // The frame from the card's insets to none, and the page against it, so
   // it stays where it is in the whole box; and the frame's look from the
@@ -260,9 +263,17 @@ export function stop(parts: PeekParts, { keepClosing = false } = {}) {
 
 // Draws the card's way out of the link and in, or back, in the canvas, its
 // page hidden meanwhile, and answers whether it got there. As it comes, its
-// page shows once it has landed; as it goes, it stays hidden.
-function travel(parts: PeekParts, genie: Genie, from: [number, number] | null, opening: boolean): Promise<boolean> {
-  const { card, canvas } = parts;
+// page shows once it has landed; as it goes, it stays hidden, and it stops
+// once a tab behind it has left the page, closed with it. A card that is
+// `still`, as Reduced Motion has it, stays where it rests and fades.
+function travel(
+  parts: PeekParts,
+  genie: Genie,
+  from: [number, number] | null,
+  opening: boolean,
+  still = false
+): Promise<boolean> {
+  const { card, canvas, behind } = parts;
   // The canvas shares the card's box, so the card's place in it is its own.
   const box = canvas.getBoundingClientRect();
   const rest: Rect = { left: card.offsetLeft, top: card.offsetTop, width: card.offsetWidth, height: card.offsetHeight };
@@ -271,8 +282,9 @@ function travel(parts: PeekParts, genie: Genie, from: [number, number] | null, o
   const y = from ? from[1] - box.top : rest.top + rest.height / 2;
   const link: Rect = { left: x - LINK.width / 2, top: y - LINK.height / 2, width: LINK.width, height: LINK.height };
 
-  const bend = bendOf(rest, link, box.height, opening);
+  const bend = still ? standing(rest) : bendOf(rest, link, box.height, opening);
   const { duration } = bend;
+  const fadeAt = still ? 1 : FADE_AT;
   const face = faceOf(card) ?? card;
   const corner = cornerOf(face);
   const edge = edgeOf();
@@ -285,7 +297,7 @@ function travel(parts: PeekParts, genie: Genie, from: [number, number] | null, o
     // are drawn larger in the card as it is drawn smaller, so they look the
     // same size on the way.
     const cornerAt = (amount: number, small: number) => mix(corner, LINK.corner, amount) / small;
-    const opacity = opening ? 1 : smoothstep(clamp(left / FADE_AT, 0, 1));
+    const opacity = opening ? 1 : smoothstep(clamp(left / fadeAt, 0, 1));
     genie.draw(box, rest, place, {
       corner: { top: cornerAt(away.top, scale.top), bottom: cornerAt(away.bottom, scale.bottom) },
       opacity,
@@ -317,6 +329,7 @@ function travel(parts: PeekParts, genie: Genie, from: [number, number] | null, o
     // the peek's page, moves it on by `LONGEST_FRAME` at most, so the card
     // slows rather than jumps.
     const step = (now: number) => {
+      if (!opening && behind.some((tab) => !tab.isConnected)) return end(false);
       elapsed += Math.min(now - (last ?? now), LONGEST_FRAME * 1000);
       last = now;
       const t = elapsed / 1000;
@@ -326,6 +339,49 @@ function travel(parts: PeekParts, genie: Genie, from: [number, number] | null, o
     };
     request = requestAnimationFrame(step);
   });
+}
+
+// Reduced Motion's way back: the card stays where it rests, all of it
+// leaving over `FADE`.
+function standing(rest: Rect): Bend {
+  const place = placeOf(rest);
+  return {
+    duration: FADE,
+    at: (t) => ({ place, scale: { top: 1, bottom: 1 }, away: { top: 0, bottom: 0 }, left: 1 - t / FADE })
+  };
+}
+
+// Draws `picture` of the peek's page over its page, still, in the canvas,
+// and answers the genie that draws it, to clear it; null without a picture
+// or a genie. It takes `picture`, and closes it however it goes, as the
+// genie copies it.
+function coverPage(parts: PeekParts, face: HTMLElement, page: HTMLElement, picture: ImageBitmap | null) {
+  try {
+    const genie = picture ? genieOf(parts.canvas) : null;
+    if (!genie) return null;
+    const { card, canvas } = parts;
+    const shown: Rect = {
+      left: card.offsetLeft,
+      top: card.offsetTop + page.offsetTop,
+      width: page.offsetWidth,
+      height: page.offsetHeight
+    };
+    const corner = cornerOf(face);
+    genie.show(picture, colourOf(card));
+    genie.draw(canvas.getBoundingClientRect(), shown, placeOf(shown), {
+      corner: { top: corner, bottom: corner },
+      opacity: 1,
+      edge: edgeOf()
+    });
+    return genie;
+  } finally {
+    picture?.close();
+  }
+}
+
+// Each point of a card drawn still at `rect`.
+function placeOf(rect: Rect): Place {
+  return (u, v) => [rect.left + u * rect.width, rect.top + v * rect.height];
 }
 
 // The card's frame in its slot (tab-view.tsx), which draws its corners.

@@ -67,8 +67,7 @@ pub fn close_tab(state: &Rc<State>, mt: MainThread, window: &BrowserWindow) {
         .and_then(|browser| Some((browser.active_tab()?, browser)));
     match active {
         Some((tab, browser)) => {
-            let closed =
-                tabs::closes::close_as_asked(state, window, &browser, tab, TabFrom::Command);
+            let closed = tabs::closes::close_as_asked(state, &browser, tab, TabFrom::Command);
             if let Err(error) = closed {
                 eprintln!("Wren could not close the tab: {error}");
             }

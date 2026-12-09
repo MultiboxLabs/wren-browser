@@ -9,6 +9,8 @@
 // were active and darkened, as a card inset in its box, with its buttons
 // beside it (peek/peek.tsx). A hidden peek keeps its card's size, and the
 // tabs behind it stay darkened, so a peek switched back to shows as it was.
+// A peek that has just closed stays until the picture of its last frame
+// comes, which it goes back by (peek/closing.ts).
 // A tab dragged from the sidebar to an edge of the page shows the split a
 // drop would make (split-drop.tsx): the page takes the other half, at its
 // own size, clipped, and the dragged tab's half is drawn beside it.
@@ -20,6 +22,7 @@ import { FindBar } from "./find-bar";
 import { LinkStatus } from "./link-status";
 import { LoadingBar } from "./loading-bar";
 import { LoadingLine } from "./loading-line";
+import { useClosingPeek } from "./peek/closing";
 import { PEEK_FRAME, PeekCover } from "./peek/peek";
 import { DropHalf, type HalfOf, SplitDrop, useSplitPreview } from "./split-drop";
 import { keptPage, useDropFrame } from "./split-drop-frame";
@@ -71,7 +74,7 @@ export function TabView({
   /** What a click on the address atop a page opens; with none, no page has an address bar atop it. */
   onOpenLocation?: () => void;
 }) {
-  const tabIds = useWindowTabIds();
+  const windowTabIds = useWindowTabIds();
   const windowSplits = useWindowSplits();
   const windowPeeks = useWindowPeeks();
   const setting = useAddressBar();
@@ -84,7 +87,8 @@ export function TabView({
   const peekCard = useRef<HTMLDivElement>(null);
   const peekCanvas = useRef<HTMLCanvasElement>(null);
   const shownSplit = !fullScreen && !bare ? split : undefined;
-  const shownPeek = !fullScreen && !bare ? peek : undefined;
+  const closing = useClosingPeek(!fullScreen && !bare ? peek : undefined, windowTabIds, windowPeeks);
+  const { peek: shownPeek, tabIds } = closing;
   // The split a tab dragged over the page would make with it.
   const splitPreview = useSplitPreview(shownSplit !== undefined);
   const { preview } = splitPreview;
@@ -111,8 +115,9 @@ export function TabView({
     splitByTab.set(each.first, { split: each, side: "first" });
     splitByTab.set(each.second, { split: each, side: "second" });
   }
-  // Every peek across the window's spaces, the hidden ones too.
-  const { peekTabs, peekBehind } = peekPlaces(bare ? [] : windowPeeks, splitByTab);
+  // Every peek across the window's spaces, the hidden ones too, and the one
+  // that has just closed.
+  const { peekTabs, peekBehind } = peekPlaces(bare ? [] : closing.peeks, splitByTab);
 
   return (
     // `isolate` keeps the peek's layers (`z-1` to `z-3`) ordered among the
@@ -184,10 +189,12 @@ export function TabView({
         <PeekCover
           key={shownPeek.tab}
           peek={shownPeek}
+          closed={closing.closed}
           canSplit={!shownSplit}
           join={boxJoin}
           card={peekCard}
           canvas={peekCanvas}
+          onPictured={closing.pictured}
         />
       )}
       {/* While a tab is dragged from the sidebar, over the page it would

@@ -1,11 +1,11 @@
 // What the page asks of a peek in front of another tab (peeks/): its three
-// buttons, a click on the tab behind it, which closes it as Close does, and
-// a picture of its page, which it is drawn by as it goes. The app tells the
-// page when the main menu's Close Tab or Open as Tab asks the peek to leave.
+// buttons, and a click on the tab behind it, which closes it as Close does.
+// The app tells the page when the main menu's Open as Tab asks the peek to
+// expand, which it grows to fill the box as its own button does. However a
+// peek closes, the page hears it from the peek's <wren-view>.
 // src/renderer/ipc/peeks.ts is the page's side. What the page is told of the
 // peeks comes with its tabs (tabs.rs).
 
-use serde::Serialize;
 use wren::{BrowserTab, MainThread, WebView};
 
 use super::browser::tab;
@@ -18,26 +18,6 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("peeks.close", move |id: i32| {
         with_browser(&weak, |_, browser| peeks::close(tab(mt, browser, id)?))
-    });
-
-    // A picture of the peek's page as it is: the ID it is served at
-    // (`previewUrl`), once it is taken, or null for none.
-    let weak = window.clone();
-    let _ = web_view.handle_call("peeks.picture", move |call| {
-        let peek = call
-            .value::<i32>()
-            .map_err(|error| error.to_string())
-            .and_then(|id| with_browser(&weak, |_, browser| tab(mt, browser, id)));
-        let peek = match peek {
-            Ok(peek) => peek,
-            Err(error) => {
-                let _ = call.fail(&error);
-                return;
-            }
-        };
-        peeks::picture(peek, move |picture| {
-            let _ = call.answer(&picture);
-        });
     });
 
     // The peek becomes a tab of the list.
@@ -59,29 +39,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     });
 }
 
-/// How a peek leaves, as the button for it takes it.
-#[derive(Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum PeekLeaving {
-    /// Back into where it came from, then closed, as Close Tab asks.
-    Close,
-    /// Grown to fill the box, then a tab of the list, as Open as Tab asks.
-    Expand,
-}
-
-/// Tells the page that the main menu asks peek `tab` to leave as
-/// `leaving` says, which it moves as the peek's button for it does.
-pub fn send_leave_peek(window: &BrowserWindow, tab: BrowserTab, leaving: PeekLeaving) {
-    #[derive(Serialize)]
-    struct Asked {
-        tab: i32,
-        leaving: PeekLeaving,
-    }
-    let _ = window.page.web_view.send(
-        "peeks.leaveAsked",
-        &Asked {
-            tab: tab.id(),
-            leaving,
-        },
-    );
+/// Tells the page that the main menu's Open as Tab asks peek `tab` to
+/// expand, which it grows to fill the box as the peek's own button does.
+pub fn send_expand_peek(window: &BrowserWindow, tab: BrowserTab) {
+    let _ = window.page.web_view.send("peeks.expandAsked", &tab.id());
 }

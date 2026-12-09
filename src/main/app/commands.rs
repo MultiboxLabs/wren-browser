@@ -180,7 +180,7 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
         return peeks::expand_active(&window, &browser);
     }
     if id == menus::CLOSE_PEEK {
-        return peeks::close_active(&window, &browser);
+        return peeks::close_active(&browser);
     }
     if id == menus::OPEN_PEEK_TAB {
         let opened = browser

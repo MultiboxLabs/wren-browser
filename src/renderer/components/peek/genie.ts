@@ -122,8 +122,8 @@ export class Genie {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  /** Draws the card by `image`, a picture of its page, or by `colour` alone, any colour CSS takes. */
-  show(image: HTMLImageElement | null, colour: string) {
+  /** Draws the card by `image`, a picture of its page, which it copies, or by `colour` alone, any colour CSS takes. */
+  show(image: ImageBitmap | null, colour: string) {
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.picture);
     if (image) {
