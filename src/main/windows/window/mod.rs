@@ -33,9 +33,9 @@ use crate::tabs::input::{self, InputLock, WindowInputLocks};
 use crate::tabs::placeholder;
 
 /// The page's mark on its page info button, which the site's bubbles (page
-/// info, permission prompts), the extensions menu and unpinned extensions'
-/// popups hang off. A pinned extension's button is marked
-/// "extension:<id>" (address-field.tsx).
+/// info, permission prompts, its QR code, casting it), the extensions menu
+/// and unpinned extensions' popups hang off. A pinned extension's button is
+/// marked "extension:<id>" (address-field.tsx).
 const PAGE_INFO: &str = "page-info";
 
 /// Tells a window from the others for as long as the app runs.
@@ -600,6 +600,8 @@ impl Frame {
 pub fn marks(browser: &Browser) -> Vec<(BubbleAnchor, String)> {
     let mut marks = vec![
         (BubbleAnchor::LOCATION, PAGE_INFO.to_owned()),
+        (BubbleAnchor::QR_CODE, PAGE_INFO.to_owned()),
+        (BubbleAnchor::CAST, PAGE_INFO.to_owned()),
         (BubbleAnchor::EXTENSIONS, PAGE_INFO.to_owned()),
     ];
     marks.extend(browser.extension_action_ids().into_iter().map(|id| {

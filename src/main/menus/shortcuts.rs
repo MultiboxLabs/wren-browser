@@ -54,7 +54,8 @@ pub fn is_tabs_only(action: &ShortcutAction) -> bool {
     }
 }
 
-// Wren's keys, an action's first the one its item shows. Each runs after the
+// Wren's keys, for its own items and for Chromium's it gives other keys than
+// Chrome's, an action's first the one its item shows. Each runs after the
 // page, so a page that uses the key keeps it.
 fn wren_keys(spaces: &[(SpaceId, String)]) -> Vec<Shortcut> {
     let mut keys = vec![
@@ -87,6 +88,12 @@ fn wren_keys(spaces: &[(SpaceId, String)]) -> Vec<Shortcut> {
         key(MOVE_TAB_DOWN, "ArrowDown", Held::PRIMARY | Held::ALT),
         key(SHOW_DOWNLOADS, "l", Held::PRIMARY | Held::ALT),
         key(SHOW_SETTINGS, ",", Held::PRIMARY),
+        // Chrome's ⌘S is Wren's sidebar.
+        Shortcut::new(
+            "s",
+            Held::PRIMARY | Held::SHIFT,
+            ShortcutAction::Chromium(ChromiumCommand::SavePage),
+        ),
     ];
     // ⌃1 to ⌃9, for the first nine spaces.
     keys.extend(

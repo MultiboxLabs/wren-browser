@@ -225,6 +225,7 @@ fn main_menu(
             // The Library's downloads, not chrome://downloads.
             MenuItem::item(SHOW_DOWNLOADS, strings::menus::window::DOWNLOADS),
             MenuItem::chromium(Command::Extensions),
+            MenuItem::chromium(Command::PasswordManager),
             MenuItem::chromium(Command::TaskManager),
         ]),
         help_menu(),
@@ -236,7 +237,8 @@ fn main_menu(
     menu
 }
 
-// File: new windows and tabs, and closing them.
+// File: new windows and tabs, closing them, and saving, sharing and
+// printing the page.
 fn file_menu() -> MenuItem {
     MenuItem::submenu(
         strings::menus::file::TITLE,
@@ -272,6 +274,14 @@ fn file_menu() -> MenuItem {
             MenuItem::item(CLOSE_WINDOW, strings::menus::file::CLOSE_WINDOW),
             MenuItem::Separator,
             MenuItem::chromium(Command::ReopenClosedTab),
+            MenuItem::Separator,
+            MenuItem::chromium(Command::SavePage),
+            // Its bubble hangs off the page info button, as Chrome's off the
+            // address field.
+            MenuItem::chromium(Command::QrCode),
+            MenuItem::Separator,
+            MenuItem::chromium(Command::Print),
+            MenuItem::chromium(Command::PrintUsingSystemDialog),
         ],
     )
 }
@@ -293,6 +303,10 @@ fn view_menu() -> MenuItem {
             MenuItem::chromium(Command::ActualSize),
             MenuItem::chromium(Command::ZoomIn),
             MenuItem::chromium(Command::ZoomOut),
+            MenuItem::Separator,
+            // Its bubble hangs off the page info button, as Chrome's off its
+            // toolbar.
+            MenuItem::chromium(Command::Cast),
             MenuItem::Separator,
             MenuItem::chromium(Command::DeveloperTools),
             MenuItem::chromium(Command::JavascriptConsole),
