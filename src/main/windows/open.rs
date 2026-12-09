@@ -157,6 +157,7 @@ pub(super) fn open_page_window(
         if let Some(window) = state.windows.get(id) {
             tabs::input::page_gone(&window);
         }
+        tabs::divider::let_go();
     });
     let weak = Rc::downgrade(state);
     page.watch_full_screen(move |full_screen| {

@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use wren::{BrowserTab, MainThread, SplitLayout, TabSplit, WebView};
 
 use super::{WindowRef, failed, with_browser};
+use crate::tabs::divider;
 
 /// Two tabs shown side by side, or one above the other, as one.
 #[derive(Serialize)]
@@ -49,9 +50,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     first.and_then(BrowserTab::browser).as_ref() == Some(browser)
                 })
                 .ok_or("There is no such split.")?;
-            split
-                .set_ratio(to.ratio.clamp(0.0, 1.0), to.dragging)
-                .map_err(failed)
+            divider::set_ratio(split, to.ratio, to.dragging).map_err(failed)
         })
     });
 }

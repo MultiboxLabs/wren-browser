@@ -81,7 +81,14 @@ export function TabView({
   const margins = useWindowMargins();
   const box = useRef<HTMLDivElement>(null);
   // The user's drag of the shown split's divider, ahead of Chromium's word on it.
-  const [dragged, setDragged] = useState<{ split: string; ratio: number } | null>(null);
+  // Once it ends, `from` is the split's ratio as the app had it then: the
+  // drag's steps are not sent back (src/main/tabs/divider.rs), so the drag's
+  // ratio stays until the app's word on the split differs from it.
+  const [drag, setDrag] = useState<{ split: string; ratio: number; from?: number } | null>(null);
+  const dragged =
+    drag && (drag.from === undefined || windowSplits.find((each) => each.id === drag.split)?.ratio === drag.from)
+      ? drag
+      : null;
   // The peek's card, which its cover moves, and the canvas it is drawn in
   // on its way, kept here so it draws the peek going after it has closed.
   const peekCard = useRef<HTMLDivElement>(null);
@@ -176,10 +183,11 @@ export function TabView({
           boxExtent={boxExtent}
           split={shownSplit}
           ratio={shownRatio}
-          onDrag={(ratio) => setDragged({ split: shownSplit.id, ratio })}
+          onDrag={(ratio) => setDrag({ split: shownSplit.id, ratio })}
           onEnd={() => {
-            if (dragged?.split === shownSplit.id) splits.setRatio(shownSplit.id, dragged.ratio, false);
-            setDragged(null);
+            if (dragged?.split !== shownSplit.id) return setDrag(null);
+            splits.setRatio(shownSplit.id, dragged.ratio, false);
+            setDrag({ ...dragged, from: shownSplit.ratio });
           }}
         />
       )}

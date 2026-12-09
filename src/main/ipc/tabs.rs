@@ -19,8 +19,8 @@ use super::{WindowRef, with_window};
 use crate::db::{PinId, SpaceId};
 use crate::pins;
 use crate::sidebar::items::carry;
-use crate::tabs::back;
 use crate::tabs::roles::{self, Role};
+use crate::tabs::{back, divider};
 use crate::windows::{BrowserWindow, Place};
 
 /// A tab as the sidebar draws it.
@@ -208,6 +208,9 @@ impl TabChanges {
     pub fn hear(&mut self, change: &Change) {
         match change.kind {
             ChangeKind::Tabs => self.listed = true,
+            // The page draws a split at its own ratio while its divider
+            // is dragged, and is sent it as the drag ends.
+            ChangeKind::Split if change.split.is_some_and(divider::is_dragged) => {}
             ChangeKind::Group | ChangeKind::Split | ChangeKind::Fullscreen => self.whole = true,
             ChangeKind::Tab => {
                 let Some(tab) = change.tab else { return };

@@ -1,7 +1,7 @@
 // A strip beside a panel that resizes it when dragged, as the gap between a
 // sidebar and the page does. Below a panel, it resizes its height.
 
-import { type CSSProperties, useRef } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef } from "react";
 import { cn } from "@/utils/cn";
 
 export type Range = { min: number; max: number };
@@ -38,6 +38,14 @@ export function ResizeHandle({
     // pointer crosses.
     document.documentElement.style.cursor = "";
   };
+  // A drag ends however it goes, as the handle leaves the page under the
+  // pointer, as a split's does as another tab is switched to by a key: what
+  // follows the drag waits for its end (src/main/tabs/divider.rs).
+  const ending = useRef(end);
+  useLayoutEffect(() => {
+    ending.current = end;
+  });
+  useEffect(() => () => ending.current(), []);
   return (
     <div
       role="separator"
@@ -65,6 +73,7 @@ export function ResizeHandle({
       }}
       onPointerUp={end}
       onPointerCancel={end}
+      onLostPointerCapture={end}
     >
       {grip && (
         <div

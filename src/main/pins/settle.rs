@@ -233,7 +233,11 @@ fn keep_split(state: &State, browser: &Browser, pin: PinId, whole: &[BrowserTab]
     let Some(kept) = open::read_kept(pin, |kept| kept.split).flatten() else {
         return false;
     };
-    let Some(now) = tabs::split_of(*first).and_then(|split| split.state().ok()) else {
+    let Some(split) = tabs::split_of(*first).filter(|split| !tabs::divider::is_dragged(*split))
+    else {
+        return false;
+    };
+    let Ok(now) = split.state() else {
         return false;
     };
     let swapped = now.first == Some(*second);

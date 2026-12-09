@@ -16,6 +16,7 @@
 pub mod archive;
 pub mod back;
 pub mod closes;
+pub mod divider;
 pub mod groups;
 pub mod input;
 pub mod placeholder;
@@ -49,6 +50,10 @@ use crate::windows::Place;
 /// stale. The page is told of the tabs when a pin or a peek settled. Tabs
 /// that come to a Browser take on its window's locks on their input.
 pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) {
+    // A step of a divider's drag changes nothing but its ratio.
+    if change.kind == ChangeKind::Split && change.split.is_some_and(divider::is_dragged) {
+        return;
+    }
     // Only a change to the list closes a tab. One tab's change comes often,
     // as a page loads or the pointer goes over its links, and each of these
     // asks Chromium of every tab it has kept.
