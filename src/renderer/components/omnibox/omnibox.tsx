@@ -6,17 +6,14 @@
 // chosen opens there. In a Mini Wren on the New Tab page it is the window,
 // with a button that closes it, and its background moves the window
 // (pages/ui/mini-wren.tsx). The field's behaviour is field.ts's, the list's
-// items.ts's, and when it is open shown.ts's. It grows from where it opens
-// and shrinks back as it closes, as a popover does, so what shows it wraps
-// it in AnimatePresence. Filling a Mini Wren, it is the window, and is still.
+// items.ts's, and when it is open shown.ts's.
 
 import { Search, X } from "lucide-react";
-import { motion, useIsPresent, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { OmniboxTarget } from "@/ipc";
 import { Favicon } from "@/components/favicon";
 import { Button } from "@/components/ui/button";
-import { POPOVER_OUT } from "@/components/ui/popover";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { useOmniboxField } from "./field";
@@ -24,7 +21,6 @@ import type { OmniboxTabs } from "./items";
 import { OmniboxIcon, OmniboxRow } from "./row";
 import { useBrowser } from "@/state/browser";
 import { cn } from "@/utils/cn";
-import { EASE_OUT, scaleTo } from "@/utils/motion";
 
 /**
  * Where the omnibox is: at the address field's top left; without it in
@@ -46,17 +42,6 @@ const sizes = {
 
 // How far the panel dips as it pulses into keyword mode: 1%.
 const PULSE_SCALE = 0.99;
-// The scale it grows from as it opens, and shrinks to as it closes. Only a
-// little, as it opens in place of the address field or over the page.
-const OPEN_SCALE = 0.97;
-const CLOSED_SCALE = 0.98;
-// It opens faster than a popover, its scale done when its fade is, as it
-// opens many times a day and is typed in at once. It closes as a popover
-// does (POPOVER_OUT).
-const OPEN = {
-  scale: { type: "spring", duration: 0.15, bounce: 0 },
-  opacity: { duration: 0.12, ease: EASE_OUT }
-} as const;
 
 export function Omnibox({
   target,
@@ -101,10 +86,9 @@ export function Omnibox({
   // the space's colour (.omnibox-pulse), and a slight dip in scale and
   // back. Both run on the compositor, so the page's work as the mode starts
   // cannot make them stutter: the glow by its layers' opacity, the dip by
-  // the `scale` property, apart from the transform Motion opens it with.
-  // Filling a window, it does neither: the glow would spread past the
-  // window's edges, and the dip would shrink the window's content inside
-  // its frame.
+  // the `scale` property. Filling a window, it does neither: the glow would
+  // spread past the window's edges, and the dip would shrink the window's
+  // content inside its frame.
   const panel = useRef<HTMLDivElement>(null);
   const dip = useRef<Animation>(null);
   const still = useReducedMotion();
@@ -122,21 +106,14 @@ export function Omnibox({
       ) ?? null;
   }, [field.keyword?.keyword]);
 
-  // While it goes, the keyboard and the pointer are what is under it.
-  const present = useIsPresent();
-
   return (
     // Over everything, the page too: a press anywhere else closes it.
     <div
-      inert={!present}
-      className={cn("no-drag fixed inset-0 z-40", !present && "pointer-events-none")}
+      className="no-drag fixed inset-0 z-40"
       onPointerDown={(event) => event.target === event.currentTarget && close()}
     >
-      <motion.div
+      <div
         ref={panel}
-        initial={fills ? false : { opacity: 0, ...scaleTo(still, OPEN_SCALE) }}
-        animate={{ opacity: 1, ...scaleTo(still, 1), transition: OPEN }}
-        exit={fills ? undefined : { opacity: 0, ...scaleTo(still, CLOSED_SCALE), transition: POPOVER_OUT }}
         role="dialog"
         aria-label={target === "new-tab" ? strings.address.omnibox.newTab : strings.address.omnibox.openLocation}
         // Over the window: light or dark as the system is, not the space.
@@ -148,11 +125,9 @@ export function Omnibox({
             : {
                 width: `min(${size.width}px, 100vw - 40px)`,
                 maxHeight: `min(${size.maxHeight}px, 100vh - 40px)`,
-                // It grows from the address field's corner, or down from
-                // its top in the middle of the window.
                 ...(anchored
-                  ? { left: place.left, top: place.top, transformOrigin: "top left" }
-                  : { top: `max(20px, 50% - ${size.maxHeight / 2}px)`, transformOrigin: "top center" })
+                  ? { left: place.left, top: place.top }
+                  : { top: `max(20px, 50% - ${size.maxHeight / 2}px)` })
               }
         }
         // Not clipped: the pulse's glow spreads out past its edges. Filling
@@ -259,7 +234,7 @@ export function Omnibox({
             </div>
           </>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

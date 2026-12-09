@@ -22,7 +22,6 @@
 // takes the omnibox away, and it opens afresh once the dialog has closed.
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { AnimatePresence } from "motion/react";
 import { useEffect } from "react";
 import { appWindow, browser, type BrowserTab, hasApp, type WindowMiniWren } from "@/ipc";
 import { ReloadButton } from "@/components/address/navigation";
@@ -106,16 +105,14 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
       <BrowserToast />
       <QuitDialog />
       <ProfileMoveDialog />
-      <AnimatePresence>
-        {omnibox.shown && (
-          <Omnibox
-            key={omnibox.shown.key}
-            target={omnibox.shown.target}
-            place={omnibox.shown.place}
-            onDone={omnibox.done}
-          />
-        )}
-      </AnimatePresence>
+      {omnibox.shown && (
+        <Omnibox
+          key={omnibox.shown.key}
+          target={omnibox.shown.target}
+          place={omnibox.shown.place}
+          onDone={omnibox.done}
+        />
+      )}
     </div>
   );
 }
