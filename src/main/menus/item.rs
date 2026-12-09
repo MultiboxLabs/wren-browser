@@ -394,8 +394,6 @@ fn color_items(group: TabGroup, prefix: &str) -> Result<Vec<MenuItem>, String> {
             label: groups::color_label(color).into(),
             enabled: true,
             checked: color == current,
-            hidden: false,
-            key: None,
         })
         .collect())
 }

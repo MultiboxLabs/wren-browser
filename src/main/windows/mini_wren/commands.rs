@@ -24,7 +24,7 @@ pub fn command(state: &Rc<State>, mt: MainThread, id: &str, window: &BrowserWind
     let front = state.windows.front();
     match id {
         menus::CLOSE_TAB | menus::CLOSE_WINDOW => windows::close(state, mt, window.id),
-        _ if menus::is_back(id) => {
+        menus::BACK => {
             if let Err(error) = tabs::back::go_back(state, window) {
                 eprintln!("Wren could not go back: {error}");
             }

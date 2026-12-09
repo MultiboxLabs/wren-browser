@@ -201,7 +201,7 @@ impl Source {
     /// Chromium switches for pages from the dev server: Local Network
     /// Access would refuse their live updates from localhost, as a web view
     /// cannot ask, and their console goes to the terminal.
-    pub fn development_switches(&self) -> Vec<String> {
+    pub fn chromium_switches(&self) -> Vec<String> {
         match self {
             Source::Embedded => Vec::new(),
             #[cfg(debug_assertions)]

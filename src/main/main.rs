@@ -86,11 +86,11 @@ fn main() {
     )];
     let source = Source::from_env();
     let mut switches: Vec<String> = CHROMIUM_SWITCHES.iter().map(|s| s.to_string()).collect();
-    switches.extend(source.development_switches());
+    switches.extend(source.chromium_switches());
     if let Some(perf) = &perf {
-        switches.extend(perf.development_switches());
+        switches.extend(perf.chromium_switches());
     }
-    startup.development_switches = merge_disabled_features(switches);
+    startup.chromium_switches = merge_disabled_features(switches);
     extensions::components::ship(&mut startup);
     // Not in a performance run, which measures the app alone.
     if perf.is_none() {

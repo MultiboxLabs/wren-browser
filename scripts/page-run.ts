@@ -80,7 +80,7 @@ export async function pageRun(
   // frames are not held back; -n, so a Wren already running is not the one
   // that opens. A run in the background takes -g, which leaves the focus
   // where it is. Either way the app draws its page though it is covered
-  // (Perf::development_switches in src/main/perf.rs).
+  // (Perf::chromium_switches in src/main/perf.rs).
   const bundle = `${process.cwd()}/${app}`;
   const stop = async () => {
     await $`pkill -INT -f ${bundle}/Contents/MacOS/${executable}`.nothrow().quiet();

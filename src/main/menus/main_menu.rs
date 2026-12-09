@@ -1,14 +1,13 @@
 // The main menu: the system's items, Chromium's commands, and the app's own,
 // which reach `App::menu_command` by their IDs here (app/commands.rs). It is
-// set again as what it lists changes, and its items for the window in front
-// are greyed out as that window allows.
+// set again as what it lists changes, with its keys (shortcuts.rs), and its
+// items for the window in front are greyed out as that window allows.
 
 use wren::{
-    ChromiumCommand as Command, DefaultBrowser, DefaultBrowserState, MainThread, MenuItem, MenuKey,
-    MenuModifiers, MenuRole,
+    ChromiumCommand as Command, DefaultBrowser, DefaultBrowserState, MainThread, MenuItem, MenuRole,
 };
 
-use super::{enabled, set_icon_menu};
+use super::{enabled, set_icon_menu, shortcuts};
 use crate::app::{State, strings};
 use crate::db::SpaceId;
 use crate::peeks;
@@ -42,14 +41,9 @@ pub const RESET_ONBOARDING: &str = "reset-onboarding";
 pub const OPEN_PEEK_TAB: &str = "open-peek-tab";
 /// A space's item is this and the space's ID.
 pub const SPACE: &str = "space:";
-/// The items for ⌘1 to ⌘9 are this and the favourite's number, from 1.
+/// The actions of ⌘1 to ⌘9, which no item shows, are this and the
+/// favourite's number, from 1.
 pub const FAVORITE: &str = "favorite:";
-
-/// New Mini Wren's key, ⌥⌘N, which works in any app too
-/// (`mini_wren::take_key`).
-pub fn mini_wren_key() -> MenuKey {
-    MenuKey::new("n", MenuModifiers::PRIMARY | MenuModifiers::ALT)
-}
 
 /// What the window in front allows of the items that act on it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -155,9 +149,11 @@ fn set_main_menu(
     updates: bool,
     default: Option<DefaultBrowserState>,
 ) {
-    if let Err(error) = mt.set_main_menu(&main_menu(mt, spaces, front, updates, default)) {
+    let menu = main_menu(mt, spaces, front, updates, default);
+    if let Err(error) = mt.set_main_menu(&menu) {
         eprintln!("Wren took no main menu: {error:?}");
     }
+    shortcuts::set_shortcuts(mt, &menu, spaces);
 }
 
 // Greys out the items the window in front does not allow, or brings them
@@ -190,6 +186,7 @@ fn set_onboarding_menu(mt: MainThread, default: Option<DefaultBrowserState>) {
     if let Err(error) = mt.set_main_menu(&menu) {
         eprintln!("Wren took no main menu: {error:?}");
     }
+    shortcuts::set_shortcuts(mt, &menu, &[]);
 }
 
 // `updates`: the app has an updater (updates.rs); without one, Check for
@@ -208,83 +205,40 @@ fn main_menu(
             vec![
                 // A window of spaces, on the key window's space, or the one
                 // used last (`windows::new_window`).
-                keyed(
-                    NEW_WINDOW,
-                    strings::menus::file::NEW_WINDOW,
-                    "n",
-                    MenuModifiers::PRIMARY,
-                ),
+                MenuItem::item(NEW_WINDOW, strings::menus::file::NEW_WINDOW),
                 // The off-the-record side of the key window's profile, in a
-                // window of its own that shows only it: ⇧⌘N.
-                keyed(
+                // window of its own that shows only it.
+                MenuItem::item(
                     NEW_INCOGNITO_WINDOW,
                     strings::menus::file::NEW_INCOGNITO_WINDOW,
-                    "N",
-                    MenuModifiers::PRIMARY,
                 ),
                 // An empty Mini Wren (windows/mini_wren/from_apps.rs).
-                keyed_by(
-                    NEW_MINI_WREN,
-                    strings::menus::file::NEW_MINI_WREN,
-                    mini_wren_key(),
-                ),
+                MenuItem::item(NEW_MINI_WREN, strings::menus::file::NEW_MINI_WREN),
                 // The app's own, not Chromium's: both open the page's
                 // omnibox, which opens what is chosen in a new tab at the
                 // top of the sidebar's list, or in the active tab. Chromium's
                 // New Tab page is never shown.
-                keyed(
-                    NEW_TAB,
-                    strings::menus::file::NEW_TAB,
-                    "t",
-                    MenuModifiers::PRIMARY,
-                ),
-                keyed(
-                    OPEN_LOCATION,
-                    strings::menus::file::OPEN_LOCATION,
-                    "l",
-                    MenuModifiers::PRIMARY,
-                ),
+                MenuItem::item(NEW_TAB, strings::menus::file::NEW_TAB),
+                MenuItem::item(OPEN_LOCATION, strings::menus::file::OPEN_LOCATION),
                 // A Mini Wren's page to a tab, as its toolbar's Open button
                 // does, or the peek shown to a tab of the list, as its
                 // Open as Tab button does; greyed out otherwise (`allowed`).
-                keyed(
-                    OPEN_AS_TAB,
-                    strings::menus::file::OPEN_AS_TAB,
-                    "o",
-                    MenuModifiers::PRIMARY,
-                ),
+                MenuItem::item(OPEN_AS_TAB, strings::menus::file::OPEN_AS_TAB),
                 MenuItem::chromium(Command::NewSplitTab),
                 MenuItem::Separator,
                 // The app's own: the last tab closes the space's Browser, and
                 // with no tab, the window.
-                keyed(
-                    CLOSE_TAB,
-                    strings::menus::file::CLOSE_TAB,
-                    "w",
-                    MenuModifiers::PRIMARY,
-                ),
+                MenuItem::item(CLOSE_TAB, strings::menus::file::CLOSE_TAB),
                 // The app's own, so the close button's path is taken: the
-                // last window closes the app. An upper-case key is the key
-                // with Shift: ⇧⌘W.
-                keyed(
-                    CLOSE_WINDOW,
-                    strings::menus::file::CLOSE_WINDOW,
-                    "W",
-                    MenuModifiers::PRIMARY,
-                ),
+                // last window closes the app.
+                MenuItem::item(CLOSE_WINDOW, strings::menus::file::CLOSE_WINDOW),
                 MenuItem::Separator,
                 MenuItem::chromium(Command::ReopenClosedTab),
             ],
         ),
         edit_menu(
             // The active tab's address, with a toast saying so.
-            // An upper-case key is the key with Shift: ⇧⌘C.
-            vec![keyed(
-                COPY_URL,
-                strings::menus::edit::COPY_URL,
-                "C",
-                MenuModifiers::PRIMARY,
-            )],
+            vec![MenuItem::item(COPY_URL, strings::menus::edit::COPY_URL)],
             // Each opens the page's find bar.
             vec![
                 MenuItem::Separator,
@@ -296,20 +250,10 @@ fn main_menu(
         MenuItem::submenu(
             strings::menus::view::TITLE,
             vec![
-                keyed(
-                    TOGGLE_SIDEBAR,
-                    strings::menus::view::TOGGLE_SIDEBAR,
-                    "s",
-                    MenuModifiers::PRIMARY,
-                ),
+                MenuItem::item(TOGGLE_SIDEBAR, strings::menus::view::TOGGLE_SIDEBAR),
                 // Atop the sidebar or atop the page, in every window, as
-                // Address Bar in the Library's settings is: ⇧⌘D.
-                keyed(
-                    TOGGLE_ADDRESS_BAR,
-                    strings::menus::view::TOGGLE_ADDRESS_BAR,
-                    "D",
-                    MenuModifiers::PRIMARY,
-                ),
+                // Address Bar in the Library's settings is.
+                MenuItem::item(TOGGLE_ADDRESS_BAR, strings::menus::view::TOGGLE_ADDRESS_BAR),
                 MenuItem::Separator,
                 MenuItem::chromium(Command::Reload),
                 MenuItem::chromium(Command::ForceReload),
@@ -334,13 +278,7 @@ fn main_menu(
                 // The app's own: with nothing to go back to, it closes the
                 // active tab and returns to the tab that opened it
                 // (tabs/back.rs).
-                keyed(
-                    BACK,
-                    strings::menus::history::BACK,
-                    "[",
-                    MenuModifiers::PRIMARY,
-                ),
-                back_by_arrow(),
+                MenuItem::item(BACK, strings::menus::history::BACK),
                 MenuItem::chromium(Command::Forward),
                 MenuItem::chromium(Command::Home),
                 MenuItem::Separator,
@@ -353,58 +291,32 @@ fn main_menu(
             vec![
                 MenuItem::chromium(Command::SelectNextTab),
                 MenuItem::chromium(Command::SelectPreviousTab),
-            ]
-            .into_iter()
-            .chain(favorite_items())
-            .chain([
                 MenuItem::Separator,
                 // The app's own, as the sidebar's Duplicate is: the copy
                 // stays in the background, and a split is copied whole
-                // (`tabs::duplicate`). ⌥⇧D.
-                keyed(
-                    DUPLICATE_TAB,
-                    strings::menus::tab::DUPLICATE_TAB,
-                    "D",
-                    MenuModifiers::ALT,
-                ),
+                // (`tabs::duplicate`).
+                MenuItem::item(DUPLICATE_TAB, strings::menus::tab::DUPLICATE_TAB),
                 MenuItem::chromium(Command::MuteSite),
                 MenuItem::chromium(Command::GroupTab),
                 MenuItem::Separator,
                 // Up and down the sidebar's list.
-                keyed(
-                    MOVE_TAB_UP,
-                    strings::menus::tab::MOVE_TAB_UP,
-                    "ArrowUp",
-                    MenuModifiers::PRIMARY | MenuModifiers::ALT,
-                ),
-                keyed(
-                    MOVE_TAB_DOWN,
-                    strings::menus::tab::MOVE_TAB_DOWN,
-                    "ArrowDown",
-                    MenuModifiers::PRIMARY | MenuModifiers::ALT,
-                ),
+                MenuItem::item(MOVE_TAB_UP, strings::menus::tab::MOVE_TAB_UP),
+                MenuItem::item(MOVE_TAB_DOWN, strings::menus::tab::MOVE_TAB_DOWN),
                 MenuItem::Separator,
                 MenuItem::chromium(Command::CloseOtherTabs),
                 // The tabs after it are below it in the sidebar.
                 MenuItem::Chromium {
                     command: Command::CloseTabsToRight,
                     label: Some(strings::menus::tab::CLOSE_TABS_BELOW.into()),
-                    key: None,
                     enabled: true,
                 },
-            ])
-            .collect(),
+            ],
         ),
         window_menu(vec![
             MenuItem::role(MenuRole::Zoom),
             MenuItem::Separator,
             // The Library's downloads, not chrome://downloads.
-            keyed(
-                SHOW_DOWNLOADS,
-                strings::menus::window::DOWNLOADS,
-                "l",
-                MenuModifiers::PRIMARY | MenuModifiers::ALT,
-            ),
+            MenuItem::item(SHOW_DOWNLOADS, strings::menus::window::DOWNLOADS),
             MenuItem::chromium(Command::Extensions),
             MenuItem::chromium(Command::TaskManager),
         ]),
@@ -439,12 +351,7 @@ fn app_menu(
             MenuItem::Separator,
             // The Library's settings, not chrome://settings.
             enabled(
-                keyed(
-                    SHOW_SETTINGS,
-                    strings::menus::app::SETTINGS,
-                    ",",
-                    MenuModifiers::PRIMARY,
-                ),
+                MenuItem::item(SHOW_SETTINGS, strings::menus::app::SETTINGS),
                 windows,
             ),
             default_browser_item(default),
@@ -464,8 +371,6 @@ fn app_menu(
                 label: strings::menus::app::WARN_BEFORE_QUITTING.into(),
                 enabled: !warning.managed,
                 checked: warning.on,
-                hidden: false,
-                key: None,
             },
             MenuItem::role(MenuRole::Quit),
         ],
@@ -489,8 +394,6 @@ fn default_browser_item(default: Option<DefaultBrowserState>) -> MenuItem {
         label: strings::menus::app::SET_AS_DEFAULT_BROWSER.into(),
         enabled: !is_default && default.is_none_or(|default| default.can_set),
         checked: is_default,
-        hidden: false,
-        key: None,
     }
 }
 
@@ -519,36 +422,16 @@ fn take_front_items(items: Vec<MenuItem>, taken: &mut Vec<MenuItem>) {
     }
 }
 
+/// Whether the main menu shows the app's item `id` enabled while `front`
+/// is the window in front, or would: its key does nothing where the item
+/// is greyed out, as the item's click can't.
+pub fn is_allowed(id: &str, front: Front) -> bool {
+    !acts_on_front(id) || allowed(id, front)
+}
+
 // Whether item `id` acts on the window in front, which allows it or not.
 fn acts_on_front(id: &str) -> bool {
-    id.starts_with(SPACE) || BLOCKED.contains(&id) || id == OPEN_AS_TAB || is_back(id)
-}
-
-/// Whether item `id` is Back, by ⌘[ or by ⌘← (`back_by_arrow`).
-pub fn is_back(id: &str) -> bool {
-    id == BACK || id == BACK_BY_ARROW
-}
-
-// TODO: remove `BACK_BY_ARROW` and `back_by_arrow` once Wren Runtime hands
-// the app Chromium's Back command when a tab can't go back, so that ⌘←, the
-// mouse's back button, swiping and a page's own menu all reach
-// `tabs::back::go_back`. Until then, a hidden item of Wren's takes ⌘← from
-// Chromium, whose own Back can't return to the tab's opener, and the rest do
-// nothing in a tab with no history. It works only if Chromium looks for a
-// key in the main menu before its own keys, which nobody has checked.
-const BACK_BY_ARROW: &str = "back-by-arrow";
-
-// Back by ⌘←, hidden, as Back shows ⌘[. A page that uses the key, as a text
-// field does to move the cursor, keeps it.
-fn back_by_arrow() -> MenuItem {
-    MenuItem::Item {
-        id: BACK_BY_ARROW.into(),
-        label: strings::menus::history::BACK.into(),
-        enabled: true,
-        checked: false,
-        hidden: true,
-        key: Some(MenuKey::new("ArrowLeft", MenuModifiers::PRIMARY)),
-    }
+    id.starts_with(SPACE) || BLOCKED.contains(&id) || id == OPEN_AS_TAB || id == BACK
 }
 
 // Whether `front` allows item `id`, one that acts on it. A window on a
@@ -558,40 +441,23 @@ fn allowed(id: &str, front: Front) -> bool {
     if id == OPEN_AS_TAB {
         return front.mini_wren || front.peek;
     }
-    if is_back(id) {
+    if id == BACK {
         return front.back && !front.blocked;
     }
     !front.blocked && (front.switching || !id.starts_with(SPACE))
 }
 
-// A space's item each, which brings it forward in the window in front, the
-// first nine with ⌃1 to ⌃9.
+// A space's item each, which brings it forward in the window in front.
 fn space_items(spaces: &[(SpaceId, String)]) -> Vec<MenuItem> {
     spaces
         .iter()
-        .enumerate()
-        .map(|(index, (id, name))| {
-            let id = format!("{SPACE}{id}");
-            match index {
-                0..9 => keyed(&id, name, &(index + 1).to_string(), MenuModifiers::CONTROL),
-                _ => MenuItem::item(id, name.clone()),
-            }
-        })
+        .map(|(id, name)| MenuItem::item(space_item(*id), name.clone()))
         .collect()
 }
 
-// ⌘1 to ⌘9, which open the key window's favourites in their order, or
-// select their tabs, in place of Chromium's own, which select its tabs.
-// Hidden: their keys run them all the same.
-fn favorite_items() -> impl Iterator<Item = MenuItem> {
-    (1..=9).map(|number| MenuItem::Item {
-        id: format!("{FAVORITE}{number}"),
-        label: strings::menus::tab::open_favourite(number),
-        enabled: true,
-        checked: false,
-        hidden: true,
-        key: Some(MenuKey::new(number.to_string(), MenuModifiers::PRIMARY)),
-    })
+// The ID of space `id`'s item.
+pub(super) fn space_item(id: SpaceId) -> String {
+    format!("{SPACE}{id}")
 }
 
 // Edit, with the items the system's editing lacks: `after_copy`, and `after`
@@ -639,27 +505,16 @@ fn development_menu() -> MenuItem {
     MenuItem::submenu(
         "DEVELOPMENT",
         vec![
-            development_item(TOGGLE_UI_DEVTOOLS, "Toggle UI Devtools"),
-            development_item(RELOAD_UI, "Reload UI"),
+            MenuItem::item(TOGGLE_UI_DEVTOOLS, "Toggle UI Devtools"),
+            MenuItem::item(RELOAD_UI, "Reload UI"),
             // A peek in front of the active tab, whatever it is
             // (`peeks::open`).
-            development_item(OPEN_PEEK_TAB, "Open Peek Tab"),
+            MenuItem::item(OPEN_PEEK_TAB, "Open Peek Tab"),
             // Quits, so the next run starts with onboarding
             // (`onboarding::reset`).
-            development_item(RESET_ONBOARDING, "Reset Onboarding"),
+            MenuItem::item(RESET_ONBOARDING, "Reset Onboarding"),
         ],
     )
-}
-
-fn development_item(id: &str, label: &str) -> MenuItem {
-    MenuItem::Item {
-        id: id.into(),
-        label: label.into(),
-        enabled: true,
-        checked: false,
-        hidden: false,
-        key: None,
-    }
 }
 
 // One of the system's own submenus.
@@ -668,21 +523,5 @@ fn system(role: MenuRole, label: Option<&str>, items: Vec<MenuItem>) -> MenuItem
         label: label.map(Into::into),
         role,
         items,
-    }
-}
-
-fn keyed(id: &str, label: &str, key: &str, modifiers: MenuModifiers) -> MenuItem {
-    keyed_by(id, label, MenuKey::new(key, modifiers))
-}
-
-// An item with a key something else shares, as a global shortcut does.
-fn keyed_by(id: &str, label: &str, key: MenuKey) -> MenuItem {
-    MenuItem::Item {
-        id: id.into(),
-        label: label.into(),
-        enabled: true,
-        checked: false,
-        hidden: false,
-        key: Some(key),
     }
 }

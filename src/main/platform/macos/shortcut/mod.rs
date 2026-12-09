@@ -11,7 +11,7 @@ use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use wren::{MenuKey, MenuModifiers};
+use wren::ShortcutModifiers;
 
 use layout::LayoutWatch;
 
@@ -112,8 +112,12 @@ struct HotKey {
 }
 
 impl GlobalShortcut {
-    pub fn new(key: &MenuKey, on_press: impl Fn() + 'static) -> Option<GlobalShortcut> {
-        let (letter, modifiers) = letter_and_modifiers(key)?;
+    pub fn new(
+        key: &str,
+        modifiers: ShortcutModifiers,
+        on_press: impl Fn() + 'static,
+    ) -> Option<GlobalShortcut> {
+        let (letter, modifiers) = letter_and_modifiers(key, modifiers)?;
         let id = EventHotKeyId {
             signature: SIGNATURE,
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
@@ -184,22 +188,23 @@ impl HotKey {
     }
 }
 
-// The letter of `key`, a to z, in lower case, and Carbon's modifiers for
-// it. An upper-case letter is the letter with Shift, as in a menu.
-fn letter_and_modifiers(key: &MenuKey) -> Option<(char, u32)> {
-    let mut chars = key.key.chars();
+// The letter of `key`, a to z, in lower case, and Carbon's modifiers for it
+// with `held`. An upper-case letter is the letter with Shift, as in the
+// shortcut list.
+fn letter_and_modifiers(key: &str, held: ShortcutModifiers) -> Option<(char, u32)> {
+    let mut chars = key.chars();
     let letter = chars.next().filter(char::is_ascii_alphabetic)?;
     if chars.next().is_some() {
         return None;
     }
     let mut modifiers = [
-        (MenuModifiers::PRIMARY, COMMAND),
-        (MenuModifiers::SHIFT, SHIFT),
-        (MenuModifiers::ALT, OPTION),
-        (MenuModifiers::CONTROL, CONTROL),
+        (ShortcutModifiers::PRIMARY, COMMAND),
+        (ShortcutModifiers::SHIFT, SHIFT),
+        (ShortcutModifiers::ALT, OPTION),
+        (ShortcutModifiers::CONTROL, CONTROL),
     ]
     .into_iter()
-    .filter(|(modifier, _)| key.modifiers.contains(*modifier))
+    .filter(|(modifier, _)| held.contains(*modifier))
     .fold(0, |flags, (_, flag)| flags | flag);
     if letter.is_ascii_uppercase() {
         modifiers |= SHIFT;

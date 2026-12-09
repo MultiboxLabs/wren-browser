@@ -35,7 +35,6 @@
   },
   "tab": {
     "title": "Tab",
-    "openFavourite": "Open Favourite {number}",
     "duplicateTab": "Duplicate Tab",
     "moveTabUp": "Move Tab Up",
     "moveTabDown": "Move Tab Down",

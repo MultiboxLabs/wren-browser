@@ -69,7 +69,8 @@ pub(crate) fn take_key(state: &Rc<State>, mt: MainThread) {
         return;
     }
     let weak = Rc::downgrade(state);
-    let shortcut = GlobalShortcut::new(&menus::mini_wren_key(), move || {
+    let key = menus::mini_wren_key();
+    let shortcut = GlobalShortcut::new(&key.key, key.modifiers, move || {
         if let Some(state) = weak.upgrade() {
             open_empty(&state, mt);
         }

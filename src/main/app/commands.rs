@@ -1,10 +1,11 @@
-// The main menu's commands. Each finds the window it is for, and hands it to
-// the part that does it. Toggle UI DevTools and Reload UI are Wren Runtime's
-// calls on a window's page, and no part's.
+// The main menu's commands, chosen or run by their keys. Each finds the
+// window it is for, and hands it to the part that does it. Toggle UI
+// DevTools and Reload UI are Wren Runtime's calls on a window's page, and no
+// part's.
 
 use std::rc::Rc;
 
-use wren::{Browser, MainThread};
+use wren::{Browser, MainThread, ShortcutAction, ShortcutAnswer, ShortcutEvent};
 
 use super::State;
 use crate::ipc::{self, OmniboxTarget};
@@ -20,6 +21,22 @@ use crate::windows;
 
 // What Development's Open Peek Tab opens.
 const PEEK_TAB_URL: &str = "https://wrenbrowser.com";
+
+// A key of the main menu's ran (menus/shortcuts.rs). Chromium runs its own
+// commands. One of the app's runs as its item's click does, once Chromium's
+// call is over, and a key whose item is greyed out goes on as if it had
+// none: to the page, or past it.
+pub(super) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent) -> ShortcutAnswer {
+    let ShortcutAction::App(id) = &event.action else {
+        return ShortcutAnswer::Handled;
+    };
+    if !menus::is_allowed(id, state.menu_front.get()) {
+        return ShortcutAnswer::Pass;
+    }
+    let (state, id, browser) = (state.clone(), id.clone(), event.browser.clone());
+    mt.later(move |mt| menu_command(&state, mt, &id, browser));
+    ShortcutAnswer::Handled
+}
 
 // The window is the one of the Browser in the key window, or the key
 // window, or else the one the user was in last. A Mini Wren has
@@ -133,7 +150,7 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     if id == menus::CLOSE_TAB {
         return windows::close_tab(state, mt, &window);
     }
-    if menus::is_back(id) {
+    if id == menus::BACK {
         if let Err(error) = tabs::back::go_back(state, &window) {
             eprintln!("Wren could not go back: {error}");
         }

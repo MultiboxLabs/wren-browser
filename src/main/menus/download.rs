@@ -44,8 +44,6 @@ pub fn show_download_menu(
                 label: strings::menus::download::ALWAYS_OPEN_FILES_OF_THIS_TYPE.into(),
                 enabled: true,
                 checked: state.open_when_done,
-                hidden: false,
-                key: None,
             },
         ]);
     }

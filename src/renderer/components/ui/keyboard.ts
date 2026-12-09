@@ -15,9 +15,17 @@ export function useKeyboardWhile(open: boolean, target: RefObject<HTMLElement | 
     if (!open) return;
     const before = document.activeElement;
     const tab = !document.hasFocus() || before?.localName === "wren-view";
+    let closed = false;
     target.current?.focus();
-    if (hasApp) void appWindow.takeKeyboard();
+    // Taking the keyboard from a tab leaves nothing of this page focused, so
+    // `target` takes it again, unless something else has taken it since.
+    if (hasApp) {
+      void appWindow.takeKeyboard().then(() => {
+        if (!closed && document.activeElement === document.body) target.current?.focus();
+      });
+    }
     return () => {
+      closed = true;
       // Closing leaves it on nothing, or for a moment on what turned inert.
       const focused = document.activeElement;
       if (focused !== document.body && !target.current?.contains(focused)) return;

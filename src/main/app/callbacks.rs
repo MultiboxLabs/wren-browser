@@ -8,7 +8,8 @@ use std::rc::Rc;
 use wren::{
     App, Browser, BrowserType, Change, ChangeKind, ContextMenuRequest, MainThread,
     NavigationAnswer, NavigationRequest, OpenURLsRequest, PopoverAnswer, PopoverKind,
-    PopoverRequest, ProfileExtensionsRequest, QuitPrompt, WindowRequest,
+    PopoverRequest, ProfileExtensionsRequest, QuitPrompt, ShortcutAnswer, ShortcutEvent,
+    WindowRequest,
 };
 
 use super::{State, commands};
@@ -162,6 +163,11 @@ impl App for Wren {
     // A main menu command (commands.rs).
     fn menu_command(&self, mt: MainThread, id: &str, browser: Option<Browser>) {
         commands::menu_command(&self.state, mt, id, browser);
+    }
+
+    // A main menu command's key (commands.rs).
+    fn shortcut(&self, mt: MainThread, event: &ShortcutEvent) -> ShortcutAnswer {
+        commands::shortcut(&self.state, mt, event)
     }
 
     // Toasts and the find bar are the page's: the toast at the window's top

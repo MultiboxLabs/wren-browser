@@ -49,7 +49,7 @@ impl Perf {
     /// as if it were seen, behind the user's windows or once one of them
     /// covers it. A run that waits for a frame would otherwise wait until
     /// its window is uncovered.
-    pub fn development_switches(&self) -> Vec<String> {
+    pub fn chromium_switches(&self) -> Vec<String> {
         vec![
             "--disable-backgrounding-occluded-windows".into(),
             "--disable-renderer-backgrounding".into(),
