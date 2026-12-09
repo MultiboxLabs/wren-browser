@@ -96,10 +96,6 @@ fn wren_keys(spaces: &[(SpaceId, String)]) -> Vec<Shortcut> {
         // Chromium's can't return to the tab's opener. After a text field's
         // editing, so the field keeps it to move the caret, and never in
         // the app's own views.
-        // TODO: the mouse's back button, swiping and a page's own menu still
-        // run Chromium's Back, which does nothing in a tab with no history.
-        // Have them reach `tabs::back::go_back` once Wren Runtime hands the
-        // app Chromium's Back when a tab can't go back.
         Shortcut {
             moment: ShortcutMoment::AfterTextEditing,
             ..key(BACK, "ArrowLeft", Held::PRIMARY)
