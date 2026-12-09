@@ -6,8 +6,8 @@
 // the spaces' items come and go with the spaces.
 
 use wren::{
-    ChromiumCommand, MainThread, MenuItem, Shortcut, ShortcutAction, ShortcutModifiers as Held,
-    ShortcutMoment,
+    BrowserType, ChromiumCommand, MainThread, MenuItem, Shortcut, ShortcutAction, ShortcutEvent,
+    ShortcutModifiers as Held, ShortcutMoment,
 };
 
 use super::main_menu::*;
@@ -44,29 +44,50 @@ pub(super) fn set_shortcuts(mt: MainThread, menu: &[MenuItem], spaces: &[(SpaceI
     }
 }
 
-/// Whether `action` is for a key in a tab's page alone. Escape's are:
-/// Wren's own pages use Escape themselves, as to close the omnibox, so it
-/// ends no find and closes no peek there.
-pub fn is_tabs_only(action: &ShortcutAction) -> bool {
-    match action {
+/// Whether the key of `event`, an entry of the list's, goes on as if it had
+/// none: to the page, or past it.
+/// - Escape's entries are for a key in a tab's page alone. Wren's own pages
+///   use Escape themselves, as to close the omnibox, so it ends no find and
+///   closes no peek there.
+/// - A key before the page waits for the page while a tab's page is in full
+///   screen, or in an app's window, as Chrome lets a game have ⌘W there. The
+///   page has it first, and its entry after the page runs if the page leaves
+///   it (`kept_from_pages`).
+pub fn passes_on(event: &ShortcutEvent) -> bool {
+    let escape = match &event.action {
         ShortcutAction::Chromium(command) => *command == ChromiumCommand::CloseFind,
         ShortcutAction::App(id) => id == CLOSE_PEEK,
+    };
+    if escape && event.tab.is_none() {
+        return true;
     }
+    event.moment == ShortcutMoment::BeforePage
+        && event.browser.as_ref().is_some_and(|browser| {
+            browser.fullscreen_tab().is_some()
+                || matches!(
+                    browser.browser_type(),
+                    BrowserType::App | BrowserType::AppPopup
+                )
+        })
 }
 
 // Wren's keys, for its own items and for Chromium's it gives other keys than
 // Chrome's, an action's first the one its item shows. Each runs after the
-// page, so a page that uses the key keeps it.
+// page, so a page that uses the key keeps it, but those Chrome keeps from
+// pages (`kept_from_pages`).
 fn wren_keys(spaces: &[(SpaceId, String)]) -> Vec<Shortcut> {
-    let mut keys = vec![
+    let kept = [
         key(NEW_WINDOW, "n", Held::PRIMARY),
         key(NEW_INCOGNITO_WINDOW, "n", Held::PRIMARY | Held::SHIFT),
-        mini_wren_key(),
         key(NEW_TAB, "t", Held::PRIMARY),
-        key(OPEN_LOCATION, "l", Held::PRIMARY),
-        key(OPEN_AS_TAB, "o", Held::PRIMARY),
         key(CLOSE_TAB, "w", Held::PRIMARY),
         key(CLOSE_WINDOW, "w", Held::PRIMARY | Held::SHIFT),
+    ];
+    let mut keys: Vec<Shortcut> = kept.into_iter().flat_map(kept_from_pages).collect();
+    keys.extend([
+        mini_wren_key(),
+        key(OPEN_LOCATION, "l", Held::PRIMARY),
+        key(OPEN_AS_TAB, "o", Held::PRIMARY),
         key(COPY_URL, "c", Held::PRIMARY | Held::SHIFT),
         key(TOGGLE_SIDEBAR, "s", Held::PRIMARY),
         key(TOGGLE_ADDRESS_BAR, "d", Held::PRIMARY | Held::SHIFT),
@@ -94,7 +115,7 @@ fn wren_keys(spaces: &[(SpaceId, String)]) -> Vec<Shortcut> {
             Held::PRIMARY | Held::SHIFT,
             ShortcutAction::Chromium(ChromiumCommand::SavePage),
         ),
-    ];
+    ]);
     // ⌃1 to ⌃9, for the first nine spaces.
     keys.extend(
         spaces
@@ -114,6 +135,20 @@ fn wren_keys(spaces: &[(SpaceId, String)]) -> Vec<Shortcut> {
         )
     }));
     keys
+}
+
+// `entry` before the page, as Chrome keeps the keys that open and close its
+// tabs and windows from pages, and after it too, for when a page has it
+// first (`passes_on`).
+fn kept_from_pages(entry: Shortcut) -> [Shortcut; 2] {
+    let at = |moment| Shortcut {
+        moment,
+        ..entry.clone()
+    };
+    [
+        at(ShortcutMoment::BeforePage),
+        at(ShortcutMoment::AfterPage),
+    ]
 }
 
 // An entry for the app's item `id`, at the moment Chrome would choose.

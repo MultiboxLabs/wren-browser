@@ -24,10 +24,11 @@ const PEEK_TAB_URL: &str = "https://wrenbrowser.com";
 
 // A key of the main menu's ran (menus/shortcuts.rs). Chromium runs its own
 // commands. One of the app's runs as its item's click does, once Chromium's
-// call is over. A key whose item is greyed out, or one for a tab's page
-// pressed in Wren's own, goes on as if it had none: to the page, or past it.
+// call is over. A key the list leaves to go on (`menus::passes_on`), or
+// whose item is greyed out, goes on as if it had none: to the page, or past
+// it.
 pub(super) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent) -> ShortcutAnswer {
-    if event.tab.is_none() && menus::is_tabs_only(&event.action) {
+    if menus::passes_on(event) {
         return ShortcutAnswer::Pass;
     }
     let ShortcutAction::App(id) = &event.action else {
