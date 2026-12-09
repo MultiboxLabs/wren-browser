@@ -24,7 +24,7 @@ export function updateReceived() {
   if (measuring) received ??= performance.now();
 }
 
-/** The window's tabs are rendering (`TabsOf` in state/browser.tsx), the update with them if one has come. */
+/** The window's tabs are rendering (`TimesUpdates` in state/browser.tsx), the update with them if one has come. */
 export function updateRendering() {
   if (measuring && received !== null) rendering ??= performance.now();
 }

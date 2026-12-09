@@ -337,25 +337,50 @@ export class TabsStore {
     if (!kept) return;
     updateReceived();
     const byId = new Map(changed.map((tab) => [tab.id, tab]));
-    const list = kept.tabs.map((tab) => byId.get(tab.id) ?? tab);
-    this.update(space, { ...kept, tabs: settle(kept.tabs, list), links: settleLinks(kept.links, links) });
+    // A tab's role can change with a field the list only draws, as the
+    // placeholder becomes a tab like any other once it leaves the New Tab
+    // page, and the window's tabs then change with it.
+    let rolesChanged = false;
+    const list = kept.tabs.map((tab) => {
+      const next = byId.get(tab.id);
+      if (next && next.role !== tab.role) rolesChanged = true;
+      return next ?? tab;
+    });
+    const tabs = settle(kept.tabs, list);
+    this.update(space, { ...kept, tabs, links: settleLinks(kept.links, links) }, rolesChanged);
   }
 
   private activate({ space, active }: ActiveChanged) {
     const kept = this.spaces.get(space)?.said;
     if (!kept) return;
     updateReceived();
-    this.update(space, { ...kept, active });
+    this.update(space, { ...kept, active }, false);
   }
 
   // Keeps a space's tabs as said, telling what reads each tab that changed,
-  // then everything that reads any.
-  private update(space: Key, said: BrowserTabs) {
+  // then everything that reads any. Unless `listsChanged`, the space has the
+  // tabs, splits and peeks it had, and what the window keeps of those across
+  // its spaces stays as it was: a load's progress comes many times a second.
+  private update(space: Key, said: BrowserTabs, listsChanged = true) {
     const kept = this.spaces.get(space);
     const next = spaceTabs(said, kept);
     this.spaces.set(space, next);
-    const links = [...this.spaces].flatMap(([space, tabs]) => tabs.said.links.map((link) => ({ space, link })));
-    if (!sameSpaceLinks(this.everyLink, links)) this.everyLink = links;
+    if (said.links !== kept?.said.links) {
+      const links = [...this.spaces].flatMap(([space, tabs]) => tabs.said.links.map((link) => ({ space, link })));
+      if (!sameSpaceLinks(this.everyLink, links)) this.everyLink = links;
+    }
+    if (listsChanged) this.updateWindowItems();
+    const changed = new Set<number>();
+    for (const [id, tab] of next.byId) if (kept?.byId.get(id) !== tab) changed.add(id);
+    for (const id of kept?.byId.keys() ?? []) if (!next.byId.has(id)) changed.add(id);
+    for (const id of changed) this.tabListeners.get(id)?.forEach((listener) => listener());
+    const was = kept?.shape.selected ?? null;
+    if (was !== next.shape.selected) this.tellSelection(was, next.shape.selected);
+    for (const listener of this.listeners) listener();
+  }
+
+  // What the window keeps of its tabs, splits and peeks across its spaces.
+  private updateWindowItems() {
     const ids = windowTabIds(this.spaces);
     if (!sameItems(this.everyTabId, ids)) this.everyTabId = ids;
     const splits = windowItems(
@@ -370,12 +395,5 @@ export class TabsStore {
       (peek) => peek.tab
     );
     if (!sameItems(this.everyPeek, peeks)) this.everyPeek = peeks;
-    const changed = new Set<number>();
-    for (const [id, tab] of next.byId) if (kept?.byId.get(id) !== tab) changed.add(id);
-    for (const id of kept?.byId.keys() ?? []) if (!next.byId.has(id)) changed.add(id);
-    for (const id of changed) this.tabListeners.get(id)?.forEach((listener) => listener());
-    const was = kept?.shape.selected ?? null;
-    if (was !== next.shape.selected) this.tellSelection(was, next.shape.selected);
-    for (const listener of this.listeners) listener();
   }
 }

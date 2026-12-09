@@ -5,13 +5,15 @@
 // only what reads it. The sidebar draws each space's content with that
 // space's Browser (`BrowserOfSpace`).
 //
-// Of the tabs, what draws the list or one tab reads the Browser's shape
-// (`useTabShape`) and each tab on its own (`useTab`), so a tab's change
-// draws only what shows that tab. A row reads whether one of its tabs is
-// the selected one (`useSelected`), so a selection draws the two rows it
-// changes, and whether its tabs are marked (`useMarked`). `useBrowser`
-// gives every tab whole, for what shows them all, and
-// draws again for any tab's change.
+// The tabs' context says only where they are read, which stays the same:
+// what shows them reads the store itself, so a tab's change changes no
+// context, and React need not look through the window for what reads one.
+// What draws the list or one tab reads the Browser's shape (`useTabShape`)
+// and each tab on its own (`useTab`), so a tab's change draws only what
+// shows that tab. A row reads whether one of its tabs is the selected one
+// (`useSelected`), so a selection draws the two rows it changes, and
+// whether its tabs are marked (`useMarked`). `useBrowser` gives every tab
+// whole, for what shows them all, and draws again for any tab's change.
 
 import {
   createContext,
@@ -19,6 +21,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore
 } from "react";
@@ -80,11 +83,9 @@ type BrowserState = {
   fullScreen?: BrowserTab;
 };
 
-/** Where the tabs under it are read: the store, and which space's. */
-type TabSource = { store: TabsStore; read: () => SpaceTabs | undefined };
+/** Where the tabs under it are read: the store, how to read them, and which space's they are. */
+type TabSource = { store: TabsStore; read: () => SpaceTabs | undefined; space: Key };
 
-const BrowserContext = createContext<BrowserState | null>(null);
-const ShapeContext = createContext<BrowserShape | null>(null);
 const SourceContext = createContext<TabSource | null>(null);
 const TabsContext = createContext<TabsStore | null>(null);
 const SidePanelContext = createContext<SidePanelState | null>(null);
@@ -128,36 +129,32 @@ const noShape = (space: Key): BrowserShape => ({
   fullScreen: null
 });
 
-/**
- * Provides a Browser's tabs, read from `read`, to what is under it. The
- * window's are `measured`: a performance run times how long the app's word
- * on them takes to show.
- */
+/** Says to what is under it where a Browser's tabs are read: from `read`, of `space`. */
 function TabsOf({
   store,
   read,
   space,
-  measured = false,
   children
 }: {
   store: TabsStore;
   read: () => SpaceTabs | undefined;
   space: Key;
-  measured?: boolean;
   children: ReactNode;
 }) {
-  if (measured) updateRendering();
-  useLayoutEffect(() => {
-    if (measured) updateCommitted();
-  });
-  const tabs = useSyncExternalStore(store.subscribe, read);
-  return (
-    <SourceContext value={{ store, read }}>
-      <ShapeContext value={tabs?.shape ?? noShape(space)}>
-        <BrowserContext value={ofTabs(space, tabs)}>{children}</BrowserContext>
-      </ShapeContext>
-    </SourceContext>
-  );
+  return <SourceContext value={{ store, read, space }}>{children}</SourceContext>;
+}
+
+/**
+ * Drawn again with each change to the window's tabs, around what shows
+ * them, so that a performance run times how long the app's word on them
+ * takes to show: from as it starts to draw to once what is under it has
+ * drawn.
+ */
+function TimesUpdates({ store, children }: { store: TabsStore; children: ReactNode }) {
+  updateRendering();
+  useLayoutEffect(() => updateCommitted());
+  useSyncExternalStore(store.subscribe, store.window);
+  return children;
 }
 
 export function BrowserProvider({ children }: { children: ReactNode }) {
@@ -166,16 +163,18 @@ export function BrowserProvider({ children }: { children: ReactNode }) {
   // Only the window's tabs: another space's changing leaves the window as it is.
   const hasTabs = useSyncExternalStore(store.subscribe, () => store.window() !== undefined);
   const panel = useFromApp<SidePanelState>(sidePanel.state, sidePanel.onState);
-  const showing = useFromApp<string[]>(anchors.showing, anchors.onShowing) ?? none;
+  const showing = useFromApp<string[]>(anchors.showing, anchors.onShowing, sameMarks) ?? none;
   return (
     <TabsContext value={store}>
-      <TabsOf store={store} read={store.window} space={null} measured>
-        <SidePanelContext value={panel?.open && hasTabs ? panel : null}>
-          <ShowingContext value={showing}>
-            <FindProvider>{children}</FindProvider>
-          </ShowingContext>
-        </SidePanelContext>
-      </TabsOf>
+      <TimesUpdates store={store}>
+        <TabsOf store={store} read={store.window} space={null}>
+          <SidePanelContext value={panel?.open && hasTabs ? panel : null}>
+            <ShowingContext value={showing}>
+              <FindProvider>{children}</FindProvider>
+            </ShowingContext>
+          </SidePanelContext>
+        </TabsOf>
+      </TimesUpdates>
     </TabsContext>
   );
 }
@@ -200,17 +199,19 @@ export function BrowserOfSpace({ space, children }: { space: number; children: R
  * under a `BrowserOfSpace`, with every tab whole: what reads it draws again
  * for any tab's change. What draws one tab reads it with `useTab`.
  */
-export function useBrowser() {
-  const state = useContext(BrowserContext);
-  if (!state) throw new Error("useBrowser is used outside a BrowserProvider");
-  return state;
+export function useBrowser(): BrowserState {
+  const source = useContext(SourceContext);
+  if (!source) throw new Error("useBrowser is used outside a BrowserProvider");
+  const { store, read, space } = source;
+  return ofTabs(space, useSyncExternalStore(store.subscribe, read));
 }
 
 /** The Browser's shape, as `useBrowser`'s Browser: the same while only its tabs' titles and states change. */
-export function useTabShape() {
-  const shape = useContext(ShapeContext);
-  if (!shape) throw new Error("useTabShape is used outside a BrowserProvider");
-  return shape;
+export function useTabShape(): BrowserShape {
+  const source = useContext(SourceContext);
+  if (!source) throw new Error("useTabShape is used outside a BrowserProvider");
+  const { store, read, space } = source;
+  return useSyncExternalStore(store.subscribe, () => read()?.shape) ?? noShape(space);
 }
 
 /**
@@ -244,13 +245,18 @@ export function useTab(id: number | null | undefined, space?: number | null) {
   if (!source) throw new Error("useTab is used outside a BrowserProvider");
   const { store } = source;
   const read = space == null ? source.read : () => store.get(space);
-  const tab = useSyncExternalStore(
+  // The tab as it was last read, kept as the store is read: kept as state,
+  // it would be set as the row draws, and each change would draw it twice.
+  const last = useRef<{ id?: number | null; tab?: BrowserTab }>({});
+  return useSyncExternalStore(
     (listener) => (id == null ? () => {} : store.subscribeTab(id, listener)),
-    () => (id == null ? undefined : read()?.byId.get(id))
+    () => {
+      const tab = id == null ? undefined : read()?.byId.get(id);
+      if (!tab) return last.current.id === id ? last.current.tab : undefined;
+      last.current = { id, tab };
+      return tab;
+    }
   );
-  const [last, setLast] = useState({ id, tab });
-  if (tab && tab !== last.tab) setLast({ id, tab });
-  return tab ?? (last.id === id ? last.tab : undefined);
 }
 
 /**
@@ -392,10 +398,29 @@ export const usePermissionPrompt = () =>
 
 /**
  * A value the app keeps, asked for once and heard whenever it changes. Null
- * until the app has said, and outside the app.
+ * until the app has said, and outside the app. One `same` as the last is
+ * kept as that, so what reads it isn't drawn again.
  */
-function useFromApp<T>(read: () => Promise<T>, listen: (listener: (value: T) => void) => () => void) {
+function useFromApp<T>(
+  read: () => Promise<T>,
+  listen: (listener: (value: T) => void) => () => void,
+  same: (was: T, next: T) => boolean = Object.is
+) {
   const [value, setValue] = useState<T | null>(null);
-  useEffect(() => (hasApp ? follow(read, listen, setValue) : undefined), []);
+  useEffect(
+    () =>
+      hasApp
+        ? follow(read, listen, (next) => setValue((was) => (was !== null && same(was, next) ? was : next)))
+        : undefined,
+    []
+  );
   return value;
 }
+
+/**
+ * Whether the app said the same marks a bubble hangs off as before: it says
+ * them again as any anchor changes, as one does for each tab that opens, and
+ * a new list would have React look through the window for what reads them.
+ */
+const sameMarks = (was: string[], next: string[]) =>
+  was.length === next.length && was.every((mark, at) => mark === next[at]);
