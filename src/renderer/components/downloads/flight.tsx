@@ -14,6 +14,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { downloads, hasApp } from "@/ipc";
 import { prefersReducedMotion } from "@/utils/motion";
+import { Glyph } from "@/components/ui/glyph";
 
 // The pop: how long, in seconds, and its curve, which goes a little past
 // its size and back.
@@ -153,7 +154,7 @@ function FlyingBadge({ flight, onDone }: { flight: Flight; onDone: () => void })
         style={{ x, y, scale, opacity, rotate, filter }}
         className="download-flight pointer-events-none fixed top-0 left-0 -mt-5.5 -ml-5.5 grid size-11 place-items-center rounded-full text-white"
       >
-        <ArrowDown size={22} strokeWidth={2.5} />
+        <Glyph icon={ArrowDown} size={22} weight="medium" />
       </motion.div>
       <motion.div
         aria-hidden

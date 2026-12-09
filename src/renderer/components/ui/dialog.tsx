@@ -25,6 +25,7 @@ import { useTabInputLockWhile } from "./tab-input-lock";
 import { useWindowBlocked } from "@/state/window";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT } from "@/utils/motion";
+import { Glyph } from "./glyph";
 
 /** The dialog's default button. */
 export type DialogAction = {
@@ -281,7 +282,7 @@ function Card({
 // The key that presses the button it is on, after its label, in its colour:
 // Escape a chip with its name (`Keycap`), Return its arrow alone.
 function Key({ name }: { name: "escape" | "return" }) {
-  if (name === "return") return <CornerDownLeft size={14} strokeWidth={2.25} aria-hidden />;
+  if (name === "return") return <Glyph icon={CornerDownLeft} size={14} aria-hidden />;
   return <Keycap>{strings.dialogs.keys.escape}</Keycap>;
 }
 
@@ -294,9 +295,9 @@ function Working({ slow, children }: { slow: boolean; children: ReactNode }) {
   return (
     <span className="grid place-items-center">
       <span className={cn(swap, "inline-flex items-center gap-1.5", slow && "opacity-0 blur-[2px]")}>{children}</span>
-      <LoaderCircle
+      <Glyph
+        icon={LoaderCircle}
         size={15}
-        strokeWidth={2}
         aria-hidden
         className={cn(swap, slow ? "animate-spin" : "opacity-0 blur-[2px]")}
       />

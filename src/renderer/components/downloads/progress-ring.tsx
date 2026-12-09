@@ -5,6 +5,7 @@
 
 import { ArrowDown } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { Glyph } from "@/components/ui/glyph";
 
 // The ring's radius in the 20-point box it is drawn in, and its length.
 const RADIUS = 8.5;
@@ -51,7 +52,7 @@ export function ProgressRing({
           style={{ stroke: "var(--prominent)", transition: "stroke-dashoffset 0.3s ease-out" }}
         />
       </svg>
-      <ArrowDown size={size * 0.55} strokeWidth={2.25} style={{ color: "var(--prominent)" }} />
+      <Glyph icon={ArrowDown} size={size * 0.55} style={{ color: "var(--prominent)" }} />
     </span>
   );
 }

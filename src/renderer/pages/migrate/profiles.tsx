@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { Switch } from "@/components/ui/switch";
 import { ProfileAvatar } from "@/components/migrate/profile-avatar";
+import { Glyph } from "@/components/ui/glyph";
 import type { Landing, MigrateContext, SourceProfile } from "@/ipc";
 import type { ProfileChoice } from "@/state/migrate";
 import { strings } from "@/strings";
@@ -112,7 +113,7 @@ function LandingMenu({
       trigger={
         <Button variant="plain" className="text-[13px] text-(--fg-faint)" disabled={disabled}>
           {label}
-          <ChevronsUpDown size={12} />
+          <Glyph icon={ChevronsUpDown} size={12} />
         </Button>
       }
       items={items}

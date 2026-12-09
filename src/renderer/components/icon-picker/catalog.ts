@@ -151,7 +151,7 @@ import {
   Zap
 } from "lucide-react";
 import { DotIcon } from "@/components/icons";
-import type { Icon } from "@/components/ui/button";
+import type { Icon } from "@/components/ui/glyph";
 
 /** One choice: a Lucide icon or an emoji, as a space keeps it. */
 export type IconChoice = {

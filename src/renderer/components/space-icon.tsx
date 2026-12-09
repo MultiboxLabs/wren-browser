@@ -4,7 +4,7 @@
 import { CircleUserRound, HatGlasses } from "lucide-react";
 import { DotIcon } from "./icons";
 import { SPACE_GLYPHS } from "./icon-picker/catalog";
-import type { Icon } from "./ui/button";
+import { Glyph, type Icon } from "./ui/glyph";
 
 const PREFIX = "lucide:";
 
@@ -29,10 +29,10 @@ export function isEmoji(text: string) {
   return first !== undefined && rest.length === 0 && /\p{Extended_Pictographic}/u.test(first.segment);
 }
 
-export function SpaceIcon({ icon, size = 18, strokeWidth = 2 }: { icon: string; size?: number; strokeWidth?: number }) {
+export function SpaceIcon({ icon, size = 18 }: { icon: string; size?: number }) {
   const name = icon.startsWith(PREFIX) ? icon.slice(PREFIX.length) : undefined;
   const Named = name === undefined ? undefined : (SPACE_GLYPHS[name] ?? PROFILE_ICONS[name]);
-  if (Named) return <Named size={size} strokeWidth={strokeWidth} />;
+  if (Named) return <Glyph icon={Named} size={size} />;
   if (isEmoji(icon)) {
     return (
       <span aria-hidden className="leading-none" style={{ fontSize: size * 0.9 }}>

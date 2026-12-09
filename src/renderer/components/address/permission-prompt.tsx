@@ -12,6 +12,7 @@
 import { X } from "lucide-react";
 import { type PermissionAnswer, permission, type PermissionPrompt } from "@/ipc";
 import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { permissionIcon } from "./permission-icons";
 
@@ -29,7 +30,7 @@ export function PermissionPromptContent({ prompt }: { prompt: PermissionPrompt }
             shows where it ends, which a bare glyph would not. */}
         <Button
           variant="faint"
-          icon={<X size={11} strokeWidth={2.75} />}
+          icon={<Glyph icon={X} size={11} weight="medium" />}
           iconTone="dim"
           label={strings.common.buttons.close}
           className="size-5 rounded-full"
@@ -43,7 +44,7 @@ export function PermissionPromptContent({ prompt }: { prompt: PermissionPrompt }
             <li key={requested.id} className="flex items-center gap-2.5">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-fill">
                 <span className="grid glyph-1">
-                  <Icon size={14} strokeWidth={2} />
+                  <Glyph icon={Icon} size={14} />
                 </span>
               </span>
               <span className="min-w-0">{requested.label}</span>

@@ -27,6 +27,7 @@ import { useItemDrag } from "./item-drag";
 import { BODY_MARK } from "./item-landing";
 import { listOrder, useStrike } from "./row-motion";
 import { Appear, IconSlot, NESTED_INDENT, Row, TitleField, useRenameClick } from "./rows";
+import { Glyph } from "@/components/ui/glyph";
 
 type RowsProps = {
   indent?: number;
@@ -276,7 +277,7 @@ function GroupRows({
           </span>
         )}
         <span className="grid size-5.5 place-items-center glyph-3">
-          <Chevron size={14} strokeWidth={2} />
+          <Glyph icon={Chevron} size={14} />
         </span>
       </Row>
       {/* Folded, it shows none of its rows, not even its active tab's. */}

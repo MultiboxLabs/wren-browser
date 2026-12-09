@@ -13,6 +13,7 @@ import { useRef } from "react";
 import { browser, type BrowserTab } from "@/ipc";
 import { CloseIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
 import { useExtensionActions, useShowing } from "@/state/browser";
 import { address, isNewTab } from "@/utils/url";
 import { strings } from "@/strings";
@@ -71,7 +72,7 @@ export function PageAddressBar({
           <span className="truncate">{address(url)}</span>
         ) : (
           <>
-            <Search size={12} strokeWidth={2.25} className="shrink-0 glyph-2" />
+            <Glyph icon={Search} size={12} className="shrink-0 glyph-2" />
             <span className="truncate pl-2 text-fg-3">{strings.address.field.placeholder}</span>
           </>
         )}

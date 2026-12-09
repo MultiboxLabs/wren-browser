@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { DownIcon } from "@/components/icons";
 import { SpaceIcon } from "@/components/space-icon";
 import type { OmniboxState } from "@/components/omnibox/shown";
+import { Glyph } from "@/components/ui/glyph";
 import { useTabShape } from "@/state/browser";
 import type { Item } from "@/state/items";
 import { useDrawnSpace, useSpace } from "@/state/space";
@@ -140,7 +141,7 @@ export function TabList({
               className={cn(!newTabOpen && "text-fg-3")}
               onPress={() => omnibox.toggle("new-tab")}
             >
-              <Plus size={14} strokeWidth={2} className={cn("mx-px", newTabOpen ? "glyph-1" : "glyph-3")} />
+              <Glyph icon={Plus} size={14} className={cn("mx-px", newTabOpen ? "glyph-1" : "glyph-3")} />
               {strings.sidebar.tabs.newTab}
             </Row>
 
@@ -232,12 +233,13 @@ function SpaceHeading({
     >
       <IconSlot>
         <span className={cn("grid text-accent", foldable && "group-hover:invisible")}>
-          <SpaceIcon icon={space.icon} size={17} strokeWidth={1.75} />
+          <SpaceIcon icon={space.icon} size={17} />
         </span>
         {foldable && (
-          <ChevronDown
+          <Glyph
+            icon={ChevronDown}
             size={17}
-            strokeWidth={2.75}
+            weight="medium"
             aria-label={open ? strings.sidebar.tabs.collapse : strings.sidebar.tabs.expand}
             className={cn(
               "invisible absolute glyph-3 transition-[rotate] duration-120 group-hover:visible motion-reduce:transition-none",

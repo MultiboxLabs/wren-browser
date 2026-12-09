@@ -9,6 +9,7 @@ import { Menu } from "./ui/menu";
 import { ResizeHandle } from "./ui/resize-handle";
 import { iconUrl, sidePanel, type SidePanelState } from "@/ipc";
 import { useWindowMargins } from "@/state/margins";
+import { Glyph } from "@/components/ui/glyph";
 
 /** The panels the menu offers, by Chromium's names for them. */
 export const sidePanels = [
@@ -67,7 +68,7 @@ export function SidePanel({
               <Button icon={icon ? undefined : Icon} iconSize={15} className="font-semibold">
                 {icon && <img aria-hidden src={iconUrl(icon)} width={16} height={16} />}
                 {label}
-                <ChevronDown size={13} strokeWidth={2} className="glyph-2" />
+                <Glyph icon={ChevronDown} size={13} className="glyph-2" />
               </Button>
             }
           />

@@ -18,7 +18,8 @@ import {
 } from "react";
 import { strings } from "@/strings";
 import { closePeek, enterPeek, expandPeek, type PeekParts, stop } from "./motion";
-import { Button, type Icon } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import type { Icon } from "@/components/ui/glyph";
 import { hasApp, type Peek, type PeekLeaveAsked, type PeekLeaving, peeks, previewUrl } from "@/ipc";
 import { useTab } from "@/state/browser";
 import { cn } from "@/utils/cn";

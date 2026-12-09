@@ -30,12 +30,8 @@ import { useSpaceReorder } from "./space-reorder";
 
 const transition = { duration: 0.18, ease: EASE_SLIDE } as const;
 
-/**
- * A space's icon: small, as an outline fills its whole box, and heavy, so it
- * reads at that size as the system's glyphs do.
- */
+/** A space's icon: small, as an outline fills its whole box. */
 const SIZE = 15;
-const STROKE = 2.25;
 
 // A button's icon and dot fade and scale into each other. Each is shown or
 // hidden, and a dot's pair swap while the pointer is over the button
@@ -54,7 +50,7 @@ export function SpaceSwitcher() {
     return (
       <Button
         variant="quiet"
-        icon={<SpaceIcon icon={space.icon} size={SIZE} strokeWidth={STROKE} />}
+        icon={<SpaceIcon icon={space.icon} size={SIZE} />}
         iconTone="inherit"
         label={space.name}
         className={cn(FOOTER_BUTTON, "text-accent")}
@@ -175,7 +171,7 @@ function SpaceButton({ icon, label, current, dot, pressed, onClick }: SpaceButto
       >
         <span className={cn(GLYPH, grown ? SHOWN : `${HIDDEN} ${REVEAL}`)}>
           <Faint faint={!current} emoji={isEmoji(icon)}>
-            <SpaceIcon icon={icon} size={SIZE} strokeWidth={STROKE} />
+            <SpaceIcon icon={icon} size={SIZE} />
           </Faint>
         </span>
         <span className={cn(GLYPH, grown ? HIDDEN : `${SHOWN} ${CONCEAL}`)}>

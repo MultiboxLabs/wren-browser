@@ -19,6 +19,7 @@ import { ThemeSwatch } from "@/components/theme-swatch";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { TextField } from "@/components/ui/text-field";
+import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 
 export function NewSpaceForm({ state }: { state: NewSpaceState }) {
@@ -65,7 +66,7 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
             aria-hidden
             className="mb-3 grid size-16 place-items-center rounded-[18px] bg-fill text-fg shadow-raised"
           >
-            <SpaceIcon icon={draft.icon} size={30} strokeWidth={1.75} />
+            <SpaceIcon icon={draft.icon} size={30} />
           </span>
           <h2 className="text-dialog-title font-semibold text-fg">{strings.sidebar.newSpace.title}</h2>
           <p className="leading-normal text-fg-2">
@@ -91,9 +92,9 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
               <Button {...ROW}>
                 <span className="flex-1">{strings.sidebar.newSpace.icon}</span>
                 <span className="grid text-accent">
-                  <SpaceIcon icon={draft.icon} size={16} strokeWidth={1.75} />
+                  <SpaceIcon icon={draft.icon} size={16} />
                 </span>
-                <ChevronRight size={13} strokeWidth={2} className="shrink-0 glyph-3" />
+                <Glyph icon={ChevronRight} size={13} className="shrink-0 glyph-3" />
               </Button>
             }
           />
@@ -114,7 +115,7 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
                 <span className="min-w-0 truncate text-fg-2">
                   {listed.find(({ id }) => id === state.profile)?.name}
                 </span>
-                <ChevronsUpDown size={13} strokeWidth={2} className="shrink-0 glyph-3" />
+                <Glyph icon={ChevronsUpDown} size={13} className="shrink-0 glyph-3" />
               </Button>
             }
           />
@@ -126,7 +127,7 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
               <Button {...ROW}>
                 <span className="flex-1">{strings.sidebar.newSpace.theme}</span>
                 <ThemeSwatch theme={draft.theme} lifted className="size-4 shrink-0 rounded-full" />
-                <ChevronRight size={13} strokeWidth={2} className="shrink-0 glyph-3" />
+                <Glyph icon={ChevronRight} size={13} className="shrink-0 glyph-3" />
               </Button>
             }
           />

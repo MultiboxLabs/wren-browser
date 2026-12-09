@@ -6,7 +6,8 @@
 import { ArrowDownToLine, CircleUserRound, Orbit, Paintbrush, Search, Settings } from "lucide-react";
 import { motion, useTransform } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Button, type Icon } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { Glyph, type Icon } from "@/components/ui/glyph";
 import { useKeyboardWhile } from "@/components/ui/keyboard";
 import { BackIcon } from "@/components/icons";
 import { FOOTER_BUTTON, FooterPlus } from "@/components/sidebar/footer";
@@ -147,7 +148,7 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
               className="flex h-16.5 flex-col items-center justify-center gap-1.5 rounded-field"
             >
               <span className={id === section ? "glyph-1" : "glyph-2"}>
-                <Icon size={22} strokeWidth={1.6} />
+                <Glyph icon={Icon} size={22} weight="light" />
               </span>
               <span className={cn("text-caption font-semibold", id === section ? "text-fg" : "text-fg-2")}>{name}</span>
             </Button>
@@ -175,7 +176,7 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
           {/* min-w-0: a text field is as wide as its own size at least, and
               would push the Filter button past the sidebar's edge. */}
           <label className="no-drag flex h-9 min-w-0 flex-1 items-center gap-2 rounded-field bg-fill px-3 text-fg-2">
-            <Search size={13} strokeWidth={2.25} className="shrink-0 glyph-2" />
+            <Glyph icon={Search} size={13} className="shrink-0 glyph-2" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}

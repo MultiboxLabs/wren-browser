@@ -10,6 +10,7 @@ import { motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
 import { Tooltip } from "@/components/ui/tooltip";
+import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { CATEGORIES, type IconChoice, search } from "./catalog";
 
@@ -63,7 +64,7 @@ export function IconPicker({
     <div className={cn("flex h-96 w-80 flex-col", className)}>
       <div className="flex flex-col gap-2 px-3 pt-3 pb-1.5">
         <label className="flex h-7 items-center gap-1.5 rounded-[8px] bg-fill px-2">
-          <Search size={13} strokeWidth={2.25} className="shrink-0 glyph-3" />
+          <Glyph icon={Search} size={13} className="shrink-0 glyph-3" />
           <input
             autoFocus
             value={query}
@@ -89,7 +90,7 @@ export function IconPicker({
               onClick={() => setQuery("")}
               className="grid size-4 place-items-center rounded-full bg-fg-3 text-(--surface)"
             >
-              <X size={10} strokeWidth={3} />
+              <Glyph icon={X} size={10} weight="bold" />
             </button>
           )}
         </label>
@@ -168,7 +169,7 @@ export function IconPicker({
           aria-label={strings.pickers.icons.categories}
           className="flex justify-between border-t border-separator px-2 py-1.5"
         >
-          {sections.map(({ id, label, glyph: Glyph }, index) => (
+          {sections.map(({ id, label, glyph }, index) => (
             <Tooltip key={id} label={label}>
               <button
                 type="button"
@@ -178,8 +179,8 @@ export function IconPicker({
                 className={cn("group grid size-7 place-items-center rounded-[7px]", index === inView && "bg-pressed")}
               >
                 <Glyph
+                  icon={glyph}
                   size={14}
-                  strokeWidth={2}
                   className={index === inView ? "glyph-1" : "glyph-3 group-hover:glyph-2"}
                 />
               </button>
@@ -236,15 +237,7 @@ function Section({
 }
 
 // A choice as it is drawn: its Lucide icon, or its emoji.
-function ChoiceGlyph({
-  choice,
-  size = 18,
-  strokeWidth = 1.75
-}: {
-  choice: IconChoice;
-  size?: number;
-  strokeWidth?: number;
-}) {
+function ChoiceGlyph({ choice, size = 18 }: { choice: IconChoice; size?: number }) {
   if (choice.emoji) {
     return (
       // In an opaque colour: Chromium draws a colour emoji as faint as the text's colour is.
@@ -253,6 +246,5 @@ function ChoiceGlyph({
       </span>
     );
   }
-  const Glyph = choice.glyph!;
-  return <Glyph size={size} strokeWidth={strokeWidth} />;
+  return <Glyph icon={choice.glyph!} size={size} />;
 }

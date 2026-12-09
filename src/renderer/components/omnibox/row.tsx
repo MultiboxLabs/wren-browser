@@ -19,6 +19,7 @@ import {
 import { useLayoutEffect, useRef } from "react";
 import { iconUrl, type OmniboxTarget, Suggestion, SuggestionKind } from "@/ipc";
 import { Favicon } from "@/components/favicon";
+import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { isOpenTab, type OmniboxItem, type OpenHow, openHowOf, switchesToTab } from "./items";
 import { cn } from "@/utils/cn";
@@ -94,7 +95,7 @@ export function OmniboxRow({
               selected ? "bg-white text-omnibox-selected" : "bg-omnibox-tile text-omnibox-arrow"
             )}
           >
-            <ArrowRight size={17} strokeWidth={2} />
+            <Glyph icon={ArrowRight} size={17} />
           </span>
         </span>
       )}
@@ -108,14 +109,13 @@ export function OmniboxRow({
  * the field, dim in the list, white on the selected row.
  */
 export function OmniboxIcon({ item, glyph }: { item: OmniboxItem; glyph: string }) {
-  if (item.type === "bang") return <Zap size={15} strokeWidth={2} className={glyph} />;
+  if (item.type === "bang") return <Glyph icon={Zap} size={15} className={glyph} />;
   if (item.type === "tab") return <Favicon url={item.tab.url} icon={item.tab.favicon} />;
   const { suggestion } = item;
   if (suggestion.icon) {
     return <img aria-hidden src={iconUrl(suggestion.icon)} width={16} height={16} className="rounded-favicon" />;
   }
-  const Icon = kindIcons[suggestion.kind];
-  return <Icon size={15} strokeWidth={2} className={glyph} />;
+  return <Glyph icon={kindIcons[suggestion.kind]} size={15} className={glyph} />;
 }
 
 /** What a row says: its title, and the address after it, if it shows one. */

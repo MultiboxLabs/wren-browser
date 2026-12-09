@@ -15,6 +15,7 @@ import { type ReactElement, type ReactNode, useEffect, useLayoutEffect, useRef, 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useHoldWhile } from "@/components/ui/hold";
+import { Glyph } from "@/components/ui/glyph";
 import { browser } from "@/ipc";
 import { type Update, useUpdate } from "@/state/update";
 import { cn } from "@/utils/cn";
@@ -184,14 +185,14 @@ function Complete({ update, cover }: { update: Update; cover: MotionValue<number
       <Unfold open={shown}>
         <div className="flex flex-col border-t border-separator p-1">
           <Row
-            icon={<Sparkles size={14} strokeWidth={1.75} fill="currentColor" />}
+            icon={<Glyph icon={Sparkles} size={14} fill="currentColor" />}
             className="text-(--update-accent)"
             onClick={() => void browser.open(`https://wrenbrowser.com/releases/${update.installed}`)}
           >
             {strings.updates.card.seeWhatsNew}
           </Row>
           <Row
-            icon={<MessageSquare size={14} strokeWidth={1.75} />}
+            icon={<Glyph icon={MessageSquare} size={14} />}
             className="text-fg-2"
             onClick={() => void browser.open(`${REPOSITORY}/issues/new`)}
           >

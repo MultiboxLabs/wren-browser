@@ -6,7 +6,7 @@
 
 import { CircleAlert, CircleCheck, Glasses, Image, Link, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Icon } from "./ui/button";
+import { Glyph, type Icon } from "./ui/glyph";
 import { Toast as ToastView } from "./ui/toast";
 import { iconUrl, type Toast, toast as toasts } from "@/ipc";
 import { useToastShown } from "@/state/browser";
@@ -52,9 +52,9 @@ const bare = new Set(["Zoom"]);
 
 function toastIcon(toast: Toast): ReactNode {
   if (bare.has(toast.name)) return null;
-  if (toast.busy) return <LoaderCircle size={16} strokeWidth={2.5} className="animate-spin" />;
+  if (toast.busy) return <Glyph icon={LoaderCircle} size={16} weight="medium" className="animate-spin" />;
   const Own = icons[toast.name];
-  if (Own) return <Own size={16} strokeWidth={2.5} />;
+  if (Own) return <Glyph icon={Own} size={16} weight="medium" />;
   if (!toast.icon) return null;
   // Chromium's, drawn in its own colour for the window's appearance, which
   // may not be the toast's: its shape in the toast's text colour instead.

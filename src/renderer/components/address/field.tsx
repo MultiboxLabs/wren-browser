@@ -13,6 +13,7 @@ import type { Ref } from "react";
 import { type ExtensionAction, extensions } from "@/ipc";
 import { Anchor } from "@/components/ui/anchor";
 import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
 import { address, isNewTab } from "@/utils/url";
 import { useExtensionActions, useShowing } from "@/state/browser";
 import { strings } from "@/strings";
@@ -52,7 +53,7 @@ export function AddressField({
           <span className="flex-1 truncate pl-3.25">{address(tab.url)}</span>
         ) : (
           <>
-            <Search size={12} strokeWidth={2.25} className="ml-3 shrink-0 glyph-2" />
+            <Glyph icon={Search} size={12} className="ml-3 shrink-0 glyph-2" />
             <span className="flex-1 truncate pl-2.5 text-fg-3">{strings.address.field.placeholder}</span>
           </>
         )}

@@ -26,6 +26,7 @@ import { strings } from "@/strings";
 import { AppearanceButtons } from "./appearance-buttons";
 import type { EditProps } from "./edit";
 import { PickerButton } from "./picker-button";
+import { Glyph } from "@/components/ui/glyph";
 
 const MAX_COLORS = 3;
 // How far an arrow key turns the hue, and moves out.
@@ -149,7 +150,7 @@ export function ColorPad({ doc, edit, end }: EditProps) {
           quiet={lifted}
           onClick={() => edit(withColors(doc, theme.colors - 1))}
         >
-          <Minus size={17} strokeWidth={2.25} />
+          <Glyph icon={Minus} size={17} />
         </PickerButton>
         <PickerButton
           label={strings.pickers.theme.addColour}
@@ -157,7 +158,7 @@ export function ColorPad({ doc, edit, end }: EditProps) {
           quiet={lifted}
           onClick={() => edit(withColors(doc, theme.colors + 1))}
         >
-          <Plus size={17} strokeWidth={2.25} />
+          <Glyph icon={Plus} size={17} />
         </PickerButton>
       </div>
       {/* Over the buttons, as the thing being moved: it is never hidden. */}

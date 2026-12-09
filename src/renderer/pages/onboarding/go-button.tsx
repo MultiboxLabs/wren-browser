@@ -3,6 +3,7 @@
 import { CornerDownLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 
 export function GoButton({
@@ -25,7 +26,7 @@ export function GoButton({
       onClick={onClick}
     >
       {children}
-      <CornerDownLeft size={14} strokeWidth={2.25} aria-hidden className="opacity-55" />
+      <Glyph icon={CornerDownLeft} size={14} aria-hidden className="opacity-55" />
     </Button>
   );
 }

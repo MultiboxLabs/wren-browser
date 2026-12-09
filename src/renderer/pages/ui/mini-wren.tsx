@@ -165,7 +165,7 @@ function OpenButton({ disabled, target }: { disabled: boolean; target: string })
   const items: MenuItem<string>[] = spaces.map((space) => ({
     id: String(space.id),
     label: space.name,
-    mark: <SpaceIcon icon={space.icon} size={14} strokeWidth={1.75} />
+    mark: <SpaceIcon icon={space.icon} size={14} />
   }));
   const open = (space: number | null) => void appWindow.openAsTab(space).catch(() => {});
   const choosing = !profile?.offTheRecord && items.length > 0;

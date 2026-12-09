@@ -4,7 +4,7 @@
 
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
-import type { Icon } from "./button";
+import { Glyph, type Icon } from "./glyph";
 import { useHoldWhile } from "./hold";
 
 export type MenuItem<Id extends string> = {
@@ -56,7 +56,7 @@ export function Menu<Id extends string>({
           {items.map(({ id, label, icon: Icon, mark }) => (
             <DropdownMenu.Item key={id} onSelect={() => onSelect(id)} className={ITEM}>
               {checks && <span className="w-3 text-caption">{id === checked ? "✓" : ""}</span>}
-              {Icon ? <Icon size={14} strokeWidth={1.75} /> : mark}
+              {Icon ? <Glyph icon={Icon} size={14} /> : mark}
               {label}
             </DropdownMenu.Item>
           ))}

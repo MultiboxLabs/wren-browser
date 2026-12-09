@@ -3,13 +3,13 @@
 // pressed while what it opens is open, and dims while disabled.
 
 import { type HTMLMotionProps, motion } from "motion/react";
-import { type ComponentType, isValidElement, type ReactElement, type ReactNode, type Ref } from "react";
+import { isValidElement, type ReactElement, type ReactNode, type Ref } from "react";
 import { press, restingBox } from "./press";
 import { Tooltip, type TooltipSide } from "./tooltip";
 import { cn } from "@/utils/cn";
+import { glyphStroke, type Icon } from "./glyph";
 
 /** A Lucide icon, or one drawn the same way (in currentColor, sized by `size`). */
-export type Icon = ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 
 /**
  * How it stands on what is around it: `plain`, a fill only under the
@@ -198,7 +198,7 @@ export function Button({
       >
         {Icon && (
           <span className={cn("grid", tone, "group-disabled/button:glyph-4")}>
-            {isValidElement(Icon) ? Icon : <Icon size={iconSize} strokeWidth={1.75} />}
+            {isValidElement(Icon) ? Icon : <Icon size={iconSize} strokeWidth={glyphStroke(iconSize)} />}
           </span>
         )}
         {children}

@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { press } from "@/components/ui/press";
+import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 
 /**
@@ -54,7 +55,7 @@ export function RadioMark({ chosen, size, className }: { chosen: boolean; size: 
         className
       )}
     >
-      {chosen && <Check size={Math.round(size * 0.6)} strokeWidth={3} />}
+      {chosen && <Glyph icon={Check} size={Math.round(size * 0.6)} weight="bold" />}
     </span>
   );
 }

@@ -25,7 +25,7 @@ import {
   Vibrate,
   Volume2
 } from "lucide-react";
-import type { Icon } from "@/components/ui/button";
+import type { Icon } from "@/components/ui/glyph";
 
 // Chromium's names for permissions and settings (its content settings'),
 // by a part of the name, with an icon for each.

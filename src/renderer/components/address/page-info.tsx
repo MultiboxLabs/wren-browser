@@ -22,7 +22,8 @@ import {
   type SitePermission
 } from "@/ipc";
 import { Anchor } from "@/components/ui/anchor";
-import { Button, type Icon } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { Glyph, type Icon } from "@/components/ui/glyph";
 import { Popover } from "@/components/ui/popover";
 import { press } from "@/components/ui/press";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -342,7 +343,7 @@ export function ExtensionIcon({ action }: { action: ExtensionAction }) {
     <img src={iconUrl(action.icon)} alt="" className="size-7" />
   ) : (
     <span className="grid glyph-2">
-      <Puzzle size={16} strokeWidth={1.75} />
+      <Glyph icon={Puzzle} size={16} />
     </span>
   );
 }
@@ -385,7 +386,7 @@ function ExtensionTile({ action, onRun }: { action: ExtensionAction; onRun: () =
             !pinned && "opacity-0 group-hover/extension:opacity-40 hover:opacity-70!"
           )}
         >
-          <Pin size={9} strokeWidth={2.75} fill="currentColor" className="rotate-45" />
+          <Glyph icon={Pin} size={9} fill="currentColor" className="rotate-45" />
         </motion.button>
       </Tooltip>
     </div>
@@ -420,7 +421,7 @@ function PermissionRow({ permission }: { permission: SitePermission }) {
         )}
       >
         <span className={cn("grid", !permission.allowed && "glyph-1")}>
-          <Icon size={14} strokeWidth={2} />
+          <Glyph icon={Icon} size={14} />
         </span>
       </span>
       <span className="flex min-w-0 flex-col gap-px">

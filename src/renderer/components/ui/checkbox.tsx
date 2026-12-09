@@ -9,6 +9,7 @@ import { Check } from "lucide-react";
 import { Checkbox as Radix } from "radix-ui";
 import { type ReactNode, useId } from "react";
 import { cn } from "@/utils/cn";
+import { Glyph } from "./glyph";
 
 export function Checkbox({
   checked,
@@ -39,7 +40,7 @@ export function Checkbox({
         )}
         {/* Positioned out of flow so checking it never shifts the row's baseline. */}
         <Radix.Indicator className="pointer-events-none absolute inset-0 grid place-items-center">
-          <Check size={10} strokeWidth={3} />
+          <Glyph icon={Check} size={10} weight="bold" />
         </Radix.Indicator>
       </Radix.Root>
       <span className="opacity-(--glyph-2) transition-opacity duration-150 group-hover/checkbox:opacity-100">

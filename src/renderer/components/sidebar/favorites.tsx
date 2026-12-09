@@ -9,6 +9,7 @@ import { Star, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
 import type { LibrarySettings } from "@/state/library";
 import type { TabItem } from "@/state/items";
 import { useSpace } from "@/state/space";
@@ -151,7 +152,7 @@ function FavoritesTip({ onDismiss, dropping }: { onDismiss: () => void; dropping
         dropping && "border-fg-3 bg-hover"
       )}
     >
-      <Star size={20} strokeWidth={1.75} className="mb-1.5 text-fg-2" />
+      <Glyph icon={Star} size={20} weight="light" className="mb-1.5 text-fg-2" />
       <span className="font-semibold">{strings.sidebar.favourites.tipTitle}</span>
       <span className="text-caption text-fg-3">{strings.sidebar.favourites.tipBody}</span>
       <Button

@@ -6,7 +6,8 @@
 import { X } from "lucide-react";
 import { motion, useIsPresent, useReducedMotion } from "motion/react";
 import { type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, useRef } from "react";
-import { Button, type Icon } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import type { Icon } from "@/components/ui/glyph";
 import { press } from "@/components/ui/press";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";

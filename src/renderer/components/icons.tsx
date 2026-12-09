@@ -1,9 +1,11 @@
 // Icons of our own, drawn in the text colour like Lucide's, so they take the
-// same props (Icon, components/ui/button.tsx). `size` is the width in
-// points; each keeps its own stroke, as heavy as the system's toolbar icons.
+// same props (Icon, components/ui/glyph.tsx). `size` is the width in
+// points; each keeps its own stroke, as heavy as the system's toolbar icons,
+// but for one drawn in Lucide's 24-unit box, which takes Lucide's weight.
 
 import { motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
+import { glyphStroke } from "@/components/ui/glyph";
 
 type Props = { size?: number; strokeWidth?: number };
 
@@ -96,7 +98,7 @@ export function DotIcon({ size = 15 }: Props) {
 }
 
 /** The Library: a box under a lid a little wider than it, with a handle. */
-export function LibraryIcon({ size = 16, strokeWidth = 2.25 }: Props) {
+export function LibraryIcon({ size = 16, strokeWidth = glyphStroke(size) }: Props) {
   return (
     <svg
       width={size}

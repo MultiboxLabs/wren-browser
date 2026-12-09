@@ -9,6 +9,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import type { ProfileEntry } from "@/ipc";
 import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
 import { strings } from "@/strings";
@@ -61,7 +62,7 @@ export function FilterButton({ filter }: { filter: DownloadsFilter }) {
       className="w-9 min-w-0 px-0 font-medium text-fg-2 @min-[300px]/search:w-21"
     >
       <span className={cn("grid glyph-2", filter.open && "@min-[300px]/search:hidden")}>
-        {filter.open ? <Check size={15} strokeWidth={2.25} /> : <ListFilter size={14} strokeWidth={1.75} />}
+        {filter.open ? <Glyph icon={Check} size={15} /> : <Glyph icon={ListFilter} size={14} />}
       </span>
       <span className="hidden @min-[300px]/search:inline">{label}</span>
     </Button>

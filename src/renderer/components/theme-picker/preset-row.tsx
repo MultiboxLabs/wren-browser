@@ -9,6 +9,7 @@ import { motion } from "motion/react";
 import type { CSSProperties } from "react";
 import { press } from "@/components/ui/press";
 import { Tooltip } from "@/components/ui/tooltip";
+import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";
 import { colorCss, colorScheme, hueOffsets, rotate } from "@/utils/theme";
@@ -51,7 +52,7 @@ export function PresetRow({
         onClick={() => onPage(page - 1)}
         className="text-(--picker-chevron)"
       >
-        <ChevronLeft size={18} strokeWidth={2.25} />
+        <Glyph icon={ChevronLeft} size={18} />
       </PickerButton>
       <div
         className="relative h-8 shrink-0 overflow-hidden"
@@ -113,7 +114,7 @@ export function PresetRow({
         onClick={() => onPage(page + 1)}
         className="text-(--picker-chevron)"
       >
-        <ChevronRight size={18} strokeWidth={2.25} />
+        <Glyph icon={ChevronRight} size={18} />
       </PickerButton>
     </div>
   );

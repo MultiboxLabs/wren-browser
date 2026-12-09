@@ -7,7 +7,8 @@
 import { Check, File, Play, RotateCw, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { type Download, type DownloadAction, downloads } from "@/ipc";
-import { Button, type Icon } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { Glyph, type Icon } from "@/components/ui/glyph";
 import { press } from "@/components/ui/press";
 import { isRunning, useDownloadThumbnail } from "@/state/downloads";
 import { cn } from "@/utils/cn";
@@ -95,7 +96,7 @@ function Thumbnail({ download }: { download: Download }) {
       ) : url ? (
         <img src={url} alt="" draggable={false} className="max-h-10 max-w-10 object-contain" />
       ) : (
-        url === null && <File size={26} strokeWidth={1.5} className="glyph-2" />
+        url === null && <Glyph icon={File} size={26} weight="light" className="glyph-2" />
       )}
     </span>
   );

@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { defaultBrowser, type DefaultBrowser as State, hasApp } from "@/ipc";
 import { defaultBrowserText } from "@/components/library/default-browser";
 import { WrenTile } from "@/components/tile-icon";
+import { Glyph } from "@/components/ui/glyph";
 import { Choice } from "@/pages/onboarding/choice";
 import { LaterIcon } from "@/pages/onboarding/option-icons";
 import { Split } from "@/pages/onboarding/split";
@@ -50,9 +51,9 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
       {already || !state.canSet ? (
         <div className="flex flex-col items-center gap-3 text-center">
           {already ? (
-            <CircleCheck size={40} strokeWidth={1.5} className="glyph-2" />
+            <Glyph icon={CircleCheck} size={40} weight="light" className="glyph-2" />
           ) : (
-            <Building2 size={40} strokeWidth={1.5} className="glyph-2" />
+            <Glyph icon={Building2} size={40} weight="light" className="glyph-2" />
           )}
           <p className="text-onboarding-body text-fg-2">
             {already ? strings.onboarding.defaultBrowser.already : defaultBrowserText(state).about}

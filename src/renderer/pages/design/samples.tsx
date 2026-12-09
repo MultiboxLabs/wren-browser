@@ -1,13 +1,15 @@
 // What wren://design shows of Wren's look (design.tsx has the page): each
-// of the shared controls (components/ui) in each of its kinds, then the
-// palette, the type and the corners index.css names. They are drawn on the
+// of the shared controls (components/ui) in each of its kinds, the icons at
+// each weight (ui/glyph.tsx), then the palette, the type and the corners
+// index.css names. They are drawn on the
 // window, so they take its scheme and its space's colour as the page's
 // theme changes.
 
-import { Bookmark, Plus, Settings } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Bookmark, Check, Plus, Search, Settings, Star } from "lucide-react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Glyph, type GlyphWeight } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
 import { Switch } from "@/components/ui/switch";
 import { TextField } from "@/components/ui/text-field";
@@ -23,6 +25,12 @@ const VARIANTS: ButtonVariant[] = [
   "solid",
   "bare"
 ];
+
+// Icons of a few shapes, a line, a curve, a closed outline, at each weight
+// and at the sizes Wren draws them most.
+const GLYPH_WEIGHTS: GlyphWeight[] = ["light", "regular", "medium", "bold"];
+const GLYPH_SIZES = [12, 14, 17, 22];
+const GLYPHS = [Plus, Check, Search, Star];
 
 // The palette's named colours, as Tailwind has them (index.css), and the
 // space's colour as what is drawn of it alone shows it.
@@ -80,6 +88,7 @@ export function Samples() {
     <>
       <Buttons />
       <Controls />
+      <Icons />
       <Section title="Colours">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-3">
           {COLOURS.map(({ name, className }) => (
@@ -170,6 +179,33 @@ function Controls() {
         <TextField placeholder="Search…" className="w-64" />
         <TextField defaultValue="Personal" className="w-48" />
         <TextField placeholder="Disabled" disabled className="w-40" />
+      </div>
+    </Section>
+  );
+}
+
+function Icons() {
+  return (
+    <Section title="Icons">
+      <div className="grid grid-cols-[auto_repeat(4,1fr)] items-center gap-x-6 gap-y-4">
+        <span />
+        {GLYPH_SIZES.map((size) => (
+          <span key={size} className="text-caption text-fg-3">
+            {size}px
+          </span>
+        ))}
+        {GLYPH_WEIGHTS.map((weight) => (
+          <Fragment key={weight}>
+            <span className="text-caption text-fg-3">{weight}</span>
+            {GLYPH_SIZES.map((size) => (
+              <span key={size} className="flex items-center gap-2">
+                {GLYPHS.map((icon, index) => (
+                  <Glyph key={index} icon={icon} size={size} weight={weight} />
+                ))}
+              </span>
+            ))}
+          </Fragment>
+        ))}
       </div>
     </Section>
   );

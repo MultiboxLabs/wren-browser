@@ -18,6 +18,7 @@ import { cn } from "@/utils/cn";
 import { ago, useNow } from "@/utils/now";
 import { HoverCard } from "@/components/ui/hover-card";
 import { useKeyboardWhile } from "@/components/ui/keyboard";
+import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { SideIcon } from "./item-row";
 
@@ -123,7 +124,7 @@ function FolderMenuBody({ folder, onOpen: open }: { folder: FolderItem; onOpen: 
     // Inside the popover's 1px inner edge, which the separator would cross.
     <div className="flex w-56 flex-col p-px text-menu-item">
       <label className="flex h-11 shrink-0 items-center gap-2 border-b border-separator px-3">
-        <Search size={14} className="glyph-3 shrink-0" aria-hidden />
+        <Glyph icon={Search} size={14} className="glyph-3 shrink-0" aria-hidden />
         <input
           ref={search}
           value={query}

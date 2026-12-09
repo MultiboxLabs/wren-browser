@@ -17,6 +17,7 @@ import type { OmniboxTarget } from "@/ipc";
 import { Favicon } from "@/components/favicon";
 import { Button } from "@/components/ui/button";
 import { POPOVER_OUT } from "@/components/ui/popover";
+import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { useOmniboxField } from "./field";
 import type { OmniboxTabs } from "./items";
@@ -181,7 +182,7 @@ export function Omnibox({
             ) : chosen ? (
               <OmniboxIcon item={chosen} glyph="text-omnibox-typed" />
             ) : (
-              <Search size={15} strokeWidth={2.5} className="text-omnibox-typed" />
+              <Glyph icon={Search} size={15} weight="medium" className="text-omnibox-typed" />
             )}
           </span>
           {field.keyword && (

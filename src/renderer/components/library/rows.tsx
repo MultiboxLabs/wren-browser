@@ -5,7 +5,8 @@
 import { LoaderCircle } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
-import { Button, type Icon as IconType } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { Glyph, type Icon as IconType } from "@/components/ui/glyph";
 import { press } from "@/components/ui/press";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
@@ -67,9 +68,9 @@ export function Loading() {
   }, []);
   return (
     <div role="status" aria-label={strings.library.panel.loading} className="grid justify-center pt-10">
-      <LoaderCircle
+      <Glyph
+        icon={LoaderCircle}
         size={18}
-        strokeWidth={2}
         aria-hidden
         className={cn("animate-spin glyph-3 transition-opacity duration-150", !shown && "opacity-0")}
       />
@@ -119,7 +120,7 @@ function ActionRow({ label, icon: Icon, danger, disabled, trailing, onPress }: R
       className={cn("flex h-9 items-center gap-3 rounded-row pr-1.5 pl-1.5 text-left", danger && "text-danger")}
     >
       <span className={cn("grid size-9 place-items-center", !danger && "glyph-2")}>
-        <Icon size={16} strokeWidth={1.75} />
+        <Glyph icon={Icon} size={16} />
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {trailing && <Trailing>{trailing}</Trailing>}

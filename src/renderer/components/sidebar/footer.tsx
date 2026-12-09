@@ -5,6 +5,7 @@
 // counts a space's button as this wide.
 
 import { Plus } from "lucide-react";
+import { Glyph } from "@/components/ui/glyph";
 
 export const FOOTER_BUTTON = "size-8 rounded-row";
 
@@ -13,5 +14,5 @@ export const FOOTER_BUTTON = "size-8 rounded-row";
  * the icons beside it, as a plus has less in it.
  */
 export function FooterPlus() {
-  return <Plus size={18} strokeWidth={2} />;
+  return <Glyph icon={Plus} size={18} />;
 }

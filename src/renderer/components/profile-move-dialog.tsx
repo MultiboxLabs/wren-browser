@@ -92,7 +92,7 @@ function Destination({ space }: { space: Space }) {
         <TileIcon tone={toneOf(space.color)} size={size} />
       </span>
       <span className="relative text-white">
-        <SpaceIcon icon={space.icon} size={24} strokeWidth={2} />
+        <SpaceIcon icon={space.icon} size={24} />
       </span>
       <span className="absolute -right-1.5 -bottom-1.5">
         <TileBadge tone="slate">

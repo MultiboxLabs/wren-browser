@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
+import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { Empty, matches } from "./rows";
 
@@ -199,7 +200,7 @@ function SettingRow({ name, about, control }: Setting) {
         <span className="truncate">{name}</span>
         <Tooltip label={about}>
           <span role="img" aria-label={about} className="grid shrink-0 glyph-2">
-            <Info size={14} strokeWidth={1.75} />
+            <Glyph icon={Info} size={14} />
           </span>
         </Tooltip>
       </span>
@@ -235,7 +236,7 @@ function ChoiceMenu<Id extends string>({
       trigger={
         <Button variant="filled" className="gap-1 pr-1.5 font-medium">
           {options.find(({ id }) => id === chosen)?.label}
-          <ChevronsUpDown size={13} strokeWidth={2} className="shrink-0 glyph-2" />
+          <Glyph icon={ChevronsUpDown} size={13} className="shrink-0 glyph-2" />
         </Button>
       }
     />
