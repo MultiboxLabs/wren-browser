@@ -51,7 +51,7 @@ export function Menu<Id extends string>({
           data-scheme="system"
           // Over the window's title bar or sidebar too: a press on an item is
           // the item's, not a drag of the window.
-          className="surface surface-small surface-over-page no-drag z-50 min-w-45 p-1.25 text-menu-item text-menu-fg"
+          className="surface surface-small surface-over-page no-drag z-50 min-w-45 p-1.25 text-menu-item"
         >
           {items.map(({ id, label, icon: Icon, mark }) => (
             <DropdownMenu.Item key={id} onSelect={() => onSelect(id)} className={ITEM}>

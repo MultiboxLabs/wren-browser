@@ -39,7 +39,7 @@ body,
   /* A page, the side panel: as round as the window's own corners, less the
      gap between them (card.css). */
   --radius-card: var(--window-corner);
-  --radius-tooltip: 5px;
+  --radius-tooltip: 7px;
   /* Icon buttons and other small controls. */
   --radius-control: 6px;
   /* The sidebar's tabs and folders, a little rounder than the rows of a
@@ -62,6 +62,8 @@ body,
   /* A menu's items. */
   --text-menu-item: 13px;
   --text-caption: 11px;
+  /* A tooltip's label, as large as the system's own. */
+  --text-tooltip: 12px;
   /* A row's second line: a permission's state. */
   --text-subtitle: 12px;
 
@@ -274,10 +276,16 @@ body,
 }
 
 /* Over the window, text is neutral, as the system's, not the space's title
-   colour: that is for text on the window itself. */
+   colour: that is for text on the window itself. The colour is in the base
+   layer, so a surface's own wins over it, as a tooltip's softer text does:
+   out of the layers, it would win over every layer's. */
 :root[data-system-scheme] [data-scheme="system"] {
   --fg: var(--menu-fg);
-  color: var(--fg);
+}
+@layer base {
+  :root[data-system-scheme] [data-scheme="system"] {
+    color: var(--fg);
+  }
 }
 
 /* An overlay button (`Button`'s `overlay`) sits over a darkened page, so its
