@@ -24,7 +24,7 @@ Agents tend to assume Wren is Electron, or that it uses Chrome's own toolbar, ta
 ```sh
 bun run dev        # runs Wren.app against Vite's dev server; restart it after changing Rust
 bun run start      # builds Wren.app and opens it
-bun run build      # builds Wren.app; both take --channel stable|beta|dev and --debug
+bun run build      # builds Wren.app; both take --channel stable|beta|dev, --debug and --quick
 bun run check      # every check; run it before every commit
 bun run format     # Prettier and rustfmt
 bun run test:cargo # the Rust unit tests

@@ -38,7 +38,11 @@ To build `Wren.app` with its interface inside, in the repository root:
 bun run build
 ```
 
-`bun run start` builds it and opens it. Both make an optimised build, and take `--debug` for a debug build and `--channel stable|beta|dev` for a channel.
+`bun run start` builds it and opens it. Both make an optimised build, and take:
+
+- `--debug` for a debug build.
+- `--quick` for a build for your own use, optimised a crate at a time rather than across them. It builds in seconds rather than a minute, but is larger and a little slower.
+- `--channel stable|beta|dev` for a channel.
 
 ## The checks
 

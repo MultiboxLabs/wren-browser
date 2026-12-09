@@ -26,3 +26,17 @@ objc2-quartz-core = { version = "0.3", default-features = false, features = ["st
 objc2-quick-look-thumbnailing = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "objc2-core-graphics", "QLThumbnailGenerator", "QLThumbnailGenerationRequest", "QLThumbnailRepresentation"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGImage"] }
 objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"] }
+
+# A release is optimised across crates as one, which takes two fifths off
+# the executable and makes it a little faster, for a longer build.
+[profile.release]
+lto = true
+codegen-units = 1
+
+# A build for one's own use, optimised a crate at a time, as cargo's own
+# release is: quicker to make, larger and a little slower
+# (`bun run build --quick`).
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
