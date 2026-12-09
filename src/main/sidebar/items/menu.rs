@@ -10,6 +10,7 @@ use std::rc::Rc;
 use wren::{Browser, BrowserTab, MainThread, SplitLayout, TabGroup};
 
 use super::{Destination, ItemRef, Target, failed, move_items, tab_of};
+use crate::analytics::TabFrom;
 use crate::app::State;
 use crate::clipboard;
 use crate::db::{PinId, PinKind, PinPage, PinPlace, PinRow, SpaceId};
@@ -376,7 +377,7 @@ fn on_listed(
             None => Ok(()),
         },
         command::UNSPLIT => tabs::split_of(tab).map_or(Ok(()), |split| split.unsplit()),
-        command::CLOSE => tabs::close(browser, &[tab]),
+        command::CLOSE => tabs::closes::close(browser, tab, TabFrom::Sidebar),
         command::CLOSE_OTHERS => {
             let mut others = tabs::listed(browser);
             others.retain(|each| !row.contains(each));
