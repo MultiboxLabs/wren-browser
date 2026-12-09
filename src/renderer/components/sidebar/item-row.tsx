@@ -212,7 +212,7 @@ function SideLabel({ side, title, onRename }: { side: DrawnSide; title: string; 
     <>
       <SideIcon side={side} />
       <TabAlert tab={side.tab} />
-      <Tooltip label={title} lazy>
+      <Tooltip label={title}>
         <span className="min-w-0 flex-1 truncate" onClick={onRename && renameClick}>
           {title}
         </span>
@@ -281,7 +281,7 @@ function AwayTitle({
         /
       </span>
       <span className="-ml-1.25 flex min-w-0 flex-1 flex-col leading-tight peer-hover/back:ml-0">
-        <Tooltip label={title} lazy>
+        <Tooltip label={title}>
           <span className="truncate" onClick={onRename && renameClick}>
             {title}
           </span>
