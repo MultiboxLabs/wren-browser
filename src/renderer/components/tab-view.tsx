@@ -526,10 +526,12 @@ function TabOverlays({ id, surface, line }: { id: number; surface: Surface; line
   );
 }
 
-// Over a tab whose page's process has died, which shows nothing.
+// Over a tab whose page's process has died, which shows nothing. It takes the
+// page's corners itself, as the page and its other layers do: left to the
+// card's clip, its corners came and went until the window was resized.
 function Crashed({ tab }: { tab: BrowserTab }) {
   return (
-    <div className="absolute inset-0 grid place-items-center bg-card">
+    <div className="absolute inset-0 grid place-items-center rounded-[inherit] bg-card">
       <div className="flex flex-col items-center gap-3 text-fg-2">
         <p className="font-semibold">{strings.miniWren.crash.stopped}</p>
         <Button
