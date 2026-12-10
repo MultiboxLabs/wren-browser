@@ -38,7 +38,6 @@ import {
   press,
   selectedKeys,
   settled,
-  sleep,
   spaceButton,
   spaces,
   tab,
@@ -47,6 +46,7 @@ import {
   type What,
   type Where
 } from "./dragging";
+import { sleep } from "./frames";
 
 /** One check: what is done, and what the sidebar must hold once it is (`picture`), with a row for every open tab. */
 export type Step = {

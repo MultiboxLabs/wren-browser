@@ -13,9 +13,9 @@ import { app, executable } from "./channel";
 // The app's data folder for a run (Perf::DATA_FOLDER in src/main/perf.rs).
 const dataFolder = `${process.env.HOME}/Library/Application Support/Wren Perf`;
 
-// A tab's page: its title changes every few seconds, its favicon with every
-// third title, and it reloads now and then, so the sidebar hears what a
-// window of busy tabs says.
+// A tab's page (/tab/<n>): its title changes every few seconds, its favicon
+// with every third title, and it reloads now and then, so the sidebar hears
+// what a window of busy tabs says.
 const page = (index: number) => `<!doctype html>
 <title>Tab ${index}</title>
 <link rel="icon" href="/favicon/${index}/0">
@@ -29,6 +29,28 @@ const page = (index: number) => `<!doctype html>
   }, 4000 + Math.random() * 2000);
 </script>
 <p>Tab ${index}</p>`;
+
+// A tab's page that keeps still (/still/<n>), for what the run measures
+// without the others' changes.
+const still = (index: number) => `<!doctype html>
+<title>Still ${index}</title>
+<link rel="icon" href="/favicon/${index}/0">
+<p>Still ${index}</p>`;
+
+// A page that is still loading for `seconds` (/slow/<seconds>): its body
+// comes a little at a time, and only then ends.
+function slow(seconds: number) {
+  const encoder = new TextEncoder();
+  let sent = 0;
+  return new ReadableStream({
+    async pull(controller) {
+      if (sent === 0) controller.enqueue(encoder.encode("<!doctype html><title>Loading</title><p>Loading"));
+      await Bun.sleep(250);
+      controller.enqueue(encoder.encode("."));
+      if (++sent >= seconds * 4) controller.close();
+    }
+  });
+}
 
 const favicon = (hue: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="oklch(0.65 0.17 ${hue})"/></svg>`;
@@ -59,7 +81,10 @@ export async function pageRun(
     port: 0,
     fetch(request) {
       const [, kind, index, count] = new URL(request.url).pathname.split("/");
-      if (kind === "tab") return new Response(page(Number(index)), { headers: { "content-type": "text/html" } });
+      const html = { headers: { "content-type": "text/html" } };
+      if (kind === "tab") return new Response(page(Number(index)), html);
+      if (kind === "still") return new Response(still(Number(index)), html);
+      if (kind === "slow") return new Response(slow(Number(index)), html);
       if (kind === "favicon")
         return new Response(favicon((Number(index) * 47 + Number(count) * 13) % 360), {
           headers: { "content-type": "image/svg+xml" }
@@ -113,7 +138,9 @@ export async function pageRun(
       heard?.(entry);
     }
   };
-  const following = setInterval(follow, 250);
+  // Often: a run reads what the app's processes use as each report of a
+  // scene's start or end comes.
+  const following = setInterval(follow, 50);
   await running.exited;
   clearInterval(following);
   await follow();

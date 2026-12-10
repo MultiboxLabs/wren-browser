@@ -144,6 +144,13 @@ bun run test:perf
 
 It builds an optimised Dev `Wren.app`, opens 200 tabs on a data folder of its own, and measures the sidebar against the budgets in `src/renderer/perf/budgets.ts`. It fails when one is missed. Selecting a tab is budgeted in frames of the display the run is on: the time until the page hears the app's answer, then two frames. `--tabs <n>` and `--seconds <n>` change the load, `--no-build` runs the `Wren.app` already there, and `--manual` hands you the window and prints each slow frame until you quit. `--background` opens the app behind your windows so you can keep working. A run keeps drawing while its window is covered, but its frames may not come quite as they do in front, so run it in front, and leave it there, for a figure to rely on.
 
+Before it opens the 200 tabs, the run plays scenes with the window's tabs still, in `src/renderer/perf/still-scenes.ts`: the window left alone, gliding between spaces, the sidebar hidden and floating, a split's divider dragged, a page loading, and `wren://migrate` in front. For each scene it prints the frames it drew and dropped, and the share of a core each of Wren's processes used (`scripts/usage.ts`): the main process, the GPU, the interface's page, the tabs' pages and the rest. Add a scene there for work you make cheaper, run by `scene` (`src/renderer/perf/marks.ts`), and compare the table before and after on a machine that is otherwise quiet, as Spotlight or a backup running alongside raises every figure.
+
+Two flags show where a scene's time goes. Both build the pages unminified, so what they name keeps its name:
+
+- `--trace` records Chromium's trace over the still scenes and the tabs opening, by its DevTools port, 9333 (`scripts/trace.ts`). For each scene it prints what the interface's main thread spent its time on, such as restyling and how many elements each restyle touched, the functions its script spent it in, from V8's samples (`scripts/profile.ts`), and what the main process ran. It keeps the trace in your temporary folder as `wren-perf-trace.json`, which Chrome's Performance panel opens.
+- `--renders` counts what React renders (`src/renderer/perf/renders.ts`), and prints for each scene the renders in all and the components that rendered most, which shows a component drawn again for changes it doesn't show. It counts each context whose value changed too, as each change has React look through everything under it for what reads it.
+
 ## Checking the sidebar's drags
 
 ```sh

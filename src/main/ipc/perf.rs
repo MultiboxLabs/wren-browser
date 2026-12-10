@@ -143,6 +143,22 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         }
     });
 
+    // Tells the page the pointer came over the sidebar or the window's left
+    // edge, or left them, as the app does as it sees the pointer move
+    // (`check_sidebar_hover`). The performance run brings the floating
+    // sidebar out and sends it away by it, with no pointer to move.
+    let weak = window.clone();
+    let _ = web_view.handle("perf.hover", move |over: bool| {
+        run(&weak)?;
+        with_window(&weak, |window| {
+            window
+                .page
+                .web_view
+                .send("sidebar.hovered", &over)
+                .map_err(|error| format!("{error:?}"))
+        })
+    });
+
     // The run is over: the app quits, once the call is answered.
     let weak = window.clone();
     let _ = web_view.handle("perf.done", move |()| {

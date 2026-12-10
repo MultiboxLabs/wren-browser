@@ -1,3 +1,5 @@
+// First, so a run that counts renders hooks into React before it loads.
+import "./perf/renders";
 import { type ComponentType, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";

@@ -1,16 +1,32 @@
 // Runs the sidebar's performance budget (src/renderer/perf/budgets.ts):
 // starts the app on a data folder of its own (page-run.ts), where the page
 // opens the tabs and measures the sidebar (src/renderer/perf/run.tsx). Fails
-// when a budget is missed.
+// when a budget is missed. As the page marks each scene's start and end, it
+// reads what the app's processes use (usage.ts), and reports how much CPU
+// each kind took in each scene, and their memory.
 //
-// --tabs <n> opens n tabs (200), --seconds <n> watches their titles change
-// for n seconds (10), --no-build runs the Wren.app there is, --background
-// opens the app behind your windows, where its frames may not come quite as
-// they do in front, and --manual opens the tabs, then leaves the window to you,
-// printing slow frames and interactions until you quit it.
+// --tabs <n>    opens n tabs (200).
+// --seconds <n> watches their titles change for n seconds (10).
+// --no-build    runs the Wren.app there is.
+// --background  opens the app behind your windows, where its frames may not
+//               come quite as they do in front.
+// --manual      opens the tabs, then leaves the window to you, printing slow
+//               frames and interactions until you quit it.
+// --trace       records Chromium's trace over the still scenes and the tabs
+//               opening, and reports where their time went (trace.ts).
+// --renders     counts what React renders in each scene, and reports it
+//               (src/renderer/perf/renders.ts).
+// --trace and --renders build the pages unminified, so what they report
+// keeps its name; with --no-build, renders are counted only if the Wren.app
+// there was built with --renders.
+import { tmpdir } from "os";
+import { join } from "path";
 import { parseArgs } from "util";
-import { budgets, frameMs, type PerfResults } from "../src/renderer/perf/budgets";
+import { budgets, type FramesDrawn, frameMs, type PerfResults } from "../src/renderer/perf/budgets";
+import { app, executable } from "./channel";
 import { pageRun } from "./page-run";
+import { reportTrace, startTrace } from "./trace";
+import { reportUsage, type Snapshot, snapshot } from "./usage";
 
 const { values } = parseArgs({
   args: process.argv.slice(2),
@@ -19,19 +35,50 @@ const { values } = parseArgs({
     seconds: { type: "string", default: "10" },
     "no-build": { type: "boolean", default: false },
     background: { type: "boolean", default: false },
-    manual: { type: "boolean", default: false }
+    manual: { type: "boolean", default: false },
+    trace: { type: "boolean", default: false },
+    renders: { type: "boolean", default: false }
   }
 });
+// The build that counts renders (src/renderer/perf/renders.ts), or keeps
+// the names of functions for the trace, which build.ts's Vite reads.
+if (values.renders) process.env.WREN_RENDERS = "1";
+if (values.trace) process.env.WREN_UNMINIFIED = "1";
 
 const tabs = Number(values.tabs);
+const marks = new Map<string, Snapshot>();
+const renders = new Map<string, Record<string, number>>();
+// Chromium's trace over the still scenes and the tabs opening, with
+// --trace: started as the first scene is marked and stopped as the tabs
+// have opened.
+const TRACE_PORT = 9333;
+let tracing: ReturnType<typeof startTrace> | null = null;
+let traced: Promise<Parameters<typeof reportTrace>[0]> | null = null;
+const bundle = `${process.cwd()}/${app}`;
 const entries = await pageRun(
-  { run: "perf", tabs, seconds: Number(values.seconds), manual: values.manual },
+  {
+    run: "perf",
+    tabs,
+    seconds: Number(values.seconds),
+    manual: values.manual,
+    ...(values.trace ? { tracePort: TRACE_PORT } : {})
+  },
   {
     build: !values["no-build"],
     background: values.background,
     starting: `Opening ${tabs} tabs${values.manual ? "; quit Wren when you are done" : ""}…`,
     heard: (entry) => {
+      // With DevTools' port open, the app doesn't quit as the run ends, so
+      // the script ends it once the page has reported.
+      if (entry.kind === "results" && values.trace) {
+        setTimeout(() => Bun.spawn(["pkill", "-INT", "-f", `${bundle}/Contents/MacOS/${executable}`]), 5000);
+      }
       if (entry.kind === "slow") console.log(`slow ${entry.what}: ${entry.ms.toFixed(1)} ms`);
+      if (entry.kind === "renders") renders.set(entry.scene, entry.counts);
+      if (entry.kind !== "mark") return;
+      marks.set(entry.name, snapshot(bundle));
+      if (values.trace && entry.name === "idle:start") tracing = startTrace(TRACE_PORT);
+      if (tracing && entry.name === "open:end") traced = tracing.then((trace) => trace.stop());
     }
   }
 );
@@ -42,6 +89,16 @@ if (!results) {
   process.exit(1);
 }
 
+reportUsage(marks);
+reportRenders();
+if (traced) {
+  const events = await traced;
+  // Kept for a closer look than the report's, as Chrome's Performance panel loads it.
+  const kept = join(tmpdir(), "wren-perf-trace.json");
+  await Bun.write(kept, JSON.stringify({ traceEvents: events }));
+  reportTrace(events);
+  console.log(`\nThe trace is in ${kept}.`);
+}
 report(results);
 
 function report(results: PerfResults) {
@@ -67,7 +124,16 @@ function report(results: PerfResults) {
     `    p95: answered ${ms(select.call.p95)}, heard ${ms(select.heard.p95)}, ` +
       `then rendered ${ms(select.render.p95)}`
   );
-  console.log(`  scrolling: ${results.scroll.frames} frames, ${results.scroll.dropped} dropped`);
+  console.log(`  scrolling: ${frames(results.scroll)}`);
+  const { glide, dock, float, divider, loading } = results.still;
+  for (const animation of results.still.idle.animations) console.log(`  running while left alone: ${animation}`);
+  console.log(`  gliding between spaces: ${frames(glide)}`);
+  console.log(`  the sidebar hidden and kept: ${frames(dock)}`);
+  console.log(`  the sidebar floating out and away: ${frames(float)}`);
+  console.log(
+    `  dragging a divider: ${frames(divider)}; ${divider.messages} messages of tabs, ${divider.kilobytes.toFixed(1)} KB`
+  );
+  console.log(`  a page loading in front: ${frames(loading)}`);
   if (results.heapMB !== null) console.log(`  heap: ${results.heapMB.toFixed(1)} MB`);
   console.log();
 
@@ -77,11 +143,28 @@ function report(results: PerfResults) {
     const max = typeof budget.max === "number" ? budget.max : budget.max(results);
     const within = value <= max;
     if (!within) missed++;
-    const shown = (number: number) => `${number.toFixed(1)} ${budget.unit}`;
+    const shown = (number: number) => (budget.unit ? `${number.toFixed(1)} ${budget.unit}` : String(number));
     console.log(`${within ? "✓" : "✗"} ${budget.label}: ${shown(value)} (budget ${shown(max)})`);
   }
   if (missed) {
     console.error(`\n${missed} of ${budgets.length} budgets missed.`);
     process.exit(1);
+  }
+}
+
+function frames({ frames, dropped }: FramesDrawn) {
+  return `${frames} frames, ${dropped} dropped`;
+}
+
+// What React rendered in each scene, in all and by the components that
+// rendered most, in a run built with --renders.
+function reportRenders() {
+  if (!renders.size) return;
+  console.log("\nRenders, in all and by component");
+  for (const [scene, counts] of renders) {
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const all = sorted.reduce((sum, [, count]) => sum + count, 0);
+    const most = sorted.slice(0, 12).map(([name, count]) => `${name} ${count}`);
+    console.log(`  ${scene}: ${all}; ${most.join(", ")}`);
   }
 }

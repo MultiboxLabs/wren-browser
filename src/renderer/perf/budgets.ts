@@ -44,15 +44,37 @@ export type PerfResults = {
    */
   select: Frames & Stats & { call: Stats; heard: Stats; render: Stats };
   /** Scrolling the list from top to bottom. */
-  scroll: Frames & { frames: number; dropped: number };
+  scroll: Frames & FramesDrawn;
+  /** The scenes run with the window's tabs still (still-scenes.ts). */
+  still: StillResults;
   /** The page's JavaScript heap after opening the tabs, if Chromium says. */
   heapMB: number | null;
+};
+
+/** The frames the page drew during a scene, and how many it missed. */
+export type FramesDrawn = { frames: number; dropped: number };
+
+/**
+ * The scenes that need the window's tabs still: gliding to another space
+ * and back, the docked sidebar hidden and kept, the hidden one floating out
+ * and away, a split's divider dragged to and fro, with what the app sent
+ * the page of its tabs meanwhile, and a page loading in front.
+ */
+export type StillResults = {
+  /** The window left alone: the animations running on its page, which should be none. */
+  idle: { animations: string[] };
+  glide: FramesDrawn;
+  dock: FramesDrawn;
+  float: FramesDrawn;
+  divider: FramesDrawn & { messages: number; kilobytes: number };
+  loading: FramesDrawn;
 };
 
 /** How much a run may take of one thing: `max` is a number, or worked out from the run, as a frame's length is. */
 export type Budget = {
   label: string;
-  unit: "ms" | "%";
+  /** None for a count. */
+  unit?: "ms" | "%";
   max: number | ((results: PerfResults) => number);
   value: (results: PerfResults) => number;
 };
@@ -90,6 +112,11 @@ export const budgets: Budget[] = [
     unit: "ms",
     max: 50,
     value: (results) => results.open.longestFrame
+  },
+  {
+    label: "Animations running while the window is left alone",
+    max: 0,
+    value: (results) => results.still.idle.animations.length
   },
   {
     label: "Longest frame while in use",

@@ -1,7 +1,10 @@
-// The sidebar's performance run (scripts/perf.ts): opens the script's tabs,
-// whose titles keep changing, then measures the sidebar as it hears of
-// them, as a tab is selected and as its list scrolls, and reports the
-// results to the app. The budget they are checked against is budgets.ts.
+// The sidebar's performance run (scripts/perf.ts): runs the scenes that need
+// the window's tabs still (still-scenes.ts), then opens the script's tabs,
+// whose titles keep changing, measures the sidebar as it hears of them, as
+// a tab is selected and as its list scrolls, and reports the results to the
+// app. The budget they are checked against is budgets.ts. Each scene is
+// marked as it starts and ends, for the script to read what the app's
+// processes use in it.
 //
 // Scripted, the page cannot give itself real input: selecting is timed
 // from the call, and scrolling moves the list on the page's main thread. A
@@ -14,25 +17,17 @@
 import { useEffect, useLayoutEffect } from "react";
 import { browser, perf, type PerfConfig } from "@/ipc";
 import { useBrowser } from "@/state/browser";
-import type { PerfResults, Stats } from "./budgets";
+import type { PerfResults } from "./budgets";
 import { closeOmnibox } from "./dragging";
-import { observeFrames, receivedAt, startMeasuring, takeCommits, takeLongestFrame, takeUpdates } from "./measure";
-
-type BrowserState = ReturnType<typeof useBrowser>;
-
-// The window's Browser as the page last committed it, when the message it
-// committed for came, and what waits on it.
-let state: BrowserState | null = null;
-let heardAt: number | null = null;
-const waiting = new Set<() => void>();
+import { countFrames, frameIntervals, framePainted, median, sleep, stats } from "./frames";
+import { observeFrames, startMeasuring, takeCommits, takeLongestFrame, takeUpdates } from "./measure";
+import { scene } from "./marks";
+import { stillScenes } from "./still-scenes";
+import { committed, current, lastHeardAt, until } from "./watched";
 
 export function PerfRun({ config }: { config: PerfConfig }) {
-  const current = useBrowser();
-  useLayoutEffect(() => {
-    state = current;
-    heardAt = receivedAt();
-    waiting.forEach((wake) => wake());
-  });
+  const browserState = useBrowser();
+  useLayoutEffect(() => committed(browserState));
   useEffect(() => {
     run(config).catch((error) => perf.report({ kind: "failed", error: String(error) }).finally(perf.done));
   }, []);
@@ -43,28 +38,31 @@ async function run(config: PerfConfig) {
   startMeasuring();
   observeFrames(config.manual ? (what, ms) => void perf.report({ kind: "slow", what, ms }) : undefined);
   const before = (await until((state) => state.id !== null)).tabs.length;
-  const idle = await pinging(50, 10);
-
-  // Opening the tabs, as a restored session would, one after another.
-  takeLongestFrame();
-  const opening = performance.now();
-  for (let index = 0; index < config.tabs; index++) await browser.open(`${config.url}/tab/${index}`);
-  await until((state) => state.tabs.length >= before + config.tabs, 60_000);
-  await until((state) => state.tabs.every((tab) => !tab.loading), 30_000).catch(() => {});
-  const open = { seconds: (performance.now() - opening) / 1000, longestFrame: takeLongestFrame() };
-  const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
   // A new window opens with the omnibox for a new tab, and while it is open
   // no tab is drawn selected: closed, selecting a tab draws its row.
   closeOmnibox();
-  if (config.manual) return;
+  const idle = await pinging(50, 10);
+  const frameInterval = median(await frameIntervals(500));
+  const still = config.manual ? null : await stillScenes(config.url, frameInterval);
+
+  // Opening the tabs, as a restored session would, one after another.
+  takeLongestFrame();
+  const open = await scene("open", async () => {
+    const opening = performance.now();
+    for (let index = 0; index < config.tabs; index++) await browser.open(`${config.url}/tab/${index}`);
+    await until((state) => state.tabs.length >= before + config.tabs, 60_000);
+    await until((state) => state.tabs.every((tab) => !tab.loading), 30_000).catch(() => {});
+    return { seconds: (performance.now() - opening) / 1000, longestFrame: takeLongestFrame() };
+  });
+  const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
+  if (config.manual || !still) return;
 
   // The titles change in the background.
-  const refreshRate = 1000 / median(await frameIntervals(500));
   takeUpdates();
   takeCommits();
   await perf.counts();
   takeLongestFrame();
-  await sleep(config.seconds * 1000);
+  await scene("updates", () => sleep(config.seconds * 1000));
   const heard = takeUpdates();
   const commits = takeCommits();
   const counts = await perf.counts();
@@ -80,17 +78,21 @@ async function run(config: PerfConfig) {
   };
   const channel = { idle, busy: await pinging(50, 50) };
 
-  const select = { ...(await selecting(20)), longestFrame: takeLongestFrame() };
-  const scroll = { ...(await scrolling(3000, 1000 / refreshRate)), longestFrame: takeLongestFrame() };
+  const select = await scene("select", async () => ({ ...(await selecting(20)), longestFrame: takeLongestFrame() }));
+  const scroll = await scene("scroll", async () => ({
+    ...(await scrolling(3000, frameInterval)),
+    longestFrame: takeLongestFrame()
+  }));
 
   const results: PerfResults = {
     tabs: config.tabs,
-    refreshRate,
+    refreshRate: 1000 / frameInterval,
     open,
     updates,
     channel,
     select,
     scroll,
+    still,
     heapMB: heap === undefined ? null : heap / 2 ** 20
   };
   await perf.report({ kind: "results", results });
@@ -116,21 +118,21 @@ async function pinging(count: number, gap: number) {
 async function selecting(count: number) {
   const [times, calls, heard, renders]: number[][] = [[], [], [], []];
   for (let step = 0; step < count; step++) {
-    const { tabs, current } = state!;
+    const { tabs, current: selected } = current();
     // Across the list, never the tab already selected.
     let tab = tabs[Math.floor(((step * 7919) % count) * (tabs.length / count))];
-    if (tab.id === current?.id) tab = tabs[(tabs.indexOf(tab) + 1) % tabs.length];
+    if (tab.id === selected?.id) tab = tabs[(tabs.indexOf(tab) + 1) % tabs.length];
     const start = performance.now();
     await browser.activate(tab.id);
     calls.push(performance.now() - start);
     await until((state) => state.current?.id === tab.id, 5000);
     // The tab is selected only once the app says so, in a message.
-    const selected = heardAt ?? performance.now();
+    const shown = lastHeardAt() ?? performance.now();
     await framePainted();
     const painted = performance.now();
     times.push(painted - start);
-    heard.push(selected - start);
-    renders.push(painted - selected);
+    heard.push(shown - start);
+    renders.push(painted - shown);
     await sleep(100);
   }
   return { ...stats(times), call: stats(calls), heard: stats(heard), render: stats(renders) };
@@ -141,73 +143,8 @@ async function scrolling(ms: number, interval: number) {
   const list = document.querySelector<HTMLElement>("[data-tab-list]");
   if (!list) throw new Error("There is no tab list to scroll.");
   list.scrollTop = 0;
-  await nextFrame();
+  await framePainted();
   const distance = list.scrollHeight - list.clientHeight;
-  let frames = 0;
-  let dropped = 0;
-  const start = await nextFrame();
-  let last = start;
-  while (last - start < ms) {
-    const now = await nextFrame();
-    list.scrollTop = (distance * (now - start)) / ms;
-    frames++;
-    // A frame of two intervals or more stands for those it missed.
-    dropped += Math.max(0, Math.round((now - last) / interval) - 1);
-    last = now;
-  }
-  return { frames, dropped };
-}
-
-/** The intervals between the page's frames, over `ms`. */
-async function frameIntervals(ms: number) {
-  const intervals: number[] = [];
-  let last = await nextFrame();
-  for (const end = last + ms; last < end;) {
-    const now = await nextFrame();
-    intervals.push(now - last);
-    last = now;
-  }
-  return intervals;
-}
-
-const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
-
-/**
- * After the frame that shows what the page has committed: the task after
- * the next frame's callbacks runs once the main thread has drawn it.
- */
-const framePainted = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** The page's state once `ready` holds of it, or a failure after `timeout`. */
-function until(ready: (state: BrowserState) => boolean, timeout = 10_000) {
-  return new Promise<BrowserState>((resolve, reject) => {
-    const check = () => {
-      if (!state || !ready(state)) return;
-      done();
-      resolve(state);
-    };
-    const timer = setTimeout(() => {
-      done();
-      reject(new Error(`Timed out waiting for the page, after ${timeout} ms.`));
-    }, timeout);
-    const done = () => {
-      clearTimeout(timer);
-      waiting.delete(check);
-    };
-    waiting.add(check);
-    check();
-  });
-}
-
-function median(values: number[]) {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
-}
-
-function stats(values: number[]): Stats {
-  const sorted = [...values].sort((a, b) => a - b);
-  const at = (fraction: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] ?? 0;
-  return { count: sorted.length, p50: at(0.5), p95: at(0.95), max: sorted[sorted.length - 1] ?? 0 };
+  const start = performance.now();
+  return countFrames(sleep(ms), interval, (now) => (list.scrollTop = (distance * Math.min(now - start, ms)) / ms));
 }

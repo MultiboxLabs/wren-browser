@@ -39,17 +39,25 @@ function strings(): Plugin {
   };
 }
 
+// A performance run that counts what React renders (scripts/perf.ts
+// --renders) builds the pages with the count (src/renderer/perf/renders.ts).
+// It, and one that records Chromium's trace (--trace), builds them
+// unminified, so the components and functions they report keep their names.
+const renders = process.env.WREN_RENDERS === "1";
+const unminified = renders || process.env.WREN_UNMINIFIED === "1";
+
 export default defineConfig({
   root: "src/renderer",
   base: "/",
   // React Compiler memoizes the components and hooks it can prove pure.
   // `cn` compiles its class-merging tables (scripts/cn-tables.ts).
   plugins: [strings(), react({ compiler: true }), tailwindcss(), cn(cnTables)],
-  define: { __PAGES__: JSON.stringify(pages) },
+  define: { __PAGES__: JSON.stringify(pages), __RENDERS__: JSON.stringify(renders) },
   // `@/` is src/renderer/, as tsconfig.json's `paths` has it.
   resolve: { alias: { "@": fileURLToPath(new URL("src/renderer", import.meta.url)) } },
   build: {
     outDir: "../../dist/renderer",
+    minify: !unminified,
     emptyOutDir: true,
     rollupOptions: {
       input: Object.fromEntries(pages.map((page) => [page, `${pagesDir}/${page}/index.html`]))

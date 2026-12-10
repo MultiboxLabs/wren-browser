@@ -50,11 +50,17 @@ impl Perf {
     /// covers it. A run that waits for a frame would otherwise wait until
     /// its window is uncovered.
     pub fn chromium_switches(&self) -> Vec<String> {
-        vec![
+        let mut switches = vec![
             "--disable-backgrounding-occluded-windows".into(),
             "--disable-renderer-backgrounding".into(),
             "--disable-background-timer-throttling".into(),
-        ]
+        ];
+        // A run that records a trace (scripts/trace.ts) records it over
+        // DevTools' port.
+        if let Some(port) = self.config.get("tracePort").and_then(Value::as_u64) {
+            switches.push(format!("--remote-debugging-port={port}"));
+        }
+        switches
     }
 
     /// Adds one of the page's reports to the output, on a line of its own.

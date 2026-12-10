@@ -28,6 +28,7 @@ import { HOLDOUT_MARK } from "@/components/sidebar/folding";
 import { ITEM_MARK, rowBox } from "@/components/sidebar/item-drag";
 import { ZONE_MARK } from "@/components/sidebar/item-landing";
 import { MARKED_MARK, NESTED_INDENT } from "@/components/sidebar/rows";
+import { nextFrame, sleep } from "./frames";
 
 /** The spaces of the run, the window's first: `picture` shows each. */
 export const spaces: number[] = [];
@@ -42,10 +43,6 @@ const EDGE = 3;
 // and the app's answer comes in this time: the window's focus goes to the
 // tab's page, which a drag must outlast.
 const PRESS_WAIT_MS = 150;
-
-export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 
 /** Waits until `ready` answers with something, and gives it; fails with `otherwise` after `timeout`. */
 export async function until<A>(ready: () => A | Promise<A>, otherwise: () => string, timeout = 5000) {

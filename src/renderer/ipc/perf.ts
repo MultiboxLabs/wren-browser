@@ -12,6 +12,8 @@ export type PerfConfig = {
   seconds: number;
   /** Opens the tabs, then leaves the window to the user and reports slow frames as they come. */
   manual: boolean;
+  /** The port of DevTools' protocol, for a run that records a trace (scripts/trace.ts). */
+  tracePort?: number;
 };
 
 /** The settings of the run that checks the sidebar's drags (scripts/drags.ts). */
@@ -37,6 +39,10 @@ export type PerfEntry =
   | { kind: "results"; results: PerfResults }
   /** A slow interaction or frame, in a manual run. */
   | { kind: "slow"; what: string; ms: number }
+  /** A scene of the run starts or ends (`<scene>:start`, `<scene>:end`): the script reads what the app's processes use then. */
+  | { kind: "mark"; name: string }
+  /** What React rendered during a scene, by component, in a run built with --renders. */
+  | { kind: "renders"; scene: string; counts: Record<string, number> }
   /**
    * One check of the sidebar's drags, by its scene and its own name: what
    * went wrong with it, or null, and the checks after it in its scene, which
@@ -73,6 +79,8 @@ export const perf = {
   moveTab: (by: -1 | 1) => wren.invoke<null>("perf.moveTab", by),
   /** The addresses of the window's tabs that are closing for a pin that has gone, which no sidebar draws until they have. Only in a run. */
   leaving: () => wren.invoke<string[]>("perf.leaving"),
+  /** Tells the page the pointer is over the sidebar or the window's left edge, or not, as the app does as it moves. Only in a run. */
+  hover: (over: boolean) => wren.invoke<null>("perf.hover", over),
   /** Ends the run: the app quits. */
   done: () => wren.invoke<null>("perf.done")
 };
