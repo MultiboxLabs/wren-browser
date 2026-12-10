@@ -25,6 +25,7 @@ import {
   type TabSplit
 } from "@/ipc";
 import { HOLDOUT_MARK } from "@/components/sidebar/folding";
+import { AHEAD_MARK } from "@/components/sidebar/sidebar";
 import { ITEM_MARK, rowBox } from "@/components/sidebar/item-drag";
 import { ZONE_MARK } from "@/components/sidebar/item-landing";
 import { MARKED_MARK, NESTED_INDENT } from "@/components/sidebar/rows";
@@ -330,11 +331,15 @@ function keyOf(said: Said, what: What): string {
   throw new Error(`No tab of a list is on page ${number}.`);
 }
 
+/** What `selector` finds that the sidebar shows: nothing of a space drawn ahead, out of sight. */
+const inSight = <T extends Element = HTMLElement>(selector: string) =>
+  [...document.querySelectorAll<T>(selector)].filter((element) => !element.closest(`[${AHEAD_MARK}]`));
+
 /** The element that draws an item, and is dragged: its own, or for a holdout the one that draws it out of its folder. */
 function drawnOf(said: Said, what: What) {
   const key = keyOf(said, what);
   const selector = isHoldout(what) ? `[${HOLDOUT_MARK}="${key}"] [draggable="true"]` : `[${ITEM_MARK}="${key}"]`;
-  return document.querySelector<HTMLElement>(selector);
+  return inSight(selector)[0] ?? null;
 }
 
 const notDrawn = (said: Said, what: What) =>
@@ -424,10 +429,10 @@ export const tileEdge =
 // these is the favourites': their grid, or the box drawn while there are
 // none.
 function zones() {
-  const list = document.querySelector<HTMLElement>("[data-tab-list]");
+  const list = inSight("[data-tab-list]")[0];
   const heading = list?.parentElement?.parentElement?.firstElementChild;
   if (!list || !heading?.hasAttribute(ZONE_MARK)) throw new Error("No space's list is drawn.");
-  const all = [...document.querySelectorAll<HTMLElement>(`[${ZONE_MARK}]`)];
+  const all = inSight(`[${ZONE_MARK}]`);
   const favorites = all.find((zone) => zone !== heading && zone !== list && !list.contains(zone));
   return { list, heading, favorites };
 }
@@ -596,15 +601,11 @@ export const pressEscape = () =>
 
 /** The keys of the items whose rows the sidebar draws as the selected tab's (`itemKey` in state/items.ts). */
 export const selectedKeys = () =>
-  [...document.querySelectorAll("[data-active-tab]")].map(
-    (row) => row.closest(`[${ITEM_MARK}]`)?.getAttribute(ITEM_MARK) ?? "none"
-  );
+  inSight("[data-active-tab]").map((row) => row.closest(`[${ITEM_MARK}]`)?.getAttribute(ITEM_MARK) ?? "none");
 
 /** The keys of the items whose rows the sidebar draws as marked, from the top. */
 export const markedKeys = () =>
-  [...document.querySelectorAll(`[${MARKED_MARK}]`)].map(
-    (row) => row.closest(`[${ITEM_MARK}]`)?.getAttribute(ITEM_MARK) ?? "none"
-  );
+  inSight(`[${MARKED_MARK}]`).map((row) => row.closest(`[${ITEM_MARK}]`)?.getAttribute(ITEM_MARK) ?? "none");
 
 /** The key of an item a check names, as `selectedKeys` gives them. */
 export async function itemKeyOf(what: What) {
@@ -614,7 +615,7 @@ export async function itemKeyOf(what: What) {
 
 /** Presses the list's New Tab row, which opens the omnibox for a new tab. */
 export function pressNewTab() {
-  const rows = [...document.querySelectorAll('[data-tab-list] [role="button"]')];
+  const rows = inSight('[data-tab-list] [role="button"]');
   const row = rows.find((row) => row.textContent === "New Tab");
   if (!row) throw new Error("The list has no New Tab row.");
   row.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
@@ -649,14 +650,14 @@ function keysSaid(said: Said, space: number) {
 
 /** The keys of the items drawn, each as often as it is: one that goes is drawn a moment beside the one that comes. */
 const keysDrawn = () =>
-  [...document.querySelectorAll(`[${ITEM_MARK}]`)]
+  inSight(`[${ITEM_MARK}]`)
     .map((element) => element.getAttribute(ITEM_MARK) ?? "")
     .sort()
     .join(" ");
 
 /** The boxes of every item drawn and of what takes drops, as text. */
 const boxes = () =>
-  [...document.querySelectorAll(`[${ITEM_MARK}], [${ZONE_MARK}]`)]
+  inSight(`[${ITEM_MARK}], [${ZONE_MARK}]`)
     .map((element) => {
       const { left, top, width, height } = element.getBoundingClientRect();
       return [left, top, width, height].map((length) => length.toFixed(1)).join();
@@ -687,7 +688,7 @@ export async function settled() {
 
 /** The boxes of what the sidebar draws, if it draws what the app says the window's space holds; or why not. */
 async function drawn() {
-  if (document.querySelectorAll("[data-tab-list]").length !== 1) return { boxes: "", why: "it draws two spaces" };
+  if (inSight("[data-tab-list]").length !== 1) return { boxes: "", why: "it draws two spaces" };
   const [said, shown] = [await read(), await appWindow.space()];
   const space = shown?.kind === "space" ? shown.id : -1;
   if (!spaces.includes(space)) return { boxes: "", why: "the window is on none of the run's spaces" };

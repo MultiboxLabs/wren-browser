@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import type { LibrarySettings } from "@/state/library";
 import type { TabItem } from "@/state/items";
-import { useSpace } from "@/state/space";
+import { useSpaceList } from "@/state/space";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
 import { DropMarkView } from "./drop-mark";
@@ -42,7 +42,7 @@ export function Favorites({
   settings: LibrarySettings;
   actions: ItemActions;
 }) {
-  const { profile } = useSpace();
+  const { profile } = useSpaceList();
   // An incognito window keeps none.
   const keeps = !profile?.offTheRecord;
   const drop = useItemDrop({

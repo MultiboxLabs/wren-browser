@@ -7,7 +7,16 @@
 // far (new-space.ts). A Mini Wren is on its profile, and takes the colour
 // of the space it was opened from, if it was from one.
 
-import { createContext, type ReactNode, useContext, useEffect, useEffectEvent, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  startTransition,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState
+} from "react";
 import {
   appWindow,
   follow,
@@ -143,12 +152,25 @@ type SpaceState = {
   slide: SpaceSlide;
   /** The spaces drawn beside the window's while the content moves between spaces (`slide.strip`). */
   beside: DrawnBeside[];
+  /**
+   * The spaces the sidebar draws ahead, out of sight, so a glide to one
+   * shows it as it is rather than drawing it as the glide starts: the space
+   * the content last came to rest on and those either side of it, but the
+   * window's. Chosen again once the content has come to rest, as a
+   * transition, so drawing them, and letting go of those no longer near,
+   * takes no frames from a glide, and the space left stays drawn meanwhile.
+   */
+  ahead: Space[];
 };
+
+/** The spaces the window can show, and the profile it is on: what changes seldom, unlike the rest of `SpaceState`. */
+type SpaceList = Pick<SpaceState, "spaces" | "profile">;
 
 /** A space drawn beside the window's, in its slot: how many spaces over, negative before. */
 export type DrawnBeside = { slot: number; space: Space };
 
 const SpaceContext = createContext<SpaceState | null>(null);
+const SpaceListContext = createContext<SpaceList | null>(null);
 
 export function SpaceProvider({
   miniWren = null,
@@ -173,7 +195,12 @@ export function SpaceProvider({
   const slide = useSpaceSlide(at, ids, order);
   const newSpace = useNewSpace(making, listed, slide);
   const draft = newSpace.state?.draft;
+  // Each space as the window draws it, the same object as long as the space
+  // is, so what draws a space's content isn't drawn again as the content
+  // moves between spaces.
+  const drawnSpaces = useMemo(() => new Map(spaces.map((entry) => [entry.id, spaceOf(entry)])), [spaces]);
   const entry = spaces.find(({ id }) => id === current);
+  const listedSpace = entry && drawnSpaces.get(entry.id);
   const profileEntry = profile ? listed?.find(({ id }) => id === profile.id) : undefined;
   const openedFrom = miniWren?.space != null ? entries?.find(({ id }) => id === miniWren.space) : undefined;
   // Until the spaces are read, the made-up one stands in, as the window's.
@@ -185,23 +212,34 @@ export function SpaceProvider({
           ? ofProfile(profile, profileEntry)
           : draft
             ? ofDraft(draft)
-            : entry
-              ? drawn(entry.id, entry)
-              : current === null
-                ? personal
-                : { ...personal, id: current },
-    [openedFrom, profile, profileEntry, draft, entry, current]
+            : (listedSpace ?? (current === null ? personal : { ...personal, id: current })),
+    [openedFrom, profile, profileEntry, draft, listedSpace, current]
   );
   // The spaces the strip draws beside the window's, as the window draws them.
   const { strip } = slide;
   const beside = useMemo(
     () =>
       strip.flatMap(({ slot, id }) => {
-        const found = id === at ? undefined : spaces.find((entry) => entry.id === id);
-        return found ? [{ slot, space: spaceOf(found) }] : [];
+        const found = id === at ? undefined : drawnSpaces.get(id);
+        return found ? [{ slot, space: found }] : [];
       }),
-    [strip, spaces, at]
+    [strip, drawnSpaces, at]
   );
+  // The space the window was on as the content last came to rest; none
+  // before it first does, so nothing is drawn ahead of the window's first frame.
+  const [rested, setRested] = useState<number | null>(null);
+  useEffect(() => {
+    if (!slide.beside && rested !== at) startTransition(() => setRested(at));
+  }, [slide.beside, at, rested]);
+  const ahead = useMemo(() => {
+    const place = rested === null ? -1 : rested === NEW_SPACE ? ids.length : ids.indexOf(rested);
+    if (place < 0) return [];
+    return [ids[place - 1], rested, ids[place + 1]].flatMap((id) => {
+      const found = id == null || id === at ? undefined : drawnSpaces.get(id);
+      return found ? [found] : [];
+    });
+  }, [rested, ids, at, drawnSpaces]);
+  const list = useMemo(() => ({ spaces, profile }), [spaces, profile]);
 
   // Which way `to` is from the window's space, by their order: 1 after, -1
   // before; null if either has no place.
@@ -245,10 +283,13 @@ export function SpaceProvider({
         show,
         showNow,
         slide,
-        beside
+        beside,
+        ahead
       }}
     >
-      {children}
+      <SpaceListContext value={list}>
+        <DrawnSpaceContext value={space}>{children}</DrawnSpaceContext>
+      </SpaceListContext>
     </SpaceContext>
   );
 }
@@ -258,6 +299,17 @@ export function useSpace() {
   const state = useContext(SpaceContext);
   if (!state) throw new Error("useSpace is used outside a SpaceProvider");
   return state;
+}
+
+/**
+ * The spaces the window can show, and the profile it is on, from the
+ * SpaceProvider around it: for what is drawn of every row, which
+ * `useSpace` would draw again each time the content moves.
+ */
+export function useSpaceList() {
+  const list = useContext(SpaceListContext);
+  if (!list) throw new Error("useSpaceList is used outside a SpaceProvider");
+  return list;
 }
 
 const DrawnSpaceContext = createContext<Space | null>(null);
@@ -277,6 +329,6 @@ export function DrawnSpace({ space, children }: { space: Space; children: ReactN
  */
 export function useDrawnSpace() {
   const drawnSpace = useContext(DrawnSpaceContext);
-  const { space } = useSpace();
-  return drawnSpace ?? space;
+  if (!drawnSpace) throw new Error("useDrawnSpace is used outside a SpaceProvider");
+  return drawnSpace;
 }

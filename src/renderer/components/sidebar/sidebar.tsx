@@ -36,7 +36,7 @@ import { useDownloadIndicator } from "@/state/downloads";
 import { type LibrarySettings, useSettings } from "@/state/library";
 import { useItems } from "@/state/items";
 import { usePins } from "@/state/pins";
-import { type Space, useDrawnSpace, useSpace } from "@/state/space";
+import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/state/space";
 import { SLIDE, spacing } from "@/state/space-slide";
 
 export type SidebarProps = {
@@ -51,6 +51,9 @@ export type SidebarProps = {
   /** It is out, and not the Library in its place: the downloads' shelf may show by itself. */
   visible: boolean;
 };
+
+/** Marks the page of a space drawn ahead, out of sight, as the drag checks leave it out. */
+export const AHEAD_MARK = "data-space-ahead";
 
 /** Where a space's content is drawn: the window's (0), or a slot beside it, how many spaces over (negative before). */
 type Page = number;
@@ -72,15 +75,48 @@ const CROSSFADE = 0.6;
 const WHOLE = 0.075;
 
 /**
+ * A page of the strip: a space's content at `page`, in front of the pages
+ * of a lower `layer`, or the form for a new space in the window's (`space`
+ * null); out of sight if drawn `ahead`.
+ */
+type StripPage = { key: number | "new-space"; space: Space | null; page: Page; layer: number; ahead: boolean };
+
+/**
+ * The strip's pages: the window's, `window`, or the new space's form for
+ * null, `beside` it as the strip draws them, each over the window's and the
+ * last chosen on top, and those drawn `ahead` that are neither. In the
+ * spaces' `order`, a new one last, as each stays where it is in the page as
+ * the window switches between them: moved, it would be laid out anew, and
+ * its list scrolled back to the top.
+ */
+function stripPages(order: number[], window: Space | null, beside: DrawnBeside[], ahead: Space[]): StripPage[] {
+  const placeOf = (id: number) => (id === NEW_SPACE ? order.length : order.indexOf(id));
+  const windowPlace = placeOf(window?.id ?? NEW_SPACE);
+  const pages = [
+    { key: window?.id ?? ("new-space" as const), space: window, page: 0, layer: 0, ahead: false },
+    ...beside.map(({ slot, space }, index) => ({ key: space.id, space, page: slot, layer: index + 1, ahead: false })),
+    ...ahead
+      .filter(({ id }) => id !== window?.id && !beside.some((each) => each.space.id === id))
+      .map((space) => ({ key: space.id, space, page: placeOf(space.id) < windowPlace ? -1 : 1, layer: 0, ahead: true }))
+  ];
+  return pages.sort((a, b) => placeOf(a.space?.id ?? NEW_SPACE) - placeOf(b.space?.id ?? NEW_SPACE));
+}
+
+/**
  * A space's content at `page`, a sidebar's width and a gap from the
- * window's for each page, drawn at the strip's `travel`. One beside the
- * window's takes no pointer, focus or VoiceOver. As the strip glides to a
- * space chosen, each fades by how far it is from showing. Otherwise the
- * window's fades only as it slides the short way a press makes, with
- * nothing beside it; beside another, each stays whole, as fingers move them.
+ * window's for each page, drawn at the strip's `travel`, over the pages of
+ * a lower `layer`. One beside the window's takes no pointer, focus or
+ * VoiceOver. As the strip glides to a space chosen, each fades by how far it
+ * is from showing. Otherwise the window's fades only as it slides the short
+ * way a press makes, with nothing beside it; beside another, each stays
+ * whole, as fingers move them. One drawn `ahead` is out of sight, and its
+ * style and layout are skipped until it shows, but kept, with where its list
+ * is scrolled to.
  */
 function SpacePage({
   page,
+  layer,
+  ahead,
   x,
   pitch,
   travel,
@@ -88,6 +124,8 @@ function SpacePage({
   children
 }: {
   page: Page;
+  layer: number;
+  ahead: boolean;
   x: MotionValue<number>;
   /** How far apart the pages are, in points. */
   pitch: MotionValue<number>;
@@ -123,10 +161,14 @@ function SpacePage({
     // is laid out anywhere new, and its tiles and rows don't slide as if
     // they had moved.
     <motion.div
-      inert={page !== 0}
-      aria-hidden={page !== 0 || undefined}
-      style={{ opacity, x: shifted }}
-      className="absolute inset-0 flex min-h-0 flex-col"
+      inert={page !== 0 || ahead}
+      aria-hidden={page !== 0 || ahead || undefined}
+      {...(ahead && { [AHEAD_MARK]: "" })}
+      style={{ opacity, x: shifted, zIndex: layer }}
+      className={cn(
+        "absolute inset-0 flex min-h-0 flex-col",
+        ahead && "pointer-events-none [content-visibility:hidden]"
+      )}
     >
       {children}
     </motion.div>
@@ -134,7 +176,18 @@ function SpacePage({
 }
 
 export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visible }: SidebarProps) {
-  const { space, spaces, profile, newSpace, startNewSpace, show, showNow, slide, beside: drawnBeside } = useSpace();
+  const {
+    space,
+    spaces,
+    profile,
+    newSpace,
+    startNewSpace,
+    show,
+    showNow,
+    slide,
+    beside: drawnBeside,
+    ahead: drawnAhead
+  } = useSpace();
   // While the omnibox for a new tab is open, the New Tab row is the selected
   // one, and no tab's is.
   useNoneSelected(omnibox.shown?.target === "new-tab");
@@ -183,16 +236,6 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
   const stripX = useTransform(() => swipe.get() * travel.get());
   // Read as the content moves, not as it was drawn.
   const fades = () => !slide.besideNow();
-  const content = (drawn: Space, page: Page) => (
-    // Each space's own, so one's tabs never leave or arrive in another's.
-    <SpaceColours space={drawn}>
-      <BrowserOfSpace space={drawn.id}>
-        <ListBelowContext value={page === 0 ? below : null}>
-          <SpaceContent omnibox={omnibox} address={page === 0 ? address : beside} settings={settings} />
-        </ListBelowContext>
-      </BrowserOfSpace>
-    </SpaceColours>
-  );
   const active = useTab(useTabShape().active);
   const addressBar = useAddressBar();
   // Read once for every space's content, not again as each comes in.
@@ -229,6 +272,23 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
   // The address field of a space beside the window's, which nothing opens over.
   const beside = useRef<HTMLDivElement>(null);
 
+  const content = (drawn: Space, page: Page, shown: boolean) => (
+    // Each space's own, so one's tabs never leave or arrive in another's.
+    <SpaceColours space={drawn}>
+      <BrowserOfSpace space={drawn.id}>
+        <ListBelowContext value={page === 0 ? below : null}>
+          <SpaceContent omnibox={omnibox} address={page === 0 ? address : beside} settings={settings} shown={shown} />
+        </ListBelowContext>
+      </BrowserOfSpace>
+    </SpaceColours>
+  );
+  const pages = stripPages(
+    spaces.map(({ id }) => id),
+    newSpace ? null : space,
+    drawnBeside,
+    drawnAhead
+  );
+
   return (
     <div ref={area} className="relative flex h-full flex-col">
       <div className="flex h-10 shrink-0 items-center">
@@ -253,26 +313,23 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
         style={{ maskImage: mask, maskComposite: "intersect" }}
         className={cn("-mx-2 flex min-h-0 flex-1 flex-col overflow-x-clip px-2", newSpace && "no-drag")}
       >
-        {/* Keyed by space, so a space's content drawn beside stays as it
-            is as the window switches to it, and only moves to the middle. */}
-        <motion.div style={{ x: stripX }} className="relative flex min-h-0 flex-1 flex-col">
-          {[
+        {/* Keyed by space, so a space's content drawn beside or ahead stays
+            as it is as the window switches to it, and only moves to the middle. */}
+        <motion.div style={{ x: stripX }} className="relative isolate flex min-h-0 flex-1 flex-col">
+          {pages.map(({ key, space: drawn, page, layer, ahead }) => (
             <SpacePage
-              key={newSpace ? "new-space" : space.id}
-              page={0}
+              key={key}
+              page={page}
+              layer={layer}
+              ahead={ahead}
               x={swipe}
               pitch={pitch}
               travel={travel}
               fades={fades}
             >
-              {newSpace ? <NewSpaceForm state={newSpace} /> : content(space, 0)}
-            </SpacePage>,
-            ...drawnBeside.map(({ slot: page, space: drawn }) => (
-              <SpacePage key={drawn.id} page={page} x={swipe} pitch={pitch} travel={travel} fades={fades}>
-                {content(drawn, page)}
-              </SpacePage>
-            ))
-          ]}
+              {drawn ? content(drawn, page, !ahead) : newSpace && <NewSpaceForm state={newSpace} />}
+            </SpacePage>
+          ))}
         </motion.div>
       </motion.div>
 
@@ -329,11 +386,15 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
   );
 }
 
-type SpaceContentProps = Pick<SidebarProps, "omnibox" | "address"> & { settings: LibrarySettings };
+type SpaceContentProps = Pick<SidebarProps, "omnibox" | "address"> & {
+  settings: LibrarySettings;
+  /** Whether it shows, or is drawn ahead, out of sight. */
+  shown: boolean;
+};
 
 /** What the sidebar shows of the space, below its toolbar: the address, the favourites, the pins and the tabs. */
-function SpaceContent({ omnibox, address, settings }: SpaceContentProps) {
-  const { profile } = useSpace();
+function SpaceContent({ omnibox, address, settings, shown }: SpaceContentProps) {
+  const { profile } = useSpaceList();
   const space = useDrawnSpace();
   const { active, ready } = useTabShape();
   const current = useTab(active);
@@ -373,7 +434,7 @@ function SpaceContent({ omnibox, address, settings }: SpaceContentProps) {
             settings={settings}
             actions={actions}
           />
-          <TabList omnibox={omnibox} pinned={items.pinned} tabs={items.tabs} actions={actions} />
+          <TabList omnibox={omnibox} pinned={items.pinned} tabs={items.tabs} actions={actions} shown={shown} />
         </ArrivalScope>
       </MarkingProvider>
       {dialog}

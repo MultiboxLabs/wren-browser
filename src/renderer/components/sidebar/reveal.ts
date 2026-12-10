@@ -1,16 +1,27 @@
 // Scrolls the sidebar's list to the active tab when it is switched to, if it
-// is out of view: by a shortcut, a link, or a tab opened below the fold.
+// is out of view: by a shortcut, a link, or a tab opened below the fold; and
+// as a space's list drawn ahead, out of sight, comes into view.
 
 import { type RefObject, useEffect, useRef } from "react";
 import { prefersReducedMotion } from "@/utils/motion";
 
 /**
- * Keeps the active tab's row (marked `data-active-tab`) in view in `scroller` as the active tab changes.
- * A row that is already in view stays where it is.
+ * Keeps the active tab's row (marked `data-active-tab`) in view in `scroller`
+ * as the active tab changes, while the list `shows`. A row that is already
+ * in view stays where it is.
  */
-export function useRevealActive(scroller: RefObject<HTMLElement | null>, active: number | string | undefined) {
+export function useRevealActive(
+  scroller: RefObject<HTMLElement | null>,
+  active: number | string | undefined,
+  shows: boolean
+) {
   const shown = useRef(false);
   useEffect(() => {
+    // Out of sight, the list isn't laid out, and its row can't be scrolled to.
+    if (!shows) {
+      shown.current = false;
+      return;
+    }
     // As the list first shows, its row is simply there; after, it scrolls in.
     const smooth = shown.current && !prefersReducedMotion();
     shown.current = true;
@@ -28,5 +39,5 @@ export function useRevealActive(scroller: RefObject<HTMLElement | null>, active:
       cancelAnimationFrame(frame);
       clearTimeout(grown);
     };
-  }, [scroller, active]);
+  }, [scroller, active, shows]);
 }

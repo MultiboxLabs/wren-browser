@@ -13,7 +13,7 @@ import type { OmniboxState } from "@/components/omnibox/shown";
 import { Glyph } from "@/components/ui/glyph";
 import { useTabShape } from "@/state/browser";
 import type { Item } from "@/state/items";
-import { useDrawnSpace, useSpace } from "@/state/space";
+import { useDrawnSpace, useSpaceList } from "@/state/space";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
 import { DropMarkView } from "./drop-mark";
@@ -31,7 +31,8 @@ export function TabList({
   omnibox,
   pinned,
   tabs: items,
-  actions
+  actions,
+  shown
 }: {
   omnibox: OmniboxState;
   /** The space's pins, over its tabs. */
@@ -39,8 +40,10 @@ export function TabList({
   /** The Browser's tabs, in their groups and splits. */
   tabs: Item[];
   actions: ItemActions;
+  /** Whether it shows, or is drawn ahead, out of sight. */
+  shown: boolean;
 }) {
-  const { profile } = useSpace();
+  const { profile } = useSpaceList();
   const space = useDrawnSpace();
   // The tab drawn selected: the active one, or the tab behind it while that
   // is a peek, whose row it is drawn on.
@@ -67,7 +70,7 @@ export function TabList({
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
-  useRevealActive(scroller, drawnSelected ?? undefined);
+  useRevealActive(scroller, drawnSelected ?? undefined, shown);
   const { above } = useListEdges(scroller, content, room);
   // What is dropped on the space's heading is pinned first; on the pins, it
   // lands among them, first as well with none drawn, as the heading lights

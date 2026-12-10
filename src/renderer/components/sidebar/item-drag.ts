@@ -23,7 +23,7 @@ import { type CSSProperties, type DragEvent, type PointerEvent, useSyncExternalS
 import { hasApp, type ItemRef, items as itemCalls, type MovingRef } from "@/ipc";
 import { useReadTabs } from "@/state/browser";
 import { type Item, itemKey, type ItemType } from "@/state/items";
-import { useDrawnSpace, useSpace } from "@/state/space";
+import { useDrawnSpace, useSpaceList } from "@/state/space";
 import { holdForDrag, holdThroughDrag, whenDragEnds } from "./drag-hold";
 import { carriesAddress } from "./dropped-address";
 import { useMarking } from "./marking";
@@ -188,7 +188,7 @@ export function droppedItems(data: DataTransfer, dragged: Dragged): MovingRef[] 
  */
 export function useDrawnProfile(): string | null {
   const space = useDrawnSpace();
-  const { spaces, profile } = useSpace();
+  const { spaces, profile } = useSpaceList();
   if (profile) return `${profile.offTheRecord ? OFF_THE_RECORD : KEPT}${profile.id}`;
   const entry = spaces.find(({ id }) => id === space.id);
   return entry ? `${KEPT}${entry.profile}` : null;

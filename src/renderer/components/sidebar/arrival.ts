@@ -190,7 +190,9 @@ export function useArrival<T extends HTMLElement>(identities: string[]): Ref<T> 
 
   useLayoutEffect(() => {
     const element = ref.current;
-    if (!element) return;
+    // Drawn nowhere before, it is new, and isn't measured, which would lay
+    // the page out as it is drawn.
+    if (!element || !origins.length) return;
     const box = element.getBoundingClientRect();
     // The likeliest place it came from that it is not still at: a split
     // pin's row that becomes its tab's is where the pin was, but not where
