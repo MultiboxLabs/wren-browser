@@ -54,51 +54,46 @@ const LAYERS = [
   { id: "front", circles: billows(19, 78, 128, 44), drift: 52 }
 ];
 
+// Each layer drifts as an element of its own, which Chromium moves as it
+// was drawn: drifting inside one drawing, the layers' blur would be drawn
+// again every frame. The box round them clips them as that drawing's edges
+// did.
 export function CloudSea() {
   return (
-    <svg
+    <div
       aria-hidden
-      className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2"
-      width={WIDTH}
-      height={HEIGHT}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 overflow-hidden"
+      style={{ width: WIDTH, height: HEIGHT }}
     >
-      <defs>
-        <filter id="migrate-sea-soft" x="-5%" y="-20%" width="110%" height="140%">
-          <feGaussianBlur stdDeviation="1.2" />
-        </filter>
-        {LAYERS.map(({ id }) => (
-          <linearGradient
-            key={id}
-            id={`migrate-sea-${id}`}
-            x1="0"
-            y1="0"
-            x2="0"
-            y2={HEIGHT}
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0.25" style={{ stopColor: `var(--sea-${id}-top)` }} />
-            <stop offset="1" style={{ stopColor: `var(--sea-${id}-bottom)` }} />
-          </linearGradient>
-        ))}
-      </defs>
       {LAYERS.map(({ id, circles, drift, reverse }) => (
-        <g
+        <svg
           key={id}
-          className="migrate-drift"
+          className="migrate-drift absolute inset-0 overflow-visible"
           style={
             { "--drift": `${drift}s`, animationDirection: reverse ? "alternate-reverse" : undefined } as CSSProperties
           }
-          fill={`url(#migrate-sea-${id})`}
-          filter="url(#migrate-sea-soft)"
+          width={WIDTH}
+          height={HEIGHT}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         >
-          {circles.map(([cx, cy, r]) => (
-            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} />
-          ))}
-          {/* Under its billows, the layer is whole down to the foot. */}
-          <rect x={-80} y={HEIGHT - 8} width={WIDTH + 160} height={20} />
-        </g>
+          <defs>
+            <filter id={`migrate-sea-soft-${id}`} x="-5%" y="-20%" width="110%" height="140%">
+              <feGaussianBlur stdDeviation="1.2" />
+            </filter>
+            <linearGradient id={`migrate-sea-${id}`} x1="0" y1="0" x2="0" y2={HEIGHT} gradientUnits="userSpaceOnUse">
+              <stop offset="0.25" style={{ stopColor: `var(--sea-${id}-top)` }} />
+              <stop offset="1" style={{ stopColor: `var(--sea-${id}-bottom)` }} />
+            </linearGradient>
+          </defs>
+          <g fill={`url(#migrate-sea-${id})`} filter={`url(#migrate-sea-soft-${id})`}>
+            {circles.map(([cx, cy, r]) => (
+              <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} />
+            ))}
+            {/* Under its billows, the layer is whole down to the foot. */}
+            <rect x={-80} y={HEIGHT - 8} width={WIDTH + 160} height={20} />
+          </g>
+        </svg>
       ))}
-    </svg>
+    </div>
   );
 }

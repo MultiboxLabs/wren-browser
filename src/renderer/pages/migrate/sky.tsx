@@ -71,6 +71,7 @@ export function Sky({ source, flight }: { source?: MigrateSource; flight: Flight
       <div className="migrate-day absolute -top-10 right-[90px] size-[120px] rounded-full bg-[radial-gradient(circle_at_42%_40%,#fffdf2_0%,#fff7dc_62%,#ffefc4_100%)] shadow-[0_0_60px_30px_rgb(255_240_205/0.6)]" />
       <Night />
       <Scene>
+        <FarClouds />
         <Scenery flight={flight} />
       </Scene>
       <CloudSea />
@@ -129,8 +130,9 @@ function Perch({ at, label, children }: { at: { x: number; y: number }; label: s
   );
 }
 
-// The design's scenery, as it drew it: far clouds and a flock by day, and
-// the arc. The sea of clouds along the foot is the sky's (cloud-sea.tsx).
+// The design's scenery, as it drew it: a flock by day, and the arc, with
+// the puffs and the blur the far clouds draw (`FarClouds`). The sea of
+// clouds along the foot is the sky's (cloud-sea.tsx).
 function Scenery({ flight }: { flight: Flight }) {
   const flying = typeof flight === "number";
   const wren = wrenAt(flight);
@@ -164,14 +166,6 @@ function Scenery({ flight }: { flight: Flight }) {
           <path d="M23 6Q27 5.6 30.5 7.8" strokeWidth="1.4" />
         </g>
       </defs>
-      <g className="migrate-day" filter="url(#migrate-far)" fill="#fff">
-        <g className="migrate-drift" style={drift(46)}>
-          <use href="#migrate-puffs" transform="translate(180 40) scale(1.6)" opacity=".5" />
-        </g>
-        <g className="migrate-drift" style={drift(38)}>
-          <use href="#migrate-puffs" transform="translate(760 120) scale(1.3)" opacity=".42" />
-        </g>
-      </g>
       {!flying && (
         <g className="text-(--flourish)" opacity=".55" transform="translate(700 50)">
           <use href="#migrate-bird" />
@@ -190,6 +184,33 @@ function Scenery({ flight }: { flight: Flight }) {
         mask="url(#migrate-arc-gap)"
       />
     </svg>
+  );
+}
+
+// Far clouds by day, each drifting as an element of its own, which Chromium
+// moves as it was drawn: drifting inside the scenery, their blur would be
+// drawn again every frame. They are far apart, so blurred one by one they
+// are as they were blurred together. The puffs and the blur are the
+// scenery's.
+function FarClouds() {
+  const cloud = (seconds: number, puffs: ReactNode) => (
+    <svg
+      aria-hidden
+      width={SCENE.width}
+      height={SCENE.height}
+      className="migrate-day migrate-drift absolute inset-0 overflow-visible"
+      style={drift(seconds)}
+    >
+      <g filter="url(#migrate-far)" fill="#fff">
+        {puffs}
+      </g>
+    </svg>
+  );
+  return (
+    <>
+      {cloud(46, <use href="#migrate-puffs" transform="translate(180 40) scale(1.6)" opacity=".5" />)}
+      {cloud(38, <use href="#migrate-puffs" transform="translate(760 120) scale(1.3)" opacity=".42" />)}
+    </>
   );
 }
 

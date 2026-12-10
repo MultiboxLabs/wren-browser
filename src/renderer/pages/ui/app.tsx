@@ -166,8 +166,10 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
           style={sidebar.motion.box}
           // Floating too, it moves the window by what of it is not a control,
           // as docked: the app, not the page's own events, sees the pointer
-          // leave it (components/sidebar/hover.ts).
-          className={cn("fixed pl-2", fullScreen && "hidden")}
+          // leave it (components/sidebar/hover.ts). A layer of its own, so
+          // that as it slides (by `left`, sidebar/motion.ts) Chromium moves
+          // what it drew rather than drawing it again each frame.
+          className={cn("fixed pl-2 will-change-transform", fullScreen && "hidden")}
           onPointerEnter={sidebar.enter}
           onPointerLeave={sidebar.leave}
         >
