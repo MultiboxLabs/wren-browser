@@ -2,7 +2,7 @@
    the pace of the whole flight, including the glides between flaps. */
 @media (prefers-reduced-motion: no-preference) {
   .about-wren {
-    transition: scale 160ms var(--ease-out-strong);
+    transition: scale var(--settings-control-duration) var(--ease-out-strong);
   }
 
   .about-wren:not([data-flying]):active {

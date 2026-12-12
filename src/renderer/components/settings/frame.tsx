@@ -57,7 +57,7 @@ export function SettingsFrame({
         <PaneBlur />
         <header className="drag pointer-events-none absolute inset-x-0 top-0 z-1 flex h-(--settings-header-height) items-center gap-2.5 pr-(--settings-pane-padding) pb-(--settings-pane-top) pl-2">
           {navigation && <div className="pointer-events-auto flex shrink-0">{navigation}</div>}
-          <h1 data-settings-title className="truncate text-(length:--settings-title) font-medium">
+          <h1 data-settings-title className="truncate text-(length:--settings-title) font-semibold">
             {title}
           </h1>
         </header>
