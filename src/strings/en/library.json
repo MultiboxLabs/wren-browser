@@ -36,6 +36,10 @@
     "name": "Downloads",
     "search": "Search Downloads…"
   },
+  "defaultBrowser": {
+    "make": "Make Wren Your Default",
+    "about": "Links from other apps will open here."
+  },
   "newProfile": {
     "title": "New Profile",
     "failed": "Could not create the profile.",

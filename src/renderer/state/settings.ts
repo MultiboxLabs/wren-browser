@@ -1,6 +1,7 @@
 // The user's settings, as the app keeps them, which every window reads and
 // the Settings window changes, and whether Wren is the default browser,
-// which the Settings window shows beside them.
+// which the Settings window shows beside them and the Library's card offers
+// to change.
 
 import { useEffect, useState } from "react";
 import {
@@ -61,6 +62,7 @@ export function useSettings() {
   const [shown, setShown] = useState<Settings>({
     archiveAfter: DEFAULT_ARCHIVE_AFTER,
     favoritesTipDismissed: false,
+    defaultBrowserCardDismissed: false,
     automaticUpdates: true,
     betaUpdates: false,
     channel: "dev",

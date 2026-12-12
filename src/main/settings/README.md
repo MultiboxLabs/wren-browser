@@ -6,7 +6,7 @@ A part. It is the user's settings and the Settings window they're changed in. [T
 
 - What follows a change to a setting, such as the updater following Automatic Updates and every profile following Password Manager.
 - The Settings window, built on `platform::PageWindow`, as the onboarding window is.
-- Whether Wren is the default browser, which the window shows beside the settings.
+- Whether Wren is the default browser, which the window shows beside the settings and every browser window's Library offers to change.
 - The pages people can open from About and More Settings.
 
 ## What goes elsewhere

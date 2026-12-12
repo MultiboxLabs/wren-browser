@@ -2,7 +2,7 @@
 // what it holds (profiles, spaces, boosts, downloads) under the window's
 // buttons, with the Settings window's button at its foot, and the list of
 // the one chosen, with a field to search it (and for the downloads, a filter
-// by profile).
+// by profile), and the default browser's card under it (default-browser.tsx).
 
 import { ArrowDownToLine, CircleUserRound, Orbit, Search, Settings } from "lucide-react";
 import { motion, useTransform } from "motion/react";
@@ -22,6 +22,7 @@ import { hasApp } from "@/ipc/app";
 import { settings } from "@/ipc/settings";
 import { type Section, SectionList } from "./sections";
 import { CreateDialog } from "./profile-dialogs";
+import { DefaultBrowserCard } from "./default-browser";
 import { FilterBar, FilterButton, useDownloadsFilter } from "@/components/downloads/filter";
 
 /** Each section, with what its search field says and, where the Library makes one, its New button. */
@@ -222,6 +223,9 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
           revealedDownload={revealed}
           downloadsProfile={filter.profile?.id ?? null}
         />
+
+        {/* Under the list, not in it, so it stays as the section changes. */}
+        <DefaultBrowserCard />
 
         <div className="flex h-12.5 shrink-0 items-center justify-end">
           {/* Downloads are not made here. */}

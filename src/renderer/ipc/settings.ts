@@ -15,6 +15,8 @@ export type Settings = {
   archiveAfter: ArchiveAfter;
   /** The user closed the box that shows where favourites go while there are none. */
   favoritesTipDismissed: boolean;
+  /** The user closed the card under the Library's list that offers to make Wren the default browser. */
+  defaultBrowserCardDismissed: boolean;
   /** New versions of Wren download by themselves, to install as it restarts or quits. */
   automaticUpdates: boolean;
   /** Wren takes beta versions too. On by default in a Beta build. */
