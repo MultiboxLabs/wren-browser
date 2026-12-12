@@ -3,11 +3,11 @@
 
 import { useEffect, useState } from "react";
 import { Group, LinkRow, Row } from "@/components/settings/group";
-import { WrenTile } from "@/components/tile-icon";
 import { hasApp, settings, type Versions } from "@/ipc";
 import type { PaneProps } from "@/pages/settings/pane";
 import { aboutLinks, openSettingsLink } from "@/pages/settings/links";
 import { strings } from "@/strings";
+import { WrenFlight } from "./wren-flight";
 
 export function AboutPane({ settings: { values, read } }: PaneProps) {
   const [versions, setVersions] = useState<Versions | null>(null);
@@ -22,7 +22,7 @@ export function AboutPane({ settings: { values, read } }: PaneProps) {
   return (
     <>
       <div className="flex flex-col items-center text-center">
-        <WrenTile size={72} />
+        <WrenFlight />
         <h2 className="mt-2 text-[22px] leading-7 font-semibold tracking-tight">{strings.settings.about.name}</h2>
         {versions && (
           <p className="mt-0.5 text-(--settings-label-2) select-text">
