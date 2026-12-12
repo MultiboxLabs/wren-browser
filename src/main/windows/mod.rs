@@ -46,7 +46,7 @@ pub use browsers::{open_browser, place_opened, with_browser_of};
 pub use close::{browser_closed, close, close_tab};
 pub use devtools::DevTools;
 pub(crate) use held_tabs::hold as open_in_tabs;
-pub use list::Windows;
+pub use list::{Kind, Windows};
 pub use move_tabs::{may_bring, move_to_place, profile_shown, remakes_for, show_brought};
 pub(crate) use open::count_crashes;
 pub use open::{new_incognito_window, new_window, open, open_for_profile, open_recent};
@@ -108,8 +108,8 @@ pub(super) fn open_held(state: &Rc<State>, mt: MainThread) {
     held_tabs::open_held(state, mt);
 }
 
-/// The window the user browses in, or else the newest other, that
-/// what the app opens for the user goes to. Never a Mini Wren, nor off the
+/// The window what the app opens for the user goes to: the tabbed window
+/// used last, or else the newest other. Never a Mini Wren, nor off the
 /// record, as Chromium opens links in a normal window; nor one on no
 /// space while the user makes one.
 pub(super) fn browsing_window(state: &State) -> Option<Rc<BrowserWindow>> {

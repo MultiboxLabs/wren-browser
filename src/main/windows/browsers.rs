@@ -11,7 +11,7 @@ use crate::db::SpaceId;
 use crate::ipc;
 use crate::spaces;
 use crate::tabs::placeholder;
-use crate::windows::{self, BrowserWindow, Place, WindowId};
+use crate::windows::{self, BrowserWindow, Kind, Place, WindowId};
 
 /// Calls `then` with window `id`'s Browser for `place`, making one first
 /// (`open_browser`) if it has none, or with why it has none: the window
@@ -123,8 +123,8 @@ fn failed_browser(state: &State, id: WindowId, place: &Place, error: &str) {
 /// Shows a Browser Chromium opened: a restored one back where it was
 /// (`place_tagged`), and any other (a link opened in a new window) in a
 /// window of its own, on the space it came from: its opener's, or else
-/// that of the window in front, as New Window's, if either is of its
-/// profile; otherwise its profile's most recently used space. A profile
+/// that of the tabbed window used last, as New Window's, if either is of
+/// its profile; otherwise its profile's most recently used space. A profile
 /// with no space gets a window on the profile. At startup, it goes in
 /// the window that waits for its first. Chromium names the opener of a
 /// link opened in a new window, noopener or not. An off-the-record one
@@ -150,7 +150,13 @@ pub fn place_opened(state: &Rc<State>, mt: MainThread, browser: Browser, opener:
     let space = opener
         .and_then(|opener| state.windows.of(&opener)?.space_opened_from(&opener))
         .filter(of_profile)
-        .or_else(|| state.windows.front()?.space().filter(of_profile))
+        .or_else(|| {
+            state
+                .windows
+                .last_used(Kind::Tabbed)?
+                .space()
+                .filter(of_profile)
+        })
         .or_else(|| spaces::recent(state, mt, &profile));
     let place = space.map_or_else(|| Place::of_profile(&profile), Place::Space);
     placeholder::adopt(&browser);

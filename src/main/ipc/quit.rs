@@ -1,5 +1,5 @@
 // Warn Before Quitting: Chromium decides when ⌘Q warns (Chrome's setting is
-// on), and the app asks in the page of the window in front (components/
+// on), and the app asks in the page of the window used last (components/
 // quit-dialog.tsx) in place of Chromium's "Hold ⌘Q to Quit" (`App::
 // quit_prompt`). The quit waits for the page's answer. ⌘Q again while it
 // asks quits, as Chrome's warning does on a second press, and hides it.
@@ -11,7 +11,7 @@ use wren::{MainThread, PopoverAnswer, QuitPrompt, WebView};
 
 use super::{WindowRef, give_back_keyboard, with_window};
 use crate::app::State;
-use crate::windows::WindowId;
+use crate::windows::{Kind, WindowId};
 
 /// The prompt open, and the window whose page asks it.
 pub struct OpenQuitPrompt {
@@ -38,10 +38,11 @@ enum Answer {
     Cancel,
 }
 
-/// Whose warning it is, for `App::quit_prompt`: the page of the window in
-/// use asks, a Mini Wren's too, or else of the window in front, once Chromium's
-/// call is over. With no window open there is nothing to lose, and nowhere
-/// to ask: it quits.
+/// Whose warning it is, for `App::quit_prompt`: the page of the window used
+/// last asks, a Mini Wren's too, once Chromium's call is over. The window
+/// asking comes to the front, as it is behind another while that one, such
+/// as Settings, is in use. With no window open there is nothing to lose, and
+/// nowhere to ask: it quits.
 pub fn show_quit_prompt(state: &Rc<State>, mt: MainThread, prompt: &QuitPrompt) -> PopoverAnswer {
     if prompt.again {
         // The quit goes on, and Wren closes the prompt: the page's dialog
@@ -57,7 +58,7 @@ pub fn show_quit_prompt(state: &Rc<State>, mt: MainThread, prompt: &QuitPrompt) 
         }
         return PopoverAnswer::None;
     }
-    let Some(window) = state.windows.in_use().or_else(|| state.windows.front()) else {
+    let Some(window) = state.windows.last_used(Kind::Any) else {
         return PopoverAnswer::None;
     };
     *state.quit_prompt.borrow_mut() = Some(OpenQuitPrompt {
@@ -75,7 +76,9 @@ pub fn show_quit_prompt(state: &Rc<State>, mt: MainThread, prompt: &QuitPrompt) 
         let shown = Shown {
             always_quit: !mt.quit_warning().managed,
         };
-        // The dialog takes the keyboard, for Return and Escape.
+        // The dialog takes the keyboard, for Return and Escape, in a window
+        // the user can see.
+        window.page.bring_forward();
         let _ = window.page.web_view.focus();
         let _ = window.page.web_view.send("quit.show", &shown);
     });

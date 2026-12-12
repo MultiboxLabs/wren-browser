@@ -17,7 +17,7 @@ use crate::pins;
 use crate::platform::{PageWindow, close_other_key_window};
 use crate::settings;
 use crate::tabs;
-use crate::windows;
+use crate::windows::{self, Kind};
 
 // What Development's Open Peek Tab opens.
 const PEEK_TAB_URL: &str = "https://wrenbrowser.com";
@@ -43,8 +43,9 @@ pub(super) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent)
 }
 
 // The window is the one of the Browser in the key window, or the key
-// window, or else the one the user was in last. A Mini Wren has
-// commands of its own (windows/mini_wren/commands.rs).
+// window, or else the tabbed window used last; Back acts on the key
+// window's alone. A Mini Wren has commands of its own
+// (windows/mini_wren/commands.rs).
 pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser: Option<Browser>) {
     let windows = &state.windows;
     // Needs no window; the menu follows the change.
@@ -75,12 +76,12 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     if id == menus::SHOW_SETTINGS {
         return settings::window::show(state, mt);
     }
-    // The window the user browses in answers, with its update card or a
+    // The tabbed window used last answers, with its update card or a
     // toast: a Mini Wren has neither.
     if id == menus::CHECK_FOR_UPDATES {
-        if let Some(front) = windows.front() {
-            front.page.bring_forward();
-            state.updates.check(state, front.id);
+        if let Some(tabbed) = windows.last_used(Kind::Tabbed) {
+            tabbed.page.bring_forward();
+            state.updates.check(state, tabbed.id);
         }
         return;
     }
@@ -98,12 +99,12 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     }
     let key = browser
         .and_then(|browser| windows.of(&browser))
-        .or_else(|| windows.in_use());
+        .or_else(|| windows.active(Kind::Any));
     // The page of the key window, a Mini Wren's or the Settings window's
     // too.
     if id == menus::TOGGLE_UI_DEVTOOLS || id == menus::RELOAD_UI {
         let settings = settings::window::current(state).filter(|page| page.is_active());
-        let window = key.or_else(|| windows.front());
+        let window = key.or_else(|| windows.last_used(Kind::Tabbed));
         let page = settings
             .as_deref()
             .or_else(|| window.as_ref().map(|window| &window.page));
@@ -124,8 +125,18 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     if let Some(window) = key.as_ref().filter(|window| window.is_mini_wren()) {
         return windows::mini_wren::command(state, mt, id, window);
     }
-    let window = key.or_else(|| windows.front());
-    // From the window in front, if one is.
+    // Not in a window behind another, such as Settings: the item is greyed
+    // out while no browser window is key.
+    if id == menus::BACK {
+        if let Some(window) = &key
+            && let Err(error) = tabs::back::go_back(state, window)
+        {
+            eprintln!("Wren could not go back: {error}");
+        }
+        return;
+    }
+    let window = key.or_else(|| windows.last_used(Kind::Tabbed));
+    // From the window it acts on, if there is one.
     if id == menus::NEW_WINDOW {
         return windows::new_window(state, mt, window.as_deref());
     }
@@ -160,12 +171,6 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     }
     if id == menus::CLOSE_TAB {
         return windows::close_tab(state, mt, &window);
-    }
-    if id == menus::BACK {
-        if let Err(error) = tabs::back::go_back(state, &window) {
-            eprintln!("Wren could not go back: {error}");
-        }
-        return;
     }
     if let Some(number) = id
         .strip_prefix(menus::FAVORITE)

@@ -9,19 +9,19 @@ use crate::app::State;
 use crate::ipc::{self, OmniboxTarget};
 use crate::menus;
 use crate::tabs;
-use crate::windows::{self, BrowserWindow};
+use crate::windows::{self, BrowserWindow, Kind};
 
 /// A main menu command in a Mini Wren. It closes, goes back, and copies its
 /// address, as any window does. New Tab and Open Location both open its
 /// own omnibox, for its page, if it shows an address: a Mini Wren has one
 /// page, so what is chosen opens there. On the New Tab page, its omnibox
-/// is open already. In a Mini Wren with no address they go to the window
-/// the user browses in, which comes forward for the omnibox, as New
+/// is open already. In a Mini Wren with no address they go to the tabbed
+/// window used last, which comes forward for the omnibox, as New
 /// Window does always, and as Chrome's in a popup go to its last tabbed
 /// window. The rest are for a window's tabs, sidebar and spaces, which a
 /// Mini Wren has none of.
 pub fn command(state: &Rc<State>, mt: MainThread, id: &str, window: &BrowserWindow) {
-    let front = state.windows.front();
+    let tabbed = state.windows.last_used(Kind::Tabbed);
     match id {
         menus::CLOSE_TAB | menus::CLOSE_WINDOW => windows::close(state, mt, window.id),
         menus::BACK => {
@@ -41,9 +41,9 @@ pub fn command(state: &Rc<State>, mt: MainThread, id: &str, window: &BrowserWind
         }
         // In the browser window: a Mini Wren has no Library.
         menus::SHOW_DOWNLOADS => {
-            if let Some(front) = front {
-                front.page.bring_forward();
-                ipc::send_reveal(&front, None);
+            if let Some(tabbed) = tabbed {
+                tabbed.page.bring_forward();
+                ipc::send_reveal(&tabbed, None);
             }
         }
         menus::NEW_TAB | menus::OPEN_LOCATION if window.is_on_new_tab_page() => {}
@@ -54,17 +54,17 @@ pub fn command(state: &Rc<State>, mt: MainThread, id: &str, window: &BrowserWind
         {
             ipc::send_show_omnibox(window, OmniboxTarget::Current, true);
         }
-        menus::NEW_WINDOW => windows::new_window(state, mt, front.as_deref()),
-        menus::NEW_INCOGNITO_WINDOW => windows::new_incognito_window(state, mt, front.as_deref()),
+        menus::NEW_WINDOW => windows::new_window(state, mt, tabbed.as_deref()),
+        menus::NEW_INCOGNITO_WINDOW => windows::new_incognito_window(state, mt, tabbed.as_deref()),
         menus::NEW_MINI_WREN => super::open_empty(state, mt),
         menus::NEW_TAB | menus::OPEN_LOCATION => {
-            let Some(front) = front else { return };
-            front.page.bring_forward();
+            let Some(tabbed) = tabbed else { return };
+            tabbed.page.bring_forward();
             let target = match id {
                 menus::NEW_TAB => OmniboxTarget::NewTab,
                 _ => OmniboxTarget::Current,
             };
-            ipc::send_show_omnibox(&front, target, true);
+            ipc::send_show_omnibox(&tabbed, target, true);
         }
         _ => {}
     }
