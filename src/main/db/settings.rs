@@ -1,6 +1,5 @@
-// The user's settings, which the Library changes. Each is a row of its own,
-// its value in JSON; one never set, or whose value can't be read, is its
-// default.
+// Each setting has a row of its own, with its value in JSON. A missing
+// or unreadable value takes the setting's default.
 
 use std::time::Duration;
 

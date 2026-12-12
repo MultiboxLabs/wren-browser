@@ -71,6 +71,10 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
         }
         return;
     }
+    // Whatever window is key, a Mini Wren too.
+    if id == menus::SHOW_SETTINGS {
+        return settings::window::show(state, mt);
+    }
     // The window the user browses in answers, with its update card or a
     // toast: a Mini Wren has neither.
     if id == menus::CHECK_FOR_UPDATES {
@@ -83,7 +87,7 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     // In the window the user browses in, whatever window is key, a
     // Mini Wren too (windows/show_page.rs).
     if id == menus::IMPORT {
-        return windows::show_page(state, mt, &pages::MIGRATE);
+        return windows::show_page(state, mt, &pages::MIGRATE.url());
     }
     // A window of the system's or a plain one, such as the About
     // panel, closes as it would in any app.
@@ -95,13 +99,19 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     let key = browser
         .and_then(|browser| windows.of(&browser))
         .or_else(|| windows.in_use());
-    // The page of the key window, a Mini Wren's too.
+    // The page of the key window, a Mini Wren's or the Settings window's
+    // too.
     if id == menus::TOGGLE_UI_DEVTOOLS || id == menus::RELOAD_UI {
-        if let Some(window) = key.or_else(|| windows.front()) {
+        let settings = settings::window::current(state).filter(|page| page.is_active());
+        let window = key.or_else(|| windows.front());
+        let page = settings
+            .as_deref()
+            .or_else(|| window.as_ref().map(|window| &window.page));
+        if let Some(page) = page {
             if id == menus::RELOAD_UI {
-                reload_ui(&window.page);
+                reload_ui(page);
             } else {
-                toggle_ui_devtools(&window.page);
+                toggle_ui_devtools(page);
             }
         }
         return;
@@ -141,9 +151,6 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     }
     if id == menus::SHOW_DOWNLOADS {
         return ipc::send_reveal(&window, None);
-    }
-    if id == menus::SHOW_SETTINGS {
-        return ipc::send_show_settings(&window);
     }
     if id == menus::NEW_TAB {
         return ipc::send_show_omnibox(&window, OmniboxTarget::NewTab, true);

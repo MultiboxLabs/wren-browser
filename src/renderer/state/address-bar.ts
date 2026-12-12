@@ -1,5 +1,5 @@
-// Where the page's address shows, as Address Bar in the Library's settings
-// says (db/settings.rs): atop the sidebar, or atop the page, in its card
+// Where the page's address shows, as Address Bar in Settings says
+// (db/settings.rs): atop the sidebar, or atop the page, in its card
 // (components/tab-view.tsx), the active side's in a split. Chromium's
 // bubbles hang off it, and the omnibox for the active tab opens over it.
 

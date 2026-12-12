@@ -1,9 +1,12 @@
 // The user's settings (db/settings.rs keeps them): what follows a change to
-// them, and whether Wren is the default browser, which the Library shows
-// beside them. A shorter time to archive tabs after archives those it makes
-// due at once, the updater follows Automatic Updates and Beta Updates, and
-// every profile follows the password manager and autofill. Analytics hears
-// of each setting the user changes, once it may.
+// them, and whether Wren is the default browser, which the Settings window
+// shows beside them (window.rs). A shorter time to archive tabs after
+// archives those it makes due at once, the updater follows Automatic
+// Updates and Beta Updates, and every profile follows the password manager
+// and autofill. Analytics hears of each setting the user changes, once it
+// may.
+
+pub mod window;
 
 use std::rc::Rc;
 
@@ -18,6 +21,7 @@ use crate::ipc;
 use crate::menus;
 use crate::profiles::filling::{self, Filler};
 use crate::tabs::archive;
+use crate::windows;
 
 /// Sets what `change` has, does what follows from each setting, tells
 /// every window, and gives every setting as it is now.
@@ -79,6 +83,15 @@ fn changed(change: &SettingsChange) -> Vec<(Setting, Value)> {
     .collect()
 }
 
+/// Where Chromium's own settings are, which hold the rest of what can be set.
+const CHROMIUM_SETTINGS: &str = "chrome://settings/";
+
+/// Shows Chromium's settings in a tab of the window the user browses in,
+/// which comes forward.
+pub fn show_chromium_settings(state: &Rc<State>, mt: MainThread) {
+    windows::show_page(state, mt, CHROMIUM_SETTINGS);
+}
+
 /// Moves the address to the other place, atop the sidebar or atop the page
 /// (the main menu's Toggle Address Bar), and tells every window.
 pub fn toggle_address_bar(state: &State) -> Result<(), String> {
@@ -96,8 +109,7 @@ pub fn toggle_address_bar(state: &State) -> Result<(), String> {
 }
 
 /// Asks macOS whether Wren is the default browser, at startup and as it
-/// changes, as Wren's change says only that it did: Set as Default
-/// Browser is checked as it is, and every window's page is told.
+/// changes. Update Set as Default Browser and the Settings window.
 pub fn check_default_browser(state: &Rc<State>, mt: MainThread) {
     let state = Rc::downgrade(state);
     mt.default_browser_state(move |result| {

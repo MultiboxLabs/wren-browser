@@ -87,7 +87,11 @@ body,
   --color-accent: var(--accent);
   --color-danger: var(--danger);
   --color-menu-fg: var(--menu-fg);
-  --color-menu-highlight: var(--menu-highlight);
+  /* Menus open under <body>, outside the controls that open them.
+     Test contrast against a darker sample so blue keeps white text
+     and light accents such as yellow get black. The fill stays exact. */
+  --color-menu-highlight: var(--system-accent, oklch(from var(--space) 0.55 c h));
+  --color-menu-highlight-fg: contrast-color(color-mix(in srgb, var(--system-accent, black) 80%, black));
   --color-raised: var(--raised);
   --color-raised-hover: var(--raised-hover);
   --color-prominent: var(--prominent);
@@ -212,7 +216,6 @@ body,
   --danger: oklch(0.52 0.2 27);
   /* Text in menus, tooltips and popovers: neutral, not the space's. */
   --menu-fg: rgb(0 0 0 / 0.85);
-  --menu-highlight: oklch(from var(--space) 0.55 c h);
   /* What stands out of the popover: an allowed permission's circle. */
   --inverse: rgb(28 28 30 / 0.88);
   --on-inverse: rgb(255 255 255);
@@ -251,7 +254,6 @@ body,
   --accent: var(--ink);
   --danger: oklch(0.78 0.15 27);
   --menu-fg: rgb(255 255 255 / 0.9);
-  --menu-highlight: oklch(from var(--space) 0.55 c h);
   --inverse: rgb(255 255 255 / 0.92);
   --on-inverse: rgb(28 28 30);
   --raised: rgb(255 255 255 / 0.1);
@@ -327,19 +329,24 @@ body,
   opacity: var(--glyph-4);
 }
 
-/* Liquid Glass (Wren's `-wren-glass`), for the UI's page alone, whose web
-   view is made with glass (pages/mod.rs). The glass fills the border box,
+/* Liquid Glass (Wren's `-wren-glass`), for pages whose web views are
+   made with glass (pages/mod.rs). The glass fills the border box,
    rounded by its largest corner radius (give it one: `rounded-panel`), and
    takes the place of the background, border and shadow, which draw only
    where Wren cannot draw glass. It follows the element's color-scheme, and
    pales while the window is out of use. `glass` is the regular glass,
    `glass-clear` the clearer one, and `glass-tint-*` tints either toward a
-   colour (`glass-tint-blue-500`, `glass-tint-[#f00]`). A `backdrop-filter`
-   on the element draws over its glass, not only where it has none, so only
-   a view without glass (the pages in tabs, Vite's in a browser) blurs. */
+   colour (`glass-tint-blue-500`, `glass-tint-[#f00]`). Use a CSS blur in
+   tabs and in the browser preview, where the glass property is absent. */
 @utility glass {
   -wren-glass: regular;
-  background: light-dark(rgb(255 255 255 / 0.72), rgb(40 40 44 / 0.72));
+  background: light-dark(rgb(255 255 255 / 0.48), rgb(255 255 255 / 0.13));
+  box-shadow:
+    inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.12)),
+    inset 0 1px 1px light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.16)),
+    inset 0 -1px 1px light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.09)),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.13), rgb(0 0 0 / 0.38)),
+    0 1px 3px rgb(0 0 0 / 0.09);
   @supports not (-wren-glass: regular) {
     backdrop-filter: blur(20px) saturate(1.6);
   }
@@ -400,7 +407,7 @@ body,
   -webkit-font-smoothing: subpixel-antialiased;
 }
 
-:root[data-scheme] :where(button, a, [role="button"], [role="menuitem"]) {
+:root[data-scheme] :where(button, a, [role="button"], [role^="menuitem"]) {
   cursor: default;
 }
 
@@ -457,6 +464,7 @@ body,
 @import "./components/space-background.css";
 @import "./components/sidebar/sidebar.css";
 @import "./components/sidebar/favorite.css";
+@import "./components/ui/button-group.css";
 @import "./components/ui/surface.css";
 @import "./components/ui/popover.css";
 @import "./components/downloads/flight.css";
@@ -477,6 +485,7 @@ body,
 @import "./components/sidebar/tab-alert.css";
 @import "./components/sidebar/update.css";
 @import "./components/ui/switch.css";
+@import "./components/settings/settings.css";
 @import "./components/theme-swatch.css";
 @import "./components/theme-picker/theme-picker.css";
 @import "./pages/onboarding/onboarding.css";

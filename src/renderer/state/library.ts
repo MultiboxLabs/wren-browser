@@ -1,25 +1,18 @@
-// What the Library shows: the profiles, their spaces, the boosts and the
-// settings. The profiles, the spaces and the settings are the app's; the
-// boosts are not real yet, and are made up here.
+// What the Library shows: the profiles, their spaces and the boosts. The
+// profiles and the spaces are the app's; the boosts are not real yet, and
+// are made up here.
 
 import { useEffect, useRef, useState } from "react";
 import {
   type AdBlock,
   adBlock,
-  type ArchiveAfter,
-  type DefaultBrowser,
-  defaultBrowser,
   hasApp,
-  type LinksFromApps,
   type NewSpace,
   type ProfileEntry,
   profiles,
-  type Settings,
-  settings,
   type SpaceEntry,
   spaces
 } from "@/ipc";
-import { strings } from "@/strings";
 
 /**
  * The user's profiles, as the app lists them, while `open`: read again each
@@ -161,78 +154,3 @@ export const boosts: Boost[] = [
   { id: "roblox", name: "My Roblox Boost", host: "www.roblox.com", on: true },
   { id: "github", name: "Bigger Diffs", host: "github.com", on: false }
 ];
-
-/** The app's own (db/settings.rs). */
-export const DEFAULT_ARCHIVE_AFTER: ArchiveAfter = "12h";
-
-/** The app's own (db/settings.rs). */
-export const DEFAULT_LINKS_FROM_APPS: LinksFromApps = "miniWren";
-
-export const archiveAfterOptions: { id: ArchiveAfter; label: string }[] = [
-  { id: "12h", label: strings.library.archiveAfter.hours12 },
-  { id: "24h", label: strings.library.archiveAfter.hours24 },
-  { id: "7d", label: strings.library.archiveAfter.days7 },
-  { id: "30d", label: strings.library.archiveAfter.days30 }
-];
-
-export type LibrarySettings = ReturnType<typeof useSettings>;
-
-/**
- * The user's settings, as the app keeps them, read again each time the
- * Library opens and followed as they change, here or in another window.
- * Until they are read (`read`), they are the defaults. `update` shows a
- * change at once; if the app can't keep it, they are read again.
- */
-export function useSettings(open: boolean) {
-  const [shown, setShown] = useState<Settings>({
-    archiveAfter: DEFAULT_ARCHIVE_AFTER,
-    favoritesTipDismissed: false,
-    automaticUpdates: true,
-    betaUpdates: false,
-    // Until read: Beta Updates shows once the app says it may.
-    channel: "dev",
-    shareUsageData: true,
-    blockAdsInNewProfiles: true,
-    passwordManager: true,
-    autofill: true,
-    windowMargins: true,
-    addressBar: "sidebar",
-    askBeforeProfileMove: true,
-    linksFromApps: DEFAULT_LINKS_FROM_APPS
-  });
-  const [read, setRead] = useState(false);
-  const refresh = () =>
-    void settings.get().then(
-      (values) => {
-        setShown(values);
-        setRead(true);
-      },
-      () => {}
-    );
-  useEffect(() => {
-    if (open && hasApp) refresh();
-  }, [open]);
-  useEffect(() => (hasApp ? settings.onChanged(setShown) : undefined), []);
-  const update = (change: Partial<Omit<Settings, "channel">>) => {
-    setShown((shown) => ({ ...shown, ...change }));
-    if (hasApp) settings.update(change).then(setShown, refresh);
-  };
-  return { values: shown, read, update, defaultBrowser: useDefaultBrowser(open) };
-}
-
-/**
- * Whether Wren is the default browser, asked each time the Library opens and
- * followed as it changes; null until macOS says. `set` asks the user to make
- * it so.
- */
-function useDefaultBrowser(open: boolean) {
-  const [shown, setShown] = useState<DefaultBrowser | null>(null);
-  useEffect(() => {
-    if (open && hasApp) defaultBrowser.get().then(setShown, () => {});
-  }, [open]);
-  useEffect(() => (hasApp ? defaultBrowser.onChanged(setShown) : undefined), []);
-  const set = () => {
-    if (hasApp) defaultBrowser.set().then(setShown, () => {});
-  };
-  return { state: shown, set };
-}

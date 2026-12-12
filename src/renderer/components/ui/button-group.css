@@ -1,0 +1,79 @@
+/* Wren Runtime drops glass under a scale. Grow its box by half the
+   increase on each side, and scale only the buttons and their dividers. */
+.button-group-glass {
+  --group-scale: 1;
+  --group-transition: 190ms cubic-bezier(0.25, 0, 0.35, 1);
+}
+.button-group-glass:active {
+  --group-scale: 1.025;
+}
+.button-group-glass > .glass {
+  inset: calc((1 - var(--group-scale)) * 50%);
+}
+/* At 1× the top and bottom would each move 0.45px and round back to rest. */
+@media (resolution: 1dppx) {
+  .button-group-glass:active > .glass {
+    inset-block: -1px;
+  }
+}
+/* A new native tint can take a frame or two to appear. Fade white over
+   the glass and its fallback so both keep time with the press. */
+.button-group-glass > .glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: light-dark(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06));
+  opacity: 0;
+}
+.button-group-glass:active > .glass::after {
+  opacity: 1;
+}
+.button-group-glass > .button-group-content {
+  scale: var(--group-scale);
+}
+
+/* Grow the highlight around the glyph without moving the hit target. */
+.button-group-plain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--hover);
+  scale: calc(28 / 30);
+  opacity: 0;
+}
+.button-group-plain:enabled:is(:hover, :active)::before,
+.button-group-plain[data-state="open"]::before {
+  scale: 1;
+  opacity: 1;
+}
+.button-group-plain:enabled:active::before,
+.button-group-plain[data-state="open"]::before {
+  background: var(--pressed);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button-group-plain::before {
+    transition:
+      scale var(--group-transition),
+      opacity var(--group-transition);
+  }
+  .button-group-glass > .glass {
+    transition: inset var(--group-transition);
+  }
+  .button-group-glass > .glass::after {
+    transition: opacity var(--group-transition);
+  }
+  .button-group-glass > .button-group-content {
+    transition: scale var(--group-transition);
+  }
+}
+
+/* Keep the gap between the buttons while the line is hidden.
+   A disabled button has no hover, so the line beside it stays. */
+button:enabled:hover + .button-group-separator,
+.button-group-separator:has(+ button:enabled:hover) {
+  opacity: 0;
+}

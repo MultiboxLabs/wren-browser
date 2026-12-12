@@ -3,7 +3,7 @@
 // data.
 
 /** A section of the Library. */
-export type LibrarySection = "profiles" | "spaces" | "boosts" | "downloads" | "settings";
+export type LibrarySection = "profiles" | "spaces" | "boosts" | "downloads";
 
 export type PageEvent = { event: "library_opened"; section: LibrarySection } | { event: "downloads_shelf_opened" };
 

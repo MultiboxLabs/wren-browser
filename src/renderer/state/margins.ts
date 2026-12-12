@@ -1,5 +1,5 @@
-// Whether the window leaves a gap round the page, as Window Margins in the
-// Library's settings says (db/settings.rs). Off, the page fills the window
+// Whether the window leaves a gap round the page, as Window Margins in
+// Settings says (db/settings.rs). Off, the page fills the window
 // (pages/ui/app.tsx).
 
 import { createContext, useContext } from "react";

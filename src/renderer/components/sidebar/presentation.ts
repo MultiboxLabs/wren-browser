@@ -4,7 +4,7 @@
 // opened is open, or the space has no tab, and away otherwise. And its
 // width, kept between runs, and whether the Library is open in its place.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { downloads, hasApp, menu, type SidebarState } from "@/ipc";
 import { useAddressBar } from "@/state/address-bar";
 import { useShowing, useTabShape } from "@/state/browser";
@@ -12,7 +12,6 @@ import { useSpace } from "@/state/space";
 import { useHolds } from "@/components/ui/hold";
 import type { LibraryReveal } from "@/components/library/library";
 import { LIBRARY_RAIL, useLibraryMotion } from "@/components/library/motion";
-import type { Section } from "@/components/library/sections";
 import { useSidebarHover } from "./hover";
 import { type Presentation, useSidebarMotion, useWindowButtons } from "./motion";
 import { useSaveSidebar } from "./state";
@@ -50,23 +49,16 @@ export function useSidebarPresentation(saved: SidebarState | null, omniboxOnAddr
   const [opened, hold] = useHolds();
   // The Library, which takes the sidebar's place while it is open, so it is
   // out from the render that opens it: not inert by the time the Library
-  // takes the keyboard. A request opens it at a section: the downloads
-  // (Window ▸ Downloads, or Chromium asking for them) or the settings
-  // (Wren ▸ Settings…).
+  // takes the keyboard. A request opens it at the downloads (Window ▸
+  // Downloads, or Chromium asking for them).
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [reveal, setReveal] = useState<LibraryReveal | null>(null);
-  const reveals = useRef(0);
   useEffect(() => {
     if (!hasApp) return;
-    const open = (section: Section, download: string | null) => {
-      setReveal({ section, download, key: ++reveals.current });
+    return downloads.onReveal((download) => {
+      setReveal({ download });
       setLibraryOpen(true);
-    };
-    const stops = [
-      downloads.onReveal((download) => open("downloads", download)),
-      menu.onShowSettings(() => open("settings", null))
-    ];
-    return () => stops.forEach((stop) => stop());
+    });
   }, []);
   const { active, ready } = useTabShape();
   const showing = useShowing();

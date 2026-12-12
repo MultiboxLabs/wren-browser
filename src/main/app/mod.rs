@@ -63,6 +63,8 @@ pub struct State {
     /// The onboarding window, while the user goes through it, before the
     /// app starts (onboarding.rs).
     pub(crate) onboarding: RefCell<Option<Rc<PageWindow>>>,
+    /// The Settings window, while it is open (settings/window.rs).
+    pub(crate) settings_window: RefCell<Option<Rc<PageWindow>>>,
     /// What the main menu has the window in front allow, as it was set last
     /// (menus/main_menu.rs).
     pub(crate) menu_front: Cell<menus::Front>,
@@ -76,7 +78,7 @@ pub struct State {
     /// browses in has its Browser (windows/held_tabs.rs).
     pub(crate) held_tabs: RefCell<Vec<String>>,
     /// Whether Wren is the default browser, as macOS said last; none before
-    /// it says (settings.rs).
+    /// it says (settings/).
     pub(crate) default_browser: Cell<Option<DefaultBrowserState>>,
 }
 
@@ -106,6 +108,7 @@ impl State {
             quit_prompt: RefCell::default(),
             tab_switcher: TabSwitcher::default(),
             onboarding: RefCell::default(),
+            settings_window: RefCell::default(),
             menu_front: Cell::new(menus::Front {
                 switching: true,
                 blocked: false,

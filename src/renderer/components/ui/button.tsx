@@ -1,6 +1,7 @@
 // A button, as the window's controls are: borderless in a toolbar, filled
-// in a grid, or raised on a popover. It scales down while pressed, shows as
-// pressed while what it opens is open, and dims while disabled.
+// in a grid, or raised on a popover. It scales down on press unless a glass
+// group scales the whole row. It stays pressed while its menu or popover is
+// open and dims while disabled.
 
 import { type HTMLMotionProps, motion } from "motion/react";
 import {
@@ -8,10 +9,12 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
+  useContext,
   useImperativeHandle,
   useLayoutEffect,
   useRef
 } from "react";
+import { InGlassGroup } from "./button-group";
 import { press, restingBox } from "./press";
 import { Tooltip, type TooltipSide } from "./tooltip";
 import { cn } from "@/utils/cn";
@@ -168,6 +171,8 @@ export function Button({
 }: ButtonProps) {
   const { ref: forwarded, ...rest } = props as { ref?: Ref<HTMLButtonElement> } & typeof props;
   const form = shape ?? (children === undefined ? "square" : "text");
+  const inGlassGroup = useContext(InGlassGroup);
+  const fill = inGlassGroup && variant === "plain" ? "button-group-plain relative isolate" : variants[variant].off;
   // One that opens a popover or a menu (Radix marks its trigger so) still
   // scales, but reports the box it rests in: what hangs off it must not move
   // as it scales.
@@ -188,14 +193,14 @@ export function Button({
   return (
     <Tooltip label={tooltip ? label : undefined} side={tooltipSide}>
       <motion.button
-        {...press(scale ?? shapes[form].scale)}
+        {...(!inGlassGroup && press(scale ?? shapes[form].scale))}
         ref={ref}
         type="button"
         aria-label={form === "text" ? undefined : label}
         className={cn(
           "group/button no-drag shrink-0 disabled:text-fg-4",
           shapes[form].className,
-          pressed ? variants[variant].on : variants[variant].off,
+          pressed ? variants[variant].on : fill,
           className
         )}
         {...rest}

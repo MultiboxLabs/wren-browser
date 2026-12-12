@@ -1,14 +1,15 @@
 // Whether Wren is the browser macOS opens web links with, and asking the user
-// to make it so, as the Library does. macOS asks the user itself.
-// Wren asks again each time the app becomes active, so a change made in
-// System Settings is seen too; `defaultBrowser.changed` tells every window
-// either way.
+// to make it so, as the Settings window and onboarding do. macOS asks the
+// user itself. Wren asks again each time the app becomes active, so a
+// change made in System Settings is seen too; `defaultBrowser.changed` tells
+// the Settings window either way.
 
 use serde::Serialize;
 use wren::{DefaultBrowserState, Error, MainThread, PageCall, WebView};
 
 use super::failed;
 use crate::app::State;
+use crate::settings;
 
 /// What `defaultBrowser.get`, `.set` and `.changed` say.
 #[derive(Serialize)]
@@ -40,8 +41,7 @@ pub fn handle(web_view: &WebView, mt: MainThread) {
     });
 
     // Asks the user to make it so, and answers once macOS's prompt goes,
-    // with what they chose. Every window is told by the change that follows
-    // (`broadcast_default_browser`).
+    // with what they chose. The Settings window also hears of the change.
     let _ = web_view.handle_call("defaultBrowser.set", move |call| {
         mt.set_as_default_browser(move |result| answer(call, result));
     });
@@ -55,14 +55,12 @@ fn answer(call: PageCall, result: Result<DefaultBrowserState, Error>) {
     };
 }
 
-/// Tells every window's page whether Wren is the default browser, as it
-/// changed (`settings::check_default_browser`).
+/// Tells the Settings window's page whether Wren is the default browser, as
+/// it changed (`settings::check_default_browser`).
 pub fn broadcast_default_browser(state: &State, default: DefaultBrowserState) {
-    let default = DefaultBrowser::of(default);
-    for window in state.windows.all() {
-        let _ = window
-            .page
+    if let Some(page) = settings::window::current(state) {
+        let _ = page
             .web_view
-            .send("defaultBrowser.changed", &default);
+            .send("defaultBrowser.changed", &DefaultBrowser::of(default));
     }
 }

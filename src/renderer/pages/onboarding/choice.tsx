@@ -1,7 +1,7 @@
 // An option of a yes-or-no step (the ad blocker, the password manager, the
-// default browser): a
-// card with room to say what it means: its icon (option-icons.tsx), its
-// title over a sentence or two, and a radio circle.
+// default browser): a card with room to say what it means: its icon
+// (components/option-icons.tsx), its title over a sentence or two, and a
+// radio circle.
 
 import type { ReactNode } from "react";
 import { Option, RadioMark } from "./option";

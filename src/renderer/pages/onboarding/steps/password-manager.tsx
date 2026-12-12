@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { Choice } from "@/pages/onboarding/choice";
-import { KeyIcon, NoKeyIcon } from "@/pages/onboarding/option-icons";
+import { KeyIcon, NoKeyIcon } from "@/components/option-icons";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";

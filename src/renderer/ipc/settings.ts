@@ -44,5 +44,9 @@ export const settings = {
   /** Sets what is given, and answers with every setting as it is now. */
   update: (change: Partial<Omit<Settings, "channel">>) => wren.invoke<Settings>("settings.update", change),
   /** A setting changed, in this window or another. */
-  onChanged: (listener: (settings: Settings) => void) => wren.on<Settings>("settings.changed", listener)
+  onChanged: (listener: (settings: Settings) => void) => wren.on<Settings>("settings.changed", listener),
+  /** Opens the Settings window, or brings it forward (a browser window's page). */
+  showWindow: () => wren.invoke<null>("settings.showWindow"),
+  /** Shows Chromium's settings in a tab of the window the user browses in (the Settings window's page). */
+  showChromium: () => wren.invoke<null>("settings.showChromium")
 };

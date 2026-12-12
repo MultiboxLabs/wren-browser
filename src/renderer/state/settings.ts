@@ -1,0 +1,106 @@
+// The user's settings, as the app keeps them, which every window reads and
+// the Settings window changes, and whether Wren is the default browser,
+// which the Settings window shows beside them.
+
+import { useEffect, useState } from "react";
+import {
+  type AddressBar,
+  type ArchiveAfter,
+  type DefaultBrowser,
+  defaultBrowser,
+  follow,
+  hasApp,
+  type LinksFromApps,
+  type Settings,
+  settings
+} from "@/ipc";
+import { strings } from "@/strings";
+
+/** The app's own (db/settings.rs). */
+export const DEFAULT_ARCHIVE_AFTER: ArchiveAfter = "12h";
+
+/** The app's own (db/settings.rs). */
+export const DEFAULT_LINKS_FROM_APPS: LinksFromApps = "miniWren";
+
+/** Where the page's address can show, as the previews in Appearance name each place. */
+export const addressBarOptions: { id: AddressBar; label: string }[] = [
+  { id: "sidebar", label: strings.settings.addressBar.sidebar },
+  { id: "top", label: strings.settings.addressBar.abovePage }
+];
+
+/** Where a link from another app can open, as the menu names each place. */
+export const linksFromAppsOptions: { id: LinksFromApps; label: string }[] = [
+  { id: "miniWren", label: strings.settings.openUrlsIn.miniWren },
+  { id: "tab", label: strings.settings.openUrlsIn.newTab }
+];
+
+/** How long a tab can go unused before it is archived, as the menu names each. */
+export const archiveAfterOptions: { id: ArchiveAfter; label: string }[] = [
+  { id: "12h", label: strings.settings.archiveTabsAfter.hours12 },
+  { id: "24h", label: strings.settings.archiveTabsAfter.hours24 },
+  { id: "7d", label: strings.settings.archiveTabsAfter.days7 },
+  { id: "30d", label: strings.settings.archiveTabsAfter.days30 }
+];
+
+export type SettingsState = ReturnType<typeof useSettings>;
+
+/**
+ * The user's settings, read as the page mounts and followed as they change,
+ * here or in another window. Until they are read (`read`), they are the
+ * defaults, and they stay so if the first reading `failed`. `update` shows a
+ * change at once; if the app can't keep it, they are read again.
+ */
+export function useSettings() {
+  const [shown, setShown] = useState<Settings>({
+    archiveAfter: DEFAULT_ARCHIVE_AFTER,
+    favoritesTipDismissed: false,
+    automaticUpdates: true,
+    betaUpdates: false,
+    // Until read: Beta Updates shows once the app says it may.
+    channel: "dev",
+    shareUsageData: true,
+    blockAdsInNewProfiles: true,
+    passwordManager: true,
+    autofill: true,
+    windowMargins: true,
+    addressBar: "sidebar",
+    askBeforeProfileMove: true,
+    linksFromApps: DEFAULT_LINKS_FROM_APPS
+  });
+  const [status, setStatus] = useState<"loading" | "read" | "failed">(hasApp ? "loading" : "read");
+  const show = (values: Settings | null) => {
+    if (!values) {
+      setStatus((status) => (status === "loading" ? "failed" : status));
+      return;
+    }
+    setShown(values);
+    setStatus("read");
+  };
+  useEffect(() => {
+    if (!hasApp) return;
+    return follow(readSettings, settings.onChanged, show);
+  }, []);
+  const update = (change: Partial<Omit<Settings, "channel">>) => {
+    setShown((shown) => ({ ...shown, ...change }));
+    if (hasApp) settings.update(change).catch(readSettings).then(show);
+  };
+  return { values: shown, read: status === "read", failed: status === "failed", update };
+}
+
+const readSettings = () => settings.get().catch(() => null);
+
+/**
+ * Whether Wren is the default browser, asked as the page mounts and followed
+ * as it changes; null until macOS says. `set` asks the user to make it so.
+ */
+export function useDefaultBrowser() {
+  const [shown, setShown] = useState<DefaultBrowser | null>(null);
+  useEffect(() => {
+    if (!hasApp) return;
+    return follow(defaultBrowser.get, defaultBrowser.onChanged, setShown);
+  }, []);
+  const set = () => {
+    if (hasApp) defaultBrowser.set().then(setShown, () => {});
+  };
+  return { state: shown, set };
+}

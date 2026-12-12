@@ -10,7 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
-import type { LibrarySettings } from "@/state/library";
+import type { SettingsState } from "@/state/settings";
 import type { TabItem } from "@/state/items";
 import { useSpaceList } from "@/state/space";
 import { cn } from "@/utils/cn";
@@ -39,7 +39,7 @@ export function Favorites({
   favorites: TabItem[];
   read: boolean;
   settled: boolean;
-  settings: LibrarySettings;
+  settings: SettingsState;
   actions: ItemActions;
 }) {
   const { profile } = useSpaceList();

@@ -1,9 +1,10 @@
 // The Library, which takes the sidebar's place while it is open: a rail of
-// what it holds (profiles, spaces, boosts, downloads, settings) under the
-// window's buttons, and the list of the one chosen, with a field to search it
-// (and for the downloads, a filter by profile).
+// what it holds (profiles, spaces, boosts, downloads) under the window's
+// buttons, with the Settings window's button at its foot, and the list of
+// the one chosen, with a field to search it (and for the downloads, a filter
+// by profile).
 
-import { ArrowDownToLine, CircleUserRound, Orbit, Paintbrush, Search, Settings } from "lucide-react";
+import { ArrowDownToLine, CircleUserRound, Orbit, Search, Settings } from "lucide-react";
 import { motion, useTransform } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,14 +15,13 @@ import { FOOTER_BUTTON, FooterPlus } from "@/components/sidebar/footer";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
 import { LIBRARY_RAIL, type LibraryMotion, listShift, railShift, sidebarShift } from "./motion";
-import { useProfiles, useSettings, useSpaces } from "@/state/library";
+import { useProfiles, useSpaces } from "@/state/library";
 import { useSpace } from "@/state/space";
 import { analytics } from "@/ipc/analytics";
-import { browser } from "@/ipc/browser";
 import { hasApp } from "@/ipc/app";
+import { settings } from "@/ipc/settings";
 import { type Section, SectionList } from "./sections";
 import { CreateDialog } from "./profile-dialogs";
-import { DefaultBrowserCard } from "./default-browser";
 import { FilterBar, FilterButton, useDownloadsFilter } from "@/components/downloads/filter";
 
 /** Each section, with what its search field says and, where the Library makes one, its New button. */
@@ -45,10 +45,7 @@ const sections: { id: Section; name: string; icon: Icon; search: string; create?
     name: strings.library.downloads.name,
     icon: ArrowDownToLine,
     search: strings.library.downloads.search
-  },
-  // TODO: boosts feature
-  // { id: "boosts", name: "Boosts", icon: Paintbrush, search: "Search Boosts…", create: "New Boost" },
-  { id: "settings", name: strings.library.settings.name, icon: Settings, search: strings.library.settings.search }
+  }
 ];
 const DEFAULT_SECTION: Section = "spaces";
 
@@ -59,12 +56,12 @@ export type LibraryProps = {
   width: number;
   /** Its steps in and out, which the sidebar and the window's buttons follow too. */
   motion: LibraryMotion;
-  /** The last request to open it at a section, at one of its downloads if it names one. */
+  /** The last request to show Downloads. */
   reveal: LibraryReveal | null;
 };
 
-/** A request to open the Library at a section; each `key` is a request of its own. */
-export type LibraryReveal = { section: Section; download: string | null; key: number };
+/** Each request is a new object, even for the same download. */
+export type LibraryReveal = { download: string | null };
 
 export function Library({ open, onClose, width, motion: steps, reveal }: LibraryProps) {
   const [section, setSection] = useState<Section>(DEFAULT_SECTION);
@@ -79,7 +76,6 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
   const serial = useRef(0);
   const { profiles, failed, reload, create, rename, remove, openWindow } = useProfiles(open);
   const spaces = useSpaces(open);
-  const settings = useSettings(open);
   const filter = useDownloadsFilter(profiles);
   const { startNewSpace } = useSpace();
   const shown = sections.find(({ id }) => id === section)!;
@@ -114,9 +110,9 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
   };
   useEffect(() => {
     if (!reveal) return;
-    choose(reveal.section);
+    choose("downloads");
     setRevealed(reveal.download);
-  }, [reveal?.key]);
+  }, [reveal]);
 
   return (
     // Closed, it is not laid out at all: its box, over the sidebar's and
@@ -154,14 +150,24 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
             </Button>
           ))}
         </div>
-        {/* Where the sidebar's Library button was, so it is still under the pointer. */}
-        <div className="flex h-12.5 shrink-0 items-center pl-2">
+        {/* Back where the sidebar's Library button was, so it is still
+            under the pointer, and Settings across from it. */}
+        <div className="flex h-12.5 shrink-0 items-center justify-between px-2">
           <Button
             variant="quiet"
             icon={BackIcon}
             label={strings.library.panel.close}
             className={FOOTER_BUTTON}
             onClick={onClose}
+          />
+          <Button
+            variant="quiet"
+            icon={Settings}
+            label={strings.library.panel.settings}
+            className={FOOTER_BUTTON}
+            onClick={() => {
+              if (hasApp) settings.showWindow().catch(() => {});
+            }}
           />
         </div>
       </motion.nav>
@@ -215,32 +221,10 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
           onDelete={remove}
           revealedDownload={revealed}
           downloadsProfile={filter.profile?.id ?? null}
-          settings={settings}
         />
 
-        {/* Under the list, not in it, once macOS has said, so it does not
-            change as it is read. */}
-        {section === "settings" && settings.defaultBrowser.state && (
-          <div className="shrink-0 pt-2">
-            <DefaultBrowserCard state={settings.defaultBrowser.state} onSet={settings.defaultBrowser.set} />
-          </div>
-        )}
-
         <div className="flex h-12.5 shrink-0 items-center justify-end">
-          {/* Chromium's settings hold the rest of what can be set. */}
-          {section === "settings" && (
-            <Button
-              variant="filled"
-              className="font-medium"
-              onClick={() => {
-                onClose();
-                browser.open("chrome://settings");
-              }}
-            >
-              {strings.library.panel.moreSettings}
-            </Button>
-          )}
-          {/* Downloads and settings are not made here. */}
+          {/* Downloads are not made here. */}
           {shown.create && (
             <Button
               variant="quiet"

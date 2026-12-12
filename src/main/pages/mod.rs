@@ -35,6 +35,9 @@ pub struct Page {
     /// Its page may draw elements as Liquid Glass (`-wren-glass`), and its
     /// `backdrop-filter` blurs draw beside the glass, with Core Animation.
     pub glass: bool,
+    /// The page takes clicks in drag areas. Without this, a press there
+    /// starts moving the window straight away.
+    pub drag_area_clicks: bool,
 }
 
 pub const UI: Page = Page {
@@ -46,6 +49,7 @@ pub const UI: Page = Page {
     wheel_phases: true,
     icons: true,
     glass: true,
+    drag_area_clicks: true,
 };
 
 /// The window the user goes through before the app is theirs
@@ -59,6 +63,20 @@ pub const ONBOARDING: Page = Page {
     wheel_phases: false,
     icons: true,
     glass: false,
+    drag_area_clicks: true,
+};
+
+/// The Settings window (settings/window.rs) uses Liquid Glass for Back and Forward.
+pub const SETTINGS: Page = Page {
+    host: "settings",
+    messages: true,
+    embeds_views: false,
+    anchors: false,
+    in_tabs: false,
+    wheel_phases: false,
+    icons: false,
+    glass: true,
+    drag_area_clicks: false,
 };
 
 pub const GAME: Page = Page {
@@ -70,6 +88,7 @@ pub const GAME: Page = Page {
     wheel_phases: false,
     icons: false,
     glass: false,
+    drag_area_clicks: false,
 };
 
 /// Bringing the user's things over from another browser, in a tab. It calls
@@ -84,6 +103,7 @@ pub const MIGRATE: Page = Page {
     wheel_phases: false,
     icons: true,
     glass: false,
+    drag_area_clicks: false,
 };
 
 /// Wren's controls, colours and type in a tab, drawn on a theme the page
@@ -97,11 +117,12 @@ pub const DESIGN: Page = Page {
     wheel_phases: false,
     icons: false,
     glass: false,
+    drag_area_clicks: false,
 };
 
 // One for each folder of src/renderer/pages, which are what Vite builds and
 // what the renderer knows as the app's own (`__PAGES__`, vite.config.ts).
-const PAGES: [&Page; 5] = [&UI, &ONBOARDING, &GAME, &MIGRATE, &DESIGN];
+const PAGES: [&Page; 6] = [&UI, &ONBOARDING, &SETTINGS, &GAME, &MIGRATE, &DESIGN];
 
 // `FOLDERS`, the folders of src/renderer/pages, as build.rs finds them.
 include!(concat!(env!("OUT_DIR"), "/pages.rs"));
@@ -156,7 +177,6 @@ impl Page {
     /// A web view of the page in `profile`, for a window of the app's own
     /// (`platform::PageWindow`): the browser's UI, see-through where the
     /// page draws nothing, and dragging the window where the page lets it.
-    /// A click there, a press that does not move, is still the page's.
     pub fn web_view(&self, profile: &Profile) -> Option<WebView> {
         let options = WebViewOptions {
             kind: WebViewKind::BrowserUi,
@@ -168,7 +188,7 @@ impl Page {
             wheel_phases: self.wheel_phases,
             glass: self.glass,
             drags_window: true,
-            drag_area_clicks: true,
+            drag_area_clicks: self.drag_area_clicks,
             transparent: true,
             ..Default::default()
         };

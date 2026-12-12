@@ -34,7 +34,7 @@ pub use paths::{data_dir, home_dir, resources_dir};
 pub use property_list::read_property_list;
 pub use secrets::{BrowserKey, chromium_key, decrypt};
 pub use shortcut::GlobalShortcut;
-pub use system::{OS_NAME, Privacy, app_version, open_privacy_settings, os_version};
+pub use system::{OS_NAME, Privacy, accent_colour, app_version, open_privacy_settings, os_version};
 pub use updater::{Updater, UpdaterOptions, UpdaterState};
 pub use window::{
     Backdrop, DevToolsWindow, PageWindow, WindowKind, WindowSize, close_other_key_window,

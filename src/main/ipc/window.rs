@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, WebView};
@@ -6,7 +6,7 @@ use wren::{MainThread, WebView};
 use super::{WindowRef, failed, give_back_keyboard, with_window};
 use crate::app::State;
 use crate::db::SpaceId;
-use crate::platform::PageWindow;
+use crate::platform::{self, PageWindow};
 use crate::tabs::input::{self, InputLock};
 use crate::windows::{self, BrowserWindow, Place};
 
@@ -179,7 +179,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 }
 
 /// How a page's handlers find its window again, which they cannot own: a
-/// browser window's, or the onboarding's.
+/// browser window's, the onboarding's or the Settings window's.
 pub trait PageRef: Clone + 'static {
     /// The app, or why it is gone.
     fn app(&self) -> Result<Rc<State>, String>;
@@ -218,8 +218,50 @@ impl PageRef for WindowRef {
     }
 }
 
+// Onboarding and Settings each own a page window directly. A handler
+// belongs to the window that registered it, even if another opens later.
+#[derive(Clone)]
+pub(super) struct PageWindowRef {
+    state: Weak<State>,
+    window: Weak<PageWindow>,
+}
+
+impl PageRef for PageWindowRef {
+    fn app(&self) -> Result<Rc<State>, String> {
+        self.state.upgrade().ok_or("The app is closing.".into())
+    }
+
+    fn with_page<A>(
+        &self,
+        run: impl FnOnce(&PageWindow) -> Result<A, String>,
+    ) -> Result<A, String> {
+        let window = self.window.upgrade().ok_or("The window is closing.")?;
+        run(&window)
+    }
+}
+
+/// Registers a page window's calls and tells its page when it becomes active.
+pub(super) fn handle_page_window(
+    window: &Rc<PageWindow>,
+    state: &Rc<State>,
+    mt: MainThread,
+) -> PageWindowRef {
+    let page = PageWindowRef {
+        state: Rc::downgrade(state),
+        window: Rc::downgrade(window),
+    };
+    handle_page(&window.web_view, &page);
+    let weak = page.window.clone();
+    window.watch_active(mt, move |active| {
+        if let Some(window) = weak.upgrade() {
+            show_active(&window, active);
+        }
+    });
+    page
+}
+
 /// The calls any page's window answers, of the window alone.
-pub fn handle_page(web_view: &WebView, page: &impl PageRef) {
+fn handle_page(web_view: &WebView, page: &impl PageRef) {
     // The page has drawn what it shows: the window is shown, the first time,
     // and the first of the app's says how long it took to open.
     let weak = page.clone();
@@ -248,6 +290,13 @@ pub fn handle_page(web_view: &WebView, page: &impl PageRef) {
             page.set_dark(dark);
             Ok(())
         })
+    });
+
+    // The colour the user chose for the system's controls, as #rrggbb;
+    // "window.accentColour" says when it changes, where the window's part
+    // watches it.
+    let _ = web_view.handle("window.accentColour", move |()| {
+        Ok::<_, String>(platform::accent_colour())
     });
 
     // Where the window's buttons are, or null while they are hidden.
@@ -305,6 +354,13 @@ pub fn send_profile(window: &BrowserWindow) {
 /// forward as a press in the sidebar does.
 pub fn send_choose_space(window: &BrowserWindow, space: SpaceId) {
     let _ = window.page.web_view.send("window.chooseSpace", &space);
+}
+
+/// Tells the page the user chose another accent colour.
+pub fn send_accent_colour(window: &PageWindow) {
+    let _ = window
+        .web_view
+        .send("window.accentColour", &platform::accent_colour());
 }
 
 /// Tells the page the window is going full screen, or coming back.

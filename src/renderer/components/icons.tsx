@@ -82,6 +82,26 @@ function Arrow({ size = 17, flip }: Props & { flip?: boolean }) {
   );
 }
 
+/**
+ * A chevron up over a chevron down, close together, as the system marks a
+ * pop-up button: each narrow and steep, a little apart.
+ */
+export function ChevronsUpDownIcon({ size = 8, strokeWidth = 1.5 }: Props) {
+  // Whole points each way at its size, so it sits in the middle of an even
+  // box rather than half a point off it.
+  return (
+    <svg width={size} height={(size * 10) / 8} viewBox="0 0 8 10" fill="none" aria-hidden>
+      <path
+        d="M2 3.4 4 1l2 2.4M2 6.6 4 9l2-2.4"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export const BackIcon = (props: Props) => <Arrow {...props} />;
 export const ForwardIcon = (props: Props) => <Arrow {...props} flip />;
 

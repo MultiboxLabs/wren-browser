@@ -23,12 +23,17 @@ const INSET = 2;
 export function Switch({
   checked,
   onCheckedChange,
-  label
+  label,
+  labelledBy,
+  describedBy
 }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   /** Its name, where no label beside it says it. */
   label?: string;
+  /** The element that names it, and the one that says what it does, by their IDs: a row's. */
+  labelledBy?: string;
+  describedBy?: string;
 }) {
   const knob = useRef<HTMLSpanElement>(null);
   // Where the press began, and how far the knob can go; then, once the
@@ -50,6 +55,8 @@ export function Switch({
       checked={checked}
       onCheckedChange={onCheckedChange}
       aria-label={label}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
       onPointerDown={(event) => {
         if (event.button !== 0 || !knob.current) return;
         const track = event.currentTarget;
