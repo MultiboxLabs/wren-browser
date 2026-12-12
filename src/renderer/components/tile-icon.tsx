@@ -1,6 +1,6 @@
 // An icon as the system's settings draw theirs: a glyph in white on a
 // rounded square of colour, lit from above, with a hairline of light round
-// its top edge and a soft shadow under it. For what is no app's but sits
+// its top edge and a soft shadow under it, as large as the tile is. For what is no app's but sits
 // among apps' icons or reads as a setting or an option. The glyph is drawn
 // in the square's 100 units; .claude/skills/tile-icons says how to draw one.
 // A badge on a tile's corner is a disc of its own, ringed in white
@@ -18,6 +18,7 @@ const SQUIRCLE =
 export const TONES = {
   green: ["rgb(88 214 118)", "rgb(36 158 72)"],
   grey: ["rgb(168 168 174)", "rgb(112 112 118)"],
+  graphite: ["rgb(112 112 118)", "rgb(58 58 64)"],
   wren: ["rgb(150 156 255)", "rgb(98 105 230)"],
   slate: ["rgb(142 150 166)", "rgb(88 96 112)"],
   sky: ["rgb(110 196 255)", "rgb(36 118 238)"],
@@ -54,7 +55,8 @@ export function TileIcon({
       height={size}
       viewBox="0 0 100 100"
       aria-hidden
-      className="shrink-0 drop-shadow-[0_1px_1.5px_rgb(0_0_0/0.28)]"
+      className="shrink-0"
+      style={{ filter: `drop-shadow(0 ${size / 40}px ${size / 25}px rgb(0 0 0 / 0.2))` }}
     >
       <defs>
         <Fill id={`${id}-fill`} top={top} bottom={bottom} />

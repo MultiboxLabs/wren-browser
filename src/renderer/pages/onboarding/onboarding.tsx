@@ -16,7 +16,7 @@ import { SpaceBackground } from "@/components/space-background";
 import { DEFAULT_ICON } from "@/components/space-icon";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { type MigrateState, useMigrate } from "@/state/migrate";
-import { NEW_SPACE, personal, type Space } from "@/state/space";
+import { NEW_SPACE, neutralSpace, personal, type Space } from "@/state/space";
 import { useShowWindow, useSystemScheme, useWindowTheme } from "@/state/window";
 import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme";
 import type { Choices, Step } from "./step";
@@ -59,9 +59,6 @@ const stepsFor = (choices: Choices) => STEPS.filter(({ shown }) => shown?.(choic
 // How far a step slides as the next comes in, or the last comes back.
 const SLIDE = 24;
 
-// A grey with no hue, so the clean slate's text and fills are neutral.
-const NEUTRAL = "#8e8e93";
-
 const FADE = { duration: 0.35, ease: "easeOut" } as const;
 
 export function Onboarding() {
@@ -77,7 +74,10 @@ export function Onboarding() {
   const step = stepsFor(choices)[at.index];
   const painted = paintedFor(step, choices);
   const scheme = useSystemScheme();
-  const space = useMemo(() => (painted ? themed(choices.theme) : neutral(scheme)), [painted, choices.theme, scheme]);
+  const space = useMemo(
+    () => (painted ? themed(choices.theme) : neutralSpace(scheme)),
+    [painted, choices.theme, scheme]
+  );
   useWindowTheme(space);
   return (
     // With Reduced Motion, the steps fade and do not slide.
@@ -205,14 +205,6 @@ function Steps({
     </div>
   );
 }
-
-// The clean slate: the system's light or dark, with neutral text.
-const neutral = (scheme: "light" | "dark"): Space => ({
-  ...personal,
-  theme: defaultTheme(NEUTRAL),
-  color: NEUTRAL,
-  scheme
-});
 
 // The window as the first space's will be, in `theme`: as the space being
 // made, whose colours are drawn at once as the user picks them, not tweened

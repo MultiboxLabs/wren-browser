@@ -2,7 +2,7 @@
   "panel": {
     "label": "Library",
     "close": "Close Library (Esc)",
-    "moreSettings": "More Settings…",
+    "settings": "Settings",
     "loading": "Loading"
   },
   "spaces": {
@@ -35,24 +35,6 @@
   "downloads": {
     "name": "Downloads",
     "search": "Search Downloads…"
-  },
-  "settings": {
-    "name": "Settings",
-    "search": "Search Settings…"
-  },
-  "archiveAfter": {
-    "hours12": "12 hours",
-    "hours24": "24 hours",
-    "days7": "7 days",
-    "days30": "30 days"
-  },
-  "defaultBrowser": {
-    "isDefault": "Wren Is Your Default Browser",
-    "isDefaultAbout": "Links from other apps will open here.",
-    "make": "Make Wren Your Default",
-    "makeAbout": "Links from other apps will open here.",
-    "managed": "Your organisation chooses the default browser.",
-    "makeDefault": "Make Default"
   },
   "newProfile": {
     "title": "New Profile",

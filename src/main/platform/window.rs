@@ -19,6 +19,10 @@ pub enum WindowSize {
     /// Its content is this always, as a setup assistant's is: no resizing,
     /// no zoom and no full screen.
     Fixed((f64, f64)),
+    /// Its content is as wide as `size` always, as a settings window's is,
+    /// and starts as tall; the user can make it taller, or shorter down to
+    /// `min_height`.
+    FixedWidth { size: (f64, f64), min_height: f64 },
 }
 
 /// What shows through the page where it draws nothing: the desktop and the
@@ -30,6 +34,9 @@ pub enum Backdrop {
     /// A floating panel's, clearer, so more of what is behind shows: for a
     /// window that is one panel, as a Mini Wren on the New Tab page is.
     Panel,
+    /// A sidebar's, as clear as a panel's but lighter: for a window drawn
+    /// on it from edge to edge, as the Settings window is.
+    Sidebar,
 }
 
 /// Whether a window brings the app forward as it takes the keyboard.
@@ -249,6 +256,12 @@ impl PageWindow {
     /// has finished moving the focus between windows.
     pub fn watch_active(&self, mt: MainThread, changed: impl Fn(bool) + 'static) {
         self.native.watch_active(mt, changed);
+    }
+
+    /// Calls `changed` each time the user picks another accent colour
+    /// (`platform::accent_colour`), while the window is open.
+    pub fn watch_accent_colour(&self, changed: impl Fn() + 'static) {
+        self.native.watch_accent_colour(changed);
     }
 
     /// Calls `crashed` each time the page crashes, as it is reloaded.

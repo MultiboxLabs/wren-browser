@@ -26,7 +26,7 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 | [`peeks/`](peeks/README.md)           | The peeks, the tabs another tab opens in front of it until they are closed, expanded or split                                  |
 | [`profiles/`](profiles/README.md)     | Making, renaming and deleting a profile, and what every profile follows                                                        |
 | [`downloads/`](downloads/README.md)   | The downloads the shelf and the Library list                                                                                   |
-| `settings.rs`                         | What follows a change to the settings, and whether Wren is the default browser, which the Library shows beside them            |
+| [`settings/`](settings/README.md)     | The Settings window, what follows a change to the settings, and whether Wren is the default browser, which it shows            |
 | `updates.rs`                          | Wren's own updates. What the updater is doing, told to the About page and each window's update card, and Check for Updates…    |
 | `onboarding.rs`                       | The onboarding window, and starting the app once the user is through it                                                        |
 | [`extensions/`](extensions/README.md) | The extensions Wren ships, and which profiles get them                                                                         |

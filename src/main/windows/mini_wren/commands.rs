@@ -46,12 +46,6 @@ pub fn command(state: &Rc<State>, mt: MainThread, id: &str, window: &BrowserWind
                 ipc::send_reveal(&front, None);
             }
         }
-        menus::SHOW_SETTINGS => {
-            if let Some(front) = front {
-                front.page.bring_forward();
-                ipc::send_show_settings(&front);
-            }
-        }
         menus::NEW_TAB | menus::OPEN_LOCATION if window.is_on_new_tab_page() => {}
         menus::NEW_TAB | menus::OPEN_LOCATION
             if window

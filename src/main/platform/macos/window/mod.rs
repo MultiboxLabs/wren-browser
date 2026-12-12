@@ -35,13 +35,13 @@ use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
     NSApplication, NSApplicationActivationOptions, NSApplicationDidBecomeActiveNotification,
     NSApplicationDidResignActiveNotification, NSAutoresizingMaskOptions, NSBackingStoreType,
-    NSRunningApplication, NSToolbar, NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial,
-    NSVisualEffectState, NSVisualEffectView, NSWindow, NSWindowDidBecomeKeyNotification,
-    NSWindowDidBecomeMainNotification, NSWindowDidEndLiveResizeNotification,
-    NSWindowDidExitFullScreenNotification, NSWindowDidResignKeyNotification,
-    NSWindowDidResignMainNotification, NSWindowDidResizeNotification, NSWindowStyleMask,
-    NSWindowTitleVisibility, NSWindowToolbarStyle, NSWindowWillEnterFullScreenNotification,
-    NSWorkspace,
+    NSRunningApplication, NSSystemColorsDidChangeNotification, NSToolbar, NSView,
+    NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView,
+    NSWindow, NSWindowDidBecomeKeyNotification, NSWindowDidBecomeMainNotification,
+    NSWindowDidEndLiveResizeNotification, NSWindowDidExitFullScreenNotification,
+    NSWindowDidResignKeyNotification, NSWindowDidResignMainNotification,
+    NSWindowDidResizeNotification, NSWindowStyleMask, NSWindowTitleVisibility,
+    NSWindowToolbarStyle, NSWindowWillEnterFullScreenNotification, NSWorkspace,
 };
 use objc2_foundation::{
     NSNotification, NSNotificationCenter, NSPoint, NSRect, NSSize, NSString, ns_string,
@@ -92,12 +92,16 @@ impl PageWindow {
             | NSWindowStyleMask::Closable
             | NSWindowStyleMask::Miniaturizable
             | NSWindowStyleMask::FullSizeContentView;
-        let (size, min_size) = match size {
+        let (size, min_size, max_width) = match size {
             WindowSize::Resizable { size, min } => {
                 style |= NSWindowStyleMask::Resizable;
-                (size, min)
+                (size, min, None)
             }
-            WindowSize::Fixed(size) => (size, size),
+            WindowSize::FixedWidth { size, min_height } => {
+                style |= NSWindowStyleMask::Resizable;
+                (size, (size.0, min_height), Some(size.0))
+            }
+            WindowSize::Fixed(size) => (size, size, None),
         };
         let frame = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(size.0, size.1));
         let window = match kind {
@@ -114,6 +118,9 @@ impl PageWindow {
         };
         unsafe { window.setReleasedWhenClosed(false) };
         window.setContentMinSize(NSSize::new(min_size.0, min_size.1));
+        if let Some(width) = max_width {
+            window.setContentMaxSize(NSSize::new(width, f64::MAX));
+        }
         window.setTitle(&NSString::from_str(title));
         // An empty compact toolbar makes the title bar tall enough for the
         // buttons wherever the page puts them (set_buttons).
@@ -247,6 +254,19 @@ impl PageWindow {
         });
     }
 
+    pub fn watch_accent_colour(&self, changed: impl Fn() + 'static) {
+        let block = RcBlock::new(move |_: NonNull<NSNotification>| changed());
+        let observer = unsafe {
+            NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
+                Some(NSSystemColorsDidChangeNotification),
+                None,
+                None,
+                &block,
+            )
+        };
+        self.observers.borrow_mut().push(observer);
+    }
+
     // Runs `check` whenever whether the window is in use may have changed:
     // once AppKit has finished moving key and main between windows, and the
     // app has become active or resigned.
@@ -331,6 +351,7 @@ fn material(backdrop: Backdrop) -> NSVisualEffectMaterial {
     match backdrop {
         Backdrop::Window => NSVisualEffectMaterial::UnderWindowBackground,
         Backdrop::Panel => NSVisualEffectMaterial::HUDWindow,
+        Backdrop::Sidebar => NSVisualEffectMaterial::Sidebar,
     }
 }
 

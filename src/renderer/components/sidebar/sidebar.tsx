@@ -33,7 +33,7 @@ import { TabList } from "./tab-list";
 import { UpdateCard } from "./update";
 import { BrowserOfSpace, useClearMarks, useNoneSelected, useTab, useTabShape } from "@/state/browser";
 import { useDownloadIndicator } from "@/state/downloads";
-import { type LibrarySettings, useSettings } from "@/state/library";
+import { type SettingsState, useSettings } from "@/state/settings";
 import { useItems } from "@/state/items";
 import { usePins } from "@/state/pins";
 import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/state/space";
@@ -239,7 +239,7 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
   const active = useTab(useTabShape().active);
   const addressBar = useAddressBar();
   // Read once for every space's content, not again as each comes in.
-  const settings = useSettings(true);
+  const settings = useSettings();
   const indicator = useDownloadIndicator();
   // The latest downloads, over the bottom of the content, which fades out under them.
   const shelf = useShelf(visible && !newSpace);
@@ -387,7 +387,7 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
 }
 
 type SpaceContentProps = Pick<SidebarProps, "omnibox" | "address"> & {
-  settings: LibrarySettings;
+  settings: SettingsState;
   /** Whether it shows, or is drawn ahead, out of sight. */
   shown: boolean;
 };

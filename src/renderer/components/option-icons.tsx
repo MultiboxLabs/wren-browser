@@ -1,6 +1,7 @@
-// The icons of onboarding's options that are no app's (Start Fresh, and the
-// yes-or-no steps'), as tile icons (components/tile-icon.tsx): a glyph of its
-// own in white on a square of colour, each drawn here in its 100 units.
+// The icons of options that are no app's, as tile icons (tile-icon.tsx): a
+// glyph of its own in white on a square of colour, each drawn here in its
+// 100 units. Onboarding's options have them (Start Fresh, and the yes-or-no
+// steps'), and the Settings window's panes share the shield and the key.
 
 import { CUT, TileIcon } from "@/components/tile-icon";
 

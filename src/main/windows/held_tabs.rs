@@ -1,5 +1,5 @@
 // Pages to open in new tabs of the window the user browses in, which comes
-// forward: the app's own pages a menu item shows (show_page.rs), and links
+// forward: the pages Wren shows when asked (show_page.rs), and links
 // from other apps while Settings opens them in tabs (open_urls.rs). Each is
 // held until startup and the restore are done (`open_held`), and until that
 // window has its Browser (`open_browser`).

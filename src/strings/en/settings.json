@@ -1,13 +1,42 @@
 {
-  "groups": {
+  "window": {
+    "title": "Settings",
+    "search": "Search Settings…",
+    "noResults": "No Results"
+  },
+  "sections": {
+    "browsing": "Browsing"
+  },
+  "panes": {
+    "general": "General",
     "appearance": "Appearance",
     "tabs": "Tabs",
     "privacy": "Privacy & Security",
     "autofill": "Autofill & Passwords",
-    "updates": "Updates"
+    "updates": "Updates",
+    "debug": "Debug"
   },
-  "search": {
-    "noResults": "No Settings Found"
+  "debug": {
+    "title": "Scroll Test",
+    "about": "Changes here only affect this preview and reset when you leave Debug.",
+    "reset": "Reset",
+    "length": "Page Length",
+    "profiles": "{count} Profiles",
+    "descriptions": "Show Descriptions",
+    "icons": "Show Icons",
+    "jump": "Scroll to",
+    "middle": "Middle",
+    "bottom": "Bottom",
+    "preview": "Window Preview",
+    "profile": "Sample Profile {number} of {total}",
+    "name": "Profile Name",
+    "sample": "Profile {number}",
+    "end": "End of Page",
+    "top": "Back to Top"
+  },
+  "moreSettings": {
+    "name": "More Settings…",
+    "about": "Open the rest of the settings in a new tab."
   },
   "choices": {
     "byDefault": "{choice} (default)"
@@ -18,27 +47,29 @@
   },
   "addressBar": {
     "name": "Address Bar",
-    "about": "Where the address bar is shown.",
     "sidebar": "Sidebar",
     "abovePage": "Above Page"
   },
   "openUrlsIn": {
-    "name": "Open URLs in",
-    "about": "Open links from other apps in a Mini Wren, or in a new tab of your window.",
+    "name": "Links From Other Apps",
     "miniWren": "Mini Wren",
     "newTab": "New Tab"
   },
   "archiveTabsAfter": {
     "name": "Archive Tabs After",
-    "about": "Automatically close tabs that have been unused for a while."
+    "about": "Close unused tabs. Pinned tabs stay open.",
+    "hours12": "12 hours",
+    "hours24": "24 hours",
+    "days7": "7 days",
+    "days30": "30 days"
   },
   "askBeforeMovingTabs": {
     "name": "Ask Before Moving Tabs",
-    "about": "Ask before moving tabs to a space in another profile."
+    "about": "Ask before moving tabs to another profile."
   },
   "adBlockerInNewProfiles": {
     "name": "Ad Blocker in New Profiles",
-    "about": "Block ads in each new profile. You can change this individually for existing profiles."
+    "about": "Block ads in new profiles. To change this for an existing profile, open Profiles."
   },
   "helpImproveWren": {
     "name": "Help Improve Wren",
@@ -46,11 +77,11 @@
   },
   "passwordManager": {
     "name": "Password Manager",
-    "about": "Offer to save and fill passwords. Turning it off keeps the passwords that are already saved."
+    "about": "Offer to save and fill passwords. Turning this off keeps your saved passwords."
   },
   "formAutofill": {
     "name": "Form Autofill",
-    "about": "Toggle Chromium's autofill feature on forms."
+    "about": "Fill in addresses and payment details. Turning this off keeps your saved information."
   },
   "automaticUpdates": {
     "name": "Automatic Updates",
@@ -60,5 +91,13 @@
     "name": "Beta Updates",
     "about": "Receive beta updates before they are released to the public.",
     "aboutOnBeta": "Receive beta updates before they are released to the public. Turning this off keeps you on this beta until the next release."
+  },
+  "defaultBrowser": {
+    "isDefault": "Wren Is Your Default Browser",
+    "isDefaultAbout": "Links in Mail and Messages open here.",
+    "make": "Default Browser",
+    "makeAbout": "Open links in Wren by default.",
+    "managed": "Your organisation chooses the default browser.",
+    "makeDefault": "Make Default"
   }
 }

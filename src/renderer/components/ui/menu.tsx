@@ -54,8 +54,19 @@ export function Menu<Id extends string>({
           className="surface surface-small surface-over-page no-drag z-50 min-w-45 p-1.25 text-menu-item"
         >
           {items.map(({ id, label, icon: Icon, mark }) => (
-            <DropdownMenu.Item key={id} onSelect={() => onSelect(id)} className={ITEM}>
-              {checks && <span className="w-3 text-caption">{id === checked ? "✓" : ""}</span>}
+            <DropdownMenu.Item
+              key={id}
+              role={checks ? "menuitemradio" : "menuitem"}
+              aria-checked={checks ? id === checked : undefined}
+              textValue={label}
+              onSelect={() => onSelect(id)}
+              className={ITEM}
+            >
+              {checks && (
+                <span aria-hidden className="w-3 text-caption group-not-data-highlighted/item:text-(--system-accent)">
+                  {id === checked ? "✓" : ""}
+                </span>
+              )}
               {Icon ? <Glyph icon={Icon} size={14} /> : mark}
               {label}
             </DropdownMenu.Item>
@@ -76,4 +87,4 @@ export function Menu<Id extends string>({
 // The row of an item or a command, which the commands line up with by the
 // items' check column.
 const ITEM =
-  "flex h-5.5 items-center gap-1.5 rounded-menu-item pr-3 pl-1.5 outline-none data-highlighted:bg-menu-highlight data-highlighted:text-white";
+  "group/item flex h-5.5 items-center gap-1.5 rounded-menu-item pr-3 pl-1.5 outline-none data-highlighted:bg-menu-highlight data-highlighted:text-menu-highlight-fg";

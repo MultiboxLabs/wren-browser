@@ -7,7 +7,7 @@
 
 import { useSyncExternalStore } from "react";
 import { hasApp, type UpdateShown, updates } from "@/ipc";
-import { useSettings } from "./library";
+import { useSettings } from "./settings";
 
 export type Update = UpdateShown & {
   /** Check for Updates… asked the card to open, and it has not yet. */
@@ -52,7 +52,7 @@ if (hasApp) {
 }
 
 export function useUpdate(): Update {
-  const settings = useSettings(true);
+  const settings = useSettings();
   const { swept: _, ...now } = useSyncExternalStore(subscribe, () => shown);
   return {
     ...now,

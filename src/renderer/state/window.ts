@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { appWindow, follow, hasApp, type WindowMiniWren } from "@/ipc";
 import { cssColor } from "@/utils/color";
-import { type Space, themeKey } from "./space";
+import { neutralSpace, type Space, themeKey } from "./space";
 
 /**
  * Whether the window is in use, as the app says: it counts the window's
@@ -104,6 +104,37 @@ export function useWindowTheme(space: Space, toward: Space | null = null) {
 export function useMiniWrenTheme(space: Space) {
   useThemedWindow(space, useSystemScheme(), null);
 }
+
+/**
+ * The look of a window of Wren's own that shows no space, such as the
+ * Settings window: light or dark as the system is, as the platform's own
+ * settings windows are, in no colour of a space's. Its controls take the
+ * system's accent colour instead, as `--system-accent` on <html>; it is
+ * known once `ready` (at once, outside the app).
+ */
+export function useSystemWindowTheme() {
+  const scheme = useSystemScheme();
+  const space = useMemo(() => neutralSpace(scheme), [scheme]);
+  useThemedWindow(space, scheme, null);
+  const [accent, setAccent] = useState<string | null>(hasApp ? null : SYSTEM_BLUE);
+  useEffect(() => {
+    if (!hasApp) return;
+    // A failed colour lookup must not leave the window waiting to open.
+    return follow(() => appWindow.accentColour().catch(() => SYSTEM_BLUE), appWindow.onAccentColour, setAccent);
+  }, []);
+  useLayoutEffect(() => {
+    if (!accent) return;
+    const { style } = document.documentElement;
+    style.setProperty("--system-accent", accent);
+    return () => {
+      style.removeProperty("--system-accent");
+    };
+  }, [accent]);
+  return { ready: accent !== null };
+}
+
+// The default accent outside the app or if the system can't supply one.
+const SYSTEM_BLUE = "#007aff";
 
 /**
  * Draws the page (`useRootTheme`) and the window around it, its blur and

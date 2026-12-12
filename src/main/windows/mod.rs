@@ -12,7 +12,7 @@
 //   or New Mini Wren, and moving its page to a tab;
 // - held_tabs.rs: pages to open in new tabs of the window the user browses
 //   in, held until it can;
-// - show_page.rs: the app's own pages a menu item shows, in tabs;
+// - show_page.rs: the pages Wren shows when asked, in tabs;
 // - switch.rs: switching a window between its spaces;
 // - move_tabs.rs: moving tabs from one of its spaces to another;
 // - session.rs: keeping the windows, so each comes back as it was;

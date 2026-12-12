@@ -1,11 +1,11 @@
 // The calls a browser window's page makes (`wren.invoke`), each by name, and
 // the messages the app sends it (`wren.on`): one file for each kind, paired
 // with the file of its name in src/renderer/ipc/, the page's side; the
-// onboarding window's (onboarding.rs); and wren://migrate's, which come
-// through Wren Components (migrate.rs). Keep the two sides together. A
-// handler reads its call, calls one action of a part, and answers. What a
-// window's page has been told is told.rs's, and what Chromium's changes
-// tell each page is changes.rs's.
+// onboarding window's (onboarding.rs); the Settings window's (settings.rs);
+// and wren://migrate's, which come through Wren Components (migrate.rs).
+// Keep the two sides together. A handler reads its call, calls one action of
+// a part, and answers. What a window's page has been told is told.rs's, and
+// what Chromium's changes tell each page is changes.rs's.
 
 mod ad_block;
 mod analytics;
@@ -63,7 +63,7 @@ pub use downloads::{
 };
 pub use extensions::send_extensions;
 pub use find::{send_find, show_find_bar};
-pub use menu::{send_show_settings, send_toggle_sidebar};
+pub use menu::send_toggle_sidebar;
 pub use migrate::handle_migrate;
 pub use omnibox::{
     OmniboxTarget, focus_location_bar, send_close_omnibox, send_omnibox, send_show_omnibox,
@@ -75,7 +75,7 @@ pub use permission::{send_permission, show_permission_prompt};
 pub use pins::{broadcast_pin_used, broadcast_pins};
 pub use profile_move::{ask_before_profile_move, forget_move_question};
 pub use quit::{OpenQuitPrompt, quit_window_closing, show_quit_prompt};
-pub use settings::broadcast_settings;
+pub use settings::{broadcast_settings, handle_settings_window};
 pub use side_panel::send_side_panel;
 pub use sidebar::check_sidebar_hover;
 pub use site::send_site;
@@ -86,7 +86,8 @@ pub use toast::{OwnToast, send_toast, show_requested_toast, show_toast, show_zoo
 pub use told::Told;
 pub use update::{broadcast_update, send_open_update};
 pub use window::{
-    send_blocked, send_choose_space, send_full_screen, send_new_tab_page, show_active,
+    send_accent_colour, send_blocked, send_choose_space, send_full_screen, send_new_tab_page,
+    show_active,
 };
 use window::{send_profile, send_space};
 
@@ -116,7 +117,7 @@ pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     window::handle(web_view, window, mt);
     analytics::handle(web_view, window);
     sidebar::handle(web_view, window);
-    settings::handle(web_view, window);
+    settings::handle(web_view, window, mt);
     browser::handle(web_view, window, mt);
     tabs::handle(web_view, window);
     groups::handle(web_view, window, mt);
@@ -134,7 +135,6 @@ pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     perf::handle(web_view, window, mt);
     profiles::handle(web_view, window, mt);
     ad_block::handle(web_view, mt);
-    default_browser::handle(web_view, mt);
     spaces::handle(web_view, window, mt);
     pins::handle(web_view, window, mt);
     peeks::handle(web_view, window, mt);

@@ -16,6 +16,12 @@ pub fn app_version() -> Option<String> {
     current::system::app_version()
 }
 
+/// The colour the user chose for the system's controls, such as a switch
+/// that is on or a selected row, as `#rrggbb` in sRGB.
+pub fn accent_colour() -> String {
+    current::system::accent_colour()
+}
+
 /// What the user may let the app do in the system's privacy settings.
 pub enum Privacy {
     /// Read what other apps keep (Safari's, on macOS).

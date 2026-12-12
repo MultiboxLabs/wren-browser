@@ -248,7 +248,6 @@ pub enum LibrarySection {
     Spaces,
     Boosts,
     Downloads,
-    Settings,
 }
 
 /// What caught a crash of the app.

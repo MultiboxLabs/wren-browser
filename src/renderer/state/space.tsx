@@ -99,6 +99,21 @@ export const personal: Space = {
   scheme: "dark"
 };
 
+/** A grey with no hue, so the text and fills made from it are neutral. */
+const NEUTRAL = "#8e8e93";
+
+/**
+ * A made-up space in no colour, light or dark as `scheme` says: for a window
+ * of Wren's own that shows no space, such as the Settings window, or
+ * onboarding before a theme is picked.
+ */
+export const neutralSpace = (scheme: "light" | "dark"): Space => ({
+  ...personal,
+  theme: defaultTheme(NEUTRAL),
+  color: NEUTRAL,
+  scheme
+});
+
 /** A space as the window draws it, by its ID, or 0 for a made-up one. */
 const drawn = (id: number, { name, icon, theme }: NewSpace): Space => ({
   id,

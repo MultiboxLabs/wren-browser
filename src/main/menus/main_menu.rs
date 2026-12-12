@@ -293,7 +293,7 @@ fn view_menu() -> MenuItem {
         vec![
             MenuItem::item(TOGGLE_SIDEBAR, strings::menus::view::TOGGLE_SIDEBAR),
             // Atop the sidebar or atop the page, in every window, as
-            // Address Bar in the Library's settings is.
+            // Address Bar in Settings is.
             MenuItem::item(TOGGLE_ADDRESS_BAR, strings::menus::view::TOGGLE_ADDRESS_BAR),
             MenuItem::Separator,
             MenuItem::chromium(Command::Reload),
@@ -396,7 +396,8 @@ fn app_menu(
                 updates,
             ),
             MenuItem::Separator,
-            // The Library's settings, not chrome://settings.
+            // The Settings window (settings/window.rs), not
+            // chrome://settings.
             enabled(
                 MenuItem::item(SHOW_SETTINGS, strings::menus::app::SETTINGS),
                 windows,

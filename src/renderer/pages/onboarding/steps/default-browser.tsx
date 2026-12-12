@@ -2,16 +2,16 @@
 // Going on with Yes asks the system, which asks the user to confirm in a
 // dialog of its own, before the next step. Once Wren is the default
 // already, or where policy keeps the user from making it so, there is nothing
-// to ask, and the step says where things stand, as the Library's card does.
+// to ask. The step shows the same status as Settings.
 
 import { Building2, CircleCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { defaultBrowser, type DefaultBrowser as State, hasApp } from "@/ipc";
-import { defaultBrowserText } from "@/components/library/default-browser";
+import { defaultBrowserText } from "@/components/default-browser";
 import { WrenTile } from "@/components/tile-icon";
 import { Glyph } from "@/components/ui/glyph";
 import { Choice } from "@/pages/onboarding/choice";
-import { LaterIcon } from "@/pages/onboarding/option-icons";
+import { LaterIcon } from "@/components/option-icons";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";

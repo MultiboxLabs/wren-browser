@@ -1,6 +1,6 @@
-// The app's own pages a menu item shows, such as Import: each opens in a new
-// tab of the window the user browses in (held_tabs.rs), or brings forward
-// the tab that has one already.
+// The pages Wren shows the user in a tab when asked, such as Import's or
+// Chromium's settings: each opens in a new tab of the window the user
+// browses in (held_tabs.rs), or brings forward the tab that has one already.
 
 use std::rc::Rc;
 
@@ -8,13 +8,11 @@ use wren::MainThread;
 
 use super::held_tabs;
 use crate::app::State;
-use crate::pages::Page;
 use crate::windows;
 
-/// Shows the app's own `page` in the window the user browses in: the tab
-/// there on it, if one is, or else a new one.
-pub fn show_page(state: &Rc<State>, mt: MainThread, page: &Page) {
-    let url = page.url();
+/// Shows the page at `url` in the window the user browses in: the tab there
+/// on it or on a page under it, if one is, or else a new one.
+pub fn show_page(state: &Rc<State>, mt: MainThread, url: &str) {
     let window = windows::browsing_window(state);
     let tab = window
         .as_ref()
@@ -23,7 +21,7 @@ pub fn show_page(state: &Rc<State>, mt: MainThread, page: &Page) {
             browser
                 .tabs()
                 .into_iter()
-                .find(|tab| tab.url().starts_with(&url))
+                .find(|tab| tab.url().starts_with(url))
         });
     match (window, tab) {
         (Some(window), Some(tab)) => {
@@ -32,6 +30,6 @@ pub fn show_page(state: &Rc<State>, mt: MainThread, page: &Page) {
             }
             window.page.bring_forward();
         }
-        _ => held_tabs::hold(state, mt, [url]),
+        _ => held_tabs::hold(state, mt, [url.to_owned()]),
     }
 }

@@ -90,5 +90,9 @@ export const appWindow = {
    * Puts the close, minimise and zoom buttons with the close button's top
    * left at (x, y), in points, or hides them for null.
    */
-  setButtons: (at: [x: number, y: number] | null) => wren.invoke<null>("window.setButtons", at)
+  setButtons: (at: [x: number, y: number] | null) => wren.invoke<null>("window.setButtons", at),
+  /** The colour the user chose for the system's controls, as #rrggbb. */
+  accentColour: () => wren.invoke<string>("window.accentColour"),
+  /** The user chose another; only a window whose part watches it hears this (the Settings window's). */
+  onAccentColour: (listener: (colour: string) => void) => wren.on<string>("window.accentColour", listener)
 };

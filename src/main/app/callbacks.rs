@@ -247,6 +247,9 @@ impl App for Wren {
         for window in self.state.windows.all() {
             window.page.hide();
         }
+        if let Some(page) = settings::window::current(&self.state) {
+            page.hide();
+        }
         self.state.updates.quit_committed(mt);
     }
 
