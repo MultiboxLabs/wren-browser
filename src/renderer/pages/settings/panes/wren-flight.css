@@ -16,38 +16,35 @@
     --landing: calc(var(--takeoff) + var(--flight));
     --settle: 300ms var(--ease-out-strong) var(--landing);
 
-    /* Centre the two poses on the changes of direction in wren-turn. */
+    /* The bird faces left for the half of the orbit behind the tile.
+       Centre each turn on the instant the bird changes direction. */
+    --at-right: calc(var(--takeoff) + var(--flight) * 0.3);
+    --at-left: calc(var(--takeoff) + var(--flight) * 0.7);
+    --behind: calc(var(--at-left) - var(--at-right)) var(--at-right);
     --turn-duration: calc(var(--flight) * 0.08);
     --half-turn: calc(var(--turn-duration) / 2);
-    --right-turn: var(--turn-duration) ease-in-out calc(var(--takeoff) + var(--flight) * 0.3 - var(--half-turn));
-    --left-turn: var(--turn-duration) ease-in-out calc(var(--takeoff) + var(--flight) * 0.7 - var(--half-turn));
+    --right-turn: var(--turn-duration) ease-in-out calc(var(--at-right) - var(--half-turn));
+    --left-turn: var(--turn-duration) ease-in-out calc(var(--at-left) - var(--half-turn));
     animation: wren-land var(--settle);
   }
 
-  /* Leave room above the tile without flying into the title bar. */
   .about-wren[data-flying] [data-wren-tile] {
-    animation: wren-perch var(--flight) ease-in-out var(--takeoff);
+    animation: wren-tile-in-front var(--behind);
   }
 
-  /* Put the path's origin at the centre of the tile so the mark starts
-     and ends where the grid places it at rest. */
+  /* Keep the bird moving up or down as it changes direction at each
+     end of the oval. The lap moves it across and the bank sets its height. */
   .about-wren[data-flying] [data-wren-mark] {
-    position: absolute;
-    inset: 50% auto auto 50%;
     pointer-events: none;
-    offset-path: path(
-      "M0 0 C44 -24 60 20 100 20 C148 20 144 -17 109 -30 C77 -42 38 -41 0 -41 S-77 -42 -109 -30 C-144 -17 -148 20 -100 20 C-60 20 -44 -24 0 0"
-    );
-    offset-rotate: 0deg;
     animation:
-      wren-lap var(--flight) linear var(--takeoff),
+      wren-lap var(--flight) ease-in-out var(--takeoff),
       wren-bank var(--flight) ease-in-out var(--takeoff);
   }
 
   .about-wren[data-flying] [data-wren-mark] svg {
     overflow: visible;
     animation:
-      wren-turn var(--flight) step-end var(--takeoff),
+      wren-face-left var(--behind),
       wren-colour var(--flight) linear var(--takeoff),
       wren-crouch var(--beat) ease,
       wren-crouch var(--beat) ease var(--landing);
@@ -90,75 +87,77 @@
   }
 }
 
-@keyframes wren-perch {
-  12%,
-  88% {
-    transform: none;
-  }
-  38%,
-  62% {
-    transform: translateY(6px) scale(0.9);
+@keyframes wren-tile-in-front {
+  from,
+  to {
+    z-index: 1;
   }
 }
 
-/* Accelerate for the first fifth of the lap, glide at a steady speed
-   and slow down over the last fifth. The bends fall at 30% and 70%. */
+@keyframes wren-face-left {
+  from,
+  to {
+    transform: scaleX(-1);
+  }
+}
+
+/* The glide starts and ends 33px from the turns so the bird enters
+   and leaves it without a change in speed. */
 @keyframes wren-lap {
-  0% {
-    offset-distance: 0%;
+  30% {
+    translate: 132px;
     animation-timing-function: cubic-bezier(0.33333, 0, 0.66667, 0.33333);
   }
-  20% {
-    offset-distance: 12.5%;
+  38% {
+    translate: 99px;
+    animation-timing-function: linear;
   }
-  80% {
-    offset-distance: 87.5%;
+  62% {
+    translate: -99px;
     animation-timing-function: cubic-bezier(0.33333, 0.66667, 0.66667, 1);
   }
-  100% {
-    offset-distance: 100%;
+  70% {
+    translate: -132px;
   }
 }
 
 @keyframes wren-bank {
   8% {
-    transform: rotate(-12deg);
+    transform: translateY(-4px) rotate(-10deg) scale(1.03);
   }
-  19% {
-    transform: rotate(16deg) scale(0.96);
+  16% {
+    transform: translateY(-2px) rotate(5deg) scale(0.99);
   }
   25% {
-    transform: rotate(-6deg) scale(0.9);
+    transform: translateY(1px) rotate(-12deg) scale(0.88);
     filter: blur(0);
   }
   30% {
-    transform: rotate(-18deg) scale(0.8);
     filter: blur(0.6px);
   }
   35% {
-    transform: rotate(12deg) scale(0.74);
+    transform: translateY(-27px) rotate(8deg) scale(0.72);
     filter: blur(0);
   }
   50% {
-    transform: scale(0.67);
+    transform: translateY(-11px) rotate(-9deg) scale(0.62);
   }
   65% {
-    transform: rotate(-14deg) scale(0.74);
+    transform: translateY(10px) rotate(-18deg) scale(0.72);
     filter: blur(0);
   }
   70% {
-    transform: rotate(-18deg) scale(0.8);
     filter: blur(0.6px);
   }
   75% {
-    transform: rotate(6deg) scale(0.9);
+    transform: translateY(36px) rotate(5deg) scale(0.88);
     filter: blur(0);
   }
-  82% {
-    transform: rotate(-15deg) scale(0.96);
+  84% {
+    transform: translateY(19px) rotate(-19deg) scale(0.99);
   }
   95% {
-    transform: rotate(4deg);
+    transform: translateY(1px) rotate(-5deg) scale(1.02);
   }
 }
 
@@ -217,29 +216,18 @@
   }
 }
 
-@keyframes wren-turn {
-  0%,
-  70%,
-  100% {
-    transform: scaleX(1);
-  }
-  30% {
-    transform: scaleX(-1);
-  }
-}
-
 @keyframes wren-colour {
-  9%,
-  91% {
+  7%,
+  93% {
     color: white;
     filter: drop-shadow(0 1px 1px transparent);
   }
-  13%,
-  87% {
+  11%,
+  89% {
     filter: drop-shadow(0 1px 1px light-dark(#342b9b80, transparent));
   }
-  18%,
-  82% {
+  15%,
+  85% {
     color: light-dark(#6269e6, white);
     filter: drop-shadow(0 1px 1px transparent);
   }

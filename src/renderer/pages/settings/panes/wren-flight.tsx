@@ -16,7 +16,7 @@ export function WrenFlight() {
       label={strings.settings.about.name}
       tooltip={false}
       scale={1}
-      className="about-wren rounded-(--settings-group-radius)"
+      className="about-wren isolate rounded-(--settings-group-radius)"
       data-flying={flying || undefined}
       onClick={() => setFlying(true)}
       onAnimationEnd={(event) => {
