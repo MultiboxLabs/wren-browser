@@ -2,12 +2,14 @@
 // checks on a schedule of its own and draws nothing of its own: what it is
 // doing is an `UpdaterState`, which the app shows (updates.rs).
 
+use serde::Serialize;
 use wren::MainThread;
 
 use super::current;
 
 /// What the updater is doing.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "phase", rename_all = "camelCase")]
 pub enum UpdaterState {
     /// Nothing yet.
     Idle,
@@ -30,6 +32,8 @@ pub enum UpdaterState {
     UpToDate,
     /// The check or the download failed, with what went wrong.
     Failed {
+        // Settings shows a localised error. Keep the platform's message in the main process.
+        #[serde(skip)]
         message: String,
     },
 }

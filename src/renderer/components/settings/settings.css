@@ -11,7 +11,7 @@
 
   --settings-sidebar-width: 208px;
   --settings-sidebar-padding: 12px;
-  --settings-search-height: 30px;
+  --settings-sidebar-control-height: 30px;
   --settings-section-gap: 14px;
   --settings-item-height: 36px;
   --settings-item-gap: 2px;
@@ -21,9 +21,9 @@
   --settings-pane-padding: 18px;
   --settings-pane-top: 4px;
   --settings-header-height: calc(var(--settings-title-bar) + var(--settings-pane-top));
-  --settings-group-gap: 16px;
-  --settings-group-radius: 13px;
-  --settings-row-height: 46px;
+  --settings-group-gap: 18px;
+  --settings-group-radius: 16px;
+  --settings-row-height: 48px;
   --settings-row-padding: 14px;
   --settings-row-gap: 12px;
 
@@ -39,7 +39,6 @@
   --settings-group: rgb(255 255 255 / 0.52);
   --settings-fill: rgb(0 0 0 / 0.05);
   --settings-edge: rgb(0 0 0 / 0.07);
-  --settings-separator: rgb(0 0 0 / 0.12);
   --settings-selection: rgb(0 0 0 / 0.085);
   --settings-search: rgb(255 255 255 / 0.44);
   --settings-accent-idle: rgb(0 0 0 / 0.24);
@@ -49,8 +48,7 @@
   --settings-label-2: rgb(255 255 255 / 0.63);
   --settings-group: rgb(255 255 255 / 0.055);
   --settings-fill: rgb(255 255 255 / 0.065);
-  --settings-edge: rgb(255 255 255 / 0.085);
-  --settings-separator: rgb(255 255 255 / 0.12);
+  --settings-edge: rgb(255 255 255 / 0.08);
   --settings-selection: rgb(255 255 255 / 0.115);
   --settings-search: rgb(255 255 255 / 0.105);
   --settings-accent-idle: rgb(255 255 255 / 0.28);
@@ -76,7 +74,7 @@
 [data-settings] nav {
   --column-width: var(--settings-sidebar-width);
   --inset: var(--settings-sidebar-padding);
-  box-shadow: inset -0.5px 0 var(--settings-separator);
+  box-shadow: inset -1px 0 var(--settings-edge);
 }
 [data-settings] nav .settings-scroll {
   scroll-padding-bottom: var(--settings-sidebar-padding);
@@ -120,6 +118,13 @@
   height: var(--settings-header-height);
 }
 
+/* A menu can return focus to its button with :focus-visible even after a
+   click. Ring the chevrons only while navigating by keyboard. */
+[data-settings]:not([data-pointer]) .settings-pop-up:focus-visible > [aria-hidden] {
+  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
 /* Tint the row for keyboard focus. A ring would clip at the ends of the list. */
 [data-settings-item]:focus-visible {
   outline: none;
@@ -138,6 +143,5 @@
   [data-settings] {
     --settings-label-2: var(--settings-label);
     --settings-edge: var(--fg-3);
-    --settings-separator: var(--fg-3);
   }
 }

@@ -39,7 +39,17 @@ export type Settings = {
   linksFromApps: LinksFromApps;
 };
 
+/** The running app and the framework it loaded, for About. */
+export type Versions = { app: string; runtime: string; chromium: string };
+export type SettingsLink = "chromium" | "releaseNotes" | "reportProblem" | "repository";
+export type QuitWarning = { on: boolean; managed: boolean };
+
 export const settings = {
+  versions: () => wren.invoke<Versions>("settings.versions"),
+  quitWarning: () => wren.invoke<QuitWarning>("settings.quitWarning"),
+  setQuitWarning: (on: boolean) => wren.invoke<null>("settings.setQuitWarning", on),
+  onQuitWarningChanged: (listener: (warning: QuitWarning) => void) =>
+    wren.on<QuitWarning>("settings.quitWarningChanged", listener),
   get: () => wren.invoke<Settings>("settings.get"),
   /** Sets what is given, and answers with every setting as it is now. */
   update: (change: Partial<Omit<Settings, "channel">>) => wren.invoke<Settings>("settings.update", change),
@@ -47,6 +57,6 @@ export const settings = {
   onChanged: (listener: (settings: Settings) => void) => wren.on<Settings>("settings.changed", listener),
   /** Opens the Settings window, or brings it forward (a browser window's page). */
   showWindow: () => wren.invoke<null>("settings.showWindow"),
-  /** Shows Chromium's settings in a tab of the window the user browses in (the Settings window's page). */
-  showChromium: () => wren.invoke<null>("settings.showChromium")
+  /** Opens a destination from the Settings window in a browser tab. */
+  openLink: (link: SettingsLink) => wren.invoke<null>("settings.openLink", link)
 };

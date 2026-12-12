@@ -22,12 +22,14 @@ const INSET = 2;
 
 export function Switch({
   checked,
+  disabled,
   onCheckedChange,
   label,
   labelledBy,
   describedBy
 }: {
   checked: boolean;
+  disabled?: boolean;
   onCheckedChange: (checked: boolean) => void;
   /** Its name, where no label beside it says it. */
   label?: string;
@@ -53,12 +55,13 @@ export function Switch({
   return (
     <Radix.Root
       checked={checked}
+      disabled={disabled}
       onCheckedChange={onCheckedChange}
       aria-label={label}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       onPointerDown={(event) => {
-        if (event.button !== 0 || !knob.current) return;
+        if (disabled || event.button !== 0 || !knob.current) return;
         const track = event.currentTarget;
         track.setPointerCapture(event.pointerId);
         press.current = {
@@ -79,7 +82,7 @@ export function Switch({
         if (pressed?.dragged) {
           skipClick.current = true;
           const next = nearerOn(event.clientX);
-          if (next !== checked) onCheckedChange(next);
+          if (!disabled && next !== checked) onCheckedChange(next);
         }
         press.current = null;
         setDragged(null);
@@ -93,7 +96,7 @@ export function Switch({
         if (skipClick.current) event.preventDefault();
         skipClick.current = false;
       }}
-      className="group/switch no-drag relative inline-flex h-(--switch-height) w-(--switch-width) shrink-0 items-center rounded-full bg-(--switch-off) shadow-[inset_0_0_0_0.5px_var(--separator)]"
+      className="group/switch no-drag relative inline-flex h-(--switch-height) w-(--switch-width) shrink-0 items-center rounded-full bg-(--switch-off) shadow-[inset_0_0_0_0.5px_var(--separator)] disabled:opacity-50"
     >
       <span
         className={cn(

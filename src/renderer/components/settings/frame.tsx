@@ -12,6 +12,7 @@ export function SettingsFrame({
   label,
   search,
   sidebar,
+  sidebarFooter,
   navigation,
   title,
   pane,
@@ -22,6 +23,7 @@ export function SettingsFrame({
   /** Its search field (`SidebarSearch`), which stays as the panes scroll. */
   search: ReactNode;
   sidebar: ReactNode;
+  sidebarFooter: ReactNode;
   navigation?: ReactNode;
   title: string;
   /** Which pane shows: its rows scroll from the top each time it changes. */
@@ -35,7 +37,12 @@ export function SettingsFrame({
     scroller.current?.scrollTo(0, 0);
   }, [pane]);
   return (
-    <div data-settings className="flex h-full overflow-hidden">
+    <div
+      data-settings
+      className="flex h-full overflow-hidden"
+      onPointerDownCapture={(event) => event.currentTarget.toggleAttribute("data-pointer", true)}
+      onKeyDownCapture={(event) => event.currentTarget.removeAttribute("data-pointer")}
+    >
       <nav aria-label={label} className="flex w-(--settings-sidebar-width) shrink-0 flex-col">
         {/* Leave room for the window buttons above the search field. */}
         <div className="drag shrink-0 px-(--settings-sidebar-padding) pt-(--settings-header-height) pb-(--settings-sidebar-padding)">
@@ -44,6 +51,7 @@ export function SettingsFrame({
         <div data-bounces="" className="settings-scroll min-h-0 flex-1">
           <div className="settings-list">{sidebar}</div>
         </div>
+        {sidebarFooter}
       </nav>
       <div className="relative isolate min-w-0 flex-1">
         <PaneBlur />

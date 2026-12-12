@@ -7,14 +7,26 @@
 
 import { useState } from "react";
 import { SettingsFrame } from "@/components/settings/frame";
-import { Sidebar, SidebarEmpty, SidebarItem, SidebarSearch, SidebarSection } from "@/components/settings/sidebar";
+import {
+  MoreSettings,
+  Sidebar,
+  SidebarEmpty,
+  SidebarItem,
+  SidebarSearch,
+  SidebarSection
+} from "@/components/settings/sidebar";
 import { HistoryButtons } from "@/components/ui/history-buttons";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useSettings } from "@/state/settings";
 import { useShowWindow, useSystemWindowTheme } from "@/state/window";
 import { strings } from "@/strings";
+import { openSettingsLink } from "./links";
 import type { Pane } from "./pane";
-import { FIRST_PANE, sectionsFor } from "./pane-list";
+import { FIRST_PANE, searchSettings } from "./pane-list";
+
+function openMoreSettings() {
+  openSettingsLink("chromium");
+}
 
 export function SettingsWindow() {
   const settings = useSettings();
@@ -26,8 +38,12 @@ export function SettingsWindow() {
   // the defaults, nor in the wrong colour.
   useShowWindow((settings.read || settings.failed) && theme.ready);
 
-  const sections = sectionsFor(query, settings.read ? settings.values.channel : undefined);
+  const { sections, matchesMore } = searchSettings(query, settings.read ? settings.values.channel : undefined);
   const first = sections[0]?.panes[0];
+  const submit = () => {
+    if (first) choose(first);
+    else if (matchesMore) openMoreSettings();
+  };
   const visible = (item: Pane) => sections.some((section) => section.panes.some((each) => each.id === item.id));
 
   // Choosing a different pane after Back replaces the panes ahead of it.
@@ -48,7 +64,7 @@ export function SettingsWindow() {
       <SettingsFrame
         label={strings.settings.window.title}
         pane={pane.id}
-        search={<SidebarSearch value={query} onChange={setQuery} onSubmit={() => first && choose(first)} />}
+        search={<SidebarSearch value={query} onChange={setQuery} onSubmit={submit} />}
         navigation={
           <HistoryButtons
             onBack={index > 0 ? () => go(index - 1) : undefined}
@@ -56,8 +72,9 @@ export function SettingsWindow() {
           />
         }
         title={pane.name}
+        sidebarFooter={<MoreSettings onOpen={openMoreSettings} matched={matchesMore} />}
         sidebar={
-          sections.length === 0 ? (
+          !first && !matchesMore ? (
             <SidebarEmpty />
           ) : (
             <Sidebar>

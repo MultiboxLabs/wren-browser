@@ -1,6 +1,6 @@
 // The app's updates. The platform's updater (platform/updater.rs) checks
-// and downloads; this says what it is doing to Chromium's About page and to
-// each window's update card (ipc/update.rs), answers Check for Updates…,
+// and downloads. Settings, Chromium's About page and each window's update
+// card show what it is doing. This answers Check for Updates…
 // and hands the relaunch to the updater, which installs the update before
 // it launches the app again. It is also told, as the app starts, whether the
 // version is new since the last run, which the windows show.
@@ -52,6 +52,15 @@ pub struct Shown {
     pub installed: Option<String>,
 }
 
+/// Settings shows the running version and follows checks and background
+/// downloads even when the browser window has no card to show.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateInfo {
+    current: &'static str,
+    status: Option<UpdaterState>,
+}
+
 #[derive(Default)]
 pub struct Updates {
     updater: RefCell<Option<Updater>>,
@@ -92,8 +101,7 @@ impl Updates {
         let Some(updater) = updater else {
             return;
         };
-        // About shows a line from now on, and asks for a check as it opens
-        // (Settings, which it is a page of, asks as it loads).
+        // Chromium's About page shows the status and asks for a check as it opens.
         set_about(mt, &updater.state());
         *self.updater.borrow_mut() = Some(updater);
         menus::update_main_menu(state, mt);
@@ -104,9 +112,19 @@ impl Updates {
         self.updater.borrow().is_some()
     }
 
+    fn state(&self) -> Option<UpdaterState> {
+        self.updater.borrow().as_ref().map(Updater::state)
+    }
+
+    pub fn info(&self) -> UpdateInfo {
+        UpdateInfo {
+            current: VERSION,
+            status: self.state(),
+        }
+    }
+
     pub fn shown(&self) -> Shown {
-        let updater = self.updater.borrow();
-        let state = updater.as_ref().map_or(UpdaterState::Idle, Updater::state);
+        let state = self.state().unwrap_or(UpdaterState::Idle);
         let (phase, version, progress) = match state {
             UpdaterState::Available { version } => (Phase::Available, Some(version), None),
             UpdaterState::Downloading { version, progress } if self.shown.get() => {
@@ -129,7 +147,7 @@ impl Updates {
         self.sweeps.borrow_mut().remove(&id)
     }
 
-    /// The card's Download Update.
+    /// Download Update in Settings or on the sidebar card.
     pub fn download(&self, state: &State) {
         self.shown.set(true);
         if let Some(updater) = &*self.updater.borrow() {
@@ -144,12 +162,12 @@ impl Updates {
         ipc::broadcast_update(state);
     }
 
-    /// Automatic Updates or Beta Updates changed. Beta Updates turned on
-    /// checks at once, for the beta to come without a wait.
-    pub fn settings_changed(&self, settings: &Settings, beta_was: bool) {
+    /// Choosing Beta checks at once, so the first beta needn't wait
+    /// for the next scheduled check.
+    pub fn settings_changed(&self, settings: &Settings, joining_beta: bool) {
         if let Some(updater) = &*self.updater.borrow() {
             updater.set_options(options(settings));
-            if settings.beta_updates && !beta_was {
+            if joining_beta {
                 updater.check(false);
             }
         }
@@ -158,7 +176,7 @@ impl Updates {
     /// Check for Updates…, chosen in `window`: an update shows in its card;
     /// with none, a toast says so once the check is over.
     pub fn check(&self, state: &State, window: WindowId) {
-        let Some(now) = self.updater.borrow().as_ref().map(Updater::state) else {
+        let Some(now) = self.state() else {
             return;
         };
         match now {
@@ -173,10 +191,16 @@ impl Updates {
             }
             _ => {
                 self.asked.set(Some(window));
-                if let Some(updater) = &*self.updater.borrow() {
-                    updater.check(true);
-                }
+                self.check_now();
             }
+        }
+    }
+
+    /// A manual check. Settings shows the result in place. The main menu
+    /// also asks for a card or toast in the window it came from.
+    pub fn check_now(&self) {
+        if let Some(updater) = &*self.updater.borrow() {
+            updater.check(true);
         }
     }
 
@@ -282,5 +306,47 @@ fn set_about(mt: MainThread, now: &UpdaterState) {
     };
     if let Err(error) = mt.set_update_state(&about) {
         eprintln!("Wren could not tell About of its update: {error:?}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn settings_distinguishes_a_missing_updater_from_an_idle_one() {
+        let updates = Updates::default();
+        assert_eq!(
+            serde_json::to_value(updates.info()).unwrap(),
+            json!({ "current": VERSION, "status": null })
+        );
+        let info = UpdateInfo {
+            current: VERSION,
+            status: Some(UpdaterState::Idle),
+        };
+        assert_eq!(
+            serde_json::to_value(info).unwrap(),
+            json!({ "current": VERSION, "status": { "phase": "idle" } })
+        );
+    }
+
+    #[test]
+    fn settings_gets_progress_but_no_platform_error_text() {
+        let downloading = UpdaterState::Downloading {
+            version: "1.2.3".into(),
+            progress: Some(0.5),
+        };
+        assert_eq!(
+            serde_json::to_value(downloading).unwrap(),
+            json!({ "phase": "downloading", "version": "1.2.3", "progress": 0.5 })
+        );
+        let failed = UpdaterState::Failed {
+            message: "An internal error".into(),
+        };
+        assert_eq!(
+            serde_json::to_value(failed).unwrap(),
+            json!({ "phase": "failed" })
+        );
     }
 }

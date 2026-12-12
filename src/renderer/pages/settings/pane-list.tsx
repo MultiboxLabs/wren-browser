@@ -4,17 +4,18 @@
 
 import { KeyIcon, ShieldIcon } from "@/components/option-icons";
 import type { Channel } from "@/ipc";
-import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions } from "@/state/settings";
+import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions, updateChannels } from "@/state/settings";
 import { strings } from "@/strings";
+import { aboutLinks } from "./links";
 import type { Pane } from "./pane";
-import { AppearanceIcon, DebugIcon, GeneralIcon, TabsIcon, UpdatesIcon } from "./pane-icons";
+import { AboutIcon, AppearanceIcon, DebugIcon, GeneralIcon, TabsIcon } from "./pane-icons";
+import { AboutPane } from "./panes/about";
 import { AppearancePane } from "./panes/appearance";
 import { AutofillPane } from "./panes/autofill";
 import { DebugPane } from "./panes/debug";
 import { GeneralPane } from "./panes/general";
 import { PrivacyPane } from "./panes/privacy";
 import { TabsPane } from "./panes/tabs";
-import { betaUpdatesSetting, UpdatesPane } from "./panes/updates";
 
 const SECTIONS: { label?: string; panes: Pane[] }[] = [
   {
@@ -24,10 +25,15 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         name: strings.settings.panes.general,
         Icon: GeneralIcon,
         Content: GeneralPane,
-        finds: () => [
-          { name: strings.settings.defaultBrowser.make, about: strings.settings.defaultBrowser.makeAbout },
-          { name: strings.settings.openUrlsIn.name, options: linksFromAppsOptions },
-          strings.settings.moreSettings
+        settings: [
+          strings.settings.defaultBrowser,
+          { name: strings.settings.defaultBrowser.makeDefault },
+          { ...strings.settings.openUrlsIn, options: linksFromAppsOptions },
+          { name: strings.menus.app.warnBeforeQuitting },
+          { name: strings.settings.updates.title },
+          { name: strings.menus.app.checkForUpdates },
+          { name: strings.settings.updateChannel.name, options: updateChannels },
+          strings.settings.automaticUpdates
         ]
       },
       {
@@ -35,7 +41,7 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         name: strings.settings.panes.appearance,
         Icon: AppearanceIcon,
         Content: AppearancePane,
-        finds: () => [
+        settings: [
           strings.settings.windowMargins,
           { name: strings.settings.addressBar.name, options: addressBarOptions }
         ]
@@ -45,7 +51,7 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         name: strings.settings.panes.tabs,
         Icon: TabsIcon,
         Content: TabsPane,
-        finds: () => [
+        settings: [
           { ...strings.settings.archiveTabsAfter, options: archiveAfterOptions },
           strings.settings.askBeforeMovingTabs
         ]
@@ -60,14 +66,14 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         name: strings.settings.panes.privacy,
         Icon: ShieldIcon,
         Content: PrivacyPane,
-        finds: () => [strings.settings.adBlockerInNewProfiles, strings.settings.helpImproveWren]
+        settings: [strings.settings.adBlockerInNewProfiles, strings.settings.helpImproveWren]
       },
       {
         id: "autofill",
         name: strings.settings.panes.autofill,
         Icon: KeyIcon,
         Content: AutofillPane,
-        finds: () => [strings.settings.passwordManager, strings.settings.formAutofill]
+        settings: [strings.settings.passwordManager, strings.settings.formAutofill]
       }
     ]
   },
@@ -75,14 +81,19 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
     label: strings.common.app.name,
     panes: [
       {
-        id: "updates",
-        name: strings.settings.panes.updates,
-        Icon: UpdatesIcon,
-        Content: UpdatesPane,
-        finds: (channel) => {
-          const beta = betaUpdatesSetting(channel);
-          return beta ? [strings.settings.automaticUpdates, beta] : [strings.settings.automaticUpdates];
-        }
+        id: "about",
+        name: strings.settings.panes.about,
+        Icon: AboutIcon,
+        Content: AboutPane,
+        settings: [
+          { name: strings.settings.about.name },
+          { name: strings.settings.about.version({ version: "" }) },
+          { name: strings.settings.about.channel },
+          { name: strings.settings.about.runtime },
+          { name: strings.settings.about.chromium },
+          ...aboutLinks,
+          { name: strings.settings.about.copyright }
+        ]
       },
       {
         id: "debug",
@@ -90,7 +101,7 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Icon: DebugIcon,
         Content: DebugPane,
         devOnly: true,
-        finds: () => [
+        settings: [
           { name: strings.settings.debug.title },
           { name: strings.settings.debug.length },
           { name: strings.settings.debug.descriptions },
@@ -104,28 +115,28 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
 ];
 
 /** Keep a whole section when its heading matches, and omit empty sections. */
-export function sectionsFor(query: string, channel: Channel | undefined) {
+export function searchSettings(query: string, channel: Channel | undefined) {
   const search = query.trim().toLowerCase();
-  return SECTIONS.map(({ label, panes }) => {
+  const sections = SECTIONS.map(({ label, panes }) => {
     const all = !search || label?.toLowerCase().includes(search);
     return {
       label,
-      panes: panes.filter((pane) => (!pane.devOnly || channel === "dev") && (all || finds(pane, search, channel)))
+      panes: panes.filter((pane) => (!pane.devOnly || channel === "dev") && (all || finds(pane, search)))
     };
   }).filter(({ panes }) => panes.length > 0);
+  const matchesMore = search.length > 0 && strings.settings.moreSettings.name.toLowerCase().includes(search);
+  return { sections, matchesMore };
 }
 
 /** Searches a pane and its settings, including the choices hidden in menus. */
-function finds(pane: Pane, query: string, channel: Channel | undefined) {
+function finds(pane: Pane, query: string) {
   const matches = (text: string) => text.toLowerCase().includes(query);
   return (
     matches(pane.name) ||
-    pane
-      .finds(channel)
-      .some(
-        ({ name, about, options }) =>
-          matches(name) || (about && matches(about)) || options?.some(({ label }) => matches(label))
-      )
+    pane.settings.some(
+      ({ name, about, options }) =>
+        matches(name) || (about && matches(about)) || options?.some(({ label }) => matches(label))
+    )
   );
 }
 

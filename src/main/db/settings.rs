@@ -23,8 +23,7 @@ pub struct Settings {
     pub automatic_updates: bool,
     /// Wren takes beta versions too. On by default in a Beta build.
     pub beta_updates: bool,
-    /// The build's channel: not a setting, but what the page needs to show
-    /// Beta Updates, and what to say of it.
+    /// The installed build's channel, independent of the updates the user wants.
     pub channel: Channel,
     /// Wren sends which of its features are used, and its crashes
     /// (analytics/).
@@ -74,7 +73,7 @@ impl Default for Settings {
 }
 
 /// What a change sets; each it leaves out stays as it is.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsChange {
     pub archive_after: Option<ArchiveAfter>,
@@ -138,6 +137,12 @@ impl ArchiveAfter {
 }
 
 impl Db {
+    pub fn beta_updates(&self) -> Result<bool, String> {
+        Ok(self
+            .setting("betaUpdates")?
+            .unwrap_or(Settings::default().beta_updates))
+    }
+
     pub fn settings(&self) -> Result<Settings, String> {
         let defaults = Settings::default();
         Ok(Settings {
@@ -150,9 +155,7 @@ impl Db {
             automatic_updates: self
                 .setting("automaticUpdates")?
                 .unwrap_or(defaults.automatic_updates),
-            beta_updates: self
-                .setting("betaUpdates")?
-                .unwrap_or(defaults.beta_updates),
+            beta_updates: self.beta_updates()?,
             channel: defaults.channel,
             share_usage_data: self
                 .setting("shareUsageData")?
@@ -282,6 +285,27 @@ mod tests {
     use crate::db::test_db as db;
 
     #[test]
+    fn update_channel_follows_the_build_until_the_user_chooses() {
+        let db = db();
+        let channel = Channel::current();
+        assert_eq!(
+            db.settings().unwrap().beta_updates,
+            channel == Channel::Beta
+        );
+        for beta in [true, false] {
+            let settings = db
+                .update_settings(SettingsChange {
+                    beta_updates: Some(beta),
+                    ..SettingsChange::default()
+                })
+                .unwrap();
+            assert_eq!(settings.channel, channel);
+            assert_eq!(settings.beta_updates, beta);
+            assert!(settings.automatic_updates);
+        }
+    }
+
+    #[test]
     fn keeps_what_is_set_and_defaults_the_rest() {
         let db = db();
         assert_eq!(db.settings().unwrap(), Settings::default());
@@ -304,13 +328,6 @@ mod tests {
             ..SettingsChange::default()
         };
         assert!(!db.update_settings(change).unwrap().automatic_updates);
-        // Beta updates are off in a build that is not a beta, until turned on.
-        assert!(!settings.beta_updates);
-        let change = SettingsChange {
-            beta_updates: Some(true),
-            ..SettingsChange::default()
-        };
-        assert!(db.update_settings(change).unwrap().beta_updates);
         // Usage data is shared until turned off.
         assert!(settings.share_usage_data);
         let change = SettingsChange {

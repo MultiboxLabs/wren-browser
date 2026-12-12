@@ -84,17 +84,18 @@ export function TabsIcon({ size = 20 }: Props) {
   );
 }
 
-/** Updates: an arrow down, cut through a disc. */
-export function UpdatesIcon({ size = 20 }: Props) {
+/** About shows the information symbol cut out of a disc. */
+export function AboutIcon({ size = 20 }: Props) {
   return (
-    <TileIcon tone="sky" size={size}>
+    <TileIcon tone="slate" size={size}>
       {(id) => (
         <>
-          <mask id={`${id}-arrow`}>
+          <mask id={`${id}-info`}>
             <rect width="100" height="100" fill="#fff" />
-            <path d="M50 35v28M39 52.5 50 63.5 61 52.5" strokeWidth="7" {...CUT} />
+            <circle cx="50" cy="36" r="4.5" fill="#000" />
+            <path d="M50 48v17" strokeWidth="8" {...CUT} />
           </mask>
-          <circle mask={`url(#${id}-arrow)`} cx="50" cy="50" r="28" fill="#fff" />
+          <circle mask={`url(#${id}-info)`} cx="50" cy="50" r="29" fill="#fff" />
         </>
       )}
     </TileIcon>

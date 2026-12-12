@@ -88,13 +88,13 @@ impl App for Wren {
         {
             profiles::list_changed(state, mt);
         }
-        // Warn Before Quitting's item is checked as the setting is, which
-        // Chrome's settings page and Always Quit change too.
+        // Keep the menu and General in sync when the warning changes.
         if changes
             .iter()
             .any(|change| change.kind == ChangeKind::QuitWarning)
         {
             menus::update_main_menu(state, mt);
+            ipc::send_quit_warning(state, mt);
         }
         // Here, in System Settings, or on Chromium's settings page.
         if changes

@@ -45,6 +45,7 @@ use browsers::{host_as_requested, open_profile_of};
 pub use browsers::{open_browser, place_opened, with_browser_of};
 pub use close::{browser_closed, close, close_tab};
 pub use devtools::DevTools;
+pub(crate) use held_tabs::hold as open_in_tabs;
 pub use list::Windows;
 pub use move_tabs::{may_bring, move_to_place, profile_shown, remakes_for, show_brought};
 pub(crate) use open::count_crashes;

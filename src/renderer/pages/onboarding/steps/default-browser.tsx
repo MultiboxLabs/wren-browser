@@ -7,7 +7,6 @@
 import { Building2, CircleCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { defaultBrowser, type DefaultBrowser as State, hasApp } from "@/ipc";
-import { defaultBrowserText } from "@/components/default-browser";
 import { WrenTile } from "@/components/tile-icon";
 import { Glyph } from "@/components/ui/glyph";
 import { Choice } from "@/pages/onboarding/choice";
@@ -56,7 +55,7 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
             <Glyph icon={Building2} size={40} weight="light" className="glyph-2" />
           )}
           <p className="text-onboarding-body text-fg-2">
-            {already ? strings.onboarding.defaultBrowser.already : defaultBrowserText(state).about}
+            {already ? strings.onboarding.defaultBrowser.already : strings.settings.defaultBrowser.managed}
           </p>
         </div>
       ) : (

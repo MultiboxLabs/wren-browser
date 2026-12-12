@@ -2,11 +2,12 @@
 // Settings window's page changes (settings/ does what follows a change);
 // `settings.changed` tells each of them of one. A browser window's page
 // opens the Settings window, and the window's page has its own calls: those
-// of its window, as any page's, the default browser's, and showing
-// Chromium's settings. src/renderer/ipc/settings.ts is the pages' side.
+// of its window, as any page's, the default browser's, the quit warning,
+// updates and links. src/renderer/ipc/settings.ts is the pages' side.
 
 use std::rc::Rc;
 
+use serde::Serialize;
 use wren::{MainThread, WebView};
 
 use super::WindowRef;
@@ -15,7 +16,28 @@ use super::window::{PageRef, handle_page_window};
 use crate::app::State;
 use crate::db::{Settings, SettingsChange};
 use crate::platform::PageWindow;
-use crate::settings;
+use crate::{settings, updates};
+
+#[derive(Serialize)]
+struct Versions {
+    app: &'static str,
+    runtime: String,
+    chromium: String,
+}
+
+#[derive(Serialize)]
+struct QuitWarning {
+    on: bool,
+    managed: bool,
+}
+
+fn quit_warning(mt: MainThread) -> QuitWarning {
+    let warning = mt.quit_warning();
+    QuitWarning {
+        on: warning.on,
+        managed: warning.managed,
+    }
+}
 
 /// A browser window's page: it reads the settings, and opens the Settings
 /// window.
@@ -35,17 +57,41 @@ pub fn handle_settings_window(window: &Rc<PageWindow>, state: &Rc<State>, mt: Ma
     let page = handle_page_window(window, state, mt);
     let web_view = &window.web_view;
     handle_values(web_view, &page);
+    super::update::handle_settings(web_view, &page);
+
+    let _ = web_view.handle("settings.versions", move |()| {
+        let info = wren::version_info();
+        Ok::<_, String>(Versions {
+            app: updates::VERSION,
+            runtime: info.wren_version,
+            chromium: info.chromium_version,
+        })
+    });
 
     // Whether Wren is the default browser, and asking the user to make it
     // so (default_browser.rs).
     default_browser::handle(web_view, mt);
 
-    // More Settings…: Chromium's own, in a tab of the window the user
-    // browses in.
-    let _ = web_view.handle("settings.showChromium", move |()| {
-        settings::show_chromium_settings(&page.app()?, mt);
+    let _ = web_view.handle("settings.quitWarning", move |()| {
+        Ok::<_, String>(quit_warning(mt))
+    });
+    let _ = web_view.handle("settings.setQuitWarning", move |on: bool| {
+        mt.set_quit_warning(on).map_err(super::failed)
+    });
+
+    let _ = web_view.handle("settings.openLink", move |link: settings::Link| {
+        settings::open_link(&page.app()?, mt, link);
         Ok::<(), String>(())
     });
+}
+
+/// The menu, the quit dialog and Chromium's settings can all change this.
+pub fn send_quit_warning(state: &State, mt: MainThread) {
+    if let Some(page) = settings::window::current(state) {
+        let _ = page
+            .web_view
+            .send("settings.quitWarningChanged", &quit_warning(mt));
+    }
 }
 
 // The settings as they are, and changing them, which both pages call.

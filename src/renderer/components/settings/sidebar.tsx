@@ -3,7 +3,7 @@
 // has a neutral fill, paler while the window is out of use (settings.css).
 // Up and Down choose the one above or below, as in the platform's sidebars.
 
-import { Search } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "react";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
@@ -99,7 +99,7 @@ export function SidebarSearch({
   onSubmit: () => void;
 }) {
   return (
-    <label className="no-drag flex h-(--settings-search-height) items-center gap-1.5 rounded-full bg-(--settings-search) px-2.5 text-(--settings-label-2) shadow-[inset_0_0_0_0.5px_var(--settings-edge)] focus-within:outline-3 focus-within:outline-offset-[-1px] focus-within:outline-(--accent)/45">
+    <label className="no-drag flex h-(--settings-sidebar-control-height) items-center gap-1.5 rounded-full bg-(--settings-search) px-2.5 text-(--settings-label-2) inset-ring inset-ring-(--settings-edge) focus-within:outline-3 focus-within:outline-offset-[-1px] focus-within:outline-(--accent)/45">
       <Glyph icon={Search} size={14} className="shrink-0" />
       <input
         type="search"
@@ -126,4 +126,24 @@ export function SidebarSearch({
 /** What the sidebar says when a search finds no pane. */
 export function SidebarEmpty() {
   return <p className="px-2 pt-2 text-center text-(--settings-label-2)">{strings.settings.window.noResults}</p>;
+}
+
+/** Opens the rest of the settings in a tab. It stays below the scrolling panes. */
+export function MoreSettings({ onOpen, matched }: { onOpen: () => void; matched: boolean }) {
+  return (
+    <div className="shrink-0 px-(--settings-sidebar-padding) pt-2 pb-(--settings-sidebar-padding)">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-description={strings.settings.moreSettings.about}
+        className={cn(
+          "flex h-(--settings-sidebar-control-height) w-full items-center justify-center gap-1 rounded-full bg-(--settings-fill) inset-ring inset-ring-(--settings-edge) hover:bg-(--settings-selection) active:brightness-90",
+          matched && "bg-(--settings-selection)"
+        )}
+      >
+        {strings.settings.moreSettings.name}
+        <Glyph icon={ArrowUpRight} size={13} aria-hidden />
+      </button>
+    </div>
+  );
 }

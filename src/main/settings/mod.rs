@@ -2,7 +2,7 @@
 // them, and whether Wren is the default browser, which the Settings window
 // shows beside them (window.rs). A shorter time to archive tabs after
 // archives those it makes due at once, the updater follows Automatic
-// Updates and Beta Updates, and every profile follows the password manager
+// Updates and Update Channel, and every profile follows the password manager
 // and autofill. Analytics hears of each setting the user changes, once it
 // may.
 
@@ -10,7 +10,7 @@ pub mod window;
 
 use std::rc::Rc;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use wren::MainThread;
 
@@ -26,32 +26,31 @@ use crate::windows;
 /// Sets what `change` has, does what follows from each setting, tells
 /// every window, and gives every setting as it is now.
 pub fn update(state: &State, change: SettingsChange) -> Result<Settings, String> {
-    let changed = changed(&change);
-    let fillers = [
-        (Filler::PasswordManager, change.password_manager),
-        (Filler::Autofill, change.autofill),
-    ];
-    let updates = change.automatic_updates.is_some() || change.beta_updates.is_some();
-    let beta_was = state.db.settings()?.beta_updates;
+    let joining_beta = change.beta_updates == Some(true) && !state.db.beta_updates()?;
     let settings = state.db.update_settings(change)?;
-    if updates {
-        state.updates.settings_changed(&settings, beta_was);
+    if change.automatic_updates.is_some() || change.beta_updates.is_some() {
+        state.updates.settings_changed(&settings, joining_beta);
     }
     if let Some(mt) = MainThread::get() {
-        for (filler, on) in fillers {
+        for (filler, on) in [
+            (Filler::PasswordManager, change.password_manager),
+            (Filler::Autofill, change.autofill),
+        ] {
             if let Some(on) = on {
                 filling::set(mt, filler, on);
             }
         }
     }
     state.analytics.set_on(settings.share_usage_data);
-    for (setting, value) in changed {
+    for (setting, value) in changed(&change) {
         state
             .analytics
             .record(Event::SettingChanged { setting, value });
     }
     ipc::broadcast_settings(state, &settings);
-    archive::archive_due(state);
+    if change.archive_after.is_some() {
+        archive::archive_due(state);
+    }
     Ok(settings)
 }
 
@@ -83,13 +82,28 @@ fn changed(change: &SettingsChange) -> Vec<(Setting, Value)> {
     .collect()
 }
 
-/// Where Chromium's own settings are, which hold the rest of what can be set.
-const CHROMIUM_SETTINGS: &str = "chrome://settings/";
+/// Pages the Settings window can open in a browser tab.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Link {
+    Chromium,
+    ReleaseNotes,
+    ReportProblem,
+    Repository,
+}
 
-/// Shows Chromium's settings in a tab of the window the user browses in,
-/// which comes forward.
-pub fn show_chromium_settings(state: &Rc<State>, mt: MainThread) {
-    windows::show_page(state, mt, CHROMIUM_SETTINGS);
+pub fn open_link(state: &Rc<State>, mt: MainThread, link: Link) {
+    // More Settings can reuse an open settings tab. About always opens a
+    // new tab so it never takes someone back to an issue they were writing.
+    let url = match link {
+        Link::Chromium => return windows::show_page(state, mt, "chrome://settings/"),
+        Link::ReleaseNotes => "https://wrenbrowser.com/releases",
+        Link::ReportProblem => {
+            "https://github.com/MultiboxLabs/wren-browser/issues/new?template=bug_report.yml"
+        }
+        Link::Repository => "https://github.com/MultiboxLabs/wren-browser",
+    };
+    windows::open_in_tabs(state, mt, [url.to_owned()]);
 }
 
 /// Moves the address to the other place, atop the sidebar or atop the page

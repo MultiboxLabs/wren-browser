@@ -1,37 +1,112 @@
-// Updates: whether Wren updates itself, and whether to betas.
+// General shows what the updater is doing, including checks and downloads
+// that don't show in the browser window. The channel choice determines
+// which versions Wren accepts. About shows the build already installed.
 
-import { Group, SwitchRow } from "@/components/settings/group";
-import type { Channel } from "@/ipc";
-import { strings } from "@/strings";
+import { useEffect, useState } from "react";
+import { PushButton } from "@/components/settings/controls";
+import { ChoiceRow, Group, Row, SwitchRow } from "@/components/settings/group";
+import { type Channel, follow, hasApp, type UpdateInfo, updates } from "@/ipc";
 import type { PaneProps } from "@/pages/settings/pane";
+import { updateChannels } from "@/state/settings";
+import { strings } from "@/strings";
 
-/** Search and the row use the same wording. Dev builds have no Beta Updates setting. */
-export function betaUpdatesSetting(channel: Channel | undefined) {
-  if (!channel || channel === "dev") return null;
-  return {
-    name: strings.settings.betaUpdates.name,
-    about: channel === "beta" ? strings.settings.betaUpdates.aboutOnBeta : strings.settings.betaUpdates.about
-  };
-}
-
-export function UpdatesPane({ settings: { values, update } }: PaneProps) {
-  const beta = betaUpdatesSetting(values.channel);
+export function UpdateGroup({ settings: { values, read, failed, update } }: PaneProps) {
+  const leavingBeta = values.channel === "beta" && !values.betaUpdates;
   return (
-    <Group>
+    <Group title={strings.settings.updates.title}>
+      <UpdateRow channel={values.channel} />
+      <ChoiceRow
+        label={strings.settings.updateChannel.name}
+        description={leavingBeta ? strings.settings.updateChannel.leavingBeta : undefined}
+        options={updateChannels}
+        chosen={values.betaUpdates ? "beta" : "stable"}
+        onChoose={(channel) => update({ betaUpdates: channel === "beta" })}
+      />
       <SwitchRow
         label={strings.settings.automaticUpdates.name}
-        description={strings.settings.automaticUpdates.about}
-        checked={values.automaticUpdates}
+        checked={read || failed ? values.automaticUpdates : undefined}
         onChange={(automaticUpdates) => update({ automaticUpdates })}
       />
-      {beta && (
-        <SwitchRow
-          label={beta.name}
-          description={beta.about}
-          checked={values.betaUpdates}
-          onChange={(betaUpdates) => update({ betaUpdates })}
-        />
-      )}
     </Group>
   );
+}
+
+function UpdateRow({ channel }: { channel: Channel }) {
+  const [info, setInfo] = useState<UpdateInfo | null>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!hasApp) return;
+    return follow(
+      () => updates.info().catch(() => null),
+      updates.onInfoChanged,
+      (next) => {
+        setFailed(false);
+        setInfo(next);
+      }
+    );
+  }, []);
+
+  const { label, button, action } = updateControl(info, channel);
+  const run = () => {
+    if (!action) return;
+    setFailed(false);
+    action().catch(() => setFailed(true));
+  };
+  return (
+    <Row
+      label={failed ? strings.settings.updates.failed : label}
+      control={({ labelId }) => (
+        <PushButton disabled={!action} aria-describedby={labelId} onClick={run}>
+          {button}
+        </PushButton>
+      )}
+    />
+  );
+}
+
+type UpdateControl = { label: string; button: string; action?: () => Promise<null> };
+
+// Keep the status, button and action together as the update progresses.
+function updateControl(info: UpdateInfo | null | undefined, channel: Channel): UpdateControl {
+  const check = strings.menus.app.checkForUpdates;
+  if (info === undefined) return { label: strings.common.app.name, button: check };
+  if (!info?.status) {
+    const label = channel === "dev" ? strings.settings.updates.development : strings.settings.updates.unavailable;
+    return { label, button: check };
+  }
+  const { status } = info;
+  switch (status.phase) {
+    case "idle":
+      return {
+        label: strings.settings.updates.version({ version: info.current }),
+        button: check,
+        action: updates.check
+      };
+    case "checking":
+      return { button: check, label: strings.settings.updates.checking };
+    case "upToDate":
+      return { button: check, action: updates.check, label: strings.toasts.own.upToDate };
+    case "failed":
+      return { button: check, action: updates.check, label: strings.settings.updates.failed };
+    case "available":
+      return {
+        button: strings.updates.card.downloadUpdate,
+        action: updates.download,
+        label: strings.settings.updates.available({ version: status.version })
+      };
+    case "ready":
+      return {
+        button: strings.updates.card.restartAndUpdate,
+        action: updates.restart,
+        label: strings.settings.updates.ready({ version: status.version })
+      };
+    case "downloading":
+      return {
+        button: strings.updates.card.downloading,
+        label:
+          status.progress === null
+            ? strings.settings.updates.version({ version: status.version })
+            : strings.settings.updates.progress({ version: status.version, percent: Math.round(status.progress * 100) })
+      };
+  }
 }

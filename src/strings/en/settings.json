@@ -13,7 +13,7 @@
     "tabs": "Tabs",
     "privacy": "Privacy & Security",
     "autofill": "Autofill & Passwords",
-    "updates": "Updates",
+    "about": "About",
     "debug": "Debug"
   },
   "debug": {
@@ -35,8 +35,8 @@
     "top": "Back to Top"
   },
   "moreSettings": {
-    "name": "More Settings…",
-    "about": "Open the rest of the settings in a new tab."
+    "name": "More Settings",
+    "about": "Open more settings in a browser tab."
   },
   "choices": {
     "byDefault": "{choice} (default)"
@@ -48,10 +48,12 @@
   "addressBar": {
     "name": "Address Bar",
     "sidebar": "Sidebar",
-    "abovePage": "Above Page"
+    "abovePage": "Above Page",
+    "example": "example.com"
   },
   "openUrlsIn": {
     "name": "Links From Other Apps",
+    "about": "Open links in a small window or a new tab.",
     "miniWren": "Mini Wren",
     "newTab": "New Tab"
   },
@@ -84,20 +86,40 @@
     "about": "Fill in addresses and payment details. Turning this off keeps your saved information."
   },
   "automaticUpdates": {
-    "name": "Automatic Updates",
-    "about": "Download and install updates automatically in the background."
-  },
-  "betaUpdates": {
-    "name": "Beta Updates",
-    "about": "Receive beta updates before they are released to the public.",
-    "aboutOnBeta": "Receive beta updates before they are released to the public. Turning this off keeps you on this beta until the next release."
+    "name": "Automatic Updates"
   },
   "defaultBrowser": {
-    "isDefault": "Wren Is Your Default Browser",
-    "isDefaultAbout": "Links in Mail and Messages open here.",
-    "make": "Default Browser",
-    "makeAbout": "Open links in Wren by default.",
+    "name": "Default Browser",
     "managed": "Your organisation chooses the default browser.",
     "makeDefault": "Make Default"
+  },
+  "updates": {
+    "title": "Updates",
+    "version": "Wren {version}",
+    "unavailable": "Updates are unavailable.",
+    "development": "Dev builds don’t receive updates.",
+    "checking": "Checking for updates…",
+    "failed": "Couldn’t update Wren. Try again.",
+    "available": "Wren {version} is available.",
+    "ready": "Wren {version} is ready to install.",
+    "progress": "Wren {version} · {percent}%"
+  },
+  "updateChannel": {
+    "name": "Update Channel",
+    "stable": "Stable",
+    "beta": "Beta",
+    "leavingBeta": "You’ll stay on this beta until a newer stable version is available."
+  },
+  "about": {
+    "name": "Wren",
+    "version": "Version {version}",
+    "channel": "Release Channel",
+    "dev": "Development",
+    "runtime": "Wren Runtime",
+    "chromium": "Chromium",
+    "releaseNotes": "Release Notes",
+    "reportProblem": "Report a Problem",
+    "repository": "Star Wren on GitHub",
+    "copyright": "Copyright © 2026 Multibox Labs."
   }
 }
