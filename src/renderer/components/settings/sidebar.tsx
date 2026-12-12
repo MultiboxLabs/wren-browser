@@ -44,7 +44,7 @@ export function SidebarSection({ label, children }: { label?: string; children: 
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-(--settings-item-gap)">
       {label && (
-        <h2 className="px-2 pb-0.5 text-(length:--settings-text-small) leading-4 font-semibold text-(--settings-label-2)">
+        <h2 className="settings-caption px-(--settings-item-padding) pb-(--settings-item-gap) font-semibold">
           {label}
         </h2>
       )}
@@ -75,7 +75,7 @@ export function SidebarItem({
       tabIndex={tabStop ? 0 : -1}
       onClick={onSelect}
       className={cn(
-        "flex h-(--settings-item-height) w-full shrink-0 items-center gap-2 rounded-(--settings-item-radius) px-2 text-left",
+        "flex h-(--settings-item-height) w-full shrink-0 items-center gap-(--settings-control-gap) rounded-(--settings-item-radius) px-(--settings-item-padding) text-left",
         selected ? "bg-(--settings-selection)" : "hover:bg-(--settings-fill) active:bg-(--settings-selection)"
       )}
     >
@@ -99,7 +99,7 @@ export function SidebarSearch({
   onSubmit: () => void;
 }) {
   return (
-    <label className="no-drag flex h-(--settings-sidebar-control-height) items-center gap-1.5 rounded-full bg-(--settings-search) px-2.5 text-(--settings-label-2) inset-ring inset-ring-(--settings-edge) focus-within:outline-3 focus-within:outline-offset-[-1px] focus-within:outline-(--accent)/45">
+    <label className="settings-search settings-sidebar-control no-drag gap-1.5 bg-(--settings-search) px-(--settings-control-padding) text-(--settings-label-2) inset-ring inset-ring-(--settings-edge)">
       <Glyph icon={Search} size={14} className="shrink-0" />
       <input
         type="search"
@@ -125,20 +125,25 @@ export function SidebarSearch({
 
 /** What the sidebar says when a search finds no pane. */
 export function SidebarEmpty() {
-  return <p className="px-2 pt-2 text-center text-(--settings-label-2)">{strings.settings.window.noResults}</p>;
+  return (
+    <p className="p-(--settings-item-padding) text-center text-(--settings-label-2)">
+      {strings.settings.window.noResults}
+    </p>
+  );
 }
 
 /** Opens the rest of the settings in a tab. It stays below the scrolling panes. */
 export function MoreSettings({ onOpen, matched }: { onOpen: () => void; matched: boolean }) {
   return (
-    <div className="shrink-0 px-(--settings-sidebar-padding) pt-2 pb-(--settings-sidebar-padding)">
+    <div className="shrink-0 px-(--settings-sidebar-padding) pt-(--settings-control-gap) pb-(--settings-sidebar-padding)">
       <button
         type="button"
         onClick={onOpen}
         aria-description={strings.settings.moreSettings.about}
         className={cn(
-          "flex h-(--settings-sidebar-control-height) w-full items-center justify-center gap-1 rounded-full bg-(--settings-fill) inset-ring inset-ring-(--settings-edge) hover:bg-(--settings-selection) active:brightness-90",
-          matched && "bg-(--settings-selection)"
+          "settings-sidebar-control settings-group relative w-full justify-center gap-1 active:brightness-90",
+          "before:absolute before:inset-0 before:rounded-[inherit]",
+          matched ? "before:bg-(--settings-selection)" : "hover:before:bg-(--settings-fill)"
         )}
       >
         {strings.settings.moreSettings.name}

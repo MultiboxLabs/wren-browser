@@ -1,5 +1,4 @@
-// About shows the versions Wren is running, including the framework
-// it loaded. Each version can be selected and copied.
+// About shows the versions of Wren, Wren Runtime and Chromium in use.
 
 import { useEffect, useState } from "react";
 import { Group, LinkRow, Row } from "@/components/settings/group";
@@ -23,39 +22,30 @@ export function AboutPane({ settings: { values, read } }: PaneProps) {
     <>
       <div className="flex flex-col items-center text-center">
         <WrenFlight />
-        <h2 className="mt-2 text-[22px] leading-7 font-semibold tracking-tight">{strings.settings.about.name}</h2>
+        <h2 className="settings-display mt-2 font-semibold tracking-tight">{strings.settings.about.name}</h2>
         {versions && (
-          <p className="mt-0.5 text-(--settings-label-2) select-text">
+          <p className="mt-0.5 text-(--settings-label-2)">
             {strings.settings.about.version({ version: versions.app })}
           </p>
         )}
       </div>
-      <Group>
-        {read && <VersionRow label={strings.settings.about.channel} value={channel} />}
-        {versions && (
-          <>
-            <VersionRow label={strings.settings.about.runtime} value={versions.runtime} />
-            <VersionRow label={strings.settings.about.chromium} value={versions.chromium} />
-          </>
-        )}
-      </Group>
+      {(read || versions) && (
+        <Group>
+          {read && <VersionRow label={strings.settings.about.channel} value={channel} />}
+          {versions && <VersionRow label={strings.settings.about.runtime} value={versions.runtime} />}
+          {versions && <VersionRow label={strings.settings.about.chromium} value={versions.chromium} />}
+        </Group>
+      )}
       <Group>
         {aboutLinks.map(({ id, name }) => (
           <LinkRow key={id} label={name} onOpen={() => openSettingsLink(id)} />
         ))}
       </Group>
-      <p className="text-center text-(length:--settings-text-small) text-(--settings-label-2)">
-        {strings.settings.about.copyright}
-      </p>
+      <p className="settings-caption text-center">{strings.settings.about.copyright}</p>
     </>
   );
 }
 
 function VersionRow({ label, value }: { label: string; value: string }) {
-  return (
-    <Row
-      label={label}
-      control={() => <span className="text-(--settings-label-2) tabular-nums select-text">{value}</span>}
-    />
-  );
+  return <Row label={label} control={() => <span className="text-(--settings-label-2) tabular-nums">{value}</span>} />;
 }

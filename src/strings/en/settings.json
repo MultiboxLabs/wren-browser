@@ -52,8 +52,8 @@
     "example": "example.com"
   },
   "openUrlsIn": {
-    "name": "Links From Other Apps",
-    "about": "Open links in a small window or a new tab.",
+    "name": "Open External Links in",
+    "about": "Choose where to open links from other apps.",
     "miniWren": "Mini Wren",
     "newTab": "New Tab"
   },

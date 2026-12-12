@@ -3,8 +3,12 @@
    under data-platform (boot.tsx). */
 :root {
   --settings-text: 13px;
-  --settings-text-small: 12px;
-  --settings-title: 15px;
+  --settings-leading: 17px;
+  --settings-text-small: var(--text-subtitle);
+  --settings-leading-small: 16px;
+  --settings-title: 16px;
+  --settings-display: 22px;
+  --settings-display-leading: 28px;
   --settings-title-bar: 52px;
   --settings-buttons-x: 20px;
   --settings-buttons-y: 19px;
@@ -14,62 +18,119 @@
   --settings-sidebar-control-height: 30px;
   --settings-section-gap: 14px;
   --settings-item-height: 36px;
+  --settings-item-padding: 8px;
   --settings-item-gap: 2px;
   --settings-item-radius: 10px;
   --settings-item-tile: 22px;
 
-  --settings-pane-padding: 18px;
+  --settings-pane-padding: 16px;
   --settings-pane-top: 4px;
   --settings-header-height: calc(var(--settings-title-bar) + var(--settings-pane-top));
   --settings-group-gap: 18px;
+  --settings-heading-gap: 6px;
   --settings-group-radius: 16px;
-  --settings-row-height: 48px;
-  --settings-row-padding: 14px;
+  --settings-row-height: 44px;
+  --settings-row-padding: 12px;
   --settings-row-gap: 12px;
 
   --settings-control-height: 24px;
+  --settings-control-gap: 8px;
+  --settings-control-padding: 10px;
   --settings-control-radius: 7px;
+  --settings-preview-radius: 12px;
   --settings-pop-up-width: 16px;
   --settings-pop-up-height: 20px;
+
+  --settings-control-duration: 160ms;
 }
 
 :root[data-scheme="light"] {
   --settings-label: rgb(0 0 0 / 0.87);
-  --settings-label-2: rgb(0 0 0 / 0.57);
-  --settings-group: rgb(255 255 255 / 0.52);
+  --settings-label-2: rgb(0 0 0 / 0.6);
+  --settings-group: rgb(255 255 255 / 0.62);
+  /* Draw the outline over the window. Over the white fill it disappears. */
+  --settings-group-shadow: 0 0 0 1px var(--settings-edge), 0 1px 3px rgb(0 0 0 / 0.055);
   --settings-fill: rgb(0 0 0 / 0.05);
-  --settings-edge: rgb(0 0 0 / 0.07);
+  --settings-edge: rgb(0 0 0 / 0.085);
   --settings-selection: rgb(0 0 0 / 0.085);
-  --settings-search: rgb(255 255 255 / 0.44);
+  --settings-search: rgb(255 255 255 / 0.5);
   --settings-accent-idle: rgb(0 0 0 / 0.24);
+  --settings-scrollbar: rgb(0 0 0 / 0.34);
 }
 :root[data-scheme="dark"] {
   --settings-label: rgb(255 255 255 / 0.92);
   --settings-label-2: rgb(255 255 255 / 0.63);
   --settings-group: rgb(255 255 255 / 0.055);
+  --settings-group-shadow: inset 0 0 0 1px var(--settings-edge);
   --settings-fill: rgb(255 255 255 / 0.065);
   --settings-edge: rgb(255 255 255 / 0.08);
   --settings-selection: rgb(255 255 255 / 0.115);
   --settings-search: rgb(255 255 255 / 0.105);
   --settings-accent-idle: rgb(255 255 255 / 0.28);
+  --settings-scrollbar: rgb(255 255 255 / 0.38);
 }
 
 [data-settings] {
   --fg: var(--settings-label);
   --accent: var(--system-accent);
+  --settings-focus-ring: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
   --switch-on: var(--accent);
   --switch-knob: white;
   --switch-knob-on: transparent;
   color: var(--settings-label);
   font-size: var(--settings-text);
-  line-height: 17px;
+  line-height: var(--settings-leading);
+}
+
+.settings-display {
+  font-size: var(--settings-display);
+  line-height: var(--settings-display-leading);
+}
+.settings-caption {
+  color: var(--settings-label-2);
+  font-size: var(--settings-text-small);
+  line-height: var(--settings-leading-small);
+}
+
+.settings-group {
+  background-color: var(--settings-group);
+  box-shadow: var(--settings-group-shadow);
+}
+
+.settings-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--settings-row-gap);
+  min-height: var(--settings-row-height);
+  padding: calc((var(--settings-row-height) - var(--settings-control-height)) / 2) var(--settings-row-padding);
+}
+/* A preview can also come before a row. */
+.settings-row:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  inset: 0 1px auto;
+  height: 1px;
+  background: var(--settings-edge);
+}
+
+.settings-control {
+  height: var(--settings-control-height);
+  padding-inline: var(--settings-control-padding);
+  border-radius: var(--settings-control-radius);
+}
+.settings-sidebar-control {
+  display: flex;
+  align-items: center;
+  height: var(--settings-sidebar-control-height);
+  border-radius: calc(var(--settings-sidebar-control-height) / 2);
 }
 
 /* Leave the scrollbars to the platform, including when to hide them. */
 .settings-scroll {
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: light-dark(rgb(0 0 0 / 0.34), rgb(255 255 255 / 0.38)) transparent;
+  scrollbar-color: var(--settings-scrollbar) transparent;
 }
 [data-settings] nav {
   --column-width: var(--settings-sidebar-width);
@@ -89,7 +150,7 @@
 [data-settings] main {
   --column-width: calc(100vw - var(--settings-sidebar-width));
   --inset: var(--settings-pane-padding);
-  scroll-padding-block: calc(var(--settings-header-height) + 6px) var(--settings-pane-padding);
+  scroll-padding-block: calc(var(--settings-header-height) + var(--settings-heading-gap)) var(--settings-pane-padding);
 
   /* Keep the fade fixed to the viewport. The last 12px hold the scrollbar. */
   filter: url(#settings-pane-blur);
@@ -118,10 +179,15 @@
   height: var(--settings-header-height);
 }
 
+.settings-search:focus-within {
+  outline: var(--settings-focus-ring);
+  outline-offset: -1px;
+}
+
 /* A menu can return focus to its button with :focus-visible even after a
    click. Ring the chevrons only while navigating by keyboard. */
 [data-settings]:not([data-pointer]) .settings-pop-up:focus-visible > [aria-hidden] {
-  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline: var(--settings-focus-ring);
   outline-offset: 1px;
 }
 
@@ -140,7 +206,7 @@
 }
 
 @media (prefers-contrast: more) {
-  [data-settings] {
+  :root[data-scheme] {
     --settings-label-2: var(--settings-label);
     --settings-edge: var(--fg-3);
   }

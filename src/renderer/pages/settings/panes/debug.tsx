@@ -137,7 +137,7 @@ function SampleProfile({
           <TextField
             ref={nameRef}
             aria-labelledby={labelId}
-            className="h-6 w-40 rounded-(--settings-control-radius) px-2"
+            className="settings-control w-40"
             defaultValue={strings.settings.debug.sample({ number })}
           />
         )}

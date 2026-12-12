@@ -50,7 +50,7 @@ export function PopUpButton<Id extends string>({
           // Its row's name, then the choice, as VoiceOver says the platform's.
           aria-labelledby={labelledBy ? `${labelledBy} ${value}` : undefined}
           aria-describedby={describedBy}
-          className="settings-pop-up no-drag inline-flex h-(--settings-control-height) shrink-0 items-center gap-2 outline-none active:opacity-60 data-[state=open]:opacity-60"
+          className="settings-pop-up no-drag inline-flex h-(--settings-control-height) shrink-0 items-center gap-(--settings-control-gap) outline-none active:opacity-60 data-[state=open]:opacity-60"
         >
           <span id={value}>{options.find(({ id }) => id === chosen)?.label}</span>
           <span
@@ -67,14 +67,7 @@ export function PopUpButton<Id extends string>({
 
 /** A push button, with a bezel, as a row's action is. */
 export function PushButton({ className, ...props }: ComponentProps<typeof Button>) {
-  return (
-    <Button
-      variant="raised"
-      scale={1}
-      className={cn("h-(--settings-control-height) rounded-(--settings-control-radius) px-2.5", className)}
-      {...props}
-    />
-  );
+  return <Button variant="raised" scale={1} className={cn("settings-control", className)} {...props} />;
 }
 
 /** A row of previews. The radio buttons give the row one tab stop and let the arrow keys choose. */
@@ -94,10 +87,13 @@ export function PreviewChoices<Id extends string>({
   const name = useId();
   return (
     <fieldset className="min-w-0 p-(--settings-row-padding)">
-      <legend className="float-left mb-3 w-full">{label}</legend>
-      <div className="clear-both flex gap-3">
+      <legend className="float-left mb-(--settings-row-gap) w-full">{label}</legend>
+      <div className="clear-both flex gap-(--settings-row-gap)">
         {options.map(({ id, label }) => (
-          <label key={id} className="group/choice relative flex min-w-0 flex-1 flex-col items-center gap-2">
+          <label
+            key={id}
+            className="group/choice relative flex min-w-0 flex-1 flex-col items-center gap-(--settings-control-gap)"
+          >
             <input
               type="radio"
               name={name}
@@ -108,19 +104,19 @@ export function PreviewChoices<Id extends string>({
             />
             <span
               className={cn(
-                "w-full rounded-xl brightness-90 grayscale peer-checked:brightness-100 peer-checked:grayscale-0",
+                "w-full rounded-(--settings-preview-radius) brightness-90 grayscale peer-checked:brightness-100 peer-checked:grayscale-0",
                 "peer-not-checked:group-hover/choice:brightness-105 group-active/choice:opacity-85",
                 "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--accent)",
-                "motion-safe:transition-[filter,opacity] motion-safe:duration-150 motion-safe:ease-out"
+                "motion-safe:transition-[filter,opacity] motion-safe:duration-(--settings-control-duration) motion-safe:ease-out-strong"
               )}
             >
               {preview(id)}
             </span>
             <span
               className={cn(
-                "rounded-full px-2.5 py-0.5 font-medium text-(--settings-label-2)",
+                "rounded-full px-(--settings-control-padding) py-0.5 font-medium text-(--settings-label-2)",
                 "peer-checked:bg-(--settings-selection) peer-checked:text-(--settings-label) group-hover/choice:text-(--settings-label)",
-                "motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                "motion-safe:transition-colors motion-safe:duration-(--settings-control-duration) motion-safe:ease-out-strong"
               )}
             >
               {label}

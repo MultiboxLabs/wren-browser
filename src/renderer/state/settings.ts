@@ -53,9 +53,9 @@ export type SettingsState = ReturnType<typeof useSettings>;
 
 /**
  * The user's settings, read as the page mounts and followed as they change,
- * here or in another window. Until they are read (`read`), they are the
- * defaults, and they stay so if the first reading `failed`. `update` shows a
- * change at once; if the app can't keep it, they are read again.
+ * here or in another window. Once `ready`, the controls can show the saved
+ * values (`read`) or the defaults if the first read failed. `update` shows a
+ * change at once. If the app can't keep it, it reads the settings again.
  */
 export function useSettings() {
   const [shown, setShown] = useState<Settings>({
@@ -90,7 +90,7 @@ export function useSettings() {
     setShown((shown) => ({ ...shown, ...change }));
     if (hasApp) settings.update(change).catch(readSettings).then(show);
   };
-  return { values: shown, read: status === "read", failed: status === "failed", update };
+  return { values: shown, read: status === "read", ready: status !== "loading", update };
 }
 
 const readSettings = () => settings.get().catch(() => null);

@@ -36,7 +36,7 @@ export function SettingsWindow() {
   const [query, setQuery] = useState("");
   // Once the settings and the accent colour are known, so it never opens on
   // the defaults, nor in the wrong colour.
-  useShowWindow((settings.read || settings.failed) && theme.ready);
+  useShowWindow(settings.ready && theme.ready);
 
   const { sections, matchesMore } = searchSettings(query, settings.read ? settings.values.channel : undefined);
   const first = sections[0]?.panes[0];
