@@ -12,32 +12,39 @@ type Props = { size?: number; strokeWidth?: number };
 /** The box the wren's shapes are drawn in (branding/wren-light.svg's). */
 export const WREN_BOX = { x: 78.7404, y: 100.121, width: 354.2596, height: 311.879 };
 
-/** The wren's shapes, filled in the text colour, in `WREN_BOX`; `id` names their masks, which are the document's. */
+/** The wren in the text colour, drawn in `WREN_BOX`. Each copy needs its own mask IDs. */
 export function wrenShapes(id: string) {
-  const cut = { stroke: "#000", strokeWidth: 32, strokeLinejoin: "round" } as const;
-  const body =
-    "M466 228 L 424 238 C 438 322 368 424 262 424 C 200 424 152 384 152 320 C 152 228 262 152 356 152 C 394 152 420 172 426 194 L 466 206 C 482 210 482 226 466 228 Z";
-  const wing = "M332 262 C 324 330 262 366 132 352 C 190 300 262 262 332 262 Z";
+  // The masks use the same paths as the bird so their edges follow it
+  // through the turns in About (pages/settings/panes/wren-flight.css).
+  const cut = { fill: "#000", stroke: "#000", strokeWidth: 32, strokeLinejoin: "round" } as const;
+  const body = {
+    "data-wren-body": "",
+    d: "M466 228 L424 238 C438 322 368 424 262 424 C200 424 152 384 152 320 C152 228 262 152 356 152 C394 152 420 172 426 194 L466 206 C482 210 482 226 466 228 Z"
+  };
+  const wing = { "data-wren-wing": "", d: "M332 262 C324 330 262 366 132 352 C190 300 262 262 332 262 Z" };
   return (
     <>
       <defs>
         <mask id={`${id}-tail`} maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
           <rect width="512" height="512" fill="#fff" />
-          <path d={body} {...cut} />
+          <path {...body} {...cut} />
+          <path {...wing} {...cut} />
         </mask>
         <mask id={`${id}-body`} maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
           <rect width="512" height="512" fill="#fff" />
-          <path d={wing} {...cut} />
-          <circle cx="360" cy="206" r="17" fill="#000" />
+          <path {...wing} {...cut} />
+          <circle data-wren-eye="" cx="360" cy="206" r="17" fill="#000" />
         </mask>
       </defs>
       <g transform="translate(-45 -12)" fill="currentColor">
-        <path
-          mask={`url(#${id}-tail)`}
-          d="M226 270 C 206 226 178 172 150 120 C 144 108 128 110 126 124 C 116 196 140 258 182 304 Z"
-        />
-        <path mask={`url(#${id}-body)`} d={body} />
-        <path d={wing} />
+        <g mask={`url(#${id}-tail)`}>
+          <path
+            data-wren-tail=""
+            d="M226 270 C206 226 178 172 150 120 C144 108 128 110 126 124 C116 196 140 258 182 304 Z"
+          />
+        </g>
+        <path {...body} mask={`url(#${id}-body)`} />
+        <path {...wing} />
       </g>
     </>
   );

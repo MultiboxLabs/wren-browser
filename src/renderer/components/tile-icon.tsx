@@ -82,10 +82,10 @@ export function TileIcon({
 export function WrenTile({ size }: { size: number }) {
   return (
     <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
-      <span className="absolute inset-0">
+      <span data-wren-tile="" className="absolute inset-0">
         <TileIcon tone="wren" size={size} />
       </span>
-      <span className="relative text-white">
+      <span data-wren-mark="" className="relative text-white">
         <WrenMark size={size * 0.575} />
       </span>
     </span>

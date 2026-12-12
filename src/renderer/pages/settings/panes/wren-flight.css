@@ -1,0 +1,289 @@
+/* One lap round the tile in About (wren-flight.tsx). A wingbeat sets
+   the pace of the whole flight, including the glides between flaps. */
+@media (prefers-reduced-motion: no-preference) {
+  .about-wren {
+    transition: scale 160ms var(--ease-out-strong);
+  }
+
+  .about-wren:not([data-flying]):active {
+    scale: 0.97;
+  }
+
+  .about-wren[data-flying] {
+    --beat: 200ms;
+    --flight: calc(8 * var(--beat));
+    --takeoff: calc(var(--beat) / 2);
+    --landing: calc(var(--takeoff) + var(--flight));
+    --settle: 300ms var(--ease-out-strong) var(--landing);
+
+    /* Centre the two poses on the changes of direction in wren-turn. */
+    --turn-duration: calc(var(--flight) * 0.08);
+    --half-turn: calc(var(--turn-duration) / 2);
+    --right-turn: var(--turn-duration) ease-in-out calc(var(--takeoff) + var(--flight) * 0.3 - var(--half-turn));
+    --left-turn: var(--turn-duration) ease-in-out calc(var(--takeoff) + var(--flight) * 0.7 - var(--half-turn));
+    animation: wren-land var(--settle);
+  }
+
+  /* Leave room above the tile without flying into the title bar. */
+  .about-wren[data-flying] [data-wren-tile] {
+    animation: wren-perch var(--flight) ease-in-out var(--takeoff);
+  }
+
+  /* Put the path's origin at the centre of the tile so the mark starts
+     and ends where the grid places it at rest. */
+  .about-wren[data-flying] [data-wren-mark] {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    pointer-events: none;
+    offset-path: path(
+      "M0 0 C44 -24 60 20 100 20 C148 20 144 -17 109 -30 C77 -42 38 -41 0 -41 S-77 -42 -109 -30 C-144 -17 -148 20 -100 20 C-60 20 -44 -24 0 0"
+    );
+    offset-rotate: 0deg;
+    animation:
+      wren-lap var(--flight) linear var(--takeoff),
+      wren-bank var(--flight) ease-in-out var(--takeoff);
+  }
+
+  .about-wren[data-flying] [data-wren-mark] svg {
+    overflow: visible;
+    animation:
+      wren-turn var(--flight) step-end var(--takeoff),
+      wren-colour var(--flight) linear var(--takeoff),
+      wren-crouch var(--beat) ease,
+      wren-crouch var(--beat) ease var(--landing);
+  }
+
+  .about-wren[data-flying] [data-wren-body] {
+    animation:
+      wren-round var(--right-turn),
+      wren-round var(--left-turn);
+  }
+
+  /* The wing crosses the body and the tail. Both cutouts turn with it. */
+  .about-wren[data-flying] [data-wren-wing] {
+    transform-box: fill-box;
+    transform-origin: right top;
+    animation:
+      wren-flap var(--beat) ease 2,
+      wren-flap var(--beat) ease calc(4 * var(--beat)),
+      wren-flap var(--beat) ease calc(7 * var(--beat)) 2,
+      wren-fold var(--right-turn),
+      wren-beak var(--left-turn);
+  }
+
+  .about-wren[data-flying] [data-wren-tail] {
+    transform-box: fill-box;
+    transform-origin: 70% 80%;
+    animation:
+      wren-spread var(--right-turn),
+      wren-lift var(--left-turn),
+      wren-flick var(--settle);
+  }
+
+  .about-wren[data-flying] [data-wren-eye] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation:
+      wren-look-away var(--right-turn),
+      wren-look-ahead var(--left-turn),
+      wren-blink 140ms ease calc(var(--landing) + 80ms);
+  }
+}
+
+@keyframes wren-perch {
+  12%,
+  88% {
+    transform: none;
+  }
+  38%,
+  62% {
+    transform: translateY(6px) scale(0.9);
+  }
+}
+
+/* Accelerate for the first fifth of the lap, glide at a steady speed
+   and slow down over the last fifth. The bends fall at 30% and 70%. */
+@keyframes wren-lap {
+  0% {
+    offset-distance: 0%;
+    animation-timing-function: cubic-bezier(0.33333, 0, 0.66667, 0.33333);
+  }
+  20% {
+    offset-distance: 12.5%;
+  }
+  80% {
+    offset-distance: 87.5%;
+    animation-timing-function: cubic-bezier(0.33333, 0.66667, 0.66667, 1);
+  }
+  100% {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes wren-bank {
+  8% {
+    transform: rotate(-12deg);
+  }
+  19% {
+    transform: rotate(16deg) scale(0.96);
+  }
+  25% {
+    transform: rotate(-6deg) scale(0.9);
+    filter: blur(0);
+  }
+  30% {
+    transform: rotate(-18deg) scale(0.8);
+    filter: blur(0.6px);
+  }
+  35% {
+    transform: rotate(12deg) scale(0.74);
+    filter: blur(0);
+  }
+  50% {
+    transform: scale(0.67);
+  }
+  65% {
+    transform: rotate(-14deg) scale(0.74);
+    filter: blur(0);
+  }
+  70% {
+    transform: rotate(-18deg) scale(0.8);
+    filter: blur(0.6px);
+  }
+  75% {
+    transform: rotate(6deg) scale(0.9);
+    filter: blur(0);
+  }
+  82% {
+    transform: rotate(-15deg) scale(0.96);
+  }
+  95% {
+    transform: rotate(4deg);
+  }
+}
+
+/* At each turn the bird faces away from us or towards us. Both poses
+   are symmetrical about x = 301, so the profile can change sides here.
+   The paths follow the commands in wrenShapes (components/icons.tsx)
+   so Chromium can draw the frames between poses. The tail opens into
+   the wings behind the body. The near wing becomes the tail or beak. */
+@keyframes wren-round {
+  50% {
+    d: path(
+      "M402 268 L402 268 C402 334 357 388 301 388 C245 388 200 334 200 268 C200 202 245 144 301 144 C357 144 402 202 402 268 L402 268 C402 268 402 268 402 268 Z"
+    );
+  }
+}
+
+@keyframes wren-spread {
+  50% {
+    d: path("M301 255 C378 247 430 320 510 312 C448 118 154 118 92 312 C172 320 224 247 301 255 Z");
+  }
+}
+
+@keyframes wren-lift {
+  50% {
+    d: path("M301 296 C381 322 467 271 510 136 C382 232 220 232 92 136 C135 271 221 322 301 296 Z");
+  }
+}
+
+@keyframes wren-fold {
+  50% {
+    d: path("M301 372 C352 397 374 462 301 446 C228 462 250 397 301 372 Z");
+  }
+}
+
+@keyframes wren-beak {
+  50% {
+    d: path("M301 297 C342 252 330 247 301 247 C272 247 260 252 301 297 Z");
+  }
+}
+
+/* The eye cuts through the body mask. Its shadow cuts the second eye. */
+@keyframes wren-look-ahead {
+  22%,
+  78% {
+    filter: drop-shadow(-106px 0 transparent);
+  }
+  50% {
+    transform: translateX(-6px);
+    filter: drop-shadow(-106px 0 black);
+  }
+}
+
+@keyframes wren-look-away {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes wren-turn {
+  0%,
+  70%,
+  100% {
+    transform: scaleX(1);
+  }
+  30% {
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes wren-colour {
+  9%,
+  91% {
+    color: white;
+    filter: drop-shadow(0 1px 1px transparent);
+  }
+  13%,
+  87% {
+    filter: drop-shadow(0 1px 1px light-dark(#342b9b80, transparent));
+  }
+  18%,
+  82% {
+    color: light-dark(#6269e6, white);
+    filter: drop-shadow(0 1px 1px transparent);
+  }
+}
+
+@keyframes wren-flap {
+  50% {
+    transform: rotate(34deg) scaleX(0.86);
+  }
+}
+
+@keyframes wren-crouch {
+  50% {
+    transform: translateY(3px) rotate(4deg) scale(1.04, 0.9);
+  }
+}
+
+@keyframes wren-land {
+  20% {
+    transform: translateY(1px) scale(1.01, 0.98);
+  }
+}
+
+@keyframes wren-flick {
+  40% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes wren-blink {
+  35%,
+  65% {
+    transform: scale(1.2, 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-wren[data-flying] {
+    animation: wren-pulse 250ms ease;
+  }
+}
+
+@keyframes wren-pulse {
+  50% {
+    opacity: 0.7;
+  }
+}
