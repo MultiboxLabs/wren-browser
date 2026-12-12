@@ -18,6 +18,9 @@ pub struct Settings {
     /// The user closed the box that shows where favourites go while there
     /// are none.
     pub favorites_tip_dismissed: bool,
+    /// The user closed the card under the Library's list that offers to
+    /// make Wren the default browser.
+    pub default_browser_card_dismissed: bool,
     /// New versions of Wren download by themselves, to install as it
     /// restarts or quits.
     pub automatic_updates: bool,
@@ -57,6 +60,7 @@ impl Default for Settings {
         Settings {
             archive_after: ArchiveAfter::default(),
             favorites_tip_dismissed: false,
+            default_browser_card_dismissed: false,
             automatic_updates: true,
             beta_updates: Channel::current() == Channel::Beta,
             channel: Channel::current(),
@@ -78,6 +82,7 @@ impl Default for Settings {
 pub struct SettingsChange {
     pub archive_after: Option<ArchiveAfter>,
     pub favorites_tip_dismissed: Option<bool>,
+    pub default_browser_card_dismissed: Option<bool>,
     pub automatic_updates: Option<bool>,
     pub beta_updates: Option<bool>,
     pub share_usage_data: Option<bool>,
@@ -152,6 +157,9 @@ impl Db {
             favorites_tip_dismissed: self
                 .setting("favoritesTipDismissed")?
                 .unwrap_or(defaults.favorites_tip_dismissed),
+            default_browser_card_dismissed: self
+                .setting("defaultBrowserCardDismissed")?
+                .unwrap_or(defaults.default_browser_card_dismissed),
             automatic_updates: self
                 .setting("automaticUpdates")?
                 .unwrap_or(defaults.automatic_updates),
@@ -188,6 +196,9 @@ impl Db {
         }
         if let Some(dismissed) = change.favorites_tip_dismissed {
             set(&transaction, "favoritesTipDismissed", &dismissed)?;
+        }
+        if let Some(dismissed) = change.default_browser_card_dismissed {
+            set(&transaction, "defaultBrowserCardDismissed", &dismissed)?;
         }
         if let Some(automatic) = change.automatic_updates {
             set(&transaction, "automaticUpdates", &automatic)?;
@@ -321,6 +332,17 @@ mod tests {
             ..SettingsChange::default()
         };
         assert!(db.update_settings(change).unwrap().favorites_tip_dismissed);
+        // The default browser's card is put away apart from the tip.
+        assert!(!settings.default_browser_card_dismissed);
+        let change = SettingsChange {
+            default_browser_card_dismissed: Some(true),
+            ..SettingsChange::default()
+        };
+        assert!(
+            db.update_settings(change)
+                .unwrap()
+                .default_browser_card_dismissed
+        );
         // Updates are automatic until turned off.
         assert!(settings.automatic_updates);
         let change = SettingsChange {

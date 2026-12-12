@@ -135,6 +135,7 @@ pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     perf::handle(web_view, window, mt);
     profiles::handle(web_view, window, mt);
     ad_block::handle(web_view, mt);
+    default_browser::handle(web_view, mt);
     spaces::handle(web_view, window, mt);
     pins::handle(web_view, window, mt);
     peeks::handle(web_view, window, mt);

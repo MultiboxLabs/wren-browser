@@ -1,10 +1,10 @@
 // The user's settings (db/settings.rs keeps them): what follows a change to
 // them, and whether Wren is the default browser, which the Settings window
-// shows beside them (window.rs). A shorter time to archive tabs after
-// archives those it makes due at once, the updater follows Automatic
-// Updates and Update Channel, and every profile follows the password manager
-// and autofill. Analytics hears of each setting the user changes, once it
-// may.
+// shows beside them (window.rs) and the Library's card offers to change. A
+// shorter time to archive tabs after archives those it makes due at once,
+// the updater follows Automatic Updates and Update Channel, and every profile
+// follows the password manager and autofill. Analytics hears of each setting
+// the user changes, once it may.
 
 pub mod window;
 
@@ -55,7 +55,8 @@ pub fn update(state: &State, change: SettingsChange) -> Result<Settings, String>
 }
 
 // The settings the user changes in `change`, with what each is now. Not the
-// favourites' tip, which the user closes, not chooses.
+// favourites' tip or the default browser's card, which the user closes, not
+// chooses.
 fn changed(change: &SettingsChange) -> Vec<(Setting, Value)> {
     fn value(value: impl Serialize) -> Value {
         serde_json::to_value(value).unwrap_or_default()
@@ -123,7 +124,8 @@ pub fn toggle_address_bar(state: &State) -> Result<(), String> {
 }
 
 /// Asks macOS whether Wren is the default browser, at startup and as it
-/// changes. Update Set as Default Browser and the Settings window.
+/// changes. Update Set as Default Browser, every window's Library and the
+/// Settings window.
 pub fn check_default_browser(state: &Rc<State>, mt: MainThread) {
     let state = Rc::downgrade(state);
     mt.default_browser_state(move |result| {
