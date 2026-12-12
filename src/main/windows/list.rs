@@ -1,7 +1,7 @@
 // The browser windows that are open, Mini Wrens among them, found by their
-// ID or by a Browser they show; the one the user browses in is never a Mini
-// Wren. A window is handed out as an `Rc`, so a caller keeps it past a
-// call that closes it, and the set is never borrowed while one is used.
+// ID, by a Browser they show, or by use, of either `Kind`. A window is handed
+// out as an `Rc`, so a caller keeps it past a call that closes it, and the
+// set is never borrowed while one is used.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -10,14 +10,35 @@ use wren::Browser;
 
 use super::{BrowserWindow, WindowId};
 
+/// The windows a lookup by use chooses from.
+#[derive(Clone, Copy)]
+pub enum Kind {
+    /// Tabbed windows alone, never a Mini Wren: the windows with spaces,
+    /// tabs and the sidebar, where Chrome's New Tab and New Window go from
+    /// a popup.
+    Tabbed,
+    /// Every window, Mini Wrens too.
+    Any,
+}
+
+impl Kind {
+    fn includes(self, window: &BrowserWindow) -> bool {
+        match self {
+            Kind::Tabbed => !window.is_mini_wren(),
+            Kind::Any => true,
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Windows {
     // Oldest first.
     open: RefCell<Vec<Rc<BrowserWindow>>>,
     next_id: Cell<u64>,
-    // The window that was in use last, for when none is (the app is in the
-    // background, or a menu item is chosen with no window key).
-    last_active: Cell<Option<WindowId>>,
+    // The windows that have been in use, the last first, for when none is
+    // (the app is in the background, or a window of no Browser, such as
+    // Settings, is key).
+    used: RefCell<Vec<WindowId>>,
 }
 
 impl Windows {
@@ -37,9 +58,7 @@ impl Windows {
     pub fn remove(&self, id: WindowId) -> Option<Rc<BrowserWindow>> {
         let mut open = self.open.borrow_mut();
         let index = open.iter().position(|window| window.id == id)?;
-        if self.last_active.get() == Some(id) {
-            self.last_active.set(None);
-        }
+        self.used.borrow_mut().retain(|used| *used != id);
         Some(open.remove(index))
     }
 
@@ -76,43 +95,44 @@ impl Windows {
         self.open.borrow().iter().find(|w| w.is_waiting()).cloned()
     }
 
-    /// Notes that `id` is the window in use; not a Mini Wren.
-    pub fn set_active(&self, id: WindowId) {
-        self.last_active.set(Some(id));
+    /// Notes that window `id` is in use, as the one used last.
+    pub fn set_used(&self, id: WindowId) {
+        let mut used = self.used.borrow_mut();
+        used.retain(|used| *used != id);
+        used.insert(0, id);
     }
 
-    /// The window in use, if one is: the app is in front, and the window is
-    /// key. A Mini Wren too.
-    pub fn in_use(&self) -> Option<Rc<BrowserWindow>> {
+    /// The window in use, if one of `kind` is: the app is in front, and the
+    /// window is key. None while a window of no Browser, such as Settings,
+    /// is key.
+    pub fn active(&self, kind: Kind) -> Option<Rc<BrowserWindow>> {
         let open = self.open.borrow();
-        open.iter().find(|w| w.page.is_active()).cloned()
+        open.iter()
+            .find(|w| w.page.is_active())
+            .filter(|w| kind.includes(w))
+            .cloned()
     }
 
-    /// The window in use, if it is one the user browses in: not a Mini
-    /// Wren.
-    pub fn active(&self) -> Option<Rc<BrowserWindow>> {
-        self.in_use().filter(|w| !w.is_mini_wren())
-    }
-
-    /// The window the user browses in: the one in use, or else the last
-    /// that was, or else the oldest; never a Mini Wren, as Chrome's New Tab
-    /// and New Window in a popup are its last tabbed window's.
-    pub fn front(&self) -> Option<Rc<BrowserWindow>> {
-        self.active().or_else(|| {
+    /// The window of `kind` used last: the one in use, or else the last
+    /// that was, or else the oldest.
+    pub fn last_used(&self, kind: Kind) -> Option<Rc<BrowserWindow>> {
+        self.active(kind).or_else(|| {
             let open = self.open.borrow();
-            open.iter()
-                .find(|w| Some(w.id) == self.last_active.get())
-                .or_else(|| open.iter().find(|w| !w.is_mini_wren()))
+            let used = self.used.borrow();
+            used.iter()
+                .filter_map(|id| open.iter().find(|w| w.id == *id))
+                .chain(open.iter())
+                .find(|w| kind.includes(w))
                 .cloned()
         })
     }
 
     /// The window that takes what is opened for the user, a link or a tab,
-    /// as `takes` says which may: the window the user browses in if it may,
-    /// or else the newest that may; never a Mini Wren.
+    /// as `takes` says which may: the tabbed window used last if it may, or
+    /// else the newest that may; never a Mini Wren.
     pub fn taking(&self, takes: impl Fn(&BrowserWindow) -> bool) -> Option<Rc<BrowserWindow>> {
         let takes = |window: &Rc<BrowserWindow>| !window.is_mini_wren() && takes(window);
-        self.front().filter(takes).or_else(|| {
+        self.last_used(Kind::Tabbed).filter(takes).or_else(|| {
             let open = self.open.borrow();
             open.iter().rev().find(|window| takes(window)).cloned()
         })

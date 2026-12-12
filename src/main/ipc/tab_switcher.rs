@@ -16,7 +16,7 @@ use super::WindowRef;
 use crate::analytics::Event;
 use crate::app::State;
 use crate::platform::{Key, KeyWatch};
-use crate::windows::{BrowserWindow, WindowId};
+use crate::windows::{BrowserWindow, Kind, WindowId};
 
 /// What the tab switcher keeps between calls.
 #[derive(Default)]
@@ -55,7 +55,7 @@ fn take_key(state: &State, key: Key) -> bool {
         Key::ControlTab { back } => {
             let window = (state.tab_switcher.open.get())
                 .and_then(|id| state.windows.get(id))
-                .or_else(|| state.windows.active())
+                .or_else(|| state.windows.active(Kind::Tabbed))
                 .filter(|window| window.browser_with_tabs().is_some() && !window.has_dialog());
             let Some(window) = window else {
                 return false;

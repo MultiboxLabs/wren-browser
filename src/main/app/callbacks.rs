@@ -233,7 +233,7 @@ impl App for Wren {
         windows::answer_request(&self.state, &browser, request);
     }
 
-    // ⌘Q warns in the page of the window in front, in place of Chromium's
+    // ⌘Q warns in the page of the window used last, in place of Chromium's
     // "Hold ⌘Q to Quit".
     fn quit_prompt(&self, mt: MainThread, prompt: &QuitPrompt) -> PopoverAnswer {
         ipc::show_quit_prompt(&self.state, mt, prompt)

@@ -8,8 +8,8 @@
 // session tag, so a restore puts it back (tag.rs).
 //
 // A Mini Wren shows one Browser that is not a tabbed window (`MiniWren`),
-// on its profile's place. It is never kept,
-// and is not the window the user browses in (`Windows::front`).
+// on its profile's place. It is never kept, and is not a tabbed window
+// (`windows::Kind`).
 
 mod place;
 mod tag;

@@ -1,6 +1,5 @@
-// Moving a Mini Wren's page to a tab of a window the user browses in (⌘O,
-// File's Open as Tab, or its toolbar's Open button), which comes forward on
-// it. The Mini Wren's window closes with its Browser.
+// Moving a Mini Wren's page to a tab of a tabbed window (⌘O, File's Open
+// as Tab, or its toolbar's Open button), which comes forward on it. The Mini Wren's window closes with its Browser.
 
 use std::rc::Rc;
 
@@ -10,13 +9,13 @@ use crate::app::State;
 use crate::db::SpaceId;
 use crate::sidebar::items;
 use crate::spaces;
-use crate::windows::{self, BrowserWindow, Place, WindowId};
+use crate::windows::{self, BrowserWindow, Kind, Place, WindowId};
 use crate::{ipc, tabs};
 
 /// Moves the page of Mini Wren `id` to a new tab, at the top of the
 /// list and in front (`tabs::bring_in`). The tab is in `space`, as the
 /// user chose it, or else in the space the Mini Wren was opened from,
-/// or the space of the window the user browses in, or its profile's
+/// or the space of the tabbed window used last, or its profile's
 /// most recent one, and that window comes forward on it. An
 /// off-the-record page goes only to its profile's off-the-record
 /// window. A window is opened if none shows the place. A page that goes
@@ -95,9 +94,9 @@ fn bring_page(state: &Rc<State>, mt: MainThread, tab: BrowserTab, place: Place) 
 }
 
 // Where a Mini Wren's page becomes a tab: of `profile`, the space the
-// Mini Wren was `opened_from`, that of the window in front, or the most
-// recent, in that order; a profile with no space, or off the record, its
-// own.
+// Mini Wren was `opened_from`, that of the tabbed window used last, or the
+// most recent, in that order; a profile with no space, or off the record,
+// its own.
 fn place_for_page(
     state: &State,
     mt: MainThread,
@@ -111,13 +110,19 @@ fn place_for_page(
     let of_profile = |space: &SpaceId| spaces::is_of(state, *space, profile);
     opened_from
         .filter(of_profile)
-        .or_else(|| state.windows.front()?.space().filter(of_profile))
+        .or_else(|| {
+            state
+                .windows
+                .last_used(Kind::Tabbed)?
+                .space()
+                .filter(of_profile)
+        })
         .or_else(|| spaces::recent(state, mt, profile))
         .map_or(own, Place::Space)
 }
 
-// The window a tab for `place` goes to: a space's, the window the user
-// browses in if it shows spaces, or else the newest that does; a
+// The window a tab for `place` goes to: a space's, the tabbed window used
+// last if it shows spaces, or else the newest that does; a
 // profile's, the newest window on it. Never one the user is closing,
 // nor one on no space while the user makes one.
 fn window_for_tab(state: &State, place: &Place) -> Option<Rc<BrowserWindow>> {

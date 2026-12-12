@@ -18,7 +18,7 @@ use crate::perf::PageCounts;
 use crate::platform::{PageWindow, WindowKind, WindowSize};
 use crate::spaces;
 use crate::tabs;
-use crate::windows::{self, BrowserWindow, MiniWren, Place, WindowId};
+use crate::windows::{self, BrowserWindow, Kind, MiniWren, Place, WindowId};
 
 /// A browser window's size when nothing gives it one.
 const WINDOW_SIZE: (f64, f64) = (1280.0, 800.0);
@@ -49,11 +49,11 @@ pub(super) fn open_keyed(
     place: Option<Place>,
     frame: Option<RequestedBounds>,
 ) -> Option<WindowId> {
-    let front = state.windows.front();
+    let last = state.windows.last_used(Kind::Tabbed);
     let window = open_page_window(state, mt, key, place, frame.is_some(), None)?;
-    match (frame, front) {
+    match (frame, last) {
         (Some(frame), _) => window.page.restore_frame(frame),
-        (None, Some(front)) => window.page.cascade_from(&front.page),
+        (None, Some(last)) => window.page.cascade_from(&last.page),
         (None, None) => {}
     }
     Some(window.id)
@@ -71,8 +71,8 @@ pub(crate) fn count_crashes(state: &Rc<State>, page: &PageWindow) {
 
 /// Opens a browser window, `key` on `place`, where AppKit puts it: a
 /// Mini Wren (mini_wren/), a panel that never brings the app forward,
-/// or else one the user browses in. Its page is the UI's, in a Profile
-/// of its own. `framed`: the caller places the window, and its first
+/// or else a tabbed window. Its page is the UI's, in a Profile of its
+/// own. `framed`: the caller places the window, and its first
 /// Browser's frame does not move it (`BrowserWindow::add`).
 pub(super) fn open_page_window(
     state: &Rc<State>,
@@ -108,9 +108,8 @@ pub(super) fn open_page_window(
     );
     ipc::handle_ui(&page.web_view, &WindowRef::new(state, id), mt);
     // The page and the backdrop are drawn as in use while the window is.
-    // A Mini Wren is never the window the user browses in. Going out of
-    // use counts once the window has been in use: as it first shows, the
-    // app may not have come forward yet.
+    // Going out of use counts once the window has been in use: as it first
+    // shows, the app may not have come forward yet.
     let weak = Rc::downgrade(state);
     let in_use = Cell::new(false);
     page.watch_active(mt, move |active| {
@@ -123,20 +122,21 @@ pub(super) fn open_page_window(
             windows::save_frame(&state, &window);
             if in_use.replace(false) {
                 windows::mini_wren::window_left(&state, mt, &window);
+                // What acts on the window in use alone, such as Back, is
+                // greyed out until another is.
+                menus::update_front_menu(&state, mt);
             }
         } else {
             in_use.set(true);
             windows::mini_wren::window_used(&state, id);
-            if window.is_mini_wren() {
-                // A Mini Wren in use allows Open as Tab.
-                menus::update_front_menu(&state, mt);
-            } else {
-                state.windows.set_active(id);
-                menus::update_front_menu(&state, mt);
-                // The space the user is in is the one used last.
-                if let Some(space) = window.space() {
-                    spaces::touch(&state, space);
-                }
+            state.windows.set_used(id);
+            // The main menu follows the window now in use.
+            menus::update_front_menu(&state, mt);
+            // The space the user is in is the one used last.
+            if !window.is_mini_wren()
+                && let Some(space) = window.space()
+            {
+                spaces::touch(&state, space);
             }
         }
         ipc::show_active(&window.page, active);

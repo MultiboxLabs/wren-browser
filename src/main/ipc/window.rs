@@ -67,9 +67,9 @@ struct LockTabInput {
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     handle_page(web_view, window);
 
-    // A Mini Wren's page moves to a tab of a window the user browses in,
-    // which comes forward, and the Mini Wren closes: in the space the user
-    // chose, or with none, the one the app picks.
+    // A Mini Wren's page moves to a tab of a tabbed window, which comes
+    // forward, and the Mini Wren closes: in the space the user chose, or
+    // with none, the one the app picks.
     let weak = window.clone();
     let _ = web_view.handle("window.openAsTab", move |space: Option<SpaceId>| {
         windows::mini_wren::open_as_tab(&weak.state()?, mt, weak.id, space)

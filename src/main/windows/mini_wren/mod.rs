@@ -11,8 +11,8 @@
 // is the omnibox alone instead, which is never full screen
 // (`follow_new_tab_page`). It is on its profile's place, and never kept:
 // its Browser closing takes it (close.rs). Its page can move to a tab of a
-// window the user browses in (as_tab.rs). What the main menu's commands do
-// in one is commands.rs's. Document Picture-in-Picture is none of these:
+// tabbed window (as_tab.rs). What the main menu's commands do in one is
+// commands.rs's. Document Picture-in-Picture is none of these:
 // Chromium shows it in a window of its own, with no Browser.
 
 mod as_tab;
@@ -38,7 +38,7 @@ use crate::ipc;
 use crate::menus;
 use crate::platform::Backdrop;
 use crate::tabs;
-use crate::windows::{self, BrowserWindow, MiniWren, Place, WindowId};
+use crate::windows::{self, BrowserWindow, Kind, MiniWren, Place, WindowId};
 
 /// The height of a Mini Wren's toolbar, in points, which the page draws
 /// above its page (pages/ui/mini-wren.tsx). The size a page asks for is its
@@ -66,7 +66,8 @@ pub(super) const MINI_WREN_MIN_SIZE: (f64, f64) = (400.0, 160.0);
 /// Where a Mini Wren's window goes.
 enum MiniWrenPosition {
     /// Where its page asked, if a screen shows it there, or else cascaded
-    /// from `near`, or the window in front: one for a page or Chromium.
+    /// from `near`, or the tabbed window used last: one for a page or
+    /// Chromium.
     AsAsked { near: Option<Rc<BrowserWindow>> },
     /// Centred on the pointer, on its screen: one the user opened
     /// (from_apps.rs).
@@ -131,7 +132,7 @@ fn show(
     let requested = browser.requested_bounds();
     match position {
         MiniWrenPosition::AsAsked { near } => {
-            let near = near.or_else(|| state.windows.front());
+            let near = near.or_else(|| state.windows.last_used(Kind::Tabbed));
             window.page.place_as_asked(
                 size,
                 requested.and_then(|bounds| bounds.origin),

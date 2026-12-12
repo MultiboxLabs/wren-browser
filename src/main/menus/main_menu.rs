@@ -13,6 +13,7 @@ use crate::db::SpaceId;
 use crate::peeks;
 use crate::spaces;
 use crate::tabs;
+use crate::windows::Kind;
 
 pub const NEW_WINDOW: &str = "new-window";
 pub const NEW_INCOGNITO_WINDOW: &str = "new-incognito-window";
@@ -60,7 +61,7 @@ pub struct Front {
     /// The window in use shows a peek, which Open as Tab expands and Escape
     /// closes.
     pub peek: bool,
-    /// Go Back does something in the active tab of the window it acts on
+    /// Go Back does something in the active tab of the window in use
     /// (`tabs::back::can_go_back`).
     pub back: bool,
 }
@@ -110,7 +111,7 @@ pub fn update_front_menu(state: &State, mt: MainThread) {
 
 // What the window in front allows of the main menu.
 fn front_menu(state: &State) -> Front {
-    let window = state.windows.front();
+    let window = state.windows.last_used(Kind::Tabbed);
     Front {
         switching: !window
             .as_ref()
@@ -118,25 +119,22 @@ fn front_menu(state: &State) -> Front {
         blocked: window.is_some_and(|window| window.is_blocked()),
         mini_wren: state
             .windows
-            .in_use()
+            .active(Kind::Any)
             .is_some_and(|window| window.is_mini_wren() && !window.is_on_new_tab_page()),
         peek: state
             .windows
-            .active()
+            .active(Kind::Tabbed)
             .and_then(|window| window.browser())
             .and_then(|browser| peeks::active(&browser))
             .is_some(),
-        // The window a command acts on (app/commands.rs), a Mini Wren too.
-        back: state
-            .windows
-            .in_use()
-            .or_else(|| state.windows.front())
-            .is_some_and(|window| {
-                window
-                    .browser()
-                    .and_then(|browser| browser.active_tab())
-                    .is_some_and(|tab| tabs::back::can_go_back(&window, tab))
-            }),
+        // The window in use alone, a Mini Wren too: none while a window of
+        // no Browser, such as Settings, is key (app/commands.rs).
+        back: state.windows.active(Kind::Any).is_some_and(|window| {
+            window
+                .browser()
+                .and_then(|browser| browser.active_tab())
+                .is_some_and(|tab| tabs::back::can_go_back(&window, tab))
+        }),
     }
 }
 

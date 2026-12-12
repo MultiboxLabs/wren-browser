@@ -21,7 +21,7 @@ use crate::db::Settings;
 use crate::ipc::{self, OwnToast};
 use crate::menus;
 use crate::platform::{Updater, UpdaterOptions, UpdaterState};
-use crate::windows::WindowId;
+use crate::windows::{Kind, WindowId};
 
 /// The version that runs: `Cargo.toml`'s, which a release sets along with the
 /// manifests' (scripts/publish.ts).
@@ -252,7 +252,11 @@ impl Updates {
             _ => None,
         };
         self.asked.take();
-        let Some(window) = state.windows.get(id).or_else(|| state.windows.front()) else {
+        let Some(window) = state
+            .windows
+            .get(id)
+            .or_else(|| state.windows.last_used(Kind::Tabbed))
+        else {
             return;
         };
         match toast {
