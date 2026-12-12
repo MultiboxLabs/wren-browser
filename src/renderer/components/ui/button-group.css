@@ -23,7 +23,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: light-dark(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06));
+  background: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.06));
   opacity: 0;
 }
 .button-group-glass:active > .glass::after {
