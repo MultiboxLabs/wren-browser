@@ -12,7 +12,21 @@ export type UpdateShown = {
   installed: string | null;
 };
 
+/** Settings also shows checks and downloads the sidebar keeps out of sight. */
+export type UpdateInfo = {
+  current: string;
+  /** Null when this build has no updater. */
+  status:
+    | null
+    | { phase: "idle" | "checking" | "upToDate" | "failed" }
+    | { phase: "available" | "ready"; version: string }
+    | { phase: "downloading"; version: string; progress: number | null };
+};
+
 export const updates = {
+  info: () => wren.invoke<UpdateInfo>("update.info"),
+  onInfoChanged: (listener: (info: UpdateInfo) => void) => wren.on<UpdateInfo>("update.infoChanged", listener),
+  check: () => wren.invoke<null>("update.check"),
   /** `sweep`: the window opened with the app on a version just installed, and plays what it shows of it, once. */
   state: () => wren.invoke<UpdateShown & { sweep: boolean }>("update.state"),
   onChanged: (listener: (shown: UpdateShown) => void) => wren.on<UpdateShown>("update.changed", listener),

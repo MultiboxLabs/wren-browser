@@ -2,7 +2,6 @@
 // what each pane's content is given (panes/).
 
 import type { ComponentType } from "react";
-import type { Channel } from "@/ipc";
 import type { SettingsState } from "@/state/settings";
 
 /** What a pane's content is given: the settings, as the window reads and changes them. */
@@ -18,5 +17,5 @@ export type Pane = {
   Content: ComponentType<PaneProps>;
   devOnly?: boolean;
   /** Its settings, as the search finds them. */
-  finds: (channel: Channel | undefined) => PaneSetting[];
+  settings: PaneSetting[];
 };

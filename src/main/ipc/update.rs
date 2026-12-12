@@ -1,13 +1,14 @@
-// Updates, as each window's card shows them (components/sidebar/
-// update.tsx), from updates.rs: where the update is, the card's buttons,
-// and Check for Updates…, which opens the card of the window it was chosen
-// in.
+// Settings shows each check and its result. Browser windows show an update
+// card once there is something to download or install. Both can start the
+// download or restart Wren.
 
 use serde::Serialize;
 use wren::{MainThread, WebView};
 
 use super::WindowRef;
+use super::window::PageRef;
 use crate::app::State;
+use crate::settings;
 use crate::updates::Shown;
 use crate::windows::BrowserWindow;
 
@@ -32,9 +33,35 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
         })
     });
 
+    handle_actions(web_view, window);
+
     let weak = window.clone();
-    let _ = web_view.handle("update.download", move |()| {
+    let _ = web_view.handle("update.dismiss", move |()| {
         let state = weak.state()?;
+        state.updates.dismiss(&state);
+        Ok::<(), String>(())
+    });
+}
+
+pub(super) fn handle_settings(web_view: &WebView, page: &impl PageRef) {
+    handle_actions(web_view, page);
+
+    let weak = page.clone();
+    let _ = web_view.handle("update.info", move |()| {
+        Ok::<_, String>(weak.app()?.updates.info())
+    });
+
+    let weak = page.clone();
+    let _ = web_view.handle("update.check", move |()| {
+        weak.app()?.updates.check_now();
+        Ok::<(), String>(())
+    });
+}
+
+fn handle_actions(web_view: &WebView, page: &impl PageRef) {
+    let weak = page.clone();
+    let _ = web_view.handle("update.download", move |()| {
+        let state = weak.app()?;
         state.updates.download(&state);
         Ok::<(), String>(())
     });
@@ -47,17 +74,15 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
         mt.relaunch();
         Ok::<(), String>(())
     });
-
-    let weak = window.clone();
-    let _ = web_view.handle("update.dismiss", move |()| {
-        let state = weak.state()?;
-        state.updates.dismiss(&state);
-        Ok::<(), String>(())
-    });
 }
 
 /// Tells every window where the update is.
 pub fn broadcast_update(state: &State) {
+    if let Some(page) = settings::window::current(state) {
+        let _ = page
+            .web_view
+            .send("update.infoChanged", &state.updates.info());
+    }
     let shown = state.updates.shown();
     for window in state.windows.all() {
         let _ = window.page.web_view.send("update.changed", &shown);

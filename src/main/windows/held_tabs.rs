@@ -14,7 +14,7 @@ use crate::windows;
 
 /// Opens `urls` in new tabs of the window the user browses in, now or
 /// once the app can, the first in front.
-pub(super) fn hold(state: &Rc<State>, mt: MainThread, urls: impl IntoIterator<Item = String>) {
+pub(crate) fn hold(state: &Rc<State>, mt: MainThread, urls: impl IntoIterator<Item = String>) {
     state.held_tabs.borrow_mut().extend(urls);
     windows::open_held(state, mt);
 }

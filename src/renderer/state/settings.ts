@@ -6,11 +6,13 @@ import { useEffect, useState } from "react";
 import {
   type AddressBar,
   type ArchiveAfter,
+  type Channel,
   type DefaultBrowser,
   defaultBrowser,
   follow,
   hasApp,
   type LinksFromApps,
+  type QuitWarning,
   type Settings,
   settings
 } from "@/ipc";
@@ -42,6 +44,11 @@ export const archiveAfterOptions: { id: ArchiveAfter; label: string }[] = [
   { id: "30d", label: strings.settings.archiveTabsAfter.days30 }
 ];
 
+export const updateChannels: { id: Exclude<Channel, "dev">; label: string }[] = [
+  { id: "stable", label: strings.settings.updateChannel.stable },
+  { id: "beta", label: strings.settings.updateChannel.beta }
+];
+
 export type SettingsState = ReturnType<typeof useSettings>;
 
 /**
@@ -56,7 +63,6 @@ export function useSettings() {
     favoritesTipDismissed: false,
     automaticUpdates: true,
     betaUpdates: false,
-    // Until read: Beta Updates shows once the app says it may.
     channel: "dev",
     shareUsageData: true,
     blockAdsInNewProfiles: true,
@@ -103,4 +109,17 @@ export function useDefaultBrowser() {
     if (hasApp) defaultBrowser.set().then(setShown, () => {});
   };
   return { state: shown, set };
+}
+
+/** The same warning the app menu toggles and Always Quit turns off. */
+export function useQuitWarning() {
+  const [state, show] = useState<QuitWarning | null>(hasApp ? null : { on: true, managed: false });
+  useEffect(() => {
+    if (hasApp) return follow(settings.quitWarning, settings.onQuitWarningChanged, show);
+  }, []);
+  const set = (on: boolean) => {
+    if (hasApp) settings.setQuitWarning(on).catch(() => {});
+    else show({ on, managed: false });
+  };
+  return { state, set };
 }

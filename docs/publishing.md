@@ -13,7 +13,7 @@ People are offered it once its entry is added to wrenbrowser.com and the site de
 1. `bun run publish` builds `Wren.app`, signs it with the Developer ID, notarises it, zips it, and signs the zip with Sparkle's private key. It writes `Wren-<version>.zip` and `Wren-<version>.json`, which holds the signature. It also makes `Wren-<version>.dmg` from the same app, for people downloading Wren for the first time. Updates use the zip, or a much smaller patch from one of the last few releases, as [Delta updates](#delta-updates) describes.
 2. They all go on a GitHub release of this repository, tagged `v<version>`.
 3. The site lists its releases by hand, in `src/app/releases/releases.ts`, and builds `https://wrenbrowser.com/appcast.xml` and each release's notes page from that list. A release is offered once its entry is in the list and the site has deployed.
-4. Every Stable and Beta copy of Wren checks the feed once a day, when Check for Updates… is chosen, and when Settings opens. With Automatic Updates on, Wren downloads the update out of sight and shows the sidebar's card once it's ready. With it off, the card offers the update first. Restarting from the card installs it, and so does quitting, without opening Wren again.
+4. Every Stable and Beta copy of Wren checks the feed once a day, when Check for Updates… is chosen, and when Chromium's settings open. General shows the result in Settings. With Automatic Updates on, Wren downloads the update in the background and shows the sidebar's card once it's ready. With it off, Settings and the card offer the download. Restarting from either installs it. Quitting installs it without opening Wren again.
 
 Sparkle never shows a window of its own. Wren draws all of it, in `src/main/updates.rs` and `src/main/platform/macos/updater/`.
 
@@ -142,8 +142,8 @@ Builds sort as versions do. A beta comes before its release, and Sparkle never o
 Stable and Beta are the same app, with one bundle ID and one data folder, so moving between them is an update like any other.
 
 - A stable release is on no Sparkle channel, so every copy takes it.
-- A beta is on the channel `beta`, which only copies with Beta Updates on take. Beta builds have it on to start with.
-- Turning Beta Updates off never goes back to an older version. A copy on a beta stays on it until a newer stable release comes out.
+- A beta is on the channel `beta`. In Settings, under General, choose Beta in Update Channel to receive betas too. Beta builds start with Beta selected.
+- Choosing Stable never goes back to an older version. A copy on a beta stays on it until a newer stable release comes out.
 
 Dev builds have no feed and no updater, and their Check for Updates… is greyed out.
 

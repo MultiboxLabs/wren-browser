@@ -78,8 +78,8 @@ export function TileIcon({
   );
 }
 
-/** Wren's mark on a tile in the stable icon's colour; `children` are laid over it, as a badge. */
-export function WrenTile({ size, children }: { size: number; children?: ReactNode }) {
+/** Wren's mark on a tile in the stable icon's colour. */
+export function WrenTile({ size }: { size: number }) {
   return (
     <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <span className="absolute inset-0">
@@ -88,7 +88,6 @@ export function WrenTile({ size, children }: { size: number; children?: ReactNod
       <span className="relative text-white">
         <WrenMark size={size * 0.575} />
       </span>
-      {children}
     </span>
   );
 }
