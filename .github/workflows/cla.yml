@@ -2,7 +2,8 @@
 # Licence Agreement (CLA.md), by ticking its box in the description. When they
 # tick it, it labels the pull request "CLA" and records who agreed, to which
 # version and when, in a comment that only maintainers can change. Make the
-# "CLA" check required on main, so nothing is merged without it.
+# "CLA" check required on main, so nothing is merged without it. It passes with
+# no tick for the people in EXEMPT.
 #
 # It runs on pull_request_target, so that it may label and comment on pull
 # requests from forks. It never checks out or runs the pull request's code:
@@ -27,12 +28,17 @@ jobs:
           script: |
             const VERSION = "1.0";
             const LABEL = "CLA";
+            const EXEMPT = ["iamEvanYT"];
             const BOX = /^\s*[-*] \[[xX]\] I have read and agree to the \[Contributor Licence Agreement\]/m;
 
             const pr = context.payload.pull_request;
             const author = pr.user.login;
             if (pr.user.type === "Bot") {
               core.info(`@${author} is a bot, which needs no CLA.`);
+              return;
+            }
+            if (EXEMPT.includes(author)) {
+              core.info(`@${author} is exempt from the CLA.`);
               return;
             }
             const agreed = BOX.test(pr.body ?? "");
