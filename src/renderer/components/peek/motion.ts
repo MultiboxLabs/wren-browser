@@ -26,10 +26,17 @@ import { clamp, mix, remaining, sample, settling, smoothstep } from "@/utils/spr
 
 /**
  * A peek's parts that move: its card (the slot), the canvas it is drawn in on
- * its way, which shares its box, the buttons, and the tabs behind it, whose
- * darkening lifts as it expands.
+ * its way, which shares its box, the buttons, whether they are glass
+ * (button-glass.css), and the tabs behind it, whose darkening lifts as it
+ * expands.
  */
-export type PeekParts = { card: HTMLElement; canvas: HTMLCanvasElement; buttons: HTMLElement[]; behind: HTMLElement[] };
+export type PeekParts = {
+  card: HTMLElement;
+  canvas: HTMLCanvasElement;
+  buttons: HTMLElement[];
+  glass: boolean;
+  behind: HTMLElement[];
+};
 
 /**
  * The pictures of its page a peek is drawn from, as it expands and as it
@@ -53,7 +60,10 @@ const REVEAL = 0.1;
 // Expanding: quick, on a strong ease-out, so nearly all of the way is made
 // in its first frames and it reads as fast.
 const EXPAND = { duration: 0.15, ease: cssEase(EASE_OUT) };
-// The buttons: a pop from small with a little overshoot, one after another.
+// The buttons: a pop from small with a little overshoot, one after another,
+// fading in. Glass drops under a transform or an opacity, so glass buttons
+// pop by --glass-scale and fade only their glyphs, by --glass-opacity
+// (button-glass.css).
 const BUTTON = { from: 0.4, response: 0.32, damping: 0.7, stagger: 0.05, fade: 0.14 };
 // Reduced Motion's fades.
 const FADE = 0.15;
@@ -75,7 +85,11 @@ export async function enterPeek(parts: PeekParts, from: [number, number] | null)
   stop(parts);
   const genie = genieOf(parts.canvas);
   if (prefersReducedMotion() || !genie) {
-    for (const part of [parts.card, ...parts.buttons]) fade(part, 0, 1, FADE, false);
+    void fade(parts.card, 0, 1, FADE, false);
+    for (const button of parts.buttons) {
+      if (parts.glass) fadeGlyph(button);
+      else void fade(button, 0, 1, FADE, false);
+    }
     return;
   }
   for (const button of parts.buttons) button.style.opacity = "0";
@@ -83,7 +97,8 @@ export async function enterPeek(parts: PeekParts, from: [number, number] | null)
   if (!(await travel(parts, genie, from, true))) return;
   // Its page shows once it has landed, fading in through the card as it was
   // drawn rather than taking its place at once, and the buttons then come.
-  parts.buttons.forEach((button, index) => popIn(button, index * BUTTON.stagger));
+  const pop = parts.glass ? popInGlass : popIn;
+  parts.buttons.forEach((button, index) => pop(button, index * BUTTON.stagger));
   const reveal = parts.canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
     duration: REVEAL * 1000,
     easing: "ease-out",
@@ -472,6 +487,36 @@ function popIn(button: HTMLElement, delay: number) {
     delay: delay * 1000,
     easing: "linear",
     fill: "backwards"
+  });
+}
+
+// Pops a glass `button` in after `delay` seconds, hidden until then. The
+// wait is in its frames, which hide it by its visibility from the start:
+// glass drops under an opacity, and one that starts with no size may never
+// draw.
+function popInGlass(button: HTMLElement, delay: number) {
+  const { from, response, damping, fade: fading } = BUTTON;
+  button.style.opacity = "";
+  const duration = settling(response, undefined, damping);
+  const frames = sample(delay + duration, (t) =>
+    t < delay
+      ? { visibility: "hidden", "--glass-scale": from, "--glass-opacity": 0 }
+      : {
+          visibility: "visible",
+          "--glass-scale": mix(1, from, remaining(t - delay, response, damping)),
+          "--glass-opacity": clamp((t - delay) / fading, 0, 1)
+        }
+  );
+  button.animate(frames, { duration: (delay + duration) * 1000, easing: "linear" });
+}
+
+// Fades `button`'s glyph in, its glass there at once, as Reduced Motion has
+// it: glass can't fade.
+function fadeGlyph(button: HTMLElement) {
+  button.style.opacity = "";
+  button.animate([{ "--glass-opacity": 0 }, { "--glass-opacity": 1 }], {
+    duration: FADE * 1000,
+    easing: "ease-out"
   });
 }
 

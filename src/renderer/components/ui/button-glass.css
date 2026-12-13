@@ -1,0 +1,81 @@
+/* A glass button (`Button`'s `glass`): Liquid Glass over a page, tinted
+   under the pointer and more while pressed. Its fill is the `glass`
+   utility's (index.css), which draws flat while glass stops for a time. On
+   a Mac that never draws glass, use `overlay` instead (utils/glass.ts).
+
+   Wren Runtime drops glass under a scale or an opacity, the button's own
+   or an ancestor's, so the button itself never scales or fades. Its fill
+   grows by its box, and only its glyph scales and fades. What holds a glass
+   button scales it by --glass-scale, in place of a transform, and fades its
+   glyph by --glass-opacity, in place of an opacity, as a peek pops its
+   buttons in (peek/motion.ts). */
+@property --glass-scale {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --glass-opacity {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+/* The button's own scale, under the pointer and pressed. */
+@property --glass-own {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.button-glass {
+  --glass-transition: 120ms ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button-glass:enabled:hover {
+    --glass-own: 1.1;
+  }
+  /* Under the pointer, pressed as an overlay button's press scales it (0.97). */
+  .button-glass:enabled:active {
+    --glass-own: 1.067;
+  }
+}
+
+.button-glass-fill {
+  position: absolute;
+  inset: calc((1 - var(--glass-scale) * var(--glass-own)) * 50%);
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.button-glass > :not(.button-glass-fill) {
+  scale: calc(var(--glass-scale) * var(--glass-own));
+  /* A filter, so it doesn't take the place of the glyph's own opacity
+     (`glyph-4` while disabled). */
+  filter: opacity(var(--glass-opacity));
+}
+
+/* The tint: a white wash over the glass, as a native tint can take a frame
+   or two to appear. */
+.button-glass-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.24));
+  opacity: 0;
+}
+.button-glass:enabled:hover > .button-glass-fill::after {
+  opacity: 0.55;
+}
+.button-glass:enabled:active > .button-glass-fill::after,
+.button-glass-pressed > .button-glass-fill::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button-glass {
+    transition: --glass-own var(--glass-transition);
+  }
+  .button-glass-fill::after {
+    transition: opacity var(--glass-transition);
+  }
+}

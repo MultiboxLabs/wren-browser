@@ -13,6 +13,12 @@ use wren::{
 
 pub const SCHEME: &str = "wren";
 
+/// The query a page with `glass` loads with where this Mac draws glass
+/// (utils/glass.ts in the renderer). The page can't tell by its CSS: the
+/// web view is made with glass on every Mac, for its Core Animation blurs,
+/// so `-wren-glass` is there even where glass never draws.
+const GLASS_DRAWS: &str = "?glass";
+
 /// A page of the renderer, src/renderer/pages/<host>, shown as
 /// wren://<host>/.
 pub struct Page {
@@ -34,6 +40,7 @@ pub struct Page {
     pub icons: bool,
     /// Its page may draw elements as Liquid Glass (`-wren-glass`), and its
     /// `backdrop-filter` blurs draw beside the glass, with Core Animation.
+    /// Its address says whether this Mac draws the glass (`GLASS_DRAWS`).
     pub glass: bool,
     /// The page takes clicks in drag areas. Without this, a press there
     /// starts moving the window straight away.
@@ -192,7 +199,11 @@ impl Page {
             transparent: true,
             ..Default::default()
         };
-        WebView::new(profile, &self.url(), &options)
+        let mut url = self.url();
+        if self.glass && WebView::can_draw_glass() {
+            url.push_str(GLASS_DRAWS);
+        }
+        WebView::new(profile, &url, &options)
     }
 }
 

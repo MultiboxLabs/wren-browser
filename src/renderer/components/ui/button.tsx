@@ -1,7 +1,8 @@
 // A button, as the window's controls are: borderless in a toolbar, filled
-// in a grid, or raised on a popover. It scales down on press unless a glass
-// group scales the whole row. It stays pressed while its menu or popover is
-// open and dims while disabled.
+// in a grid, raised on a popover, or glass over a page. It scales down on
+// press, unless a glass group scales the whole row or it is glass, which
+// scales by its own rules (button-glass.css). It stays pressed while its
+// menu or popover is open and dims while disabled.
 
 import { type HTMLMotionProps, motion } from "motion/react";
 import {
@@ -33,13 +34,15 @@ import { glyphStroke, type Icon } from "./glyph";
  * the window asks to be done; `solid`, near black (near white in dark), for
  * the one thing a page in a tab asks, where colour is the page's own;
  * `overlay`, a peek's colour under its page, white in light and a dark grey
- * in dark with the system, for a control over a darkened page, such as a
- * peek's, which grows under the pointer; `bare`, no fill at all, its text
- * dim and brightening under the pointer, for a small action set in a line,
- * such as the one on the list's separator.
+ * in dark with the system, for a control over a darkened page, which grows
+ * under the pointer; `glass`, Liquid Glass, for the same where Wren Runtime
+ * draws glass (`drawsGlass`), which grows and is tinted under the pointer
+ * (button-glass.css); `bare`, no fill at all, its text dim and brightening
+ * under the pointer, for a small action set in a line, such as the one on
+ * the list's separator.
  */
 export type ButtonVariant =
-  "plain" | "quiet" | "filled" | "faint" | "raised" | "prominent" | "bright" | "solid" | "overlay" | "bare";
+  "plain" | "quiet" | "filled" | "faint" | "raised" | "prominent" | "bright" | "solid" | "overlay" | "glass" | "bare";
 
 /**
  * Its size and corners: `square`, a toolbar's 28 points; `text`, as tall,
@@ -59,7 +62,7 @@ type ButtonProps = Omit<HTMLMotionProps<"button">, "children"> & {
   iconSize?: number;
   /**
    * The icon's tone: the variant's (`plain` and `quiet` dim, as a toolbar's;
-   * `prominent`, `bright`, `solid`, `overlay` and `bare` their text's; the rest full), or the text's
+   * `prominent`, `bright`, `solid`, `overlay`, `glass` and `bare` their text's; the rest full), or the text's
    * colour, for a coloured button.
    */
   iconTone?: "dim" | "full" | "inherit";
@@ -74,7 +77,7 @@ type ButtonProps = Omit<HTMLMotionProps<"button">, "children"> & {
    * popover's) shows as pressed while open by itself.
    */
   pressed?: boolean;
-  /** How far it scales while pressed; the shape's by default. */
+  /** How far it scales while pressed; the shape's by default. A glass one's is its own. */
   scale?: number;
   children?: ReactNode;
 };
@@ -133,6 +136,13 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
     off: "bg-overlay text-overlay-fg shadow-overlay transition-[scale] duration-120 ease-out enabled:active:bg-overlay-pressed motion-safe:enabled:hover:scale-110",
     on: "bg-overlay-pressed text-overlay-fg shadow-overlay"
   },
+  // Its fill is its own element (`button-glass-fill`), which grows in
+  // place of the button, as glass drops under a scale. Its glyph is
+  // overlay's, light or dark with the system.
+  glass: {
+    off: "button-glass relative isolate text-overlay-fg",
+    on: "button-glass button-glass-pressed relative isolate text-overlay-fg"
+  },
   // Brightening to the glyphs' colour, solid: white (black in light).
   bare: {
     off: "text-fg-3 enabled:hover:text-(--glyph) data-[state=open]:text-(--glyph)",
@@ -172,6 +182,7 @@ export function Button({
   const { ref: forwarded, ...rest } = props as { ref?: Ref<HTMLButtonElement> } & typeof props;
   const form = shape ?? (children === undefined ? "square" : "text");
   const inGlassGroup = useContext(InGlassGroup);
+  const glass = variant === "glass";
   const fill = inGlassGroup && variant === "plain" ? "button-group-plain relative isolate" : variants[variant].off;
   // One that opens a popover or a menu (Radix marks its trigger so) still
   // scales, but reports the box it rests in: what hangs off it must not move
@@ -182,6 +193,7 @@ export function Button({
     variant === "bright" ||
     variant === "solid" ||
     variant === "overlay" ||
+    variant === "glass" ||
     variant === "bare";
   const tone = tones[iconTone ?? (variant === "plain" || variant === "quiet" ? "dim" : coloured ? "inherit" : "full")];
   // The element is the forwarded ref's too. Neither is written as the button
@@ -193,7 +205,7 @@ export function Button({
   return (
     <Tooltip label={tooltip ? label : undefined} side={tooltipSide}>
       <motion.button
-        {...(!inGlassGroup && press(scale ?? shapes[form].scale))}
+        {...(!inGlassGroup && !glass && press(scale ?? shapes[form].scale))}
         ref={ref}
         type="button"
         aria-label={form === "text" ? undefined : label}
@@ -205,6 +217,7 @@ export function Button({
         )}
         {...rest}
       >
+        {glass && <span aria-hidden className="button-glass-fill glass" />}
         {Icon && (
           <span className={cn("grid", tone, "group-disabled/button:glyph-4")}>
             {isValidElement(Icon) ? Icon : <Icon size={iconSize} strokeWidth={glyphStroke(iconSize)} />}

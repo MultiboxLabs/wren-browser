@@ -294,7 +294,8 @@ body,
    fill and edge follow the system's scheme rather than the space's. Its fill
    is a peek's colour under its page (peek/peek.css), so a peek's buttons
    match its card. In light mode it is white with a dark glyph. In dark mode
-   it is a dark grey with a white glyph and the same edges as a peek's card. */
+   it is a dark grey with a white glyph and the same edges as a peek's card.
+   A glass button (`glass`, ui/button-glass.css) takes its glyph. */
 :root {
   --overlay: rgb(255 255 255);
   --overlay-fg: rgb(22 23 28);
@@ -465,6 +466,7 @@ body,
 @import "./components/sidebar/sidebar.css";
 @import "./components/sidebar/favorite.css";
 @import "./components/ui/button-group.css";
+@import "./components/ui/button-glass.css";
 @import "./components/ui/surface.css";
 @import "./components/ui/popover.css";
 @import "./components/downloads/flight.css";

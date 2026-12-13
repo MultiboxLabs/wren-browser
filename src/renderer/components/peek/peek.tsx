@@ -1,7 +1,8 @@
 // What a peek has beside its page (src/main/peeks/): a clear layer over the
 // tabs behind it, which closes it when clicked, and its three buttons, in a
 // column to the right of its card, which close it, make it a tab of the
-// list, or set it down in a split beside the page behind it. tab-view.tsx
+// list, or set it down in a split beside the page behind it. They are glass
+// where this Mac draws glass, and overlay buttons elsewhere. tab-view.tsx
 // lays out the peek's page as a card inset in the box of the tab behind it
 // (`PEEK_FRAME`), and darkens the tabs behind. motion.ts moves it all as
 // the peek comes and goes, drawing the card in a canvas on its way.
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
 import { hasApp, type Peek, peeks } from "@/ipc";
 import { cn } from "@/utils/cn";
+import { drawsGlass } from "@/utils/glass";
 
 // How far in the card sits from the box of the tab behind it: a share of
 // the box's width at each side, which leaves room for the buttons at its
@@ -92,6 +94,7 @@ export function PeekCover({
       card: card.current,
       canvas: canvas.current,
       buttons: [...buttons.current.children] as HTMLElement[],
+      glass: drawsGlass,
       behind: [...behind]
     };
   };
@@ -162,12 +165,14 @@ export function PeekCover({
       <div
         ref={buttons}
         style={BUTTONS}
+        // Glass over the window is light or dark as the system is.
+        data-scheme={drawsGlass ? "system" : undefined}
         className={cn("no-drag absolute z-3 flex flex-col gap-2", leaving && "pointer-events-none")}
       >
         {actions.map((action) => (
           <span key={action.label} className="grid">
             <Button
-              variant="overlay"
+              variant={drawsGlass ? "glass" : "overlay"}
               icon={action.icon}
               iconSize={16}
               label={action.label}
