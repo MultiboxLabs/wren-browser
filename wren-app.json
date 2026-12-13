@@ -17,6 +17,17 @@
       "types": ["public.html", "public.xhtml"]
     }
   ],
+  "provisioningProfile": "branding/wren.provisionprofile",
+  "entitlements": [
+    "com.apple.security.device.audio-input",
+    "com.apple.security.device.bluetooth",
+    "com.apple.security.device.camera",
+    "com.apple.security.device.print",
+    "com.apple.security.device.usb",
+    "com.apple.security.personal-information.location",
+    "com.apple.security.personal-information.photos-library",
+    "com.apple.developer.web-browser.public-key-credential"
+  ],
   "resources": ["extensions/uBlock0.crx", "extensions/wren-components", "dist/LICENSES"],
   "wren": "0.7.0",
   "frameworks": ["Frameworks/Sparkle.framework"],

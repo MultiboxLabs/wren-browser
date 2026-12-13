@@ -85,6 +85,14 @@ Every channel builds `Wren.app` with the bundle ID `dev.multibox.wren`, so build
 
 Stable and Beta keep the key that encrypts cookies and saved passwords in the login Keychain, as "Wren Safe Storage". Dev keeps a fixed key in memory instead. A local build is signed ad hoc, and its signature changes with every build, so a local Stable or Beta build asks for the Keychain again each time it's rebuilt. Use Dev unless you're testing a channel.
 
+Passkeys need the entitlement `com.apple.developer.web-browser.public-key-credential`, which Apple grants only through a provisioning profile. Every manifest asks for it, and names `branding/wren.provisionprofile`, the profile made for the Developer ID that signs releases. A build signed ad hoc leaves out the profile and the entitlement, as `wren bundle` prints, and passkeys don't work in it. To try them locally, sign with your Apple Development certificate, and pass a development profile made for it and the bundle ID `dev.multibox.wren` in place of the manifest's:
+
+```sh
+bun run build --identity "Apple Development: …" --provisioning-profile .local/dev.provisionprofile
+```
+
+`bun run dev` bundles with `--incremental`, which only signs ad hoc, so it can't embed a profile.
+
 Each manifest names the app's display name and icon. The build script sets `WREN_CHANNEL` at compile time, and `src/main/app/channel.rs` picks the data folder, the Keychain item and Chromium's branding from it. The icons are `branding/<channel>.icon`, with a PNG logo of each for Chromium. When you change an icon, export its PNG again at 256 pixels or larger.
 
 ## The app's own pages

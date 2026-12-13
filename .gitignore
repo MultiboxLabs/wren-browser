@@ -11,3 +11,6 @@ src/renderer/utils/cn-tables.ts
 # Generated from src/strings/ (scripts/strings.ts).
 src/renderer/strings.ts
 src/main/app/strings.rs
+# A manifest's copy with another provisioning profile, while it's bundled
+# (scripts/provisioning.ts).
+wren-app*.provisioned.json

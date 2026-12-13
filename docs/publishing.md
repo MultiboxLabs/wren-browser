@@ -27,6 +27,8 @@ The Mac that publishes needs these:
    security find-identity -v -p codesigning
    ```
 
+   The manifests name `branding/wren.provisionprofile`, the provisioning profile that grants the passkey entitlement, `com.apple.developer.web-browser.public-key-credential`. It's made for this certificate, so a new Developer ID certificate needs a new profile there, made in the Apple Developer account for the bundle ID `dev.multibox.wren`. Without a matching profile, `wren bundle` refuses to sign the app, as macOS wouldn't launch it.
+
 2. **Notarisation credentials,** stored as a `notarytool` profile. Set `WREN_NOTARY_PROFILE` to the profile's name. With an App Store Connect API key, from Users and Access, then Integrations, then App Store Connect API:
 
    ```sh
