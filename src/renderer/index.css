@@ -446,7 +446,9 @@ body,
 /* The page is the title bar: a press that moves on its background moves the
    window, and a click there is still the page's (the app's web view lets it
    through). What a press that moves must not take, a field, a button, a row
-   that drags, says so. (app-region is inherited.) */
+   that drags, says so. (app-region is inherited.) An area is its element's
+   whole box, which no overflow clips, so what is drawn out of sight past
+   its parent still moves the window there, unless it is no-drag. */
 .drag {
   -webkit-app-region: drag;
 }

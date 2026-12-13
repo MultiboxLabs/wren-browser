@@ -165,8 +165,13 @@ function SpacePage({
       aria-hidden={page !== 0 || ahead || undefined}
       {...(ahead && { [AHEAD_MARK]: "" })}
       style={{ opacity, x: shifted, zIndex: layer }}
+      // One not shown is no drag region. A page beside is drawn past the
+      // sidebar, over the page's left, and the window counts an area by its
+      // element's box, clipped or not (index.css): it would move the window
+      // from a press on the page.
       className={cn(
         "absolute inset-0 flex min-h-0 flex-col",
+        (page !== 0 || ahead) && "no-drag",
         ahead && "pointer-events-none [content-visibility:hidden]"
       )}
     >
