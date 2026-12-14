@@ -5,10 +5,10 @@
 // closes, its sides bending in toward the link on the way (bend.ts). Its
 // corners shrink toward the link's and stay round, and it fades only over
 // the last of its way back. The buttons pop in beside the card once it
-// has landed. Expanding, the page takes the whole box's place and size at
-// once, and the card's frame grows round it to fill the box, taking on a
-// tab's look. With Reduced Motion, everything fades only. The tabs behind
-// darken and brighten by themselves as the peek comes and goes (peek.css).
+// has landed. Expanding, the page takes the whole box's size at once, and
+// the card's frame grows round it to fill the box, taking on a tab's look.
+// With Reduced Motion, everything fades only. The tabs behind darken and
+// brighten by themselves as the peek comes and goes (peek.css).
 //
 // The card bends on its way, which the page in it can't, so it is drawn in a
 // canvas meanwhile (genie.ts), and its page is hidden until it has landed:
@@ -21,7 +21,7 @@
 
 import { Genie, type Place, type Shadow } from "./genie";
 import { type Bend, bendOf, type Rect } from "./bend";
-import { cssEase, EASE_OUT, prefersReducedMotion } from "@/utils/motion";
+import { cssEase, EASE_DRAWER, prefersReducedMotion } from "@/utils/motion";
 import { clamp, mix, remaining, sample, settling, smoothstep } from "@/utils/spring";
 
 /**
@@ -57,9 +57,12 @@ const FADE_AT = 0.25;
 // Opening, how long the card's colour takes to give way to its page once
 // it has landed.
 const REVEAL = 0.1;
-// Expanding: quick, on a strong ease-out, so nearly all of the way is made
-// in its first frames and it reads as fast.
-const EXPAND = { duration: 0.15, ease: cssEase(EASE_OUT) };
+// Expanding: quick, most of the way made in its first few frames, so it
+// reads as fast, but less of it in the very first than a strong ease-out
+// makes, which reads as a jump. Its inner edge stays until the frame has
+// made `edgeFadesAt` of its way, and fades over the rest: on a dark page
+// over a dark tab, the edge alone shows the frame growing.
+const EXPAND = { duration: 0.17, ease: cssEase(EASE_DRAWER), edgeFadesAt: 0.85 };
 // The buttons: a pop from small with a little overshoot, one after another,
 // fading in. Glass drops under a transform or an opacity, so glass buttons
 // pop by --glass-scale and fade only their glyphs, by --glass-opacity
@@ -146,10 +149,13 @@ export async function closePeek(parts: PeekParts, from: [number, number] | null,
  * answers once it has. `join` names the box's edges that meet another card
  * (tab-view.tsx), whose corners on the tab it becomes are square.
  *
- * Its page doesn't move with it: it takes the place and size it has in the
- * whole box at once, so it lays itself out once only, and stays there as
- * the frame, clipping it, reveals more of it. As a page takes a new size,
- * Chromium draws it at its old one until it has drawn again, from the
+ * Its page takes the size it has in the whole box at once, so it lays itself
+ * out once only, and the frame, clipping it, reveals more of it as it
+ * grows. Across, the page takes its place in the box at once and stays
+ * there, so a page laid out from its middle doesn't move. Down, it keeps to
+ * the frame's top and rises with it, as nearly every page is laid out from
+ * its top, which would step up at once otherwise. As a page takes a new
+ * size, Chromium draws it at its old one until it has drawn again, from the
  * element's top left, showing the page's old drawing moved. So a picture
  * of the page as it was covers the card meanwhile, and the frame grows once
  * the page has drawn at its new size (`whenDrawn`), however long that
@@ -196,7 +202,7 @@ export async function expandPeek(parts: PeekParts, join: string | undefined) {
   const laidOut = {
     position: "absolute",
     left: px(-inset.left),
-    top: px(bar - inset.top),
+    top: px(bar),
     width: px(width),
     height: px(height - bar)
   };
@@ -208,8 +214,8 @@ export async function expandPeek(parts: PeekParts, join: string | undefined) {
     for (const property of Object.keys(laidOut)) page.style.removeProperty(property);
   });
 
-  // The page as it is, over the card, as it takes its place in the whole
-  // box under it. Without a picture, its old drawing shows moved meanwhile.
+  // The page as it is, over the card, as it takes its new size and place
+  // under it. Without a picture, its old drawing shows moved meanwhile.
   const view = page.querySelector("wren-view");
   const picture = (await view?.capture(PICTURE).catch(() => null)) ?? null;
   if (stopped) {
@@ -227,10 +233,10 @@ export async function expandPeek(parts: PeekParts, join: string | undefined) {
   if (stopped) return;
   cover?.clear();
 
-  // The frame from the card's insets to none, and the page against it, so
-  // it stays where it is in the whole box; and the frame's look from the
-  // peek's to a tab's, as its inner edge fades, so it ends as the tab it
-  // becomes. All on the same curve, so they keep time exactly.
+  // The frame from the card's insets to none, with the page moved against
+  // it across, so it stays where it is across the box; and the frame's look
+  // from the peek's to a tab's, as its inner edge fades, so it ends as the
+  // tab it becomes. All on the same curve, so they keep time exactly.
   const timing: KeyframeAnimationOptions = {
     duration: EXPAND.duration * 1000,
     easing: EXPAND.ease,
@@ -244,17 +250,12 @@ export async function expandPeek(parts: PeekParts, join: string | undefined) {
       ],
       timing
     ),
-    page.animate(
-      [
-        { left: px(-inset.left), top: px(bar - inset.top) },
-        { left: "0px", top: px(bar) }
-      ],
-      timing
-    ),
+    page.animate([{ left: px(-inset.left) }, { left: "0px" }], timing),
     face.animate([lookOf(face), tabLook(box, join)], timing)
   );
   const edge = face.querySelector<HTMLElement>(":scope > .peek-edge");
-  if (edge) growing.push(edge.animate([{ opacity: 1 }, { opacity: 0 }], timing));
+  if (edge)
+    growing.push(edge.animate([{ opacity: 1 }, { opacity: 1, offset: EXPAND.edgeFadesAt }, { opacity: 0 }], timing));
   await Promise.all([...growing, ...brightening].map((animation) => animation.finished));
 }
 
