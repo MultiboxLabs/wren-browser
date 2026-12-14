@@ -11,7 +11,7 @@ import { PopUpButton, type SettingOption } from "./controls";
 export function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-(--settings-heading-gap)">
-      {title && <h2 className="px-(--settings-row-padding) font-semibold">{title}</h2>}
+      {title && <h2 className="px-(--settings-row-padding) font-semibold text-(--settings-label-2)">{title}</h2>}
       <div className="settings-group flex flex-col rounded-(--settings-group-radius)">{children}</div>
     </section>
   );
