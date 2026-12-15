@@ -121,5 +121,20 @@
     "reportProblem": "Report a Problem",
     "repository": "Star Wren on GitHub",
     "copyright": "Copyright © 2026 Multibox Labs."
+  },
+  "acknowledgements": {
+    "name": "Acknowledgements",
+    "inspiration": "Inspiration",
+    "openSource": "Open Source",
+    "uBlockOrigin": "uBlock Origin",
+    "uBlockOriginAbout": "Bundled into Wren and used to block ads, trackers and malware sites.",
+    "kagiBangs": "Kagi Bangs",
+    "kagiBangsAbout": "Wren uses its bangs list to power the bangs feature in its command bar.",
+    "sparkle": "Sparkle",
+    "sparkleAbout": "Powers Wren’s updates on macOS.",
+    "henrikRuscon": "Henrik Ruscon",
+    "henrikRusconAbout": "His Mac apps inspired the layout of Settings.",
+    "radianBrowser": "Radian",
+    "radianBrowserAbout": "Radian inspired the layout of Wren’s Settings and its native Sign in with Apple feature."
   }
 }

@@ -1,14 +1,16 @@
-// About shows the versions of Wren, Wren Runtime and Chromium in use.
+// About shows the versions of Wren, Wren Runtime and Chromium in use, and
+// opens the Acknowledgements page.
 
 import { useEffect, useState } from "react";
-import { Group, LinkRow, Row } from "@/components/settings/group";
+import { Group, LinkRow, PageRow, Row } from "@/components/settings/group";
 import { hasApp, settings, type Versions } from "@/ipc";
 import type { PaneProps } from "@/pages/settings/pane";
 import { aboutLinks, openSettingsLink } from "@/pages/settings/links";
 import { strings } from "@/strings";
+import { acknowledgementsPage } from "./acknowledgements";
 import { WrenFlight } from "./wren-flight";
 
-export function AboutPane({ settings: { values, read } }: PaneProps) {
+export function AboutPane({ settings: { values, read }, open }: PaneProps) {
   const [versions, setVersions] = useState<Versions | null>(null);
   useEffect(() => {
     if (hasApp) settings.versions().then(setVersions, () => {});
@@ -40,6 +42,9 @@ export function AboutPane({ settings: { values, read } }: PaneProps) {
         {aboutLinks.map(({ id, name }) => (
           <LinkRow key={id} label={name} onOpen={() => openSettingsLink(id)} />
         ))}
+      </Group>
+      <Group>
+        <PageRow label={acknowledgementsPage.name} onOpen={() => open(acknowledgementsPage)} />
       </Group>
       <p className="settings-caption text-center">{strings.settings.about.copyright}</p>
     </>

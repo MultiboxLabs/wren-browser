@@ -6,7 +6,7 @@ import { KeyIcon, ShieldIcon } from "@/components/option-icons";
 import type { Channel } from "@/ipc";
 import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions, updateChannels } from "@/state/settings";
 import { strings } from "@/strings";
-import { aboutLinks } from "./links";
+import { aboutLinks, acknowledgementGroups } from "./links";
 import type { Pane } from "./pane";
 import { AboutIcon, AppearanceIcon, DebugIcon, GeneralIcon, TabsIcon } from "./pane-icons";
 import { AboutPane } from "./panes/about";
@@ -92,6 +92,8 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
           { name: strings.settings.about.runtime },
           { name: strings.settings.about.chromium },
           ...aboutLinks,
+          { name: strings.settings.acknowledgements.name },
+          ...acknowledgementGroups.flatMap(({ title, links }) => [{ name: title }, ...links]),
           { name: strings.settings.about.copyright }
         ]
       },

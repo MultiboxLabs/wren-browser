@@ -91,6 +91,11 @@ pub enum Link {
     ReleaseNotes,
     ReportProblem,
     Repository,
+    UBlockOrigin,
+    KagiBangs,
+    Sparkle,
+    HenrikRuscon,
+    RadianBrowser,
 }
 
 pub fn open_link(state: &Rc<State>, mt: MainThread, link: Link) {
@@ -103,6 +108,11 @@ pub fn open_link(state: &Rc<State>, mt: MainThread, link: Link) {
             "https://github.com/MultiboxLabs/wren-browser/issues/new?template=bug_report.yml"
         }
         Link::Repository => "https://github.com/MultiboxLabs/wren-browser",
+        Link::UBlockOrigin => "https://github.com/gorhill/uBlock",
+        Link::KagiBangs => "https://github.com/kagisearch/bangs",
+        Link::Sparkle => "https://github.com/sparkle-project/Sparkle",
+        Link::HenrikRuscon => "https://x.com/henrikruscon",
+        Link::RadianBrowser => "https://x.com/oleksiibe",
     };
     windows::open_in_tabs(state, mt, [url.to_owned()]);
 }

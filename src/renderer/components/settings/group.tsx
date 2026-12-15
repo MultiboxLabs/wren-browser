@@ -1,7 +1,7 @@
 // A group of settings, separated by hairlines. Each row has a control at
 // its end or opens a page when pressed.
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Glyph } from "@/components/ui/glyph";
 import { Switch } from "@/components/ui/switch";
@@ -36,14 +36,7 @@ export function Row({ label, description, icon, control }: RowText & { control: 
   return (
     <div className="settings-row">
       {icon && <span className="grid shrink-0">{icon}</span>}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span id={labelId}>{label}</span>
-        {description && (
-          <span id={descriptionId} className="settings-caption text-pretty">
-            {description}
-          </span>
-        )}
-      </span>
+      <RowLabel label={label} description={description} labelId={labelId} descriptionId={descriptionId} />
       <span className="flex shrink-0 items-center gap-(--settings-control-gap)">
         {control({ labelId, descriptionId })}
       </span>
@@ -78,19 +71,45 @@ export function SwitchRow({
   );
 }
 
+/** A row's name, with its description under it. */
+function RowLabel({ label, description, labelId, descriptionId }: Omit<RowText, "icon"> & Partial<RowIds>) {
+  return (
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span id={labelId}>{label}</span>
+      {description && (
+        <span id={descriptionId} className="settings-caption text-pretty">
+          {description}
+        </span>
+      )}
+    </span>
+  );
+}
+
+type PressRowProps = Omit<RowText, "icon"> & { onOpen: () => void };
+
 /** A whole row that opens a page in a browser tab. */
-export function LinkRow({ label, onOpen }: { label: string; onOpen: () => void }) {
+export function LinkRow(props: PressRowProps) {
+  return <PressRow {...props} glyph={ArrowUpRight} />;
+}
+
+/** A whole row that opens a page in place of its pane (`Page`), which Back returns from. */
+export function PageRow(props: PressRowProps) {
+  return <PressRow {...props} glyph={ChevronRight} />;
+}
+
+/** A row pressed as a whole, with a glyph at its end that says where it goes. */
+function PressRow({ label, description, onOpen, glyph }: PressRowProps & { glyph: LucideIcon }) {
   return (
     <button
       type="button"
       onClick={onOpen}
       className={cn(
-        "settings-row no-drag justify-between first:rounded-t-(--settings-group-radius) last:rounded-b-(--settings-group-radius)",
+        "settings-row no-drag text-start first:rounded-t-(--settings-group-radius) last:rounded-b-(--settings-group-radius)",
         "hover:bg-(--settings-fill) active:bg-(--settings-selection) focus-visible:-outline-offset-2"
       )}
     >
-      {label}
-      <Glyph icon={ArrowUpRight} size={15} className="text-(--settings-label-2)" aria-hidden />
+      <RowLabel label={label} description={description} />
+      <Glyph icon={glyph} size={15} className="shrink-0 text-(--settings-label-2)" aria-hidden />
     </button>
   );
 }

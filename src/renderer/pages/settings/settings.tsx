@@ -3,10 +3,11 @@
 // as the platform's own settings are (components/settings/). A search keeps
 // the panes it finds by section, pane name or setting. It is light or dark
 // as the system is, with its controls in the system's accent colour, and
-// opens on General.
+// opens on General. A pane can open a page of its own in its place, such as
+// About's Acknowledgements, and Back and Forward go through both.
 
 import { useState } from "react";
-import { SettingsFrame } from "@/components/settings/frame";
+import { type PageMotion, SettingsFrame } from "@/components/settings/frame";
 import {
   MoreSettings,
   Sidebar,
@@ -21,18 +22,33 @@ import { useSettings } from "@/state/settings";
 import { useShowWindow, useSystemWindowTheme } from "@/state/window";
 import { strings } from "@/strings";
 import { openSettingsLink } from "./links";
-import type { Pane } from "./pane";
+import type { Page, Pane } from "./pane";
 import { FIRST_PANE, searchSettings } from "./pane-list";
 
 function openMoreSettings() {
   openSettingsLink("chromium");
 }
 
+/** Where the window has been: a pane, or a page that pane opened. */
+type Visit = { pane: Pane; page?: Page };
+
+/** Where the window has been, where it is now, and how it came there. */
+type History = { visits: Visit[]; index: number; motion?: PageMotion };
+
+/** Into a page from its pane is a push, and out of it to the pane a pop. Between panes nothing moves. */
+function motionBetween(from: Visit, to: Visit): PageMotion | undefined {
+  if (from.pane.id !== to.pane.id) return undefined;
+  if (to.page && !from.page) return "push";
+  if (from.page && !to.page) return "pop";
+  return undefined;
+}
+
 export function SettingsWindow() {
   const settings = useSettings();
   const theme = useSystemWindowTheme();
-  const [{ panes, index }, setHistory] = useState({ panes: [FIRST_PANE], index: 0 });
-  const pane = panes[index];
+  const [{ visits, index, motion }, setHistory] = useState<History>({ visits: [{ pane: FIRST_PANE }], index: 0 });
+  const { pane, page } = visits[index];
+  const shown = page ?? pane;
   const [query, setQuery] = useState("");
   // Once the settings and the accent colour are known, so it never opens on
   // the defaults, nor in the wrong colour.
@@ -46,14 +62,22 @@ export function SettingsWindow() {
   };
   const visible = (item: Pane) => sections.some((section) => section.panes.some((each) => each.id === item.id));
 
-  // Choosing a different pane after Back replaces the panes ahead of it.
-  const choose = (next: Pane) => {
-    if (next.id === pane.id) return;
-    setHistory({ panes: [...panes.slice(0, index + 1), next], index: index + 1 });
+  // Going somewhere new after Back replaces the visits ahead of it.
+  const visit = (next: Visit) => {
+    setHistory({
+      visits: [...visits.slice(0, index + 1), next],
+      index: index + 1,
+      motion: motionBetween(visits[index], next)
+    });
   };
+  // Choosing the pane a page is open on goes back up to the pane.
+  const choose = (next: Pane) => {
+    if (next.id !== pane.id || page) visit({ pane: next });
+  };
+  const open = (next: Page) => visit({ pane, page: next });
   const go = (to: number) => {
-    if (!visible(panes[to])) setQuery("");
-    setHistory({ panes, index: to });
+    if (!visible(visits[to].pane)) setQuery("");
+    setHistory({ visits, index: to, motion: motionBetween(visits[index], visits[to]) });
   };
 
   // Keep the first result reachable by Tab when the search hides the current pane.
@@ -63,15 +87,16 @@ export function SettingsWindow() {
     <TooltipProvider>
       <SettingsFrame
         label={strings.settings.window.title}
-        pane={pane.id}
+        pane={shown.id}
+        motion={motion}
         search={<SidebarSearch value={query} onChange={setQuery} onSubmit={submit} />}
         navigation={
           <HistoryButtons
             onBack={index > 0 ? () => go(index - 1) : undefined}
-            onForward={index + 1 < panes.length ? () => go(index + 1) : undefined}
+            onForward={index + 1 < visits.length ? () => go(index + 1) : undefined}
           />
         }
-        title={pane.name}
+        title={shown.name}
         sidebarFooter={<MoreSettings onOpen={openMoreSettings} matched={matchesMore} />}
         sidebar={
           !first && !matchesMore ? (
@@ -96,7 +121,7 @@ export function SettingsWindow() {
           )
         }
       >
-        <pane.Content settings={settings} />
+        <shown.Content settings={settings} open={open} />
       </SettingsFrame>
     </TooltipProvider>
   );

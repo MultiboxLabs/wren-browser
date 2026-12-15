@@ -10,7 +10,7 @@ import type { PaneProps } from "@/pages/settings/pane";
 import { updateChannels } from "@/state/settings";
 import { strings } from "@/strings";
 
-export function UpdateGroup({ settings: { values, ready, update } }: PaneProps) {
+export function UpdateGroup({ settings: { values, ready, update } }: Pick<PaneProps, "settings">) {
   const leavingBeta = values.channel === "beta" && !values.betaUpdates;
   return (
     <Group title={strings.settings.updates.title}>

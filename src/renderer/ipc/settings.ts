@@ -43,7 +43,16 @@ export type Settings = {
 
 /** The running app and the framework it loaded, for About. */
 export type Versions = { app: string; runtime: string; chromium: string };
-export type SettingsLink = "chromium" | "releaseNotes" | "reportProblem" | "repository";
+export type SettingsLink =
+  | "chromium"
+  | "releaseNotes"
+  | "reportProblem"
+  | "repository"
+  | "uBlockOrigin"
+  | "kagiBangs"
+  | "sparkle"
+  | "henrikRuscon"
+  | "radianBrowser";
 export type QuitWarning = { on: boolean; managed: boolean };
 
 export const settings = {

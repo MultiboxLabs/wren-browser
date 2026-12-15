@@ -3,10 +3,14 @@
 // search field under them; and beside it, past a hairline, the pane chosen,
 // under its title. Both are see-through to the window's backdrop, one
 // material from edge to edge. The whole top bar drags the window except
-// for the window controls and the navigation group.
+// for the window controls and the navigation group. A page a pane opens,
+// and the pane again on Back, slide in as `PageMotion` says (settings.css).
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { appWindow, hasApp } from "@/ipc";
+
+/** How what shows came in: a page opened from its pane, or its pane on Back out of it. */
+export type PageMotion = "push" | "pop";
 
 export function SettingsFrame({
   label,
@@ -16,6 +20,7 @@ export function SettingsFrame({
   navigation,
   title,
   pane,
+  motion,
   children
 }: {
   /** The sidebar's name, for VoiceOver: the window's. */
@@ -26,8 +31,10 @@ export function SettingsFrame({
   sidebarFooter: ReactNode;
   navigation?: ReactNode;
   title: string;
-  /** Which pane shows: its rows scroll from the top each time it changes. */
+  /** Which pane or page shows: its rows scroll from the top each time it changes. */
   pane: string;
+  /** How it came in, when a page was opened or left. Without it, it shows at once. */
+  motion?: PageMotion;
   /** The pane's groups of rows. */
   children: ReactNode;
 }) {
@@ -57,12 +64,17 @@ export function SettingsFrame({
         <PaneBlur />
         <header className="drag pointer-events-none absolute inset-x-0 top-0 z-1 flex h-(--settings-header-height) items-center gap-2.5 pr-(--settings-pane-padding) pb-(--settings-pane-top) pl-2">
           {navigation && <div className="pointer-events-auto flex shrink-0">{navigation}</div>}
-          <h1 data-settings-title className="truncate text-(length:--settings-title) font-semibold">
+          <h1
+            key={pane}
+            data-settings-title
+            data-page-motion={motion}
+            className="truncate text-(length:--settings-title) font-semibold"
+          >
             {title}
           </h1>
         </header>
         <main ref={scroller} data-bounces="" className="settings-scroll relative isolate h-full">
-          <div key={pane} className="settings-list flex flex-col gap-(--settings-group-gap)">
+          <div key={pane} data-page-motion={motion} className="settings-list flex flex-col gap-(--settings-group-gap)">
             {children}
           </div>
         </main>

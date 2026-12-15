@@ -42,6 +42,12 @@
   --settings-pop-up-height: 20px;
 
   --settings-control-duration: 160ms;
+
+  /* A page coming in over its pane, or its pane back from under it: how
+     far its rows and its title travel, and how long. */
+  --settings-page-shift: 24px;
+  --settings-page-title-shift: 8px;
+  --settings-page-duration: 240ms;
 }
 
 :root[data-scheme="light"] {
@@ -150,6 +156,8 @@
 [data-settings] main {
   --column-width: calc(100vw - var(--settings-sidebar-width));
   --inset: var(--settings-pane-padding);
+  /* A page coming in travels past the right inset. Never scroll to it. */
+  overflow-x: clip;
   scroll-padding-block: calc(var(--settings-header-height) + var(--settings-heading-gap)) var(--settings-pane-padding);
 
   /* Keep the fade fixed to the viewport. The last 12px hold the scrollbar. */
@@ -209,5 +217,34 @@
   :root[data-scheme] {
     --settings-label-2: var(--settings-label);
     --settings-edge: var(--fg-3);
+  }
+}
+
+/* A page opened from its pane comes in from the right, and Back to the pane
+   brings it in from the left, its title with it a shorter way (frame.tsx).
+   With Reduce Motion, they only fade in. */
+@keyframes settings-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--settings-page-direction) * var(--settings-page-travel)));
+  }
+}
+[data-page-motion] {
+  --settings-page-travel: var(--settings-page-shift);
+  animation: settings-page-in var(--settings-page-duration) var(--ease-out-strong) both;
+}
+[data-settings-title][data-page-motion] {
+  --settings-page-travel: var(--settings-page-title-shift);
+}
+[data-page-motion="push"] {
+  --settings-page-direction: 1;
+}
+[data-page-motion="pop"] {
+  --settings-page-direction: -1;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-page-motion="push"],
+  [data-page-motion="pop"] {
+    --settings-page-direction: 0;
   }
 }
