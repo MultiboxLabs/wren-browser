@@ -73,13 +73,14 @@
   --settings-selection: rgb(255 255 255 / 0.115);
   --settings-search: rgb(255 255 255 / 0.105);
   --settings-accent-idle: rgb(255 255 255 / 0.28);
-  --settings-scrollbar: rgb(255 255 255 / 0.38);
+  --settings-scrollbar: rgb(255 255 255 / 0.65);
 }
 
 [data-settings] {
   --fg: var(--settings-label);
   --accent: var(--system-accent);
   --settings-focus-ring: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  --scroll-thumb: var(--settings-scrollbar);
   --switch-on: var(--accent);
   --switch-knob: white;
   --switch-knob-on: transparent;
@@ -153,32 +154,24 @@
   padding: 0 0 var(--inset) var(--inset);
 }
 
-[data-settings] main {
+/* The pane's rows, which scroll under its title (`ScrollArea`). */
+.settings-pane {
   --column-width: calc(100vw - var(--settings-sidebar-width));
   --inset: var(--settings-pane-padding);
-  /* A page coming in travels past the right inset. Never scroll to it. */
-  overflow-x: clip;
   scroll-padding-block: calc(var(--settings-header-height) + var(--settings-heading-gap)) var(--settings-pane-padding);
 
-  /* Keep the fade fixed to the viewport. The last 12px hold the scrollbar. */
+  /* Keep the fade fixed to the viewport. */
   filter: url(#settings-pane-blur);
-  mask-image:
-    linear-gradient(
-      transparent,
-      rgb(255 255 255 / 0.1) 22px,
-      rgb(255 255 255 / 0.35) 36px,
-      white var(--settings-header-height)
-    ),
-    linear-gradient(white, white);
-  mask-size:
-    100% 100%,
-    12px 100%;
-  mask-position: left, right;
-  mask-repeat: no-repeat;
+  mask-image: linear-gradient(
+    transparent,
+    rgb(255 255 255 / 0.1) 22px,
+    rgb(255 255 255 / 0.35) 36px,
+    white var(--settings-header-height)
+  );
 }
 
 /* The title lets wheel events through. Keep rows underneath from taking clicks. */
-[data-settings] main::before {
+.settings-pane::before {
   content: "";
   display: block;
   position: sticky;

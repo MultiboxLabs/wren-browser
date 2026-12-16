@@ -7,6 +7,7 @@
 // and the pane again on Back, slide in as `PageMotion` says (settings.css).
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { appWindow, hasApp } from "@/ipc";
 
 /** How what shows came in: a page opened from its pane, or its pane on Back out of it. */
@@ -39,7 +40,7 @@ export function SettingsFrame({
   children: ReactNode;
 }) {
   useWindowButtons();
-  const scroller = useRef<HTMLElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     scroller.current?.scrollTo(0, 0);
   }, [pane]);
@@ -73,11 +74,19 @@ export function SettingsFrame({
             {title}
           </h1>
         </header>
-        <main ref={scroller} data-bounces="" className="settings-scroll relative isolate h-full">
-          <div key={pane} data-page-motion={motion} className="settings-list flex flex-col gap-(--settings-group-gap)">
+        {/* The rows scroll under the title bar, and their scrollbar starts
+            below it and ends where the window's corner starts to curve. */}
+        <ScrollArea
+          className="isolate h-full"
+          viewportClassName="settings-pane size-full"
+          viewportRef={scroller}
+          scrollbarTop="var(--settings-header-height)"
+          scrollbarBottom="var(--window-corner)"
+        >
+          <main key={pane} data-page-motion={motion} className="settings-list flex flex-col gap-(--settings-group-gap)">
             {children}
-          </div>
-        </main>
+          </main>
+        </ScrollArea>
       </div>
     </div>
   );
@@ -90,7 +99,7 @@ function PaneBlur() {
   return (
     <svg aria-hidden width="0" height="0" className="absolute">
       <filter id="settings-pane-blur" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feFlood width="calc(100% - 12px)" height="43" />
+        <feFlood height="43" />
         <feGaussianBlur stdDeviation="0 7" height="64" result="strip" />
         <feGaussianBlur in="SourceGraphic" stdDeviation="1.7" height="64" result="blurred" />
         <feComposite in="blurred" in2="strip" operator="in" result="soft" />
