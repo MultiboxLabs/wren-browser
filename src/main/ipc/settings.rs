@@ -11,6 +11,7 @@ use serde::Serialize;
 use wren::{MainThread, WebView};
 
 use super::WindowRef;
+use super::broadcast_with_settings_window;
 use super::default_browser;
 use super::window::{PageRef, handle_page_window};
 use crate::app::State;
@@ -111,16 +112,4 @@ fn handle_values(web_view: &WebView, page: &impl PageRef) {
 /// Tells every window the settings as they are now, the Settings window too.
 pub fn broadcast_settings(state: &State, settings: &Settings) {
     broadcast_with_settings_window(state, "settings.changed", settings);
-}
-
-/// Sends `name` to every browser window's page and to the Settings window's,
-/// for what both show: the settings, and whether Wren is the default browser
-/// (default_browser.rs).
-pub(super) fn broadcast_with_settings_window(state: &State, name: &str, value: &impl Serialize) {
-    for window in state.windows.all() {
-        let _ = window.page.web_view.send(name, value);
-    }
-    if let Some(page) = settings::window::current(state) {
-        let _ = page.web_view.send(name, value);
-    }
 }

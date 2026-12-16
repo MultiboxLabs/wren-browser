@@ -8,8 +8,8 @@
 use serde::Serialize;
 use wren::{DefaultBrowserState, Error, MainThread, PageCall, WebView};
 
+use super::broadcast_with_settings_window;
 use super::failed;
-use super::settings::broadcast_with_settings_window;
 use crate::app::State;
 
 /// What `defaultBrowser.get`, `.set` and `.changed` say.
