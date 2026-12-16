@@ -1,16 +1,17 @@
 // The main menu: the system's items, Chromium's commands, and the app's own,
 // which reach `App::menu_command` by their IDs here (app/commands.rs). It is
-// set again as what it lists changes, with its keys (shortcuts.rs), and its
-// items for the window in front are greyed out as that window allows.
+// set again as what it lists changes, with its keys (shortcuts/list.rs), and
+// its items for the window in front are greyed out as that window allows.
 
 use wren::{
     ChromiumCommand as Command, DefaultBrowser, DefaultBrowserState, MainThread, MenuItem, MenuRole,
 };
 
-use super::{enabled, set_icon_menu, shortcuts};
+use super::{enabled, set_icon_menu};
 use crate::app::{State, strings};
 use crate::db::SpaceId;
 use crate::peeks;
+use crate::shortcuts;
 use crate::spaces;
 use crate::tabs;
 use crate::windows::Kind;
@@ -19,7 +20,7 @@ pub const NEW_WINDOW: &str = "new-window";
 pub const NEW_INCOGNITO_WINDOW: &str = "new-incognito-window";
 pub const NEW_MINI_WREN: &str = "new-mini-wren";
 pub const NEW_TAB: &str = "new-tab";
-pub const OPEN_LOCATION: &str = "open-location";
+pub const OPEN_COMMAND_BAR: &str = "open-command-bar";
 pub const OPEN_AS_TAB: &str = "open-as-tab";
 pub const CLOSE_TAB: &str = "close-tab";
 pub const CLOSE_WINDOW: &str = "close-window";
@@ -71,7 +72,7 @@ pub struct Front {
 // Window and Quit stay, and Wren greys out Chromium's commands itself.
 const BLOCKED: [&str; 7] = [
     NEW_TAB,
-    OPEN_LOCATION,
+    OPEN_COMMAND_BAR,
     CLOSE_TAB,
     CLOSE_WINDOW,
     DUPLICATE_TAB,
@@ -86,13 +87,13 @@ pub fn update_main_menu(state: &State, mt: MainThread) {
     let onboarding = state.onboarding.borrow().is_some();
     set_icon_menu(mt, onboarding);
     if onboarding {
-        return set_onboarding_menu(mt, state.default_browser.get());
+        return set_onboarding_menu(state, mt, state.default_browser.get());
     }
     let front = front_menu(state);
     state.menu_front.set(front);
     let updates = state.updates.available();
     let default = state.default_browser.get();
-    set_main_menu(mt, &spaces::ordered(state), front, updates, default);
+    set_main_menu(state, mt, &spaces::ordered(state), front, updates, default);
 }
 
 /// Greys out the main menu's items the window in front does not allow,
@@ -144,6 +145,7 @@ fn front_menu(state: &State) -> Front {
 // Set again as the spaces change, as Warn Before Quitting does, and once
 // the updater starts.
 fn set_main_menu(
+    state: &State,
     mt: MainThread,
     spaces: &[(SpaceId, String)],
     front: Front,
@@ -154,7 +156,7 @@ fn set_main_menu(
     if let Err(error) = mt.set_main_menu(&menu) {
         eprintln!("Wren took no main menu: {error:?}");
     }
-    shortcuts::set_shortcuts(mt, &menu, spaces);
+    shortcuts::set_list(state, mt, &menu, spaces);
 }
 
 // Greys out the items the window in front does not allow, or brings them
@@ -172,7 +174,7 @@ fn enable_front(mt: MainThread, spaces: &[(SpaceId, String)], front: Front) {
 // Sets the main menu onboarding has (onboarding.rs): the app's, editing
 // and the window's, and nothing of the browser's, which is not the user's
 // until they are through it.
-fn set_onboarding_menu(mt: MainThread, default: Option<DefaultBrowserState>) {
+fn set_onboarding_menu(state: &State, mt: MainThread, default: Option<DefaultBrowserState>) {
     let mut menu = vec![
         // Check for Updates…, Settings… and Import are greyed out: no
         // window answers them yet.
@@ -187,7 +189,7 @@ fn set_onboarding_menu(mt: MainThread, default: Option<DefaultBrowserState>) {
     if let Err(error) = mt.set_main_menu(&menu) {
         eprintln!("Wren took no main menu: {error:?}");
     }
-    shortcuts::set_shortcuts(mt, &menu, &[]);
+    shortcuts::set_list(state, mt, &menu, &[]);
 }
 
 // `updates`: the app has an updater (updates.rs); without one, Check for
@@ -257,7 +259,7 @@ fn file_menu() -> MenuItem {
             // top of the sidebar's list, or in the active tab. Chromium's
             // New Tab page is never shown.
             MenuItem::item(NEW_TAB, strings::menus::file::NEW_TAB),
-            MenuItem::item(OPEN_LOCATION, strings::menus::file::OPEN_LOCATION),
+            MenuItem::item(OPEN_COMMAND_BAR, strings::menus::file::OPEN_COMMAND_BAR),
             // A Mini Wren's page to a tab, as its toolbar's Open button
             // does, or the peek shown to a tab of the list, as its
             // Open as Tab button does; greyed out otherwise (`allowed`).
@@ -500,8 +502,8 @@ fn allowed(id: &str, front: Front) -> bool {
     !front.blocked && (front.switching || !id.starts_with(SPACE))
 }
 
-// The ID of space `id`'s item.
-pub(super) fn space_item(id: SpaceId) -> String {
+/// The ID of space `id`'s item.
+pub fn space_item(id: SpaceId) -> String {
     format!("{SPACE}{id}")
 }
 

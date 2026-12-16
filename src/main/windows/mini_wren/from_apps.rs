@@ -36,6 +36,7 @@ use crate::app::State;
 use crate::db::SpaceId;
 use crate::menus;
 use crate::platform::{self, GlobalShortcut, RunningApp};
+use crate::shortcuts;
 use crate::windows::{self, BrowserWindow, Place, WindowId};
 
 /// Chromium's New Tab page, where an empty Mini Wren opens.
@@ -62,15 +63,20 @@ pub(crate) struct MiniWrens {
 }
 
 /// Takes New Mini Wren's key from every app, so that it opens one
-/// wherever the user is. A performance run leaves the key to the user's
-/// own Wren.
+/// wherever the user is, and gives back the key it took before, as its
+/// key changes. It takes none while the command has no key, or one the
+/// system can't give, which is any but a letter. A performance run leaves
+/// the key to the user's own Wren.
 pub(crate) fn take_key(state: &Rc<State>, mt: MainThread) {
+    release_key(state);
     if state.perf.is_some() {
         return;
     }
+    let Some(keys) = shortcuts::keys_of(state, menus::NEW_MINI_WREN) else {
+        return;
+    };
     let weak = Rc::downgrade(state);
-    let key = menus::mini_wren_key();
-    let shortcut = GlobalShortcut::new(&key.key, key.modifiers, move || {
+    let shortcut = GlobalShortcut::new(&keys.key, shortcuts::modifiers(&keys), move || {
         if let Some(state) = weak.upgrade() {
             open_empty(&state, mt);
         }
@@ -79,6 +85,11 @@ pub(crate) fn take_key(state: &Rc<State>, mt: MainThread) {
         eprintln!("Wren could not take New Mini Wren's key from other apps.");
     }
     *state.mini_wrens.shortcut.borrow_mut() = shortcut;
+}
+
+/// Gives New Mini Wren's key back to the other apps, until `take_key`.
+pub(crate) fn release_key(state: &State) {
+    state.mini_wrens.shortcut.take();
 }
 
 /// Opens an empty Mini Wren, on the New Tab page, now or once the app

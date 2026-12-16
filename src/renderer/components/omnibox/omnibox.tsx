@@ -115,7 +115,7 @@ export function Omnibox({
       <div
         ref={panel}
         role="dialog"
-        aria-label={target === "new-tab" ? strings.address.omnibox.newTab : strings.address.omnibox.openLocation}
+        aria-label={target === "new-tab" ? strings.address.omnibox.newTab : strings.address.omnibox.commandBar}
         // Over the window: light or dark as the system is, not the space.
         data-scheme="system"
         data-place={fills ? "window" : undefined}

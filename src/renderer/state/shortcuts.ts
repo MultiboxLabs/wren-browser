@@ -72,7 +72,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { id: "new-tab", name: strings.menus.file.newTab, byDefault: { key: "t", primary: true }, prefers: "wren" },
       {
         id: "open-location",
-        name: strings.menus.file.openLocation,
+        name: strings.menus.file.openCommandBar,
         byDefault: { key: "l", primary: true },
         prefers: "site"
       },

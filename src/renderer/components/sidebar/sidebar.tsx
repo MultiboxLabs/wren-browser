@@ -426,7 +426,7 @@ function SpaceContent({ omnibox, address, settings, shown }: SpaceContentProps) 
           is pulled up, as far below the sidebar button's icon as favourites
           are apart. */}
       {addressBar === "sidebar" ? (
-        <AddressField tab={current} ref={address} onOpenLocation={() => omnibox.toggle("current")} />
+        <AddressField tab={current} ref={address} onOpenCommandBar={() => omnibox.toggle("current")} />
       ) : (
         <div aria-hidden className="-mt-2 shrink-0" />
       )}

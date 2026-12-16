@@ -31,6 +31,7 @@ use crate::peeks::Peeks;
 use crate::perf::Perf;
 use crate::platform::PageWindow;
 use crate::profiles::filling;
+use crate::shortcuts::Shortcuts;
 use crate::spaces;
 use crate::tabs;
 use crate::updates::{self, Updates};
@@ -68,6 +69,8 @@ pub struct State {
     /// What the main menu has the window in front allow, as it was set last
     /// (menus/main_menu.rs).
     pub(crate) menu_front: Cell<menus::Front>,
+    /// The keys Wren runs, as the main menu set them last (shortcuts/).
+    pub(crate) shortcuts: Shortcuts,
     /// What Mini Wren keeps: its key, the ones asked for before the app
     /// could open them, and the app each goes back to
     /// (windows/mini_wren/from_apps.rs).
@@ -116,6 +119,7 @@ impl State {
                 peek: false,
                 back: false,
             }),
+            shortcuts: Shortcuts::default(),
             mini_wrens: MiniWrens::default(),
             updates,
             held_tabs: RefCell::default(),

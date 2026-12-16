@@ -16,19 +16,20 @@ use crate::peeks;
 use crate::pins;
 use crate::platform::{PageWindow, close_other_key_window};
 use crate::settings;
+use crate::shortcuts;
 use crate::tabs;
 use crate::windows::{self, Kind};
 
 // What Development's Open Peek Tab opens.
 const PEEK_TAB_URL: &str = "https://wrenbrowser.com";
 
-// A key of the main menu's ran (menus/shortcuts.rs). Chromium runs its own
+// A key of the main menu's ran (shortcuts/list.rs). Chromium runs its own
 // commands. One of the app's runs as its item's click does, once Chromium's
-// call is over. A key the list leaves to go on (`menus::passes_on`), or
+// call is over. A key the list leaves to go on (`shortcuts::passes_on`), or
 // whose item is greyed out, goes on as if it had none: to the page, or past
 // it.
 pub(super) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent) -> ShortcutAnswer {
-    if menus::passes_on(event) {
+    if shortcuts::passes_on(state, event) {
         return ShortcutAnswer::Pass;
     }
     let ShortcutAction::App(id) = &event.action else {
@@ -166,7 +167,7 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     if id == menus::NEW_TAB {
         return ipc::send_show_omnibox(&window, OmniboxTarget::NewTab, true);
     }
-    if id == menus::OPEN_LOCATION {
+    if id == menus::OPEN_COMMAND_BAR {
         return ipc::send_show_omnibox(&window, OmniboxTarget::Current, true);
     }
     if id == menus::CLOSE_TAB {
