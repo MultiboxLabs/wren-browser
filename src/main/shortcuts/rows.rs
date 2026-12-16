@@ -69,7 +69,7 @@ pub fn resolve(changes: &ShortcutChanges) -> Vec<Row> {
     rows
 }
 
-/// The command of `rows` that has `keys`, if one does.
+/// The row in `rows` whose command has `keys`, if one does.
 pub fn holder<'a>(rows: &'a [Row], keys: &Keys) -> Option<&'a Row> {
     rows.iter()
         .find(|row| row.keys.as_ref().is_some_and(|its| keys::same(its, keys)))

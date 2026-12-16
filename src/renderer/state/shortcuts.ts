@@ -20,7 +20,11 @@ export type ShortcutCommand = { id: string; name: string };
 /** Commands that act on one kind of thing, such as windows or tabs, under its name. */
 export type ShortcutGroup = { title: string; commands: ShortcutCommand[] };
 
-/** The commands with shortcuts, by what they act on, each once, as a test of the main process's checks (src/main/shortcuts/commands.rs). A main menu item's command has the item's name. */
+/**
+ * The commands with shortcuts, by what they act on. Each of the main
+ * process's is here once, which a test in src/main/shortcuts/commands.rs
+ * checks. A main menu item's command has the item's name.
+ */
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: strings.settings.shortcuts.windows,
