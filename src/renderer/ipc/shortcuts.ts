@@ -24,12 +24,17 @@ export type Shortcut = {
 /** What became of the keys asked for a command: it has them, another command `by` has them, or Wren keeps them for itself. */
 export type Recorded = { kind: "set" } | { kind: "used"; by: string } | { kind: "reserved" };
 
+/** What has some keys now: command `id`, Wren itself, or nothing. */
+export type Owner = { kind: "command"; id: string } | { kind: "wren" } | { kind: "nobody" };
+
 export const shortcuts = {
   get: () => wren.invoke<Shortcut[]>("shortcuts.get"),
   /** A command changed, in the Settings window. */
   onChanged: (listener: (shortcuts: Shortcut[]) => void) => wren.on<Shortcut[]>("shortcuts.changed", listener),
   /** Gives command `id` `keys`, or no key (the Settings window). */
   record: (id: string, keys: Keys | null) => wren.invoke<Recorded>("shortcuts.record", { id, keys }),
+  /** What has `keys` now (the Settings window). */
+  owner: (keys: Keys) => wren.invoke<Owner>("shortcuts.owner", keys),
   /** Sets who gets command `id`'s key when a site uses it too (the Settings window). */
   prefer: (id: string, preference: Preference) => wren.invoke<null>("shortcuts.prefer", { id, preference }),
   /** Takes command `id` back to its default key and preference (the Settings window). */

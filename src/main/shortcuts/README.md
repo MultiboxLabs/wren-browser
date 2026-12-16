@@ -5,7 +5,7 @@ A part. It is the keys Wren runs, and the user's choice of them in Settings' Sho
 ## What belongs here
 
 - The commands the pane lists, each with its default key and who gets that key when a site uses it too.
-- What the user changed of them, as it is now, and whether a key may be a command's.
+- What the user changed of them, as it is now, what has a key, and whether it may be a command's.
 - Wren Runtime's shortcut list, which the main menu sets with each menu, and which of its keys go on to the page.
 
 ## What goes elsewhere
