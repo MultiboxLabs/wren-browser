@@ -36,14 +36,14 @@
 }
 
 /* A glass group's highlight: round the glyph of the button under the
-   pointer, or with `hoverFill`, over the whole glass, for a group of one
-   button, whose glass is the button. It shows while the button is under
-   the pointer, pressed (still, when the pointer is dragged off it) or has
-   its menu open, and keeps one colour through a press, as the press's
-   white shows the press. A colour that changed at once as the white
-   eased in would flicker. */
+   pointer, or in a `single` group, whose glass is its one button, over the
+   whole glass, drawn on the glass so that it grows with it on press. It
+   shows while the button is under the pointer, pressed (still, when the
+   pointer is dragged off it) or has its menu open, and keeps one colour
+   through a press, as the press's white shows the press. A colour that
+   changed at once as the white eased in would flicker. */
 .button-group-plain::before,
-.button-group-hover-fill > .glass::before {
+.button-group-single > .glass::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -56,12 +56,11 @@
 .button-group-plain::before {
   z-index: -1;
 }
-.button-group-hover-fill .button-group-plain::before {
+.button-group-single .button-group-plain::before {
   content: none;
 }
 .button-group-plain:enabled:is(:hover, :active, [data-state="open"])::before,
-.button-group-hover-fill:has(button:enabled):is(:hover, :active) > .glass::before,
-.button-group-hover-fill:has(button[data-state="open"]) > .glass::before {
+.button-group-single:has(button:enabled:is(:hover, :active, [data-state="open"])) > .glass::before {
   opacity: 1;
 }
 /* Only the press keeps time. Hovers show at once, as the platform's do. */
