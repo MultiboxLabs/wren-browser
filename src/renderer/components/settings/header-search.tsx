@@ -62,7 +62,8 @@ export function HeaderSearch({
       onKeyDown={onKeyDown}
       className={cn(
         // Its width, not a scale: Wren Runtime draws no glass under a scale.
-        // It opens as a field comes in, and closes a little faster.
+        // It opens leftwards from its trailing edge, which stays put, and
+        // closes a little faster.
         "no-drag relative isolate h-9 rounded-full transition-[width] ease-(--ease-out-strong) motion-reduce:transition-none",
         // Closed, it is a glass group of one button (ui/button-group.css):
         // its glass lights up whole under the pointer (`hoverFill`), and
@@ -74,14 +75,24 @@ export function HeaderSearch({
       {/* The glass, drawn as the navigation group draws its own. Closed, the
           group's styles place it, growing it 1px on each side on press. */}
       <span aria-hidden className={cn("glass pointer-events-none absolute -z-1 rounded-full", open && "inset-0")} />
-      {/* Square-cornered, so the clip is no mask, which would stop the glass. */}
+      {/* Square-cornered, so the clip is no mask, which would stop the glass.
+          What it holds is placed from its edges, so it all stays inside at
+          every width as the search opens and closes. */}
       <div className="button-group-content absolute inset-0 overflow-hidden">
+        {/* One magnifier, closed and open: 9px from the leading edge, in the
+            middle of the circle, and carried by that edge as it opens. */}
+        <Glyph
+          icon={Search}
+          size={18}
+          weight="light"
+          className="glyph-1 pointer-events-none absolute top-2.25 left-2.25"
+        />
         {open ? (
-          // As wide as the open field, so more of it shows as it opens. The
-          // magnifier is where the closed circle's button had it.
-          <div className="flex h-full w-56 items-center gap-1.5 pr-1.5 pl-2.25 text-(--settings-label)">
-            <Glyph icon={Search} size={18} weight="light" className="shrink-0" />
-            <div className="flex min-w-0 flex-1 items-center self-stretch transition-opacity duration-150 starting:opacity-0">
+          // The field, past the magnifier and a 6px gap (9 + 18 + 6px),
+          // grows as the search opens, and the button at its end stays by
+          // the trailing edge. Both fade in.
+          <div className="flex size-full items-center pr-1.5 pl-8.25 text-(--settings-label)">
+            <div className="flex min-w-0 flex-1 items-center self-stretch transition-opacity duration-150 ease-(--ease-out-strong) starting:opacity-0">
               {children}
               {active && onClear ? (
                 <HeaderSearchButton icon={CircleX} label={strings.settings.window.clearSearch} onClick={clear} />
@@ -92,16 +103,14 @@ export function HeaderSearch({
           </div>
         ) : (
           // One of a glass group's buttons: 30px, with the group's 3px of
-          // glass round it.
+          // glass round it, over the magnifier.
           <InGlassGroup value>
             <Button
               shape="none"
-              icon={<Glyph icon={Search} size={18} weight="light" />}
-              iconTone="full"
               label={label}
               autoFocus={refocus}
               onClick={() => setOpen(true)}
-              className="absolute inset-0.75 grid place-items-center rounded-full"
+              className="absolute inset-0.75 rounded-full"
             />
           </InGlassGroup>
         )}
