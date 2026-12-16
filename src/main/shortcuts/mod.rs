@@ -98,13 +98,11 @@ fn refusal(changes: &ShortcutChanges, id: &str, keys: &Keys) -> Option<Recorded>
     if keys::is_reserved(keys) {
         return Some(Recorded::Reserved);
     }
-    rows::resolve(changes)
-        .into_iter()
-        .find(|row| {
-            row.command.id != id && row.keys.as_ref().is_some_and(|its| keys::same(its, keys))
-        })
-        .map(|other| Recorded::Used {
-            by: other.command.id,
+    let rows = rows::resolve(changes);
+    rows::holder(&rows, keys)
+        .filter(|holder| holder.command.id != id)
+        .map(|holder| Recorded::Used {
+            by: holder.command.id,
         })
 }
 
