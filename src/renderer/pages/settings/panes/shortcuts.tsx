@@ -62,10 +62,6 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
     }
     return answer?.kind === "set";
   };
-  const recording = (on: boolean) => {
-    if (!on) setRefusal(undefined);
-    shortcuts.setRecording(on).catch(() => {});
-  };
   return (
     <Row
       label={command.name}
@@ -89,7 +85,7 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
             <ShortcutField
               keys={shortcut.keys}
               onRecord={record}
-              onRecording={recording}
+              onRecording={(on) => !on && setRefusal(undefined)}
               labelledBy={labelId}
               describedBy={descriptionId}
             />
