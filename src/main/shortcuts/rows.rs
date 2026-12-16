@@ -69,14 +69,16 @@ pub fn resolve(changes: &ShortcutChanges) -> Vec<Row> {
     rows
 }
 
-/// Whether a command may have `keys` while the others have what `rows`
-/// gives them.
-pub fn is_free(rows: &[Row], keys: &Keys) -> bool {
-    keys::is_shortcut(keys)
-        && !keys::is_reserved(keys)
-        && !rows
-            .iter()
-            .any(|row| row.keys.as_ref().is_some_and(|its| keys::same(its, keys)))
+/// The command of `rows` that has `keys`, if one does.
+pub fn holder<'a>(rows: &'a [Row], keys: &Keys) -> Option<&'a Row> {
+    rows.iter()
+        .find(|row| row.keys.as_ref().is_some_and(|its| keys::same(its, keys)))
+}
+
+// Whether a command may have `keys` while the others have what `rows`
+// gives them.
+fn is_free(rows: &[Row], keys: &Keys) -> bool {
+    keys::is_shortcut(keys) && !keys::is_reserved(keys) && holder(rows, keys).is_none()
 }
 
 /// Every command with its default key and preference.

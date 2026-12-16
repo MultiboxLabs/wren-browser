@@ -209,3 +209,27 @@ const fn chromium(id: &'static str, command: Chromium, keys: Keys, prefers: Pref
         also: None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The pane lists the commands by these IDs under names of its own, so a
+    // command it leaves out has a key nobody can see or change there.
+    #[test]
+    fn the_pane_lists_every_command_once() {
+        let pane = include_str!("../../renderer/state/shortcuts.ts");
+        // Each command of the pane's is written `{ id: "…", name: … }`.
+        let listed: Vec<&str> = pane
+            .split("{ id: \"")
+            .skip(1)
+            .filter_map(|rest| rest.split_once("\", name: "))
+            .map(|(id, _)| id)
+            .collect();
+        for command in COMMANDS {
+            let times = listed.iter().filter(|id| **id == command.id).count();
+            assert_eq!(times, 1, "{}", command.id);
+        }
+        assert_eq!(listed.len(), COMMANDS.len());
+    }
+}
