@@ -5,16 +5,18 @@
 import { KeyIcon, ShieldIcon } from "@/components/option-icons";
 import type { Channel } from "@/ipc";
 import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions, updateChannels } from "@/state/settings";
+import { preferenceOptions, SHORTCUT_GROUPS } from "@/state/shortcuts";
 import { strings } from "@/strings";
 import { aboutLinks, acknowledgementGroups } from "./links";
 import type { Pane } from "./pane";
-import { AboutIcon, AppearanceIcon, DebugIcon, GeneralIcon, TabsIcon } from "./pane-icons";
+import { AboutIcon, AppearanceIcon, DebugIcon, GeneralIcon, ShortcutsIcon, TabsIcon } from "./pane-icons";
 import { AboutPane } from "./panes/about";
 import { AppearancePane } from "./panes/appearance";
 import { AutofillPane } from "./panes/autofill";
 import { DebugPane } from "./panes/debug";
 import { GeneralPane } from "./panes/general";
 import { PrivacyPane } from "./panes/privacy";
+import { ShortcutsPane } from "./panes/shortcuts";
 import { TabsPane } from "./panes/tabs";
 
 const SECTIONS: { label?: string; panes: Pane[] }[] = [
@@ -80,6 +82,18 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
   {
     label: strings.common.app.name,
     panes: [
+      {
+        id: "shortcuts",
+        name: strings.settings.panes.shortcuts,
+        Icon: ShortcutsIcon,
+        Content: ShortcutsPane,
+        settings: [
+          ...SHORTCUT_GROUPS.flatMap(({ commands }) =>
+            commands.map(({ name }) => ({ name, options: preferenceOptions }))
+          ),
+          { name: strings.settings.shortcuts.restoreDefault }
+        ]
+      },
       {
         id: "about",
         name: strings.settings.panes.about,
