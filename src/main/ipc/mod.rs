@@ -45,8 +45,8 @@ mod window;
 
 use std::rc::{Rc, Weak};
 
-use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use wren::{Browser, MainThread, NativeView, PageCall, WebView};
 
 use crate::app::State;
@@ -240,6 +240,18 @@ fn give_back_keyboard(browser: &Browser) {
         && !is_new_tab(&tab.url())
     {
         give_keyboard(tab);
+    }
+}
+
+/// Sends `name` to every browser window's page and to the Settings window's,
+/// for what both show, such as the settings, the shortcuts and whether Wren
+/// is the default browser.
+fn broadcast_with_settings_window(state: &State, name: &str, value: &impl Serialize) {
+    for window in state.windows.all() {
+        let _ = window.page.web_view.send(name, value);
+    }
+    if let Some(page) = crate::settings::window::current(state) {
+        let _ = page.web_view.send(name, value);
     }
 }
 

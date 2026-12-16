@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, WebView};
 
-use super::settings::broadcast_with_settings_window;
+use super::broadcast_with_settings_window;
 use super::window::PageRef;
 use crate::app::State;
 use crate::db::{Keys, Preference};
