@@ -7,7 +7,8 @@
 
 import { useSyncExternalStore } from "react";
 import { strings } from "@/strings";
-import { type Keys, sameKeys } from "@/utils/shortcut";
+import type { Keys } from "@/ipc";
+import { sameKeys } from "@/utils/shortcut";
 
 /** Who gets a shortcut that a site uses too. */
 export type Preference = "site" | "wren";

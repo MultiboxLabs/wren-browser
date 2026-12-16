@@ -22,10 +22,10 @@ mod from_apps;
 pub use as_tab::open_as_tab;
 pub use commands::command;
 use from_apps::moved_to_tab;
-pub(crate) use from_apps::take_key;
 pub(crate) use from_apps::{HeldMiniWren, MiniWrens};
 pub use from_apps::{closed, open_empty, open_link};
 pub(in crate::windows) use from_apps::{hold, open_held, window_used};
+pub(crate) use from_apps::{release_key, take_key};
 
 use std::rc::Rc;
 

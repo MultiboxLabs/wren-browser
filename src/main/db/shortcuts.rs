@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::Db;
+use super::settings::set;
 
 const KEY: &str = "shortcuts";
 
@@ -103,5 +104,45 @@ impl Db {
     /// never set or can't be read.
     pub fn shortcut_changes(&self) -> Result<ShortcutChanges, String> {
         Ok(self.setting(KEY)?.unwrap_or_default())
+    }
+
+    /// Keeps `changes` in place of what was kept.
+    pub fn set_shortcut_changes(&self, changes: &ShortcutChanges) -> Result<(), String> {
+        if changes.is_empty() {
+            return self.forget(KEY);
+        }
+        set(&self.conn, KEY, changes)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::settings::get;
+    use crate::db::test_db as db;
+
+    #[test]
+    fn keeps_changes_and_forgets_them_once_none_is_left() {
+        let db = db();
+        assert!(db.shortcut_changes().unwrap().is_empty());
+        let mut changes = ShortcutChanges::new();
+        changes.insert(
+            "find".into(),
+            ShortcutChange {
+                keys: Some(ChosenKeys::Keys(Keys::new("k").primary())),
+                preference: Some(Preference::Wren),
+            },
+        );
+        changes.insert(
+            "print".into(),
+            ShortcutChange {
+                keys: Some(ChosenKeys::None),
+                preference: None,
+            },
+        );
+        db.set_shortcut_changes(&changes).unwrap();
+        assert_eq!(db.shortcut_changes().unwrap(), changes);
+        db.set_shortcut_changes(&ShortcutChanges::new()).unwrap();
+        assert_eq!(get::<ShortcutChanges>(&db.conn, KEY).unwrap(), None);
     }
 }

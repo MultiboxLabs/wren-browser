@@ -8,7 +8,8 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
-import { formatKeys, formatModifiers, type Keys, keysOfEvent, modifiersOf } from "@/utils/shortcut";
+import type { Keys } from "@/ipc";
+import { formatKeys, formatModifiers, keysOfEvent, modifiersOf } from "@/utils/shortcut";
 
 // Esc and Delete do their own work only alone: held with a modifier, they
 // are a shortcut to record.

@@ -1,17 +1,15 @@
 // Shortcuts as the platform writes them, ⌘S on the Mac and Ctrl+S
-// elsewhere, and as a key press makes them. `Keys` holds one as Wren
-// Runtime's shortcut list does (WrenKeyboard.h).
+// elsewhere, and as a key press makes them, as `Keys` (ipc/shortcuts.ts).
+
+import type { Keys } from "@/ipc";
 
 const onMac = () => document.documentElement.dataset.platform === "mac";
 
 /** A shortcut of ⌘ and `key` as the platform writes it, for a button's label: "⌘S" on the Mac, "Ctrl+S" elsewhere. */
 export const shortcut = (key: string) => (onMac() ? `⌘${key}` : `Ctrl+${key}`);
 
-/** The modifiers held with a key: `primary` is ⌘ on the Mac and Ctrl elsewhere, and `control` the Mac's ⌃. */
-export type Modifiers = { primary?: boolean; shift?: boolean; alt?: boolean; control?: boolean };
-
-/** A key and the modifiers held with it. `key` is a letter or a symbol in lower case, or a key's name, such as "ArrowUp" or "F5". */
-export type Keys = Modifiers & { key: string };
+/** The modifiers held with a key. */
+export type Modifiers = Omit<Keys, "key">;
 
 /** What a key event holds of each modifier, as Wren Runtime's shortcut list names them. */
 export function modifiersOf(event: Pick<KeyboardEvent, "metaKey" | "ctrlKey" | "altKey" | "shiftKey">): Modifiers {

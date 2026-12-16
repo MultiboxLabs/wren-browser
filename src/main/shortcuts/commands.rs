@@ -161,6 +161,11 @@ pub static COMMANDS: &[Command] = &[
     ),
 ];
 
+/// The command `id` names, if the table has it.
+pub fn command(id: &str) -> Option<&'static Command> {
+    COMMANDS.iter().find(|command| command.id == id)
+}
+
 impl Command {
     // The command under `id` in place of its own.
     const fn named(mut self, id: &'static str) -> Command {

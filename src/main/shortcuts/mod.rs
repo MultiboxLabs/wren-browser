@@ -2,22 +2,31 @@
 // (commands.rs), each with the key the user gave it or its default and who
 // gets that key when a site uses it too (rows.rs), and the keys Wren keeps
 // for itself (keys.rs). They go into Wren Runtime's shortcut list with each
-// main menu (list.rs).
+// main menu (list.rs). A change to a command is kept (db/shortcuts.rs), sets
+// the list again with the main menu, and tells every window. While the pane
+// records a key, every key goes on to it, New Mini Wren's too.
 
 mod commands;
 mod keys;
 mod list;
 mod rows;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
+use serde::Serialize;
 use wren::{BrowserType, MainThread, MenuItem, ShortcutEvent, ShortcutMoment};
 
 pub use keys::modifiers;
 pub use rows::Row;
 
+use commands::Command;
+
 use crate::app::State;
-use crate::db::{Keys, ShortcutChanges, SpaceId};
+use crate::db::{ChosenKeys, Keys, Preference, ShortcutChanges, SpaceId};
+use crate::ipc;
+use crate::menus;
+use crate::windows::mini_wren;
 
 /// What the part keeps between calls.
 #[derive(Default)]
@@ -25,6 +34,20 @@ pub struct Shortcuts {
     /// The places in the list set last of the entries that run in a tab's
     /// page alone (list.rs).
     tab_only: RefCell<Vec<usize>>,
+    /// The Settings window records a key for a command.
+    recording: Cell<bool>,
+}
+
+/// What became of the keys asked for a command, as the page hears it.
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Recorded {
+    /// The command has them now.
+    Taken,
+    /// Another command has them, which this names.
+    Used { by: &'static str },
+    /// Wren keeps them for itself (keys.rs).
+    Reserved,
 }
 
 /// Every command as it is now, in the pane's order.
@@ -38,6 +61,91 @@ pub fn keys_of(state: &State, id: &str) -> Option<Keys> {
         .into_iter()
         .find(|row| row.command.id == id)
         .and_then(|row| row.keys)
+}
+
+/// Gives command `id` `keys`, or no key, unless another command has them or
+/// Wren keeps them. Fails for a command the table doesn't have, or keys
+/// that can't be a shortcut, which the page never asks for.
+pub fn record(
+    state: &Rc<State>,
+    mt: MainThread,
+    id: &str,
+    keys: Option<Keys>,
+) -> Result<Recorded, String> {
+    let command = commands::command(id).ok_or("No command has this ID.")?;
+    let mut changes = state.db.shortcut_changes()?;
+    if let Some(keys) = &keys {
+        if !keys::is_shortcut(keys) {
+            return Err(format!("{keys:?} can't be a shortcut."));
+        }
+        if let Some(refused) = refusal(&changes, id, keys) {
+            return Ok(refused);
+        }
+    }
+    // Its default's keys take it back to its default.
+    changes.entry(id.to_owned()).or_default().keys = match keys {
+        Some(keys) if keys::same(&keys, &command.keys) => None,
+        Some(keys) => Some(ChosenKeys::Keys(keys)),
+        None => Some(ChosenKeys::None),
+    };
+    save(state, mt, command, changes)?;
+    Ok(Recorded::Taken)
+}
+
+// Why command `id` can't have `keys` while the others have what `changes`
+// gives them, if it can't.
+fn refusal(changes: &ShortcutChanges, id: &str, keys: &Keys) -> Option<Recorded> {
+    if keys::is_reserved(keys) {
+        return Some(Recorded::Reserved);
+    }
+    rows::resolve(changes)
+        .into_iter()
+        .find(|row| {
+            row.command.id != id && row.keys.as_ref().is_some_and(|its| keys::same(its, keys))
+        })
+        .map(|other| Recorded::Used {
+            by: other.command.id,
+        })
+}
+
+/// Sets who gets command `id`'s key when a site uses it too. Fails for a
+/// command whose key works in every app, which has no preference.
+pub fn prefer(
+    state: &Rc<State>,
+    mt: MainThread,
+    id: &str,
+    preference: Preference,
+) -> Result<(), String> {
+    let command = commands::command(id)
+        .filter(|command| !command.in_every_app)
+        .ok_or("No command with a preference has this ID.")?;
+    let mut changes = state.db.shortcut_changes()?;
+    changes.entry(id.to_owned()).or_default().preference =
+        (preference != command.prefers).then_some(preference);
+    save(state, mt, command, changes)
+}
+
+/// Takes command `id` back to its default key and preference.
+pub fn restore_default(state: &Rc<State>, mt: MainThread, id: &str) -> Result<(), String> {
+    let command = commands::command(id).ok_or("No command has this ID.")?;
+    let mut changes = state.db.shortcut_changes()?;
+    changes.remove(id);
+    save(state, mt, command, changes)
+}
+
+/// Starts or stops recording a key in the Settings window. While it
+/// records, every key goes on to it (`passes_on`), and New Mini Wren's key
+/// is the other apps', so recording ⌘W doesn't close the window and ⌥⌘N
+/// opens no Mini Wren.
+pub fn set_recording(state: &Rc<State>, mt: MainThread, on: bool) {
+    if state.shortcuts.recording.replace(on) == on {
+        return;
+    }
+    if on {
+        mini_wren::release_key(state);
+    } else {
+        mini_wren::take_key(state, mt);
+    }
 }
 
 /// Sets Wren Runtime's list for `menu`, the main menu just set, whose
@@ -61,6 +169,7 @@ pub fn set_list(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(Spa
 
 /// Whether the key of `event`, an entry of the list's, goes on as if it had
 /// none: to the page, or past it.
+/// - Every key goes on while the Settings window records one.
 /// - An entry for a tab's page alone, as Escape's are, goes on anywhere
 ///   else, such as in Wren's own pages.
 /// - A key before the page waits for the page while a tab's page is in full
@@ -68,6 +177,9 @@ pub fn set_list(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(Spa
 ///   page has it first, and the command's entry after the page runs if the
 ///   page leaves it.
 pub fn passes_on(state: &State, event: &ShortcutEvent) -> bool {
+    if state.shortcuts.recording.get() {
+        return true;
+    }
     if event.tab.is_none() && state.shortcuts.tab_only.borrow().contains(&event.index) {
         return true;
     }
@@ -81,10 +193,62 @@ pub fn passes_on(state: &State, event: &ShortcutEvent) -> bool {
         })
 }
 
+// Keeps `changes`, leaving out a command with none left, and does what
+// follows from a change to `command`: the main menu sets the list again,
+// New Mini Wren's key in other apps follows its command, and every window
+// hears of it.
+fn save(
+    state: &Rc<State>,
+    mt: MainThread,
+    command: &Command,
+    mut changes: ShortcutChanges,
+) -> Result<(), String> {
+    changes.retain(|_, change| change.keys.is_some() || change.preference.is_some());
+    state.db.set_shortcut_changes(&changes)?;
+    menus::update_main_menu(state, mt);
+    if command.in_every_app && !state.shortcuts.recording.get() {
+        mini_wren::take_key(state, mt);
+    }
+    ipc::broadcast_shortcuts(state, rows(state));
+    Ok(())
+}
+
 // What the user changed of the commands, or nothing if it can't be read.
 fn changes(state: &State) -> ShortcutChanges {
     state.db.shortcut_changes().unwrap_or_else(|error| {
         eprintln!("Wren could not read the shortcuts: {error}");
         ShortcutChanges::new()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::ShortcutChange;
+
+    #[test]
+    fn a_key_another_command_has_or_wren_keeps_is_refused() {
+        let mut changes = ShortcutChanges::new();
+        let refused = |changes: &ShortcutChanges, id, keys: Keys| refusal(changes, id, &keys);
+        assert!(matches!(
+            refused(&changes, "print", Keys::new("f").primary()),
+            Some(Recorded::Used { by: "find" })
+        ));
+        assert!(matches!(
+            refused(&changes, "print", Keys::new("c").primary()),
+            Some(Recorded::Reserved)
+        ));
+        // A command's own key, and a key no command has, are free.
+        assert!(refused(&changes, "find", Keys::new("f").primary()).is_none());
+        assert!(refused(&changes, "print", Keys::new("k").primary()).is_none());
+        // A key given away is free.
+        changes.insert(
+            "find".into(),
+            ShortcutChange {
+                keys: Some(ChosenKeys::None),
+                preference: None,
+            },
+        );
+        assert!(refused(&changes, "print", Keys::new("f").primary()).is_none());
+    }
 }
