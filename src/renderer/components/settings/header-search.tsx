@@ -1,13 +1,12 @@
 // A search in a pane's title bar (frame.tsx's `PaneToolbar`): a glass
 // circle with a magnifying glass, drawn and pressed as the navigation group
-// is (ui/button-group.tsx) and as tall (36px: a 30px button and 3px of
-// glass round it), which opens leftwards into a search field when pressed,
-// as the platform's toolbar searches do. Once it is empty, it closes again
-// as the keyboard goes elsewhere, such as on a click in the title bar
-// beside it, or on Esc. While it holds a search, a clear button takes the
-// place of the control at its end (`HeaderSearchButton`, both). The field
-// itself is the caller's: an input that takes the keyboard as it shows
-// (`autoFocus`), or anything else.
+// is (ui/button-group.tsx) and as tall (36px), which opens leftwards into
+// a search field when pressed, as the platform's toolbar searches do. Once
+// it is empty, it closes again as the keyboard goes elsewhere, such as on a
+// click in the title bar beside it, or on Esc. While it holds a search, a
+// clear button takes the place of the control at its end
+// (`HeaderSearchButton`, both). The field itself is the caller's: an input
+// that takes the keyboard as it shows (`autoFocus`), or anything else.
 
 import { CircleX, Search } from "lucide-react";
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useRef, useState } from "react";
@@ -65,11 +64,11 @@ export function HeaderSearch({
         // It opens leftwards from its trailing edge, which stays put, and
         // closes a little faster.
         "no-drag relative isolate h-9 rounded-full transition-[width] ease-(--ease-out-strong) motion-reduce:transition-none",
-        // Closed, it is a glass group of one button (ui/button-group.css):
-        // its glass lights up whole under the pointer (`hoverFill`), and
+        // Closed, it is a `single` glass group (ui/button-group.tsx), whose
+        // glass is its button: it lights up whole under the pointer, and
         // grows and whitens as it is pressed. Open, it is a field, ringed
         // while it has the keyboard.
-        open ? "settings-search w-56 duration-220" : [glassGroup(true), "w-9 duration-160"]
+        open ? "settings-search w-56 duration-220" : [glassGroup({ single: true }), "w-9 duration-160"]
       )}
     >
       {/* The glass, drawn as the navigation group draws its own. Closed, the
@@ -87,7 +86,7 @@ export function HeaderSearch({
           weight="light"
           className="glyph-1 pointer-events-none absolute top-2.25 left-2.25"
         />
-        {open ? (
+        {open && (
           // The field, past the magnifier and a 6px gap (9 + 18 + 6px),
           // grows as the search opens, and the button at its end stays by
           // the trailing edge. Both fade in.
@@ -101,20 +100,22 @@ export function HeaderSearch({
               )}
             </div>
           </div>
-        ) : (
-          // One of a glass group's buttons: 30px, with the group's 3px of
-          // glass round it, over the magnifier.
-          <InGlassGroup value>
-            <Button
-              shape="none"
-              label={label}
-              autoFocus={refocus}
-              onClick={() => setOpen(true)}
-              className="absolute inset-0.75 rounded-full"
-            />
-          </InGlassGroup>
         )}
       </div>
+      {!open && (
+        // Its button fills the circle, as a `single` group's does. It is
+        // over the clip, so its focus ring, just past the glass, isn't cut
+        // off.
+        <InGlassGroup value>
+          <Button
+            shape="none"
+            label={label}
+            autoFocus={refocus}
+            onClick={() => setOpen(true)}
+            className="absolute inset-0 rounded-full"
+          />
+        </InGlassGroup>
+      )}
     </div>
   );
 }
