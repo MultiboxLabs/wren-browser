@@ -192,6 +192,17 @@
   outline-offset: -1px;
 }
 
+/* A shortcut's field keeps the ring while it records, as a text field
+   keeps it while typed into (shortcut-field.tsx). */
+.settings-shortcut {
+  outline: none;
+}
+.settings-shortcut:focus-visible,
+.settings-shortcut[aria-pressed="true"] {
+  outline: var(--settings-focus-ring);
+  outline-offset: -1px;
+}
+
 /* A menu can return focus to its button with :focus-visible even after a
    click. Ring the chevrons only while navigating by keyboard. */
 [data-settings]:not([data-pointer]) .settings-pop-up:focus-visible > [aria-hidden] {

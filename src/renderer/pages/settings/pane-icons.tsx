@@ -84,6 +84,23 @@ export function TabsIcon({ size = 20 }: Props) {
   );
 }
 
+/** Shortcuts shows the Command key's symbol, a square with a loop at each corner. */
+export function ShortcutsIcon({ size = 20 }: Props) {
+  return (
+    <TileIcon tone="sky" size={size}>
+      {() => (
+        <path
+          d="M43 43v-7a7 7 0 1 0-7 7h28a7 7 0 1 0-7-7v28a7 7 0 1 0 7-7H36a7 7 0 1 0 7 7Z"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="6"
+          strokeLinejoin="round"
+        />
+      )}
+    </TileIcon>
+  );
+}
+
 /** About shows the information symbol cut out of a disc. */
 export function AboutIcon({ size = 20 }: Props) {
   return (

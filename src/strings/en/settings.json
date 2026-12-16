@@ -11,6 +11,7 @@
     "general": "General",
     "appearance": "Appearance",
     "tabs": "Tabs",
+    "shortcuts": "Shortcuts",
     "privacy": "Privacy & Security",
     "autofill": "Autofill & Passwords",
     "about": "About",
@@ -109,6 +110,17 @@
     "stable": "Stable",
     "beta": "Beta",
     "leavingBeta": "You’ll stay on this beta until a newer stable version is available."
+  },
+  "shortcuts": {
+    "windows": "Windows",
+    "tabs": "Tabs",
+    "page": "Page",
+    "none": "None",
+    "typeShortcut": "Type Shortcut",
+    "taken": "{keys} is already used by {command}.",
+    "preferSite": "Prefer Site",
+    "preferWren": "Prefer Wren",
+    "restoreDefault": "Restore Default"
   },
   "about": {
     "name": "Wren",
