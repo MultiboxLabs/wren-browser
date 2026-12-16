@@ -2,9 +2,10 @@
 // in state/shortcuts.ts), each with what changes it at the row's end: a
 // button that restores its default once it differs, its keys, which a press
 // records again, and who gets them when a site uses them too, a globe for
-// the site and the wren for Wren, whose menu changes it. The main process
-// keeps each change and runs the keys, and says when it can't give a
-// command the keys recorded.
+// the site and the wren for Wren, whose menu changes it, or a greyed-out
+// wren for a key that works in every app. The main process keeps each
+// change and runs the keys, and says when it can't give a command the keys
+// recorded.
 
 import { Globe, RotateCcw } from "lucide-react";
 import { type ReactElement, useState } from "react";
@@ -14,9 +15,11 @@ import { ShortcutField } from "@/components/settings/shortcut-field";
 import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
+import { Tooltip } from "@/components/ui/tooltip";
 import { type Keys, type Preference, type Shortcut, shortcuts } from "@/ipc";
 import { commandName, preferenceOptions, SHORTCUT_GROUPS, type ShortcutCommand, useShortcut } from "@/state/shortcuts";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
 import { formatKeys } from "@/utils/shortcut";
 
 /** The size of the icons at a row's end, the globe's and the wren's alike. */
@@ -68,8 +71,8 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
       label={command.name}
       description={refusal}
       control={({ labelId, descriptionId }) =>
-        // A little closer than a row's controls, as the three change one shortcut.
         shortcut ? (
+          // A little closer than a row's controls, as the three change one shortcut.
           <span className="flex items-center gap-1.5">
             {shortcut.changed && (
               <Button
@@ -90,13 +93,7 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
               labelledBy={labelId}
               describedBy={descriptionId}
             />
-            {shortcut.inEveryApp ? (
-              // Its key works in every app, so no site gets it first. The
-              // room keeps its keys in the column with the others'.
-              <span aria-hidden className={ICON_BUTTON} />
-            ) : (
-              <PreferenceMenu shortcut={shortcut} />
-            )}
+            {shortcut.inEveryApp ? <InEveryApp /> : <PreferenceMenu shortcut={shortcut} />}
           </span>
         ) : (
           // Until the main process says, the room the controls will take.
@@ -104,6 +101,21 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
         )
       }
     />
+  );
+}
+
+/**
+ * In place of the preference of a command whose key works in every app, so
+ * that no site gets it first: the wren, greyed out as a control that can't
+ * change, in the column of the others' icons.
+ */
+function InEveryApp() {
+  return (
+    <Tooltip label={strings.settings.shortcuts.inEveryApp}>
+      <span role="img" aria-label={strings.settings.shortcuts.inEveryApp} className={cn(ICON_BUTTON, "glyph-4")}>
+        <WrenMark size={ICON} />
+      </span>
+    </Tooltip>
   );
 }
 
