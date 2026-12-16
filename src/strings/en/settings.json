@@ -121,6 +121,7 @@
     "typeShortcut": "Type Shortcut",
     "taken": "{keys} is already used by {command}.",
     "reserved": "{keys} is reserved.",
+    "inEveryApp": "Works in Every App",
     "preferSite": "Prefer Site",
     "preferWren": "Prefer Wren",
     "restoreDefault": "Restore Default"
