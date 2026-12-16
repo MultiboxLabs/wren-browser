@@ -86,7 +86,7 @@ export function SettingsWindow() {
   return (
     <TooltipProvider>
       <SettingsFrame
-        label={strings.settings.window.title}
+        label={strings.settings.window.panes}
         pane={shown.id}
         motion={motion}
         search={<SidebarSearch value={query} onChange={setQuery} onSubmit={submit} />}

@@ -1,6 +1,7 @@
 {
   "window": {
-    "title": "Settings",
+    "title": "Wren Settings",
+    "panes": "Settings",
     "search": "Search Settings…",
     "noResults": "No Results"
   },
