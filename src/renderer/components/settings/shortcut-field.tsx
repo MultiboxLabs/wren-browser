@@ -2,14 +2,15 @@
 // width for every shortcut so a column of them lines up, which a press sets
 // recording. While it records, the chip shows the modifiers held, as the
 // platform's own shortcut fields do. Then the next shortcut pressed is
-// offered to the row, Delete offers none, and Esc, a press or the keyboard
-// going elsewhere stops it.
+// offered to the row, which answers once it knows whether it may have it,
+// Delete offers none, and Esc, a press or the keyboard going elsewhere
+// stops it.
 
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import type { Keys } from "@/ipc";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
-import type { Keys } from "@/ipc";
-import { formatKeys, formatModifiers, keysOfEvent, modifiersOf } from "@/utils/shortcut";
+import { formatKeys, formatModifiers, keysOfEvent, modifiersOf, readLayout } from "@/utils/shortcut";
 
 // Esc and Delete do their own work only alone: held with a modifier, they
 // are a shortcut to record.
@@ -18,16 +19,16 @@ const alone = (event: KeyboardEvent) => !event.metaKey && !event.ctrlKey && !eve
 export function ShortcutField({
   keys,
   onRecord,
-  onStop,
+  onRecording,
   labelledBy,
   describedBy
 }: {
   /** The keys it shows, or none. */
   keys: Keys | null;
   /** Offers keys pressed, or none for Delete. True takes them and stops recording, false keeps it recording. */
-  onRecord: (keys: Keys | null) => boolean;
-  /** Recording stopped, keys taken or not. */
-  onStop?: () => void;
+  onRecord: (keys: Keys | null) => Promise<boolean>;
+  /** Recording started, or stopped, keys taken or not, or as the field went. */
+  onRecording?: (on: boolean) => void;
   /** The element that names it, by its ID: a row's. */
   labelledBy?: string;
   describedBy?: string;
@@ -36,13 +37,25 @@ export function ShortcutField({
   const [recording, setRecording] = useState(false);
   // The modifiers held while it records, as they are written.
   const [holding, setHolding] = useState("");
+  // A shortcut offered whose answer hasn't come, which the next waits for.
+  const offering = useRef(false);
+  const announce = useEffectEvent((on: boolean) => onRecording?.(on));
+  useEffect(() => {
+    if (!recording) return;
+    announce(true);
+    readLayout();
+    return () => announce(false);
+  }, [recording]);
   const stop = () => {
     setRecording(false);
     setHolding("");
-    onStop?.();
   };
   const offer = (next: Keys | null) => {
-    if (onRecord(next)) stop();
+    if (offering.current) return;
+    offering.current = true;
+    onRecord(next)
+      .then((taken) => taken && stop())
+      .finally(() => (offering.current = false));
   };
 
   const record = (event: KeyboardEvent) => {

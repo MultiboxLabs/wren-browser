@@ -1,204 +1,109 @@
-// The main menu's shortcuts, as Settings' Shortcuts pane shows and changes
-// them: each command with the keys Wren gives it and whether a site that
-// uses the same keys gets them first, as src/main/menus/shortcuts.rs has
-// them. They are placeholders: a change is kept in this page alone, until
-// the window closes, and no key in Wren changes with it. Real shortcuts
-// would come from the main process, and this file is the one to change.
+// The commands Settings' Shortcuts pane lists, by what they act on, under
+// the names it gives them, and each one's key and preference as the main
+// process has them (src/main/shortcuts/). Every window follows those, for
+// the labels that show a command's key. The main process decides whether a
+// command may have a key, and the pane asks it as it records one.
 
 import { useSyncExternalStore } from "react";
+import { follow, hasApp, type Preference, type Shortcut, shortcuts } from "@/ipc";
 import { strings } from "@/strings";
-import type { Keys } from "@/ipc";
-import { sameKeys } from "@/utils/shortcut";
 
-/** Who gets a shortcut that a site uses too. */
-export type Preference = "site" | "wren";
-
-/** Who can get a shortcut, as the menu names each. */
+/** Who can get a command's key, as the menu names each. */
 export const preferenceOptions: { id: Preference; label: string }[] = [
   { id: "site", label: strings.settings.shortcuts.preferSite },
   { id: "wren", label: strings.settings.shortcuts.preferWren }
 ];
 
-/**
- * A command of the main menu, by its item's ID, with the key Wren gives it,
- * and `prefers`, who gets that key when a site uses it too: Wren for the
- * few Wren keeps from pages, the site for the rest.
- */
-export type ShortcutCommand = { id: string; name: string; byDefault: Keys; prefers: Preference };
+/** A command of the pane's, by the main process's ID (src/main/shortcuts/commands.rs), under its name. */
+export type ShortcutCommand = { id: string; name: string };
 
 /** Commands that act on one kind of thing, such as windows or tabs, under its name. */
 export type ShortcutGroup = { title: string; commands: ShortcutCommand[] };
 
-/** The commands with shortcuts, by what they act on. Their IDs are their main menu items' (src/main/menus/main_menu.rs). */
+/** The commands with shortcuts, by what they act on. A main menu item's command has the item's name. */
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: strings.settings.shortcuts.windows,
     commands: [
-      { id: "new-window", name: strings.menus.file.newWindow, byDefault: { key: "n", primary: true }, prefers: "wren" },
-      {
-        id: "new-incognito-window",
-        name: strings.menus.file.newIncognitoWindow,
-        byDefault: { key: "n", primary: true, shift: true },
-        prefers: "wren"
-      },
-      {
-        id: "new-mini-wren",
-        name: strings.menus.file.newMiniWren,
-        byDefault: { key: "n", primary: true, alt: true },
-        prefers: "site"
-      },
-      {
-        id: "close-window",
-        name: strings.menus.file.closeWindow,
-        byDefault: { key: "w", primary: true, shift: true },
-        prefers: "wren"
-      },
-      {
-        id: "toggle-sidebar",
-        name: strings.menus.view.toggleSidebar,
-        byDefault: { key: "s", primary: true },
-        prefers: "site"
-      },
-      {
-        id: "toggle-address-bar",
-        name: strings.menus.view.toggleAddressBar,
-        byDefault: { key: "d", primary: true, shift: true },
-        prefers: "site"
-      }
+      { id: "new-window", name: strings.menus.file.newWindow },
+      { id: "new-incognito-window", name: strings.menus.file.newIncognitoWindow },
+      { id: "new-mini-wren", name: strings.menus.file.newMiniWren },
+      { id: "close-window", name: strings.menus.file.closeWindow },
+      { id: "toggle-sidebar", name: strings.menus.view.toggleSidebar },
+      { id: "toggle-address-bar", name: strings.menus.view.toggleAddressBar }
     ]
   },
   {
     title: strings.settings.shortcuts.tabs,
     commands: [
-      { id: "new-tab", name: strings.menus.file.newTab, byDefault: { key: "t", primary: true }, prefers: "wren" },
-      {
-        id: "open-location",
-        name: strings.menus.file.openCommandBar,
-        byDefault: { key: "l", primary: true },
-        prefers: "site"
-      },
-      {
-        id: "open-as-tab",
-        name: strings.menus.file.openAsTab,
-        byDefault: { key: "o", primary: true },
-        prefers: "site"
-      },
-      {
-        id: "duplicate-tab",
-        name: strings.menus.tab.duplicateTab,
-        byDefault: { key: "d", alt: true, shift: true },
-        prefers: "site"
-      },
-      {
-        id: "move-tab-up",
-        name: strings.menus.tab.moveTabUp,
-        byDefault: { key: "ArrowUp", primary: true, alt: true },
-        prefers: "site"
-      },
-      {
-        id: "move-tab-down",
-        name: strings.menus.tab.moveTabDown,
-        byDefault: { key: "ArrowDown", primary: true, alt: true },
-        prefers: "site"
-      },
-      { id: "close-tab", name: strings.menus.file.closeTab, byDefault: { key: "w", primary: true }, prefers: "wren" }
+      { id: "new-tab", name: strings.menus.file.newTab },
+      { id: "open-command-bar", name: strings.settings.shortcutCommands.openCommandBar },
+      { id: "open-as-tab", name: strings.menus.file.openAsTab },
+      { id: "close-tab", name: strings.menus.file.closeTab },
+      { id: "duplicate-tab", name: strings.menus.tab.duplicateTab },
+      { id: "move-tab-up", name: strings.menus.tab.moveTabUp },
+      { id: "move-tab-down", name: strings.menus.tab.moveTabDown },
+      { id: "reopen-closed-tab", name: strings.settings.shortcutCommands.reopenClosedTab }
     ]
   },
   {
     title: strings.settings.shortcuts.page,
     commands: [
-      { id: "back", name: strings.menus.history.back, byDefault: { key: "[", primary: true }, prefers: "site" },
-      {
-        id: "copy-url",
-        name: strings.menus.edit.copyUrl,
-        byDefault: { key: "c", primary: true, shift: true },
-        prefers: "site"
-      }
+      { id: "back", name: strings.settings.shortcutCommands.goBack },
+      { id: "back-alternate", name: strings.settings.shortcutCommands.goBackAlternate },
+      { id: "forward", name: strings.settings.shortcutCommands.goForward },
+      { id: "forward-alternate", name: strings.settings.shortcutCommands.goForwardAlternate },
+      { id: "reload", name: strings.settings.shortcutCommands.reload },
+      { id: "force-reload", name: strings.settings.shortcutCommands.forceReload },
+      { id: "stop", name: strings.settings.shortcutCommands.stopLoading },
+      { id: "copy-url", name: strings.settings.shortcutCommands.copyUrl },
+      { id: "find", name: strings.settings.shortcutCommands.find },
+      { id: "find-next", name: strings.settings.shortcutCommands.findNext },
+      { id: "find-previous", name: strings.settings.shortcutCommands.findPrevious },
+      { id: "zoom-in", name: strings.settings.shortcutCommands.zoomIn },
+      { id: "zoom-out", name: strings.settings.shortcutCommands.zoomOut },
+      { id: "reset-zoom", name: strings.settings.shortcutCommands.resetZoom },
+      { id: "save-page", name: strings.settings.shortcutCommands.savePageAs },
+      { id: "print", name: strings.settings.shortcutCommands.print },
+      { id: "developer-tools", name: strings.settings.shortcutCommands.toggleDeveloperTools }
     ]
   },
   {
     title: strings.common.app.name,
     commands: [
-      {
-        id: "show-settings",
-        name: strings.menus.app.settings,
-        byDefault: { key: ",", primary: true },
-        prefers: "site"
-      },
-      {
-        id: "show-downloads",
-        name: strings.menus.window.downloads,
-        byDefault: { key: "l", primary: true, alt: true },
-        prefers: "site"
-      }
+      { id: "show-settings", name: strings.settings.shortcutCommands.openSettings },
+      { id: "show-downloads", name: strings.settings.shortcutCommands.showDownloads },
+      { id: "history", name: strings.settings.shortcutCommands.showFullHistory }
     ]
   }
 ];
 
-const COMMANDS = SHORTCUT_GROUPS.flatMap(({ commands }) => commands);
+/** The name of command `id`, as the pane lists it. */
+export const commandName = (id: string) =>
+  SHORTCUT_GROUPS.flatMap(({ commands }) => commands).find((command) => command.id === id)?.name ?? id;
 
-// What has changed so far, by the command's ID: the keys chosen in place of
-// its default's, null for none, and who it prefers in place of its default.
-type Changes = { keys: ReadonlyMap<string, Keys | null>; preferences: ReadonlyMap<string, Preference> };
-
-let changes: Changes = { keys: new Map(), preferences: new Map() };
+// The commands as the main process said last, by ID, followed while any
+// component reads them; none until it says.
+let known: ReadonlyMap<string, Shortcut> | undefined;
+let stopFollowing: (() => void) | undefined;
 const listeners = new Set<() => void>();
-
-function change(next: Partial<Changes>) {
-  changes = { ...changes, ...next };
-  for (const listener of listeners) listener();
-}
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-const keysOf = (from: Changes, command: ShortcutCommand) =>
-  from.keys.has(command.id) ? (from.keys.get(command.id) ?? null) : command.byDefault;
-
-/**
- * `command` as it is now: its keys, its default's, others or none (null);
- * who gets them when a site uses them too; and whether either differs from
- * its default.
- */
-export function useShortcut(command: ShortcutCommand) {
-  const now = useSyncExternalStore(subscribe, () => changes);
-  return {
-    keys: keysOf(now, command),
-    preference: now.preferences.get(command.id) ?? command.prefers,
-    changed: now.keys.has(command.id) || now.preferences.has(command.id)
+  if (hasApp && !stopFollowing) {
+    stopFollowing = follow(shortcuts.get, shortcuts.onChanged, (all) => {
+      known = new Map(all.map((shortcut) => [shortcut.id, shortcut]));
+      for (const listener of listeners) listener();
+    });
+  }
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      stopFollowing?.();
+      stopFollowing = undefined;
+    }
   };
 }
 
-/** Gives `command` other keys, or none. Its default's keys take it back to its default. */
-export function chooseKeys(command: ShortcutCommand, chosen: Keys | null) {
-  const keys = new Map(changes.keys);
-  if (chosen && sameKeys(chosen, command.byDefault)) keys.delete(command.id);
-  else keys.set(command.id, chosen);
-  change({ keys });
-}
-
-/** Sets who gets `command`'s keys when a site uses them too. */
-export function choosePreference(command: ShortcutCommand, preference: Preference) {
-  const preferences = new Map(changes.preferences);
-  if (preference === command.prefers) preferences.delete(command.id);
-  else preferences.set(command.id, preference);
-  change({ preferences });
-}
-
-/** Takes `command` back to its default keys and preference. */
-export function restoreDefault(command: ShortcutCommand) {
-  const keys = new Map(changes.keys);
-  const preferences = new Map(changes.preferences);
-  keys.delete(command.id);
-  preferences.delete(command.id);
-  change({ keys, preferences });
-}
-
-/** The command other than `command` that has `keys` now, if one does. */
-export const commandWith = (keys: Keys, command: ShortcutCommand) =>
-  COMMANDS.find((other) => {
-    const its = keysOf(changes, other);
-    return other.id !== command.id && its !== null && sameKeys(its, keys);
-  });
+/** Command `id` as it is now: its key, its preference and whether either differs from its default. None until the main process says. */
+export const useShortcut = (id: string) => useSyncExternalStore(subscribe, () => known?.get(id));

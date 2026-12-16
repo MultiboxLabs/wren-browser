@@ -38,8 +38,8 @@
     "numbered": "Group {number}"
   },
   "buttons": {
-    "hide": "Hide Sidebar ({shortcut})",
-    "keep": "Keep Sidebar ({shortcut})",
+    "hide": "Hide Sidebar",
+    "keep": "Keep Sidebar",
     "library": "Library",
     "newSpace": "New Space"
   },

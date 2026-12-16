@@ -13,5 +13,8 @@
   },
   "app": {
     "name": "Wren"
+  },
+  "shortcuts": {
+    "labelWithKeys": "{label} ({keys})"
   }
 }

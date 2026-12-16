@@ -2,11 +2,9 @@
 // elsewhere, and as a key press makes them, as `Keys` (ipc/shortcuts.ts).
 
 import type { Keys } from "@/ipc";
+import { strings } from "@/strings";
 
 const onMac = () => document.documentElement.dataset.platform === "mac";
-
-/** A shortcut of ⌘ and `key` as the platform writes it, for a button's label: "⌘S" on the Mac, "Ctrl+S" elsewhere. */
-export const shortcut = (key: string) => (onMac() ? `⌘${key}` : `Ctrl+${key}`);
 
 /** The modifiers held with a key. */
 export type Modifiers = Omit<Keys, "key">;
@@ -29,8 +27,7 @@ const MAC_NAMES: Record<string, string> = {
   ArrowLeft: "←",
   ArrowRight: "→",
   Tab: "⇥",
-  Enter: "↩",
-  Space: "Space"
+  Enter: "↩"
 };
 const OTHER_NAMES: Record<string, string> = {
   ArrowUp: "Up",
@@ -38,8 +35,7 @@ const OTHER_NAMES: Record<string, string> = {
   ArrowLeft: "Left",
   ArrowRight: "Right",
   Tab: "Tab",
-  Enter: "Enter",
-  Space: "Space"
+  Enter: "Enter"
 };
 
 /** The modifiers held, as the platform writes them: "⌃⌥⇧⌘" on the Mac, in its menus' order, and "Ctrl+Alt+Shift" elsewhere. */
@@ -51,6 +47,10 @@ export function formatKeys(keys: Keys) {
   const name = (mac ? MAC_NAMES : OTHER_NAMES)[keys.key] ?? keys.key.toUpperCase();
   return [...modifierNames(keys), name].join(mac ? "" : "+");
 }
+
+/** A button's `label` with its command's `keys` after it, "Hide Sidebar (⌘S)", or alone while the command has none. */
+export const withKeys = (label: string, keys: Keys | null | undefined) =>
+  keys ? strings.common.shortcuts.labelWithKeys({ label, keys: formatKeys(keys) }) : label;
 
 function modifierNames({ primary, shift, alt, control }: Modifiers) {
   const names: [boolean | undefined, string][] = onMac()
@@ -68,14 +68,6 @@ function modifierNames({ primary, shift, alt, control }: Modifiers) {
   return names.filter(([held]) => held).map(([, name]) => name);
 }
 
-/** Whether `a` and `b` are the same shortcut. */
-export const sameKeys = (a: Keys, b: Keys) =>
-  a.key === b.key &&
-  !!a.primary === !!b.primary &&
-  !!a.shift === !!b.shift &&
-  !!a.alt === !!b.alt &&
-  !!a.control === !!b.control;
-
 // The keys a shortcut can end in, by their codes, which hold still under ⌥
 // and ⇧ as the characters they type don't.
 const SYMBOLS: Record<string, string> = {
@@ -91,10 +83,31 @@ const SYMBOLS: Record<string, string> = {
   Equal: "=",
   Backquote: "`"
 };
-const NAMED = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab", "Enter", "Space"]);
+const NAMED = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab", "Enter"]);
+
+/** What each key types in the keyboard's layout, by its code, as `readLayout` read it last. */
+let layout: ReadonlyMap<string, string> | undefined;
+
+/**
+ * Reads what the keyboard's layout types, so that a letter key is recorded
+ * as the letter it types, as Wren Runtime matches a key by it: on another
+ * layout than US, the key in Q's place may type A. Until it is read, or
+ * where the page can't read it, a key is the one in its place on a US
+ * layout.
+ */
+export function readLayout() {
+  const keyboard = (navigator as { keyboard?: { getLayoutMap(): Promise<ReadonlyMap<string, string>> } }).keyboard;
+  keyboard?.getLayoutMap().then(
+    (map) => (layout = map),
+    () => {}
+  );
+}
 
 function keyOfCode(code: string) {
-  if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase();
+  if (/^Key[A-Z]$/.test(code)) {
+    const typed = layout?.get(code);
+    return typed && /^[a-z]$/.test(typed) ? typed : code.slice(3).toLowerCase();
+  }
   if (/^Digit[0-9]$/.test(code)) return code.slice(5);
   if (/^F([1-9]|1[0-9])$/.test(code) || NAMED.has(code)) return code;
   return SYMBOLS[code];

@@ -8,7 +8,6 @@
 
 import { browser, items, perf, spaces as spacesOfApp } from "@/ipc";
 import { strings } from "@/strings";
-import { shortcut } from "@/utils/shortcut";
 import type { StillResults } from "./budgets";
 import { countFrames, framePainted, frameWhere, sleep } from "./frames";
 import { scene } from "./marks";
@@ -98,9 +97,9 @@ async function gliding(interval: number) {
  * the frames of each.
  */
 async function sliding(interval: number) {
-  const label = (open: boolean) =>
-    (open ? strings.sidebar.buttons.hide : strings.sidebar.buttons.keep)({ shortcut: shortcut("S") });
-  const button = (open: boolean) => document.querySelector<HTMLElement>(`button[aria-label="${label(open)}"]`);
+  // By its label's start, as the key after it is the user's to change.
+  const label = (open: boolean) => (open ? strings.sidebar.buttons.hide : strings.sidebar.buttons.keep);
+  const button = (open: boolean) => document.querySelector<HTMLElement>(`button[aria-label^="${label(open)}"]`);
   if (!button(true)) throw new Error("The sidebar is not docked.");
 
   const dock = await scene("dock", () =>
