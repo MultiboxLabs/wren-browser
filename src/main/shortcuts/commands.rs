@@ -18,6 +18,9 @@ pub enum Action {
     Item(&'static str),
     /// One of Chromium's commands, which Wren Runtime runs.
     Chromium(Chromium),
+    /// The space at this place, from 1, of the Spaces menu, whose item for
+    /// it shows the key. Nothing while there are fewer spaces.
+    Space(usize),
 }
 
 /// A command of the pane's: a key for one action.
@@ -159,6 +162,15 @@ pub static COMMANDS: &[Command] = &[
         Keys::new("i").alt().primary(),
         Site,
     ),
+    space("space-1", 1),
+    space("space-2", 2),
+    space("space-3", 3),
+    space("space-4", 4),
+    space("space-5", 5),
+    space("space-6", 6),
+    space("space-7", 7),
+    space("space-8", 8),
+    space("space-9", 9),
 ];
 
 /// The command `id` names, if the table has it.
@@ -204,6 +216,21 @@ const fn chromium(id: &'static str, command: Chromium, keys: Keys, prefers: Pref
         action: Action::Chromium(command),
         keys,
         prefers,
+        text_editing: false,
+        in_every_app: false,
+        also: None,
+    }
+}
+
+// The command for the space at `place`, from 1 to 9, under `id`: ⌃ and
+// the place's digit.
+const fn space(id: &'static str, place: usize) -> Command {
+    const DIGITS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+    Command {
+        id,
+        action: Action::Space(place),
+        keys: Keys::new(DIGITS[place - 1]).control(),
+        prefers: Site,
         text_editing: false,
         in_every_app: false,
         also: None,

@@ -47,6 +47,21 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ]
   },
   {
+    title: strings.settings.shortcuts.spaces,
+    // The space at each place in the Spaces menu, which follows the Library's order.
+    commands: [
+      { id: "space-1", name: strings.settings.shortcutCommands.switchToSpace({ number: 1 }) },
+      { id: "space-2", name: strings.settings.shortcutCommands.switchToSpace({ number: 2 }) },
+      { id: "space-3", name: strings.settings.shortcutCommands.switchToSpace({ number: 3 }) },
+      { id: "space-4", name: strings.settings.shortcutCommands.switchToSpace({ number: 4 }) },
+      { id: "space-5", name: strings.settings.shortcutCommands.switchToSpace({ number: 5 }) },
+      { id: "space-6", name: strings.settings.shortcutCommands.switchToSpace({ number: 6 }) },
+      { id: "space-7", name: strings.settings.shortcutCommands.switchToSpace({ number: 7 }) },
+      { id: "space-8", name: strings.settings.shortcutCommands.switchToSpace({ number: 8 }) },
+      { id: "space-9", name: strings.settings.shortcutCommands.switchToSpace({ number: 9 }) }
+    ]
+  },
+  {
     title: strings.settings.shortcuts.page,
     commands: [
       { id: "back", name: strings.settings.shortcutCommands.goBack },
