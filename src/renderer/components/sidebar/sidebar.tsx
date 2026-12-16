@@ -12,7 +12,7 @@ import { LibraryIcon, SidebarIcon } from "@/components/icons";
 import { Navigation } from "@/components/address/navigation";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { cn } from "@/utils/cn";
-import { shortcut } from "@/utils/shortcut";
+import { withKeys } from "@/utils/shortcut";
 import { DownloadFlights } from "@/components/downloads/flight";
 import { Indicator } from "@/components/downloads/indicator";
 import { Shelf, useShelf } from "@/components/downloads/shelf";
@@ -34,6 +34,7 @@ import { UpdateCard } from "./update";
 import { BrowserOfSpace, useClearMarks, useNoneSelected, useTab, useTabShape } from "@/state/browser";
 import { useDownloadIndicator } from "@/state/downloads";
 import { type SettingsState, useSettings } from "@/state/settings";
+import { useShortcut } from "@/state/shortcuts";
 import { useItems } from "@/state/items";
 import { usePins } from "@/state/pins";
 import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/state/space";
@@ -196,6 +197,8 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
   // While the omnibox for a new tab is open, the New Tab row is the selected
   // one, and no tab's is.
   useNoneSelected(omnibox.shown?.target === "new-tab");
+  // Its button's label names Toggle Sidebar's key, as the user set it.
+  const toggleKeys = useShortcut("toggle-sidebar")?.keys;
   // Escape, or a press on anything but a row that can be marked, leaves no
   // row marked: such a row decides for itself (item-actions.tsx).
   const clearMarks = useClearMarks();
@@ -300,7 +303,7 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
         <div className="w-[calc(var(--window-buttons)-8px)] shrink-0" />
         <Button
           icon={SidebarIcon}
-          label={(open ? strings.sidebar.buttons.hide : strings.sidebar.buttons.keep)({ shortcut: shortcut("S") })}
+          label={withKeys(open ? strings.sidebar.buttons.hide : strings.sidebar.buttons.keep, toggleKeys)}
           iconSize={19}
           className="ml-1.75"
           onClick={onToggle}

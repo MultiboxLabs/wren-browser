@@ -1,8 +1,10 @@
-// Shortcuts lists the main menu's commands by what they act on (the
-// shortcuts in state/shortcuts.ts), each with what changes it at the row's
-// end: a button that restores its default once it differs, its keys, which
-// a press records again, and who gets them when a site uses them too, a
-// globe for the site and the wren for Wren, whose menu changes it.
+// Shortcuts lists the commands with keys by what they act on (the groups
+// in state/shortcuts.ts), each with what changes it at the row's end: a
+// button that restores its default once it differs, its keys, which a press
+// records again, and who gets them when a site uses them too, a globe for
+// the site and the wren for Wren, whose menu changes it. The main process
+// keeps each change and runs the keys, and says when it can't give a
+// command the keys recorded.
 
 import { Globe, RotateCcw } from "lucide-react";
 import { type ReactElement, useState } from "react";
@@ -12,19 +14,9 @@ import { ShortcutField } from "@/components/settings/shortcut-field";
 import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
-import {
-  chooseKeys,
-  choosePreference,
-  commandWith,
-  type Preference,
-  preferenceOptions,
-  restoreDefault,
-  SHORTCUT_GROUPS,
-  type ShortcutCommand,
-  useShortcut
-} from "@/state/shortcuts";
+import { type Keys, type Preference, type Shortcut, shortcuts } from "@/ipc";
+import { commandName, preferenceOptions, SHORTCUT_GROUPS, type ShortcutCommand, useShortcut } from "@/state/shortcuts";
 import { strings } from "@/strings";
-import type { Keys } from "@/ipc";
 import { formatKeys } from "@/utils/shortcut";
 
 /** The size of the icons at a row's end, the globe's and the wren's alike. */
@@ -54,66 +46,78 @@ export function ShortcutsPane() {
   );
 }
 
-/** Keys another command has, which recording them here would take from it. */
-type Taken = { keys: Keys; by: ShortcutCommand };
-
 function ShortcutRow({ command }: { command: ShortcutCommand }) {
-  const { keys, preference, changed } = useShortcut(command);
-  const [taken, setTaken] = useState<Taken>();
-  // Refuse keys another command has, and say which, until recording stops.
-  const record = (next: Keys | null) => {
-    const by = next && commandWith(next, command);
-    if (next && by) {
-      setTaken({ keys: next, by });
-      return false;
+  const shortcut = useShortcut(command.id);
+  // Why the keys recorded last can't be the command's, until recording stops.
+  const [refusal, setRefusal] = useState<string>();
+  const record = async (keys: Keys | null) => {
+    const answer = await shortcuts.record(command.id, keys).catch(() => undefined);
+    if (keys && answer?.kind === "used") {
+      setRefusal(strings.settings.shortcuts.taken({ keys: formatKeys(keys), command: commandName(answer.by) }));
+    } else if (keys && answer?.kind === "reserved") {
+      setRefusal(strings.settings.shortcuts.reserved({ keys: formatKeys(keys) }));
     }
-    chooseKeys(command, next);
-    return true;
+    return answer?.kind === "set";
+  };
+  const recording = (on: boolean) => {
+    if (!on) setRefusal(undefined);
+    shortcuts.setRecording(on).catch(() => {});
   };
   return (
     <Row
       label={command.name}
-      description={taken && strings.settings.shortcuts.taken({ keys: formatKeys(taken.keys), command: taken.by.name })}
-      control={({ labelId, descriptionId }) => (
+      description={refusal}
+      control={({ labelId, descriptionId }) =>
         // A little closer than a row's controls, as the three change one shortcut.
-        <span className="flex items-center gap-1.5">
-          {changed && (
-            <Button
-              variant="bare"
-              shape="none"
-              icon={RotateCcw}
-              // A point smaller: its arrow fills more of its box than the globe does.
-              iconSize={ICON - 1}
-              label={strings.settings.shortcuts.restoreDefault}
-              className={ICON_BUTTON}
-              onClick={() => restoreDefault(command)}
+        shortcut ? (
+          <span className="flex items-center gap-1.5">
+            {shortcut.changed && (
+              <Button
+                variant="bare"
+                shape="none"
+                icon={RotateCcw}
+                // A point smaller: its arrow fills more of its box than the globe does.
+                iconSize={ICON - 1}
+                label={strings.settings.shortcuts.restoreDefault}
+                className={ICON_BUTTON}
+                onClick={() => shortcuts.restoreDefault(command.id).catch(() => {})}
+              />
+            )}
+            <ShortcutField
+              keys={shortcut.keys}
+              onRecord={record}
+              onRecording={recording}
+              labelledBy={labelId}
+              describedBy={descriptionId}
             />
-          )}
-          <ShortcutField
-            keys={keys}
-            onRecord={record}
-            onStop={() => setTaken(undefined)}
-            labelledBy={labelId}
-            describedBy={descriptionId}
-          />
-          <PreferenceMenu command={command} preference={preference} />
-        </span>
-      )}
+            {shortcut.inEveryApp ? (
+              // Its key works in every app, so no site gets it first. The
+              // room keeps its keys in the column with the others'.
+              <span aria-hidden className={ICON_BUTTON} />
+            ) : (
+              <PreferenceMenu shortcut={shortcut} />
+            )}
+          </span>
+        ) : (
+          // Until the main process says, the room the controls will take.
+          <span aria-hidden className="h-(--settings-control-height)" />
+        )
+      }
     />
   );
 }
 
-/** Who gets the row's keys when a site uses them too, as an icon, whose menu changes it. */
-function PreferenceMenu({ command, preference }: { command: ShortcutCommand; preference: Preference }) {
-  const shown = PREFERENCE_ICONS[preference];
+/** Who gets the command's keys when a site uses them too, as an icon, whose menu changes it. */
+function PreferenceMenu({ shortcut }: { shortcut: Shortcut }) {
+  const shown = PREFERENCE_ICONS[shortcut.preference];
   return (
     <Menu
       align="end"
-      checked={preference}
-      onSelect={(chosen) => choosePreference(command, chosen)}
+      checked={shortcut.preference}
+      onSelect={(chosen) => shortcuts.prefer(shortcut.id, chosen).catch(() => {})}
       items={preferenceOptions.map(({ id, label }) => ({
         id,
-        label: id === command.prefers ? strings.settings.choices.byDefault({ choice: label }) : label,
+        label: id === shortcut.defaultPreference ? strings.settings.choices.byDefault({ choice: label }) : label,
         ...PREFERENCE_ICONS[id]
       }))}
       trigger={
@@ -122,7 +126,7 @@ function PreferenceMenu({ command, preference }: { command: ShortcutCommand; pre
           shape="none"
           icon={"icon" in shown ? shown.icon : shown.mark}
           iconSize={ICON}
-          label={preferenceOptions.find(({ id }) => id === preference)?.label}
+          label={preferenceOptions.find(({ id }) => id === shortcut.preference)?.label}
           className={ICON_BUTTON}
         />
       }

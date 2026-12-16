@@ -46,7 +46,7 @@ pub struct Command {
     pub also: Option<Keys>,
 }
 
-/// Every command, in the order of the pane's list.
+/// Every command.
 pub static COMMANDS: &[Command] = &[
     item(menus::NEW_WINDOW, Keys::new("n").primary(), Wren),
     item(

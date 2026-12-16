@@ -43,14 +43,14 @@ pub struct Shortcuts {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Recorded {
     /// The command has them now.
-    Taken,
+    Set,
     /// Another command has them, which this names.
     Used { by: &'static str },
     /// Wren keeps them for itself (keys.rs).
     Reserved,
 }
 
-/// Every command as it is now, in the pane's order.
+/// Every command as it is now, in the table's order (commands.rs).
 pub fn rows(state: &State) -> Vec<Row> {
     rows::resolve(&changes(state))
 }
@@ -89,7 +89,7 @@ pub fn record(
         None => Some(ChosenKeys::None),
     };
     save(state, mt, command, changes)?;
-    Ok(Recorded::Taken)
+    Ok(Recorded::Set)
 }
 
 // Why command `id` can't have `keys` while the others have what `changes`

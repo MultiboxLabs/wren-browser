@@ -22,7 +22,7 @@ export type Shortcut = {
 };
 
 /** What became of the keys asked for a command: it has them, another command `by` has them, or Wren keeps them for itself. */
-export type Recorded = { kind: "taken" } | { kind: "used"; by: string } | { kind: "reserved" };
+export type Recorded = { kind: "set" } | { kind: "used"; by: string } | { kind: "reserved" };
 
 export const shortcuts = {
   get: () => wren.invoke<Shortcut[]>("shortcuts.get"),
