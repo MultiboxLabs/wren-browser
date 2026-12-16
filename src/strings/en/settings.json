@@ -114,6 +114,7 @@
   "shortcuts": {
     "windows": "Windows",
     "tabs": "Tabs",
+    "spaces": "Spaces",
     "page": "Page",
     "none": "None",
     "typeShortcut": "Type Shortcut",
@@ -145,7 +146,8 @@
     "showFullHistory": "Show Full History",
     "reopenClosedTab": "Reopen Closed Tab",
     "print": "Print",
-    "toggleDeveloperTools": "Toggle Developer Tools"
+    "toggleDeveloperTools": "Toggle Developer Tools",
+    "switchToSpace": "Switch to Space {number}"
   },
   "about": {
     "name": "Wren",

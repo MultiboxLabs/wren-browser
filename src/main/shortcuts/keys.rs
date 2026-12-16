@@ -114,10 +114,10 @@ fn is_function_key(key: &str) -> bool {
 }
 
 /// Whether Wren keeps `keys` for itself, so no command may take them:
-/// Quit's ⌘Q, which Wren Runtime refuses to list; ⌘1 to ⌘9 and ⌃1 to ⌃9,
-/// the favourites' and the spaces' (list.rs); and the keys of the system's
-/// own items in the main menu (menus/main_menu.rs), which an entry for the
-/// same key would take from them.
+/// Quit's ⌘Q, which Wren Runtime refuses to list; ⌘1 to ⌘9, the
+/// favourites' (list.rs); and the keys of the system's own items in the
+/// main menu (menus/main_menu.rs), which an entry for the same key would
+/// take from them.
 pub fn is_reserved(keys: &Keys) -> bool {
     reserved().any(|reserved| same(&reserved, keys))
 }
@@ -142,8 +142,7 @@ fn reserved() -> impl Iterator<Item = Keys> {
         Keys::new("f").control().primary(),
     ];
     let favourites = DIGITS.map(|digit| Keys::new(digit).primary());
-    let spaces = DIGITS.map(|digit| Keys::new(digit).control());
-    system.into_iter().chain(favourites).chain(spaces)
+    system.into_iter().chain(favourites)
 }
 
 #[cfg(test)]
@@ -181,7 +180,7 @@ mod tests {
     fn the_systems_keys_are_reserved() {
         assert!(is_reserved(&Keys::new("q").primary()));
         assert!(is_reserved(&Keys::new("V").alt().primary()));
-        assert!(is_reserved(&Keys::new("4").control()));
+        assert!(is_reserved(&Keys::new("4").primary()));
         assert!(!is_reserved(&Keys::new("0").primary()));
     }
 }

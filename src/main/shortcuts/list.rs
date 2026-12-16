@@ -1,6 +1,6 @@
 // Wren Runtime's shortcut list (WrenKeyboard.h), set with each main menu
 // (menus/main_menu.rs), as the spaces' items come and go with the spaces.
-// It holds each command's key (rows.rs), the keys Wren keeps for itself,
+// It holds each command's key (rows.rs), ⌘1 to ⌘9 for the favourites,
 // and Chrome's keys for the other Chromium commands the menu shows. An item
 // shows the key of its action's first entry. A key runs its entry, which
 // `App::shortcut` hears (app/commands.rs), and a click on the item still
@@ -33,11 +33,16 @@ impl List {
         self.entries.push(entry);
     }
 
-    // `row`'s action for `keys`, at the moments its preference gives.
-    fn push_row(&mut self, row: &Row, keys: &Keys) {
+    // `row`'s action for `keys`, at the moments its preference gives, with
+    // `spaces` in the Spaces menu. None for a space that isn't there.
+    fn push_row(&mut self, row: &Row, keys: &Keys, spaces: &[(SpaceId, String)]) {
         let action = match row.command.action {
             Action::Item(id) => ShortcutAction::App(id.into()),
             Action::Chromium(command) => ShortcutAction::Chromium(command),
+            Action::Space(place) => match spaces.get(place - 1) {
+                Some((id, _)) => ShortcutAction::App(menus::space_item(*id)),
+                None => return,
+            },
         };
         let text_editing = row.command.text_editing;
         let after = if text_editing {
@@ -78,7 +83,7 @@ pub fn build(
     let mut list = List::default();
     for row in rows {
         if let Some(keys) = &row.keys {
-            list.push_row(row, keys);
+            list.push_row(row, keys, spaces);
         }
     }
     // A second key, while its command has its default one and no other
@@ -87,17 +92,8 @@ pub fn build(
         if let Some(also) = &row.command.also
             && !list.has(&also.key, keys::modifiers(also))
         {
-            list.push_row(row, also);
+            list.push_row(row, also, spaces);
         }
-    }
-    // ⌃1 to ⌃9, for the first nine spaces.
-    for ((id, _), number) in spaces.iter().take(9).zip(1..) {
-        let key = Shortcut::new(
-            number.to_string(),
-            Held::CONTROL,
-            ShortcutAction::App(menus::space_item(*id)),
-        );
-        list.push(key, false);
     }
     // ⌘1 to ⌘9, which no item shows: they open the key window's favourites
     // in their order, or select their tabs, in place of Chrome's, which
@@ -116,7 +112,7 @@ pub fn build(
         .iter()
         .filter_map(|row| match row.command.action {
             Action::Chromium(command) => Some(ShortcutAction::Chromium(command)),
-            Action::Item(_) => None,
+            Action::Item(_) | Action::Space(_) => None,
         })
         .collect();
     for entry in chrome {
@@ -190,16 +186,17 @@ mod tests {
     fn the_default_list_has_no_key_twice() {
         let list = build(&rows::defaults(), &[], &spaces(), vec![]);
         assert_no_key_twice_at_one_moment(&list);
-        // Every command, ⌘= for Zoom In, nine spaces, nine favourites and
-        // Escape, with the seven that prefer Wren listed twice.
-        assert_eq!(list.entries.len(), 34 + 7 + 1 + 9 + 9 + 1);
+        // Every command, nine spaces' among them, ⌘= for Zoom In, nine
+        // favourites and Escape, with the seven that prefer Wren listed
+        // twice.
+        assert_eq!(list.entries.len(), 43 + 7 + 1 + 9 + 1);
     }
 
     #[test]
     fn wren_keeps_the_keys_it_reserves() {
         let list = build(&rows::defaults(), &[], &spaces(), vec![]);
         for entry in list.entries.iter().filter(|entry| match &entry.action {
-            ShortcutAction::App(id) => id.starts_with(FAVORITE) || id.starts_with(menus::SPACE),
+            ShortcutAction::App(id) => id.starts_with(FAVORITE),
             ShortcutAction::Chromium(_) => false,
         }) {
             let keys = Keys {
@@ -257,6 +254,22 @@ mod tests {
             .collect();
         assert_eq!(chromes.len(), 1);
         assert_eq!(chromes[0].key, "h");
+    }
+
+    #[test]
+    fn a_spaces_key_runs_the_space_at_its_place() {
+        let spaces = [(7, "Work".to_owned()), (3, "Home".to_owned())];
+        let list = build(&rows::defaults(), &[], &spaces, vec![]);
+        let of = |digit: &str| {
+            list.entries
+                .iter()
+                .find(|entry| entry.key == digit && entry.modifiers == Held::CONTROL)
+                .map(|entry| entry.action.clone())
+        };
+        assert_eq!(of("1"), Some(ShortcutAction::App(menus::space_item(7))));
+        assert_eq!(of("2"), Some(ShortcutAction::App(menus::space_item(3))));
+        // No third space, so ⌃3 runs nothing.
+        assert_eq!(of("3"), None);
     }
 
     #[test]
