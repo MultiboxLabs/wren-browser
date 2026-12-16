@@ -42,6 +42,7 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
     let weak = Rc::downgrade(state);
     let page = Rc::new(PageWindow::open(
         web_view,
+        // The Dock's menu and Mission Control list the window by it.
         strings::settings::window::TITLE,
         WindowSize::FixedWidth {
             size: SIZE,
