@@ -36,13 +36,8 @@ impl List {
     // `row`'s action for `keys`, at the moments its preference gives, with
     // `spaces` in the Spaces menu. None for a space that isn't there.
     fn push_row(&mut self, row: &Row, keys: &Keys, spaces: &[(SpaceId, String)]) {
-        let action = match row.command.action {
-            Action::Item(id) => ShortcutAction::App(id.into()),
-            Action::Chromium(command) => ShortcutAction::Chromium(command),
-            Action::Space(place) => match spaces.get(place - 1) {
-                Some((id, _)) => ShortcutAction::App(menus::space_item(*id)),
-                None => return,
-            },
+        let Some(action) = listed_action(row.command.action, spaces) else {
+            return;
         };
         let text_editing = row.command.text_editing;
         let after = if text_editing {
@@ -139,6 +134,16 @@ pub fn build(
     };
     list.push(close_peek, true);
     list
+}
+
+// `action` as the list names it, while `spaces` are in the Spaces menu, or
+// none for a space that isn't there.
+fn listed_action(action: Action, spaces: &[(SpaceId, String)]) -> Option<ShortcutAction> {
+    Some(match action {
+        Action::Item(id) => ShortcutAction::App(id.into()),
+        Action::Chromium(command) => ShortcutAction::Chromium(command),
+        Action::Space(place) => ShortcutAction::App(menus::space_item(spaces.get(place - 1)?.0)),
+    })
 }
 
 // An entry for `keys` that runs `action` at `moment`.

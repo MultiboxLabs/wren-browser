@@ -33,6 +33,9 @@ const SHIFTED: [(char, char); 21] = [
     ('~', '`'),
 ];
 
+/// The digits 1 to 9, which the favourites' and the spaces' keys hold.
+pub const DIGITS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
 /// The keys that print no character a command may have, as a page's
 /// `KeyboardEvent.key` names them, besides the function keys.
 const NAMED: [&str; 6] = [
@@ -66,8 +69,7 @@ pub fn same(a: &Keys, b: &Keys) -> bool {
 /// with ⇧, and a symbol a US layout types with ⇧ is its key with ⇧, as
 /// Wren Runtime matches them. Two entries for one press have one form.
 pub fn pressed(key: &str, held: Held) -> (String, Held) {
-    let mut chars = key.chars();
-    let (Some(only), None) = (chars.next(), chars.next()) else {
+    let Some(only) = one_character(key) else {
         return (key.to_owned(), held);
     };
     let unshifted = if only.is_ascii_uppercase() {
@@ -96,21 +98,30 @@ pub fn is_shortcut(keys: &Keys) -> bool {
 // A letter, a digit or a symbol a US layout has a key for, in lower case
 // or typed with ⇧.
 fn is_typed(key: &str) -> bool {
-    let mut chars = key.chars();
-    let (Some(only), None) = (chars.next(), chars.next()) else {
-        return false;
-    };
-    only.is_ascii_alphanumeric()
-        || SHIFTED
-            .iter()
-            .any(|(shifted, unshifted)| only == *shifted || only == *unshifted)
+    one_character(key).is_some_and(|only| {
+        only.is_ascii_alphanumeric()
+            || SHIFTED
+                .iter()
+                .any(|(shifted, unshifted)| only == *shifted || only == *unshifted)
+    })
 }
 
-// F1 to F19, the function keys a Mac's keyboard has.
+// F1 to F19, the function keys a Mac's keyboard has, written as a page's
+// `KeyboardEvent.key` writes them, with no 0 before the number.
 fn is_function_key(key: &str) -> bool {
     key.strip_prefix('F')
+        .filter(|number| !number.starts_with('0'))
         .and_then(|number| number.parse::<u8>().ok())
-        .is_some_and(|number| (1..=19).contains(&number) && !key.starts_with("F0"))
+        .is_some_and(|number| (1..=19).contains(&number))
+}
+
+// `key`'s character, if it is one, as a letter, a digit or a symbol is.
+fn one_character(key: &str) -> Option<char> {
+    let mut chars = key.chars();
+    match (chars.next(), chars.next()) {
+        (Some(only), None) => Some(only),
+        _ => None,
+    }
 }
 
 /// Whether Wren keeps `keys` for itself, so no command may take them:
@@ -123,7 +134,6 @@ pub fn is_reserved(keys: &Keys) -> bool {
 }
 
 fn reserved() -> impl Iterator<Item = Keys> {
-    const DIGITS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
     let system = [
         // Quit.
         Keys::new("q").primary(),

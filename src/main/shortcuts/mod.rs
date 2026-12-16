@@ -150,12 +150,13 @@ pub fn set_recording(state: &Rc<State>, mt: MainThread, on: bool) {
 /// Spaces menu lists `spaces`. If Wren Runtime refuses it, every command
 /// has its default key, so none is lost.
 pub fn set_list(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(SpaceId, String)]) {
-    let list = list::build(&rows(state), menu, spaces, mt.default_shortcuts());
+    let chrome = mt.default_shortcuts();
+    let list = list::build(&rows(state), menu, spaces, chrome.clone());
     let list = match mt.set_shortcuts(&list.entries) {
         Ok(()) => list,
         Err(error) => {
             eprintln!("Wren took no shortcuts, and sets the default ones: {error:?}");
-            let list = list::build(&rows::defaults(), menu, spaces, mt.default_shortcuts());
+            let list = list::build(&rows::defaults(), menu, spaces, chrome);
             if let Err(error) = mt.set_shortcuts(&list.entries) {
                 eprintln!("Wren took no default shortcuts: {error:?}");
             }
@@ -204,7 +205,7 @@ fn save(
     changes.retain(|_, change| change.keys.is_some() || change.preference.is_some());
     state.db.set_shortcut_changes(&changes)?;
     menus::update_main_menu(state, mt);
-    if command.in_every_app && !state.shortcuts.recording.get() {
+    if command.id == menus::NEW_MINI_WREN && !state.shortcuts.recording.get() {
         mini_wren::take_key(state, mt);
     }
     ipc::broadcast_shortcuts(state, rows(state));

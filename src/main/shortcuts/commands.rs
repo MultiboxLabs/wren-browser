@@ -6,6 +6,7 @@
 
 use wren::ChromiumCommand as Chromium;
 
+use super::keys::DIGITS;
 use crate::db::Keys;
 use crate::db::Preference::{self, Site, Wren};
 use crate::menus;
@@ -179,6 +180,19 @@ pub fn command(id: &str) -> Option<&'static Command> {
 }
 
 impl Command {
+    // A command with none of the traits the builders below add.
+    const fn new(id: &'static str, action: Action, keys: Keys, prefers: Preference) -> Command {
+        Command {
+            id,
+            action,
+            keys,
+            prefers,
+            text_editing: false,
+            in_every_app: false,
+            also: None,
+        }
+    }
+
     // The command under `id` in place of its own.
     const fn named(mut self, id: &'static str) -> Command {
         self.id = id;
@@ -198,43 +212,19 @@ impl Command {
 
 // The command for Wren's main menu item `id`, under the item's ID.
 const fn item(id: &'static str, keys: Keys, prefers: Preference) -> Command {
-    Command {
-        id,
-        action: Action::Item(id),
-        keys,
-        prefers,
-        text_editing: false,
-        in_every_app: false,
-        also: None,
-    }
+    Command::new(id, Action::Item(id), keys, prefers)
 }
 
 // The command for Chromium's `command`, under `id`.
 const fn chromium(id: &'static str, command: Chromium, keys: Keys, prefers: Preference) -> Command {
-    Command {
-        id,
-        action: Action::Chromium(command),
-        keys,
-        prefers,
-        text_editing: false,
-        in_every_app: false,
-        also: None,
-    }
+    Command::new(id, Action::Chromium(command), keys, prefers)
 }
 
 // The command for the space at `place`, from 1 to 9, under `id`: ⌃ and
 // the place's digit.
 const fn space(id: &'static str, place: usize) -> Command {
-    const DIGITS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-    Command {
-        id,
-        action: Action::Space(place),
-        keys: Keys::new(DIGITS[place - 1]).control(),
-        prefers: Site,
-        text_editing: false,
-        in_every_app: false,
-        also: None,
-    }
+    let keys = Keys::new(DIGITS[place - 1]).control();
+    Command::new(id, Action::Space(place), keys, Site)
 }
 
 #[cfg(test)]
