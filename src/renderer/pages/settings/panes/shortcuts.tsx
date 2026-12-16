@@ -76,52 +76,58 @@ export function ShortcutsPane() {
 /** What a search finds: groups of commands, or why it finds none. */
 type Found = { groups: ShortcutGroup[] } | { none: string };
 
+/** The keys searched for last, and what the main process said has them. */
+type Owned = { keys: Keys; owner: Owner };
+
 /**
- * The pane's search, and what it finds. By name, the groups say. By key,
- * while modifiers are held, the commands whose keys hold them, as the pane
- * has every command's keys already; and for a shortcut pressed, the main
+ * The pane's search, and what it finds. For a shortcut pressed, the main
  * process says what has it, and the pane shows what it said last, until it
  * says again.
  */
 function useSearch() {
   const [query, setQuery] = useState<ShortcutQuery>(NO_QUERY);
-  const [owned, setOwned] = useState<{ keys: Keys; owner: Owner }>();
+  const [owned, setOwned] = useState<Owned>();
   const all = useShortcuts();
   const search = (next: ShortcutQuery) => {
     setQuery(next);
+    if (next.by !== "key" || !next.keys || !hasApp) return;
     // Asked again only for a new key, not as modifiers are held over it.
-    if (next.by !== "key" || !next.keys || (query.by === "key" && next.keys === query.keys) || !hasApp) return;
+    if (query.by === "key" && next.keys === query.keys) return;
     const keys = next.keys;
     shortcuts.owner(keys).then(
       (owner) => setOwned({ keys, owner }),
       () => {}
     );
   };
-  const found = ((): Found => {
-    if (query.by === "name") {
-      const groups = searchShortcuts(query.text);
-      return groups.length > 0 ? { groups } : { none: strings.settings.window.noResults };
-    }
-    // While modifiers are held, the commands whose keys hold them.
-    if (query.holding) {
-      const groups = shortcutsHolding(query.holding, all);
-      return groups.length > 0
-        ? { groups }
-        : { none: strings.settings.shortcuts.unused({ keys: formatModifiers(query.holding) }) };
-    }
-    // Every command until a key is pressed.
-    if (!query.keys || !owned) return { groups: SHORTCUT_GROUPS };
-    const keys = formatKeys(owned.keys);
-    switch (owned.owner.kind) {
-      case "command":
-        return { groups: groupOf(owned.owner.id) };
-      case "wren":
-        return { none: strings.settings.shortcuts.reserved({ keys }) };
-      case "nobody":
-        return { none: strings.settings.shortcuts.unused({ keys }) };
-    }
-  })();
-  return { query, search, found };
+  return { query, search, found: find(query, owned, all) };
+}
+
+/**
+ * What `query` finds. By name, the groups say. By key, while modifiers are
+ * held, the commands whose keys hold them, as `all` has them; and for a
+ * shortcut pressed, what `owned` says has it. Every command until then.
+ */
+function find(query: ShortcutQuery, owned: Owned | undefined, all: ReadonlyMap<string, Shortcut> | undefined): Found {
+  if (query.by === "name") {
+    const groups = searchShortcuts(query.text);
+    return groups.length > 0 ? { groups } : { none: strings.settings.window.noResults };
+  }
+  if (query.holding) {
+    const groups = shortcutsHolding(query.holding, all);
+    return groups.length > 0
+      ? { groups }
+      : { none: strings.settings.shortcuts.unused({ keys: formatModifiers(query.holding) }) };
+  }
+  if (!query.keys || !owned) return { groups: SHORTCUT_GROUPS };
+  const keys = formatKeys(owned.keys);
+  switch (owned.owner.kind) {
+    case "command":
+      return { groups: groupOf(owned.owner.id) };
+    case "wren":
+      return { none: strings.settings.shortcuts.reserved({ keys }) };
+    case "nobody":
+      return { none: strings.settings.shortcuts.unused({ keys }) };
+  }
 }
 
 function ShortcutRow({ command }: { command: ShortcutCommand }) {

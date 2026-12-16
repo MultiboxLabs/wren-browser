@@ -7,7 +7,7 @@
 // back to names.
 
 import { Keyboard } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { Keys } from "@/ipc";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
@@ -92,8 +92,8 @@ function NameQuery({ text, onText }: { text: string; onText: (text: string) => v
 // The key searched for, which records while it has the keyboard: from the
 // moment it shows, and as the keyboard comes back to it, such as on a
 // click. A click while it already has it, or Esc while it doesn't record,
-// goes back to names. It is named by what it
-// shows: the modifiers held, the key, or Type Shortcut.
+// goes back to names. It is named by what it shows: the modifiers held, the
+// key, or Type Shortcut.
 function KeyQuery({
   keys,
   onKeys,
@@ -105,7 +105,6 @@ function KeyQuery({
   onHolding: (modifiers: Modifiers | null) => void;
   onLeave: () => void;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
   const { recording, holding, start, events } = useKeyRecorder({
     // Each key pressed is searched for, and it goes on recording.
     onKeys: (pressed) => {
@@ -114,15 +113,14 @@ function KeyQuery({
     },
     onHolding
   });
-  useEffect(() => ref.current?.focus(), []);
   // Whether it had the keyboard as the click that is coming began. One from
   // a key (`detail` 0) comes while it has it.
   const hadFocus = useRef(false);
   const shown = (holding && formatModifiers(holding)) || (keys && formatKeys(keys));
   return (
     <button
-      ref={ref}
       type="button"
+      autoFocus
       onFocus={start}
       onPointerDown={(event) => (hadFocus.current = document.activeElement === event.currentTarget)}
       onClick={(event) => (event.detail === 0 || hadFocus.current) && onLeave()}
