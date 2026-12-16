@@ -3,7 +3,8 @@
     "title": "Wren Settings",
     "panes": "Settings",
     "search": "Search Settings…",
-    "noResults": "No Results"
+    "noResults": "No Results",
+    "clearSearch": "Clear Search"
   },
   "sections": {
     "browsing": "Browsing"
@@ -122,6 +123,10 @@
     "taken": "{keys} is already used by {command}.",
     "reserved": "{keys} is reserved.",
     "inEveryApp": "Works in Every App",
+    "search": "Search Shortcuts",
+    "searchPlaceholder": "Search Shortcuts…",
+    "searchByKey": "Search by Key",
+    "unused": "No command uses {keys}.",
     "preferSite": "Prefer Site",
     "preferWren": "Prefer Wren",
     "restoreDefault": "Restore Default"

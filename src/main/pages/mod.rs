@@ -73,7 +73,9 @@ pub const ONBOARDING: Page = Page {
     drag_area_clicks: true,
 };
 
-/// The Settings window (settings/window.rs) uses Liquid Glass for Back and Forward.
+/// The Settings window (settings/window.rs) uses Liquid Glass for Back and
+/// Forward and a pane's search. It takes clicks in its title bar, so that a
+/// click beside a search closes it, as one anywhere else does.
 pub const SETTINGS: Page = Page {
     host: "settings",
     messages: true,
@@ -83,7 +85,7 @@ pub const SETTINGS: Page = Page {
     wheel_phases: false,
     icons: false,
     glass: true,
-    drag_area_clicks: false,
+    drag_area_clicks: true,
 };
 
 pub const GAME: Page = Page {

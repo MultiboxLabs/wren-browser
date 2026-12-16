@@ -1,26 +1,40 @@
-// Shortcuts lists the commands with keys by what they act on (the groups
-// in state/shortcuts.ts), each with what changes it at the row's end: a
-// button that restores its default once it differs, its keys, which a press
-// records again, and who gets them when a site uses them too, a globe for
-// the site and the wren for Wren, whose menu changes it, or a greyed-out
-// wren for a key that works in every app. The main process keeps each
-// change and runs the keys, and says when it can't give a command the keys
-// recorded.
+// Shortcuts lists the commands with keys by what they act on (the groups in
+// state/shortcuts.ts), with a search in the title bar that opens from its
+// button, by name or by key (components/settings/shortcut-search.tsx). Each
+// row has what changes it at its end: a button that restores its default once
+// it differs, its keys, which a press records again, and who gets them when a
+// site uses them too, a globe for the site and the wren for Wren, whose menu
+// changes it, or a greyed-out wren for a key that works in every app. The
+// main process keeps each change and runs the keys, and says when it can't
+// give a command the keys recorded.
 
 import { Globe, RotateCcw } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { WrenMark } from "@/components/icons";
+import { PaneToolbar } from "@/components/settings/frame";
 import { Group, Row } from "@/components/settings/group";
 import { ShortcutField } from "@/components/settings/shortcut-field";
+import { NO_QUERY, type ShortcutQuery, ShortcutSearch } from "@/components/settings/shortcut-search";
 import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
 import { Tooltip } from "@/components/ui/tooltip";
-import { type Keys, type Preference, type Shortcut, shortcuts } from "@/ipc";
-import { commandName, preferenceOptions, SHORTCUT_GROUPS, type ShortcutCommand, useShortcut } from "@/state/shortcuts";
+import { hasApp, type Keys, type Owner, type Preference, type Shortcut, shortcuts } from "@/ipc";
+import {
+  commandName,
+  groupOf,
+  preferenceOptions,
+  SHORTCUT_GROUPS,
+  type ShortcutCommand,
+  type ShortcutGroup,
+  searchShortcuts,
+  shortcutsHolding,
+  useShortcut,
+  useShortcuts
+} from "@/state/shortcuts";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
-import { formatKeys } from "@/utils/shortcut";
+import { formatKeys, formatModifiers } from "@/utils/shortcut";
 
 /** The size of the icons at a row's end, the globe's and the wren's alike. */
 const ICON = 14;
@@ -36,17 +50,78 @@ const PREFERENCE_ICONS: Record<Preference, { icon: Icon } | { mark: ReactElement
 };
 
 export function ShortcutsPane() {
+  const { query, search, found } = useSearch();
   return (
     <>
-      {SHORTCUT_GROUPS.map(({ title, commands }) => (
-        <Group key={title} title={title}>
-          {commands.map((command) => (
-            <ShortcutRow key={command.id} command={command} />
-          ))}
-        </Group>
-      ))}
+      <PaneToolbar>
+        <ShortcutSearch query={query} onChange={search} />
+      </PaneToolbar>
+      {"groups" in found ? (
+        found.groups.map(({ title, commands }) => (
+          <Group key={title} title={title}>
+            {commands.map((command) => (
+              <ShortcutRow key={command.id} command={command} />
+            ))}
+          </Group>
+        ))
+      ) : (
+        <p role="status" className="p-(--settings-row-padding) text-center text-(--settings-label-2)">
+          {found.none}
+        </p>
+      )}
     </>
   );
+}
+
+/** What a search finds: groups of commands, or why it finds none. */
+type Found = { groups: ShortcutGroup[] } | { none: string };
+
+/**
+ * The pane's search, and what it finds. By name, the groups say. By key,
+ * while modifiers are held, the commands whose keys hold them, as the pane
+ * has every command's keys already; and for a shortcut pressed, the main
+ * process says what has it, and the pane shows what it said last, until it
+ * says again.
+ */
+function useSearch() {
+  const [query, setQuery] = useState<ShortcutQuery>(NO_QUERY);
+  const [owned, setOwned] = useState<{ keys: Keys; owner: Owner }>();
+  const all = useShortcuts();
+  const search = (next: ShortcutQuery) => {
+    setQuery(next);
+    // Asked again only for a new key, not as modifiers are held over it.
+    if (next.by !== "key" || !next.keys || (query.by === "key" && next.keys === query.keys) || !hasApp) return;
+    const keys = next.keys;
+    shortcuts.owner(keys).then(
+      (owner) => setOwned({ keys, owner }),
+      () => {}
+    );
+  };
+  const found = ((): Found => {
+    if (query.by === "name") {
+      const groups = searchShortcuts(query.text);
+      return groups.length > 0 ? { groups } : { none: strings.settings.window.noResults };
+    }
+    // While modifiers are held, the commands whose keys hold them.
+    if (query.holding) {
+      const groups = shortcutsHolding(query.holding, all);
+      return groups.length > 0
+        ? { groups }
+        : { none: strings.settings.shortcuts.unused({ keys: formatModifiers(query.holding) }) };
+    }
+    // Every command until a key is pressed.
+    if (!query.keys || !owned) return { groups: SHORTCUT_GROUPS };
+    const keys = formatKeys(owned.keys);
+    switch (owned.owner.kind) {
+      case "command":
+        return { groups: groupOf(owned.owner.id) };
+      case "wren":
+        return { none: strings.settings.shortcuts.reserved({ keys }) };
+      case "nobody":
+        return { none: strings.settings.shortcuts.unused({ keys }) };
+    }
+  })();
+  return { query, search, found };
 }
 
 function ShortcutRow({ command }: { command: ShortcutCommand }) {

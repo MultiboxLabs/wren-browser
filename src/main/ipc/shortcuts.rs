@@ -71,6 +71,12 @@ pub fn handle_settings(web_view: &WebView, page: &impl PageRef, mt: MainThread) 
     });
 
     let weak = page.clone();
+    let _ = web_view.handle("shortcuts.owner", move |keys: Keys| {
+        let state = weak.app()?;
+        Ok::<_, String>(shortcuts::owner(&state, &keys))
+    });
+
+    let weak = page.clone();
     let _ = web_view.handle("shortcuts.prefer", move |prefer: Prefer| {
         shortcuts::prefer(&weak.app()?, mt, &prefer.id, prefer.preference)
     });

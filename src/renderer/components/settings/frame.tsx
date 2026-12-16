@@ -3,12 +3,25 @@
 // search field under them; and beside it, past a hairline, the pane chosen,
 // under its title. Both are see-through to the window's backdrop, one
 // material from edge to edge. The whole top bar drags the window except
-// for the window controls and the navigation group. A page a pane opens,
-// and the pane again on Back, slide in as `PageMotion` says (settings.css).
+// for the window controls and the navigation group. A pane can put
+// controls at the title bar's end (`PaneToolbar`), over its rows as they
+// scroll, out of the blur and fade at their top that would stop Liquid
+// Glass there. A page a pane opens, and the pane again on Back, slide in as
+// `PageMotion` says (settings.css).
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { appWindow, hasApp } from "@/ipc";
+
+// The end of the title bar, where a pane's toolbar goes, once it is drawn.
+const ToolbarSlot = createContext<HTMLElement | null>(null);
+
+/** Controls the pane shows at the end of its title bar, such as a search field. */
+export function PaneToolbar({ children }: { children: ReactNode }) {
+  const slot = useContext(ToolbarSlot);
+  return slot && createPortal(children, slot);
+}
 
 /** How what shows came in: a page opened from its pane, or its pane on Back out of it. */
 export type PageMotion = "push" | "pop";
@@ -41,6 +54,7 @@ export function SettingsFrame({
 }) {
   useWindowButtons();
   const scroller = useRef<HTMLDivElement>(null);
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     scroller.current?.scrollTo(0, 0);
   }, [pane]);
@@ -63,7 +77,9 @@ export function SettingsFrame({
       </nav>
       <div className="relative isolate min-w-0 flex-1">
         <PaneBlur />
-        <header className="drag pointer-events-none absolute inset-x-0 top-0 z-1 flex h-(--settings-header-height) items-center gap-2.5 pr-(--settings-pane-padding) pb-(--settings-pane-top) pl-2">
+        {/* Its 36px controls, the navigation's and a pane's toolbar's, sit as
+            far from its sides as from its top: (52px - 36px) / 2. */}
+        <header className="drag pointer-events-none absolute inset-x-0 top-0 z-1 flex h-(--settings-header-height) items-center gap-2.5 px-2 pb-(--settings-pane-top)">
           {navigation && <div className="pointer-events-auto flex shrink-0">{navigation}</div>}
           <h1
             key={pane}
@@ -73,6 +89,7 @@ export function SettingsFrame({
           >
             {title}
           </h1>
+          <div ref={setToolbar} className="pointer-events-auto ml-auto flex shrink-0 items-center" />
         </header>
         {/* The rows scroll under the title bar, and their scrollbar starts
             below it and ends where the window's corner starts to curve. */}
@@ -84,7 +101,7 @@ export function SettingsFrame({
           scrollbarBottom="var(--window-corner)"
         >
           <main key={pane} data-page-motion={motion} className="settings-list flex flex-col gap-(--settings-group-gap)">
-            {children}
+            <ToolbarSlot value={toolbar}>{children}</ToolbarSlot>
           </main>
         </ScrollArea>
       </div>

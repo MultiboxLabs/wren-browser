@@ -1,8 +1,8 @@
-// Recording a shortcut from the keyboard, for the controls that take one,
-// such as a row's shortcut field (shortcut-field.tsx). While a control
-// records, every key goes to it, the modifiers held show as they are
-// written, as the platform's own shortcut fields do, and the next shortcut
-// pressed is offered. Esc alone
+// Recording a shortcut from the keyboard, for the controls that take one: a
+// row's shortcut field (shortcut-field.tsx) and the Shortcuts pane's search
+// by key (shortcut-search.tsx). While a control records, every key goes to
+// it, the modifiers held show as they are written, as the platform's own
+// shortcut fields do, and the next shortcut pressed is offered. Esc alone
 // stops it, and Delete alone offers none. The main process hears that it
 // records, so that no shortcut runs meanwhile: ⌘W would close the window.
 
@@ -24,20 +24,27 @@ function heldIn(event: KeyboardEvent): Modifiers | null {
  * A recorder for a control. `onKeys` is offered each shortcut pressed, or
  * none for Delete, and answers whether to stop: true takes them, false
  * keeps it recording. The next is offered once it has answered.
+ * `onHolding` hears the modifiers held change, as `holding` does.
  * `onRecording` hears it start and stop, or go as the control does. Give
  * the control `events`, and call `start` to record.
  */
 export function useKeyRecorder({
   onKeys,
+  onHolding,
   onRecording
 }: {
   onKeys: (keys: Keys | null) => Promise<boolean> | boolean;
+  onHolding?: (modifiers: Modifiers | null) => void;
   onRecording?: (on: boolean) => void;
 }) {
   const [recording, setRecording] = useState(false);
   // The modifiers held while it records, from the first pressed until a
   // shortcut is offered or they are let go.
-  const [holding, hold] = useState<Modifiers | null>(null);
+  const [holding, setHolding] = useState<Modifiers | null>(null);
+  const hold = (modifiers: Modifiers | null) => {
+    setHolding(modifiers);
+    onHolding?.(modifiers);
+  };
   // A shortcut offered whose answer hasn't come, which the next waits for.
   const offering = useRef(false);
   const announce = useEffectEvent((on: boolean) => {

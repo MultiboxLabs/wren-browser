@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { follow, hasApp, type Preference, type Shortcut, shortcuts } from "@/ipc";
 import { strings } from "@/strings";
+import type { Modifiers } from "@/utils/shortcut";
 
 /** Who can get a command's key, as the menu names each. */
 export const preferenceOptions: { id: Preference; label: string }[] = [
@@ -97,6 +98,44 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   }
 ];
 
+// The groups with the commands `keeps` keeps, without a group left empty.
+const groupsKeeping = (keeps: (command: ShortcutCommand, group: ShortcutGroup) => boolean) =>
+  SHORTCUT_GROUPS.map((group) => ({
+    ...group,
+    commands: group.commands.filter((command) => keeps(command, group))
+  })).filter((group) => group.commands.length > 0);
+
+/**
+ * The groups as a search for `text` in the pane finds them: a group whose
+ * title has it whole, and in each other, the commands whose names have it.
+ * All of them for no text.
+ */
+export function searchShortcuts(text: string): ShortcutGroup[] {
+  const search = text.trim().toLowerCase();
+  const has = (name: string) => name.toLowerCase().includes(search);
+  return groupsKeeping((command, group) => has(group.title) || has(command.name));
+}
+
+/**
+ * The commands whose keys, as `all` has them, hold every modifier in
+ * `held`, and maybe more: with ⌘ held, ⌘N and ⇧⌘N alike.
+ */
+export function shortcutsHolding(held: Modifiers, all: ReadonlyMap<string, Shortcut> | undefined): ShortcutGroup[] {
+  return groupsKeeping(({ id }) => {
+    const keys = all?.get(id)?.keys;
+    return (
+      !!keys &&
+      (!held.primary || !!keys.primary) &&
+      (!held.shift || !!keys.shift) &&
+      (!held.alt || !!keys.alt) &&
+      (!held.control || !!keys.control)
+    );
+  });
+}
+
+/** Command `id` alone, in its group. */
+export const groupOf = (id: string): ShortcutGroup[] => groupsKeeping((command) => command.id === id);
+
 /** The name of command `id`, as the pane lists it. */
 export const commandName = (id: string) =>
   SHORTCUT_GROUPS.flatMap(({ commands }) => commands).find((command) => command.id === id)?.name ?? id;
@@ -126,3 +165,6 @@ function subscribe(listener: () => void) {
 
 /** Command `id` as it is now: its key, its preference and whether either differs from its default. None until the main process says. */
 export const useShortcut = (id: string) => useSyncExternalStore(subscribe, () => known?.get(id));
+
+/** Every command as it is now, by ID. None until the main process says. */
+export const useShortcuts = () => useSyncExternalStore(subscribe, () => known);

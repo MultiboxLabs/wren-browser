@@ -50,6 +50,18 @@ pub enum Recorded {
     Reserved,
 }
 
+/// What has some keys now, as the page hears it.
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Owner {
+    /// The command this names.
+    Command { id: &'static str },
+    /// Wren, which keeps them for itself (keys.rs).
+    Wren,
+    /// Nothing: any command may have them.
+    Nobody,
+}
+
 /// Every command as it is now, in the table's order (commands.rs).
 pub fn rows(state: &State) -> Vec<Row> {
     rows::resolve(&changes(state))
@@ -92,18 +104,31 @@ pub fn record(
     Ok(Recorded::Set)
 }
 
+/// What has `keys` now.
+pub fn owner(state: &State, keys: &Keys) -> Owner {
+    owner_with(&changes(state), keys)
+}
+
+// What has `keys` while the commands have what `changes` gives them.
+fn owner_with(changes: &ShortcutChanges, keys: &Keys) -> Owner {
+    if keys::is_reserved(keys) {
+        return Owner::Wren;
+    }
+    let rows = rows::resolve(changes);
+    match rows::holder(&rows, keys) {
+        Some(row) => Owner::Command { id: row.command.id },
+        None => Owner::Nobody,
+    }
+}
+
 // Why command `id` can't have `keys` while the others have what `changes`
 // gives them, if it can't.
 fn refusal(changes: &ShortcutChanges, id: &str, keys: &Keys) -> Option<Recorded> {
-    if keys::is_reserved(keys) {
-        return Some(Recorded::Reserved);
+    match owner_with(changes, keys) {
+        Owner::Wren => Some(Recorded::Reserved),
+        Owner::Command { id: by } if by != id => Some(Recorded::Used { by }),
+        Owner::Command { .. } | Owner::Nobody => None,
     }
-    let rows = rows::resolve(changes);
-    rows::holder(&rows, keys)
-        .filter(|holder| holder.command.id != id)
-        .map(|holder| Recorded::Used {
-            by: holder.command.id,
-        })
 }
 
 /// Sets who gets command `id`'s key when a site uses it too. Fails for a
@@ -224,6 +249,23 @@ fn changes(state: &State) -> ShortcutChanges {
 mod tests {
     use super::*;
     use crate::db::ShortcutChange;
+
+    #[test]
+    fn a_key_is_a_commands_wrens_or_nobodys() {
+        let changes = ShortcutChanges::new();
+        let owner = |keys: Keys| owner_with(&changes, &keys);
+        assert!(matches!(
+            owner(Keys::new("f").primary()),
+            Owner::Command { id: "find" }
+        ));
+        // ⌘+ is Zoom In's, recorded as the key a US layout types it with.
+        assert!(matches!(
+            owner(Keys::new("=").shift().primary()),
+            Owner::Command { id: "zoom-in" }
+        ));
+        assert!(matches!(owner(Keys::new("c").primary()), Owner::Wren));
+        assert!(matches!(owner(Keys::new("k").primary()), Owner::Nobody));
+    }
 
     #[test]
     fn a_key_another_command_has_or_wren_keeps_is_refused() {
