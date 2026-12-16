@@ -185,6 +185,13 @@
   outline-offset: -1px;
 }
 
+/* Text selected in a field is in the accent colour, as the platform's own
+   fields have it, and as strong as the focus ring round it. Chromium's own
+   highlight is too faint to see over glass. */
+[data-settings] ::selection {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
 /* A shortcut's field keeps the ring while it records, as a text field
    keeps it while typed into (shortcut-field.tsx). */
 .settings-shortcut {
