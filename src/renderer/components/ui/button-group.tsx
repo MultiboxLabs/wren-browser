@@ -7,12 +7,27 @@ import { cn } from "@/utils/cn";
 /** Buttons in a glass group scale together on press (button.tsx). */
 export const InGlassGroup = createContext(false);
 
+/**
+ * The classes that draw a glass group and its press (button-group.css),
+ * for a box that holds its glass and its `button-group-content`:
+ * ButtonGroup's, or one drawn as a group, such as a title bar's search.
+ */
+export const glassGroup = (hoverFill: boolean) => cn("button-group-glass", hoverFill && "button-group-hover-fill");
+
 export function ButtonGroup({
   variant = "plain",
+  hoverFill = false,
   className,
   children,
   ...props
-}: ComponentProps<"div"> & { variant?: "plain" | "glass" }) {
+}: ComponentProps<"div"> & {
+  variant?: "plain" | "glass";
+  /**
+   * Under the pointer, a glass group's whole glass lights up, not a circle
+   * round the glyph: for a group of one button, whose glass is the button.
+   */
+  hoverFill?: boolean;
+}) {
   const glass = variant === "glass";
   return (
     <InGlassGroup value={glass}>
@@ -20,7 +35,7 @@ export function ButtonGroup({
         role="group"
         className={cn(
           "inline-flex shrink-0 items-center",
-          glass && "button-group-glass no-drag relative isolate rounded-full px-1 py-0.75",
+          glass && [glassGroup(hoverFill), "no-drag relative isolate rounded-full px-1 py-0.75"],
           className
         )}
         {...props}

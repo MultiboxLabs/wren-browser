@@ -1,20 +1,22 @@
-/* Wren Runtime drops glass under a scale. Grow its box by half the
-   increase on each side, and scale only the buttons and their dividers. */
+/* On press, the glass grows 1px on each side, and the buttons and their
+   dividers on it a little. Wren Runtime drops glass under a scale, so the
+   glass grows its box instead. */
 .button-group-glass {
+  --group-grow: 0px;
   --group-scale: 1;
+  --group-hover: var(--hover);
   --group-transition: 190ms cubic-bezier(0.25, 0, 0.35, 1);
 }
+/* In light, the glass is bright, so its hover is fainter than other hovers. */
+:root[data-scheme="light"] .button-group-glass {
+  --group-hover: color(display-p3 0.055 0.059 0.063 / 0.05);
+}
 .button-group-glass:active {
+  --group-grow: 1px;
   --group-scale: 1.025;
 }
 .button-group-glass > .glass {
-  inset: calc((1 - var(--group-scale)) * 50%);
-}
-/* At 1× the top and bottom would each move 0.45px and round back to rest. */
-@media (resolution: 1dppx) {
-  .button-group-glass:active > .glass {
-    inset-block: -1px;
-  }
+  inset: calc(-1 * var(--group-grow));
 }
 /* A new native tint can take a frame or two to appear. Fade white over
    the glass and its fallback so both keep time with the press. */
@@ -33,33 +35,37 @@
   scale: var(--group-scale);
 }
 
-/* Grow the highlight around the glyph without moving the hit target. */
-.button-group-plain::before {
+/* A glass group's highlight: round the glyph of the button under the
+   pointer, or with `hoverFill`, over the whole glass, for a group of one
+   button, whose glass is the button. It shows while the button is under
+   the pointer, pressed (still, when the pointer is dragged off it) or has
+   its menu open, and keeps one colour through a press, as the press's
+   white shows the press. A colour that changed at once as the white
+   eased in would flicker. */
+.button-group-plain::before,
+.button-group-hover-fill > .glass::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
   pointer-events: none;
   border-radius: inherit;
-  background: var(--hover);
-  scale: calc(28 / 30);
+  background: var(--group-hover);
   opacity: 0;
 }
-.button-group-plain:enabled:is(:hover, :active)::before,
-.button-group-plain[data-state="open"]::before {
-  scale: 1;
+/* Under the glyph and the hit target. */
+.button-group-plain::before {
+  z-index: -1;
+}
+.button-group-hover-fill .button-group-plain::before {
+  content: none;
+}
+.button-group-plain:enabled:is(:hover, :active, [data-state="open"])::before,
+.button-group-hover-fill:has(button:enabled):is(:hover, :active) > .glass::before,
+.button-group-hover-fill:has(button[data-state="open"]) > .glass::before {
   opacity: 1;
 }
-.button-group-plain:enabled:active::before,
-.button-group-plain[data-state="open"]::before {
-  background: var(--pressed);
-}
+/* Only the press keeps time. Hovers show at once, as the platform's do. */
 @media (prefers-reduced-motion: no-preference) {
-  .button-group-plain::before {
-    transition:
-      scale var(--group-transition),
-      opacity var(--group-transition);
-  }
   .button-group-glass > .glass {
     transition: inset var(--group-transition);
   }
@@ -71,9 +77,11 @@
   }
 }
 
-/* Keep the gap between the buttons while the line is hidden.
-   A disabled button has no hover, so the line beside it stays. */
-button:enabled:hover + .button-group-separator,
-.button-group-separator:has(+ button:enabled:hover) {
+/* Keep the gap between the buttons while the line is hidden. It hides
+   while a neighbour highlights: under the pointer, pressed (still, when the
+   pointer is dragged off it) or with its menu open. A disabled button has
+   none of these, so the line beside it stays. */
+button:enabled:is(:hover, :active, [data-state="open"]) + .button-group-separator,
+.button-group-separator:has(+ button:enabled:is(:hover, :active, [data-state="open"])) {
   opacity: 0;
 }
