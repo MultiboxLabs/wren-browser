@@ -62,7 +62,8 @@ type ButtonProps = Omit<HTMLMotionProps<"button">, "children"> & {
   iconSize?: number;
   /**
    * The icon's tone: the variant's (`plain` and `quiet` dim, as a toolbar's;
-   * `prominent`, `bright`, `solid`, `overlay`, `glass` and `bare` their text's; the rest full), or the text's
+   * `bare` its text's, drawn solid and faded whole; `prominent`, `bright`,
+   * `solid`, `overlay` and `glass` their text's; the rest full), or the text's
    * colour, for a coloured button.
    */
   iconTone?: "dim" | "full" | "inherit";
@@ -161,8 +162,33 @@ const shapes: Record<ButtonShape, { className: string; scale: number }> = {
 const tones = {
   dim: "glyph-2",
   full: "glyph-1",
-  inherit: ""
+  inherit: "",
+  // Bare's text tone, fg-3 brightening to solid, but drawn solid and faded
+  // whole, so a glyph's crossing strokes don't show brighter (index.css).
+  faded:
+    "glyph-3 group-enabled/button:group-hover/button:opacity-100 group-data-[state=open]/button:opacity-100 transition-opacity duration-100"
 };
+
+// The icon's tone, by the variant's: dim in a toolbar's, the text's where
+// the variant colours it, and full for the rest. Bare's text is translucent
+// except while pressed, so its icon is faded whole until then.
+function variantTone(variant: ButtonVariant, pressed: boolean): keyof typeof tones {
+  switch (variant) {
+    case "plain":
+    case "quiet":
+      return "dim";
+    case "bare":
+      return pressed ? "inherit" : "faded";
+    case "prominent":
+    case "bright":
+    case "solid":
+    case "overlay":
+    case "glass":
+      return "inherit";
+    default:
+      return "full";
+  }
+}
 
 export function Button({
   variant = "plain",
@@ -188,14 +214,7 @@ export function Button({
   // scales, but reports the box it rests in: what hangs off it must not move
   // as it scales.
   const opens = rest["aria-haspopup"] !== undefined;
-  const coloured =
-    variant === "prominent" ||
-    variant === "bright" ||
-    variant === "solid" ||
-    variant === "overlay" ||
-    variant === "glass" ||
-    variant === "bare";
-  const tone = tones[iconTone ?? (variant === "plain" || variant === "quiet" ? "dim" : coloured ? "inherit" : "full")];
+  const tone = tones[iconTone ?? variantTone(variant, pressed)];
   // The element is the forwarded ref's too. Neither is written as the button
   // draws, so React Compiler compiles it, and a button is drawn again only
   // as its props change.
