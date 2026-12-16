@@ -1,7 +1,7 @@
 {
   "field": {
     "placeholder": "Search or Enter URL…",
-    "openLocation": "Open Location",
+    "openCommandBar": "Open Command Bar",
     "closeTab": "Close Tab"
   },
   "navigation": {
@@ -12,7 +12,7 @@
   },
   "omnibox": {
     "newTab": "New Tab",
-    "openLocation": "Open Location",
+    "commandBar": "Command Bar",
     "searchPlaceholder": "Search…",
     "label": "Address and Search",
     "searchEngine": "Search {engine}",

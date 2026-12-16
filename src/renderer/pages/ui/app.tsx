@@ -151,7 +151,7 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
             besidePanel={panelShown}
             omniboxOpen={omnibox.shown !== null}
             // In the middle of the window, as if there were no address bar.
-            onOpenLocation={() => omnibox.toggle("current", true)}
+            onOpenCommandBar={() => omnibox.toggle("current", true)}
           />
           {panelShown && <SidePanel browser={browser} panel={sidePanel} />}
         </main>

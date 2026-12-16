@@ -85,7 +85,7 @@ enum BangDisposition {
 }
 
 /// What the omnibox is for: a new tab, as the New Tab command opens it, or
-/// the active tab's address, as Open Location does.
+/// the active tab's address, as Open Command Bar does.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum OmniboxTarget {

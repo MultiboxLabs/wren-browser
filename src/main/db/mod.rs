@@ -1,8 +1,8 @@
 // The app's database: what the browser keeps of its own, as opposed to what
 // Chromium keeps for a profile. For now that is spaces, their pins and the
-// profiles' favourites, the windows open at quit, the user's settings, what
-// analytics keeps between runs, whether the user has been through
-// onboarding, and the size the user last gave a Mini Wren.
+// profiles' favourites, the windows open at quit, the user's settings and
+// shortcuts, what analytics keeps between runs, whether the user has been
+// through onboarding, and the size the user last gave a Mini Wren.
 // It is used on the main thread only, and its methods take `&self`. The
 // sidebar's state is kept in a file beside it (sidebar.rs).
 
@@ -14,6 +14,7 @@ mod onboarding;
 mod pins;
 mod profiles;
 mod settings;
+mod shortcuts;
 mod sidebar;
 mod spaces;
 mod theme;
@@ -32,6 +33,7 @@ pub use onboarding::FirstSpace;
 pub use pins::{NewPin, PinId, PinKind, PinLayout, PinPage, PinPlace, PinRow};
 pub use profiles::avatar;
 pub use settings::{AddressBar, LinksFromApps, Settings, SettingsChange};
+pub use shortcuts::{ChosenKeys, Keys, Preference, ShortcutChange, ShortcutChanges};
 pub use sidebar::{SidebarState, SidebarStore};
 pub use spaces::{DEFAULT_ICON, NewSpace, SpaceChange, SpaceId, SpaceRow};
 pub use theme::{Appearance, Hsb, SpaceTheme};

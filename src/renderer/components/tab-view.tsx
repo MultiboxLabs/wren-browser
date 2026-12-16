@@ -56,7 +56,7 @@ export function TabView({
   bare = false,
   besidePanel = false,
   omniboxOpen = false,
-  onOpenLocation
+  onOpenCommandBar
 }: {
   /** The active tab's ID, or the tab in full screen; null while the space has none. */
   active: number | null;
@@ -72,7 +72,7 @@ export function TabView({
   /** The omnibox is open over the window, so switching tabs does not take the keyboard from it. */
   omniboxOpen?: boolean;
   /** What a click on the address atop a page opens; with none, no page has an address bar atop it. */
-  onOpenLocation?: () => void;
+  onOpenCommandBar?: () => void;
 }) {
   const windowTabIds = useWindowTabIds();
   const windowSplits = useWindowSplits();
@@ -174,7 +174,7 @@ export function TabView({
             splitStacked={stacked}
             splitRatio={ratio}
             previewHalf={previewHalf}
-            onOpenLocation={visible && bar ? onOpenLocation : undefined}
+            onOpenCommandBar={visible && bar ? onOpenCommandBar : undefined}
           />
         );
       })}
@@ -392,7 +392,7 @@ const TabSlot = memo(function TabSlot({
   splitStacked,
   splitRatio,
   previewHalf,
-  onOpenLocation
+  onOpenCommandBar
 }: {
   id: number;
   hidden: boolean;
@@ -417,7 +417,7 @@ const TabSlot = memo(function TabSlot({
   /** The half it takes in the split a dragged tab would make with it (split-drop.tsx), stacked as `splitStacked` says. */
   previewHalf?: Half;
   /** With it, the page has its address bar atop it, whose address opens this. */
-  onOpenLocation?: () => void;
+  onOpenCommandBar?: () => void;
 }) {
   const ownSlot = useRef<HTMLDivElement>(null);
   const slot = slotRef ?? ownSlot;
@@ -461,8 +461,13 @@ const TabSlot = memo(function TabSlot({
           (hidden ? (
             <div className="h-page-bar shrink-0" />
           ) : (
-            onOpenLocation && (
-              <TabAddressBar id={id} active={active} split={splitSide !== undefined} onOpenLocation={onOpenLocation} />
+            onOpenCommandBar && (
+              <TabAddressBar
+                id={id}
+                active={active}
+                split={splitSide !== undefined}
+                onOpenCommandBar={onOpenCommandBar}
+              />
             )
           ))}
         {/* The page, with the card's corners below the bar, and all four without one. */}
@@ -495,16 +500,16 @@ function TabAddressBar({
   id,
   active,
   split,
-  onOpenLocation
+  onOpenCommandBar
 }: {
   id: number;
   active: boolean;
   split: boolean;
-  onOpenLocation: () => void;
+  onOpenCommandBar: () => void;
 }) {
   const tab = useTab(id);
   return tab ? (
-    <PageAddressBar tab={tab} active={active} split={split} onOpenLocation={onOpenLocation} />
+    <PageAddressBar tab={tab} active={active} split={split} onOpenCommandBar={onOpenCommandBar} />
   ) : (
     <div className="h-page-bar shrink-0" />
   );

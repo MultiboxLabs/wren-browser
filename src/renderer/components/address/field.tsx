@@ -23,13 +23,13 @@ import type { Tab } from "@/state/space";
 export function AddressField({
   tab,
   ref,
-  onOpenLocation
+  onOpenCommandBar
 }: {
   tab?: Tab;
   /** Its box, which the omnibox opens over. */
   ref: Ref<HTMLDivElement>;
   /** A click on the address: the omnibox, on it. */
-  onOpenLocation: () => void;
+  onOpenCommandBar: () => void;
 }) {
   const actions = useExtensionActions();
   // A button is pressed while what it opens is open: one of Chromium's
@@ -45,8 +45,8 @@ export function AddressField({
       <div
         role="button"
         tabIndex={-1}
-        aria-label={strings.address.field.openLocation}
-        onClick={onOpenLocation}
+        aria-label={strings.address.field.openCommandBar}
+        onClick={onOpenCommandBar}
         className="flex min-w-0 flex-1 items-center self-stretch"
       >
         {tab && !isNewTab(tab.url) ? (

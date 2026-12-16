@@ -15,6 +15,7 @@ mod pins;
 mod platform;
 mod profiles;
 mod settings;
+mod shortcuts;
 mod sidebar;
 mod spaces;
 mod tabs;

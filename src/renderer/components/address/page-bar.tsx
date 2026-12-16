@@ -25,7 +25,7 @@ export function PageAddressBar({
   tab,
   active,
   split,
-  onOpenLocation
+  onOpenCommandBar
 }: {
   tab: BrowserTab;
   /** Its tab is the active one, which page info, the extensions and the omnibox act on, and its bar carries Chromium's marks. */
@@ -33,7 +33,7 @@ export function PageAddressBar({
   /** Its tab is a side of a split, which its close button closes, leaving the other side. */
   split: boolean;
   /** A click on the address, once its tab is the active one: the omnibox for it. */
-  onOpenLocation: () => void;
+  onOpenCommandBar: () => void;
 }) {
   const actions = useExtensionActions();
   // A button is pressed while one of Chromium's bubbles hangs off its mark.
@@ -63,9 +63,9 @@ export function PageAddressBar({
       <div
         role="button"
         tabIndex={-1}
-        aria-label={strings.address.field.openLocation}
+        aria-label={strings.address.field.openCommandBar}
         title={url || undefined}
-        onClick={() => activate().then(onOpenLocation, () => {})}
+        onClick={() => activate().then(onOpenCommandBar, () => {})}
         className="no-drag flex h-7 min-w-0 items-center rounded-control px-3 text-fg-2 hover:bg-hover active:bg-pressed"
       >
         {url ? (

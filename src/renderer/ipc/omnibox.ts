@@ -51,7 +51,7 @@ export type OmniboxQuery = {
 
 /**
  * Where the omnibox opens what is chosen: in a new tab, as New Tab (⌘T)
- * asks, or in the active tab, as Open Location (⌘L) does.
+ * asks, or in the active tab, as Open Command Bar (⌘L) does.
  */
 export type OmniboxTarget = "new-tab" | "current";
 
@@ -102,7 +102,7 @@ export const omnibox = {
   /** The app closes the omnibox: ⌘W with the one for a new tab open. */
   onHide: (listener: () => void) => wren.on<null>("omnibox.hide", listener),
   /**
-   * The omnibox for `target`: New Tab and Open Location from the main menu,
+   * The omnibox for `target`: New Tab and Open Command Bar from the main menu,
    * which close it instead if that one is open (`toggles`).
    */
   onShow: (listener: (show: { target: OmniboxTarget; toggles: boolean }) => void) =>

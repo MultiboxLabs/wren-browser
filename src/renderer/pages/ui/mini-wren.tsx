@@ -5,7 +5,7 @@
 // a field with the page's address, and a button that moves the page to a
 // tab of a window the user browses in (⌘O, File's Open as Tab), with a menu
 // beside it of every space to move it to instead. Then the page, edge to
-// edge. A click on the address, Open Location or New Tab opens the omnibox
+// edge. A click on the address, Open Command Bar or New Tab opens the omnibox
 // for the page, in the middle of the window. A page the button moves to
 // another profile asks first (components/profile-move-dialog.tsx). The
 // window is light or dark as the system is.
@@ -96,7 +96,7 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
         <Toolbar
           tab={current}
           target={target}
-          onOpenLocation={miniWren.address ? () => omnibox.toggle("current") : undefined}
+          onOpenCommandBar={miniWren.address ? () => omnibox.toggle("current") : undefined}
         />
       )}
       <main className="flex min-h-0 flex-1">
@@ -136,18 +136,18 @@ function useWindowButtons(onNewTabPage: boolean | undefined) {
 function Toolbar({
   tab,
   target,
-  onOpenLocation
+  onOpenCommandBar
 }: {
   tab?: BrowserTab;
   /** Where the page goes, as the button names it: a space, or Wren. */
   target: string;
   /** A click on the address, in a Mini Wren that shows one: the omnibox for the page. */
-  onOpenLocation?: () => void;
+  onOpenCommandBar?: () => void;
 }) {
   return (
     <header className="drag flex h-10 shrink-0 items-center gap-1.5 border-b border-separator pr-1.5 pl-[calc(var(--window-buttons)+12px)]">
       {(tab?.canGoBack || tab?.canGoForward) && <History tab={tab} />}
-      <AddressField tab={tab} onOpenLocation={onOpenLocation} />
+      <AddressField tab={tab} onOpenCommandBar={onOpenCommandBar} />
       <OpenButton disabled={!tab} target={target} />
     </header>
   );
@@ -227,23 +227,23 @@ function History({ tab }: { tab: BrowserTab }) {
 // page's host in the field's middle, and reload. Its two sides are as wide,
 // so the text is in the middle. It is lit while the address is hovered or
 // pressed, as the sidebar's field is. A Mini Wren that shows no address
-// (`onOpenLocation` is undefined) has its page's title there, and no page info.
-function AddressField({ tab, onOpenLocation }: { tab?: BrowserTab; onOpenLocation?: () => void }) {
+// (`onOpenCommandBar` is undefined) has its page's title there, and no page info.
+function AddressField({ tab, onOpenCommandBar }: { tab?: BrowserTab; onOpenCommandBar?: () => void }) {
   const url = tab && !isNewTab(tab.url) ? tab.url : "";
   return (
     <div className="no-drag flex h-7 min-w-0 flex-1 items-center rounded-mini-wren-bar bg-fill px-0.5 text-fg-2 has-[>[role=button]:hover]:bg-hover has-[>[role=button]:active]:bg-pressed">
       <div className="flex size-6 shrink-0">
-        {onOpenLocation && (
+        {onOpenCommandBar && (
           <PageInfoButton tab={tab} miniWren iconSize={16} className="size-6 rounded-mini-wren-field" />
         )}
       </div>
-      {onOpenLocation ? (
+      {onOpenCommandBar ? (
         <div
           role="button"
           tabIndex={-1}
-          aria-label={strings.address.field.openLocation}
+          aria-label={strings.address.field.openCommandBar}
           title={url || undefined}
-          onClick={onOpenLocation}
+          onClick={onOpenCommandBar}
           className="flex min-w-0 flex-1 items-center justify-center self-stretch px-1"
         >
           <span className="truncate">{url ? address(url) : tab?.title}</span>
