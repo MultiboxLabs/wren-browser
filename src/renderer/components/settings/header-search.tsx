@@ -1,12 +1,12 @@
-// A search in a pane's title bar (frame.tsx's `PaneToolbar`): a glass
-// circle with a magnifying glass, drawn and pressed as the navigation group
-// is (ui/button-group.tsx) and as tall (36px), which opens leftwards into
-// a search field when pressed, as the platform's toolbar searches do. Once
-// it is empty, it closes again as the keyboard goes elsewhere, such as on a
-// click in the title bar beside it, or on Esc. While it holds a search, a
-// clear button takes the place of the control at its end
-// (`HeaderSearchButton`, both). The field itself is the caller's: an input
-// that takes the keyboard as it shows (`autoFocus`), or anything else.
+// A search in a pane's title bar (frame.tsx's `PaneToolbar`): a round
+// glass button with a magnifying glass, as a `single` glass group's is
+// (ui/button-group.tsx), which opens leftwards into a search field when
+// pressed, as the platform's toolbar searches do. Once it is empty, it
+// closes again as the keyboard goes elsewhere, such as on a click in the
+// title bar beside it, or on Esc. While it holds a search, a clear button
+// takes the place of the control at its end (`HeaderSearchButton`, both).
+// The field itself is the caller's: an input that takes the keyboard as it
+// shows (`autoFocus`), or anything else.
 
 import { CircleX, Search } from "lucide-react";
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useRef, useState } from "react";

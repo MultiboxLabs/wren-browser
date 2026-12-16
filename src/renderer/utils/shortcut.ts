@@ -83,7 +83,8 @@ const SYMBOLS: Record<string, string> = {
   Equal: "=",
   Backquote: "`"
 };
-const NAMED = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab", "Enter"]);
+// The keys that print no character, each named as the platform writes it.
+const NAMED = new Set(Object.keys(MAC_NAMES));
 
 /** What each key types in the keyboard's layout, by its code, as `readLayout` read it last. */
 let layout: ReadonlyMap<string, string> | undefined;

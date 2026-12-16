@@ -121,15 +121,10 @@ export function searchShortcuts(text: string): ShortcutGroup[] {
  * `held`, and maybe more: with ⌘ held, ⌘N and ⇧⌘N alike.
  */
 export function shortcutsHolding(held: Modifiers, all: ReadonlyMap<string, Shortcut> | undefined): ShortcutGroup[] {
+  const modifiers = Object.keys(held) as (keyof Modifiers)[];
   return groupsKeeping(({ id }) => {
     const keys = all?.get(id)?.keys;
-    return (
-      !!keys &&
-      (!held.primary || !!keys.primary) &&
-      (!held.shift || !!keys.shift) &&
-      (!held.alt || !!keys.alt) &&
-      (!held.control || !!keys.control)
-    );
+    return !!keys && modifiers.every((modifier) => !held[modifier] || keys[modifier]);
   });
 }
 
