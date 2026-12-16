@@ -11,6 +11,7 @@ use crate::app::{State, strings};
 use crate::ipc;
 use crate::pages::SETTINGS;
 use crate::platform::{Backdrop, PageWindow, WindowKind, WindowSize};
+use crate::shortcuts;
 use crate::windows;
 
 /// The window's content as it opens: room for the sidebar and a pane's rows
@@ -54,6 +55,8 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
             mt.later(move |_| {
                 if let Some(state) = weak.upgrade() {
                     state.settings_window.take();
+                    // Its page can no longer say it stopped.
+                    shortcuts::set_recording(&state, mt, false);
                 }
             });
             false

@@ -26,6 +26,7 @@ export * from "./profile-move";
 export * from "./profiles";
 export * from "./quit";
 export * from "./settings";
+export * from "./shortcuts";
 export * from "./side-panel";
 export * from "./sidebar";
 export * from "./site";

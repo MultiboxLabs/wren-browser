@@ -3,7 +3,7 @@
 // `settings.changed` tells each of them of one. A browser window's page
 // opens the Settings window, and the window's page has its own calls: those
 // of its window, as any page's, the default browser's, the quit warning,
-// updates and links. src/renderer/ipc/settings.ts is the pages' side.
+// updates, shortcuts (shortcuts.rs) and links. src/renderer/ipc/settings.ts is the pages' side.
 
 use std::rc::Rc;
 
@@ -58,6 +58,7 @@ pub fn handle_settings_window(window: &Rc<PageWindow>, state: &Rc<State>, mt: Ma
     let web_view = &window.web_view;
     handle_values(web_view, &page);
     super::update::handle_settings(web_view, &page);
+    super::shortcuts::handle_settings(web_view, &page, mt);
 
     let _ = web_view.handle("settings.versions", move |()| {
         let info = wren::version_info();

@@ -24,7 +24,8 @@ import {
   useShortcut
 } from "@/state/shortcuts";
 import { strings } from "@/strings";
-import { formatKeys, type Keys } from "@/utils/shortcut";
+import type { Keys } from "@/ipc";
+import { formatKeys } from "@/utils/shortcut";
 
 /** The size of the icons at a row's end, the globe's and the wren's alike. */
 const ICON = 14;

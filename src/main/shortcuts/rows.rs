@@ -25,6 +25,11 @@ impl Row {
             .as_ref()
             .is_some_and(|keys| keys::same(keys, &self.command.keys))
     }
+
+    /// Whether its key or its preference differs from its default.
+    pub fn is_changed(&self) -> bool {
+        !self.has_default_keys() || self.preference != self.command.prefers
+    }
 }
 
 /// Every command, in the table's order, with `changes`. The commands whose
@@ -105,7 +110,7 @@ mod tests {
                 row.command.id
             );
             assert!(!keys::is_reserved(keys), "{} is reserved", row.command.id);
-            assert!(row.has_default_keys());
+            assert!(row.has_default_keys() && !row.is_changed());
             for other in &rows[index + 1..] {
                 assert!(
                     !keys::same(keys, other.keys.as_ref().unwrap()),
@@ -130,6 +135,7 @@ mod tests {
             row(&rows, "find").keys.as_ref().unwrap(),
             &Keys::new("k").primary()
         ));
+        assert!(row(&rows, "find").is_changed());
         assert_eq!(row(&rows, "print").keys, None);
     }
 
