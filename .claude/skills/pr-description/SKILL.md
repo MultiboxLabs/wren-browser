@@ -19,6 +19,7 @@ A description has two parts: a short paragraph for the people who use Wren, then
    ```
 
    Something the branch adds and later undoes doesn't need a mention, and something it renames goes under its final name.
+
 2. **Write the summary,** then **the changes,** as described below.
 3. **Check the facts against the code,** such as counts, names, keys, labels and paths. Reviewers trust the description, so a wrong detail misleads them.
 4. **Give it in your reply as Markdown, ready to copy.** Don't create or edit the pull request on GitHub unless the user asks.

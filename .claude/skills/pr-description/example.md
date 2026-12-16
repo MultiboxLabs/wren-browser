@@ -3,6 +3,7 @@ This adds a Shortcuts pane to Settings, where you can change the keyboard shortc
 ## Added
 
 **Shortcuts you can change** (Settings → Shortcuts)
+
 - **43 commands, in five groups:** Windows, Tabs, Spaces, Page and Wren. Each comes with the default key and "prefer" setting from your list, plus Reload, Force Reload and Stop Loading.
 - **A Spaces group:** Switch to Space 1 to 9, on ⌃1–⌃9 by default.
 - **On each row:**
@@ -14,6 +15,7 @@ This adds a Shortcuts pane to Settings, where you can change the keyboard shortc
 - **Changes are saved and take effect at once.** The menus and the keys follow them, and they're kept across restarts.
 
 **Search in the Shortcuts pane**
+
 - **A round glass button in the title bar** opens into a search field, with a short animation.
 - **By name:** typing a group's name, such as "tabs", keeps the whole group.
 - **By key:** the keyboard button switches to "Type Shortcut". Holding ⌘ shows every command whose key includes ⌘, and pressing a full shortcut shows its one command, or says it's reserved or unused.
@@ -21,6 +23,7 @@ This adds a Shortcuts pane to Settings, where you can change the keyboard shortc
 - **Closing:** Esc closes the search, and so does clicking beside it in the title bar while it's empty.
 
 **Reusable pieces**
+
 - **`ScrollArea`** (`ui/scroll-area.tsx`): a scrollbar Wren draws itself, which can start below a title bar and stop above a rounded corner.
 - **`ButtonGroup`'s new `single` option:** a glass group holding one button that fills the whole glass, and `glassGroup()` gives its look to elements that aren't a `ButtonGroup`.
 - **`HeaderSearch` and `HeaderSearchButton`:** the title bar search, ready for any pane.
@@ -28,6 +31,7 @@ This adds a Shortcuts pane to Settings, where you can change the keyboard shortc
 - **`useKeyRecorder`:** recording a shortcut from the keyboard, shared by a row's key field and the search.
 
 **Main process**
+
 - **A new `shortcuts` part** (`src/main/shortcuts/`) holds the table of commands, checks keys and builds the list of keys Wren Runtime runs. It also answers which command has a key.
 - **`db/shortcuts.rs`** saves your changes.
 - **`ipc/shortcuts.rs`** handles the calls from the page: get, record, owner, prefer, restore default and set recording.
