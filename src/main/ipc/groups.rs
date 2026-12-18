@@ -58,3 +58,34 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 fn group(mt: MainThread, browser: &Browser, id: &str) -> Result<TabGroup, String> {
     tabs::group(mt, browser, id).ok_or_else(|| "There is no such group.".into())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn group_and_rename_json_shapes() {
+        let group = Group {
+            id: "g1".into(),
+            title: "Docs".into(),
+            color: "blue",
+            collapsed: true,
+            carry: Some("tok".into()),
+        };
+        assert_eq!(
+            serde_json::to_value(&group).unwrap(),
+            json!({
+                "id": "g1",
+                "title": "Docs",
+                "color": "blue",
+                "collapsed": true,
+                "carry": "tok"
+            })
+        );
+
+        let rename: Rename =
+            serde_json::from_value(json!({ "id": "g1", "title": "Specs" })).unwrap();
+        assert_eq!((rename.id.as_str(), rename.title.as_str()), ("g1", "Specs"));
+    }
+}

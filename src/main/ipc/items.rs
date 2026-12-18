@@ -235,3 +235,68 @@ fn answer(call: PageCall, result: Result<(), String>) {
         Err(error) => call.fail(&error),
     };
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sidebar::items::{Side, Target};
+    use serde_json::json;
+
+    #[test]
+    fn move_deserializes_untagged_carried_and_item_refs() {
+        let payload: Move = serde_json::from_value(json!({
+            "items": [
+                { "carried": "abc123" },
+                { "tab": 10 },
+                { "group": "grp-1" },
+                { "pin": 42 }
+            ],
+            "to": { "space": 2, "to": "split", "with": { "tab": 99 }, "side": "right" }
+        }))
+        .unwrap();
+        assert_eq!(payload.items.len(), 4);
+        assert!(matches!(payload.items[0], Moving::Carried { ref carried } if carried == "abc123"));
+        assert!(matches!(payload.items[1], Moving::Item(ItemRef::Tab(10))));
+        assert!(matches!(payload.items[2], Moving::Item(ItemRef::Group(ref g)) if g == "grp-1"));
+        assert!(matches!(payload.items[3], Moving::Item(ItemRef::Pin(42))));
+        assert_eq!(payload.to.space, Some(2));
+        assert!(matches!(
+            payload.to.target,
+            Target::Split {
+                with: ItemRef::Tab(99),
+                side: Side::Right
+            }
+        ));
+    }
+
+    #[test]
+    fn menu_at_defaults_marked_and_menu_choice_serializes() {
+        let menu: MenuAt = serde_json::from_value(json!({
+            "item": { "pin": 5 },
+            "side": 0,
+            "x": 12.5,
+            "y": 48.0
+        }))
+        .unwrap();
+        assert!(matches!(menu.of.item, ItemRef::Pin(5)));
+        assert_eq!(menu.of.side, 0);
+        assert!(menu.of.marked.is_empty());
+        assert_eq!((menu.x, menu.y), (12.5, 48.0));
+
+        let add: Add = serde_json::from_value(json!({
+            "url": "https://wrenbrowser.com",
+            "to": { "space": null, "to": "favorites", "index": null }
+        }))
+        .unwrap();
+        assert_eq!(add.url, "https://wrenbrowser.com");
+
+        let choice = MenuChoice {
+            chosen: Some("new-folder".into()),
+            folder: Some(15),
+        };
+        assert_eq!(
+            serde_json::to_value(&choice).unwrap(),
+            json!({ "chosen": "new-folder", "folder": 15 })
+        );
+    }
+}

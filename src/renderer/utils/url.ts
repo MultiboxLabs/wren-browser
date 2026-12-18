@@ -13,10 +13,10 @@ export function shownUrl(url: string) {
 }
 
 /** What was typed, as Chromium knows it: wren://settings is chrome://settings, unless the app serves that page. */
-export function engineUrl(text: string) {
+export function engineUrl(text: string, pages: readonly string[] = typeof __PAGES__ !== "undefined" ? __PAGES__ : []) {
   if (!text.toLowerCase().startsWith(OURS)) return text;
   const rest = text.slice(OURS.length);
-  return __PAGES__.includes(rest.split(/[/?#]/)[0].toLowerCase()) ? text : ENGINE + rest;
+  return pages.includes(rest.split(/[/?#]/)[0].toLowerCase()) ? text : ENGINE + rest;
 }
 
 /** The name of the Chromium page an address is (settings for chrome://settings/privacy), or null if it is not one. */

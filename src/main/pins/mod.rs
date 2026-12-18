@@ -25,7 +25,7 @@ use wren::{Browser, BrowserTab, Error, MainThread, SplitLayout, SplitState, TabG
 
 use crate::analytics::{self, Event};
 use crate::app::{State, strings};
-use crate::db::{NewPin, PinId, PinKind, PinLayout, PinPage, PinPlace, PinRow, SpaceId};
+use crate::db::{Db, NewPin, PinId, PinKind, PinLayout, PinPage, PinPlace, PinRow, SpaceId};
 use crate::tabs;
 use crate::tabs::roles;
 use crate::windows::{self, BrowserWindow, Place};
@@ -45,6 +45,10 @@ impl PinTarget {
     /// window on a profile has its favourites and no pins; an off-the-record
     /// one has neither.
     pub fn resolve(self, state: &State, place: &Place) -> Result<PinPlace, String> {
+        self.resolve_in(&state.db, place)
+    }
+
+    fn resolve_in(self, db: &Db, place: &Place) -> Result<PinPlace, String> {
         match (self, place) {
             (
                 _,
@@ -54,7 +58,7 @@ impl PinTarget {
                 },
             ) => Err("An incognito window keeps no pins.".into()),
             (PinTarget::Favorites, _) => {
-                let profile = profile_of(state, place)?.ok_or("That space is gone.")?;
+                let profile = profile_in(db, place)?.ok_or("That space is gone.")?;
                 Ok(PinPlace::Favorites { profile })
             }
             (PinTarget::Space { parent }, Place::Space(space)) => Ok(PinPlace::Space {
@@ -809,8 +813,12 @@ fn unsplit(tab: BrowserTab) -> Result<(SplitLayout, f64), String> {
 // space's, or its own. None for an off-the-record side, which keeps none,
 // or a space that has gone.
 fn profile_of(state: &State, place: &Place) -> Result<Option<String>, String> {
+    profile_in(&state.db, place)
+}
+
+fn profile_in(db: &Db, place: &Place) -> Result<Option<String>, String> {
     match place {
-        Place::Space(space) => Ok(state.db.space(*space)?.map(|row| row.profile)),
+        Place::Space(space) => Ok(db.space(*space)?.map(|row| row.profile)),
         Place::Profile {
             id,
             off_the_record: false,
@@ -864,9 +872,13 @@ fn shows(
     profile: &str,
     space: Option<SpaceId>,
 ) -> Result<bool, String> {
+    shows_in(&state.db, place, profile, space)
+}
+
+fn shows_in(db: &Db, place: &Place, profile: &str, space: Option<SpaceId>) -> Result<bool, String> {
     Ok(match space {
         Some(space) => place.space() == Some(space),
-        None => profile_of(state, place)?.as_deref() == Some(profile),
+        None => profile_in(db, place)?.as_deref() == Some(profile),
     })
 }
 
@@ -909,24 +921,4 @@ fn failed(error: wren::Error) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::is_away;
-
-    #[test]
-    fn away_is_another_page_of_any_scheme_or_fragment() {
-        assert!(!is_away("http://google.com", "https://google.com/#dawfaw"));
-        assert!(!is_away("https://google.com/", "https://google.com"));
-        assert!(!is_away(
-            "https://mail.example.com/#inbox",
-            "https://mail.example.com/#inbox/12"
-        ));
-        assert!(is_away("https://google.com/", "https://google.com/e"));
-        assert!(is_away(
-            "https://google.com/?q=a",
-            "https://google.com/?q=b"
-        ));
-        assert!(is_away("https://google.com/", "https://www.google.com/"));
-        assert!(!is_away("chrome://settings", "chrome://settings"));
-        assert!(is_away("chrome://settings", "chrome://history"));
-    }
-}
+mod tests;

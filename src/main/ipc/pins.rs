@@ -292,3 +292,111 @@ fn drawn(page: PinPage) -> Page {
         favicon: page.favicon.map(icons::id),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn pin_variants_serialize_with_kind_tag_and_camel_case_fields() {
+        let tab = pin(PinRow {
+            id: 1,
+            name: Some("Mail".into()),
+            kind: PinKind::Tab(PinPage {
+                url: "https://mail.test".into(),
+                title: "Inbox".into(),
+                favicon: None,
+            }),
+            last_active: 12,
+        });
+        assert_eq!(
+            serde_json::to_value(&tab).unwrap(),
+            json!({
+                "kind": "tab",
+                "id": 1,
+                "name": "Mail",
+                "page": { "url": "https://mail.test", "title": "Inbox", "favicon": null },
+                "lastActive": 12000
+            })
+        );
+
+        let split = pin(PinRow {
+            id: 2,
+            name: None,
+            kind: PinKind::Split {
+                first: PinPage {
+                    url: "https://a.test".into(),
+                    title: "A".into(),
+                    favicon: None,
+                },
+                second: PinPage {
+                    url: "https://b.test".into(),
+                    title: "B".into(),
+                    favicon: None,
+                },
+                layout: PinLayout::SideBySide,
+                ratio: 0.4,
+            },
+            last_active: 5,
+        });
+        assert_eq!(
+            serde_json::to_value(&split).unwrap(),
+            json!({
+                "kind": "split",
+                "id": 2,
+                "name": null,
+                "pages": [
+                    { "url": "https://a.test", "title": "A", "favicon": null },
+                    { "url": "https://b.test", "title": "B", "favicon": null }
+                ],
+                "layout": "sideBySide",
+                "ratio": 0.4,
+                "lastActive": 5000
+            })
+        );
+
+        let folder = pin(PinRow {
+            id: 3,
+            name: Some("Work".into()),
+            kind: PinKind::Folder {
+                open: false,
+                items: vec![],
+            },
+            last_active: 0,
+        });
+        assert_eq!(
+            serde_json::to_value(&folder).unwrap(),
+            json!({ "kind": "folder", "id": 3, "name": "Work", "open": false, "items": [] })
+        );
+
+        let used = Used {
+            pin: 7,
+            last_active: millis(99),
+        };
+        assert_eq!(
+            serde_json::to_value(&used).unwrap(),
+            json!({ "pin": 7, "lastActive": 99000 })
+        );
+    }
+
+    #[test]
+    fn pin_request_payloads_deserialize_optional_fields() {
+        let rename: Rename = serde_json::from_value(json!({ "id": 4, "name": null })).unwrap();
+        assert_eq!(rename.id, 4);
+        assert_eq!(rename.name, None);
+
+        let new_folder: NewFolder =
+            serde_json::from_value(json!({ "space": 2, "parent": 9, "index": null })).unwrap();
+        assert_eq!(
+            (new_folder.space, new_folder.parent, new_folder.index),
+            (2, Some(9), None)
+        );
+
+        let side: PinSide = serde_json::from_value(json!({ "id": 8, "side": 1 })).unwrap();
+        assert_eq!((side.id, side.side), (8, 1));
+
+        let set_open: SetOpen = serde_json::from_value(json!({ "id": 3, "open": true })).unwrap();
+        assert_eq!((set_open.id, set_open.open), (3, true));
+    }
+}

@@ -113,7 +113,11 @@ pub fn last_active(tab: BrowserTab) -> SystemTime {
 
 /// `last_active`, from a tab's state already read.
 pub fn last_active_in(state: &TabState) -> SystemTime {
-    u64::try_from(state.last_active_ms)
+    last_active_from_ms(state.last_active_ms)
+}
+
+fn last_active_from_ms(last_active_ms: i64) -> SystemTime {
+    u64::try_from(last_active_ms)
         .ok()
         .filter(|ms| *ms > 0)
         .map_or_else(SystemTime::now, |ms| UNIX_EPOCH + Duration::from_millis(ms))
@@ -205,18 +209,27 @@ pub fn may_ask_before_close(tab: BrowserTab) -> bool {
 // the tabs Chromium has pinned, which it keeps first.
 fn at_list(browser: &Browser, index: usize) -> usize {
     let tabs = browser.tabs();
-    let mut places = (0..tabs.len()).filter(|at| roles::is_listed(tabs[*at]));
+    let listed: Vec<bool> = tabs.iter().map(|tab| roles::is_listed(*tab)).collect();
+    let pinned_prefix = || {
+        tabs.iter()
+            .take_while(|tab| tab.state().is_ok_and(|state| state.pinned))
+            .count()
+    };
+    list_index_at(&listed, pinned_prefix, index)
+}
+
+fn list_index_at(listed: &[bool], pinned_prefix: impl FnOnce() -> usize, index: usize) -> usize {
+    let mut places = listed
+        .iter()
+        .enumerate()
+        .filter_map(|(at, is_listed)| is_listed.then_some(at));
     if let Some(at) = places.nth(index) {
         return at;
     }
-    let last = (0..tabs.len()).rfind(|at| roles::is_listed(tabs[*at]));
-    last.map_or_else(
-        || {
-            let pinned = |tab: &&BrowserTab| tab.state().is_ok_and(|state| state.pinned);
-            tabs.iter().take_while(pinned).count()
-        },
-        |last| last + 1,
-    )
+    listed
+        .iter()
+        .rposition(|is_listed| *is_listed)
+        .map_or_else(pinned_prefix, |last| last + 1)
 }
 
 /// Whether `url` is Chromium's New Tab page, or none yet.
@@ -321,25 +334,37 @@ fn move_in_list(
     by: isize,
 ) -> Result<(), Error> {
     let (runs, mine) = runs(browser, tab)?;
-    let Some(next) = mine
-        .checked_add_signed(by)
-        .filter(|next| *next < runs.len())
-    else {
-        return Ok(());
-    };
     let all = listed(browser);
-    let start = |run: &[BrowserTab]| all.iter().position(|each| *each == run[0]).unwrap_or(0);
-    // Down, it lands past the run, which the tabs of its own then leave.
-    let to = if by < 0 {
-        start(&runs[next])
-    } else {
-        start(&runs[next]) + runs[next].len() - runs[mine].len()
+    let spans: Vec<(usize, usize)> = runs
+        .iter()
+        .map(|run| {
+            let start = all.iter().position(|each| *each == run[0]).unwrap_or(0);
+            (start, run.len())
+        })
+        .collect();
+    let Some(to) = run_move_target(&spans, mine, by) else {
+        return Ok(());
     };
     let state = tab.state()?;
     match state.split {
         Some(split) => move_split(mt, browser, split, to, state.group),
         None => move_tab(mt, browser, tab, to, state.group),
     }
+}
+
+// Destination listed index for moving run `mine` by `by` among `(start, len)` runs.
+fn run_move_target(runs: &[(usize, usize)], mine: usize, by: isize) -> Option<usize> {
+    let next = mine
+        .checked_add_signed(by)
+        .filter(|next| *next < runs.len())?;
+    let (next_start, next_len) = runs[next];
+    let (_, mine_len) = runs[mine];
+    // Down, it lands past the run, which the tabs of its own then leave.
+    Some(if by < 0 {
+        next_start
+    } else {
+        next_start + next_len - mine_len
+    })
 }
 
 /// Whether an address dropped on the sidebar may open: only a web address
@@ -544,10 +569,7 @@ pub fn new_group(
         .filter_map(|group| Some(group.visuals().ok()?.0))
         .collect();
     let titles: Vec<_> = groups.iter().map(|group| group.title()).collect();
-    // The lowest number no group has taken.
-    let number = (1..)
-        .find(|number| !titles.contains(&strings::sidebar::groups::numbered(number)))
-        .unwrap_or(1);
+    let number = next_group_number(&titles);
     let group = BrowserTab::group(mt, tabs)?;
     group.set_visuals(
         &strings::sidebar::groups::numbered(number),
@@ -605,6 +627,109 @@ pub fn in_group(browser: &Browser, group: TabGroup) -> Vec<BrowserTab> {
         .collect()
 }
 
+fn next_group_number(titles: &[String]) -> usize {
+    (1..)
+        .find(|number| !titles.contains(&strings::sidebar::groups::numbered(number)))
+        .unwrap_or(1)
+}
+
 fn failed(error: Error) -> String {
     format!("{error:?}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn droppable_urls_allow_only_web_and_file_schemes() {
+        assert!(is_droppable("https://wrenbrowser.com"));
+        assert!(is_droppable("http://localhost:3000/test"));
+        assert!(is_droppable("file:///Users/test/doc.pdf"));
+        assert!(!is_droppable("chrome://settings"));
+        assert!(!is_droppable("wren://migrate"));
+        assert!(!is_droppable("javascript:alert(1)"));
+        assert!(!is_droppable("data:text/html,hi"));
+        assert!(!is_droppable("mailto:hello@example.com"));
+        assert!(!is_droppable(""));
+    }
+
+    #[test]
+    fn is_new_tab_matches_empty_and_newtab_prefix() {
+        assert!(is_new_tab(""));
+        assert!(is_new_tab("chrome://newtab"));
+        assert!(is_new_tab("chrome://newtab/"));
+        assert!(!is_new_tab("chrome://settings"));
+        assert!(!is_new_tab("https://example.com"));
+    }
+
+    #[test]
+    fn split_half_orders_taking_and_other() {
+        let first = SplitHalf {
+            index: 0,
+            layout: SplitLayout::SideBySide,
+        };
+        let second = SplitHalf {
+            index: 1,
+            layout: SplitLayout::Stacked,
+        };
+        assert_eq!(first.order("new", "existing"), ("new", "existing"));
+        assert_eq!(second.order("new", "existing"), ("existing", "new"));
+    }
+
+    #[test]
+    fn last_active_from_ms_converts_positive_epoch_and_falls_back_on_non_positive() {
+        assert_eq!(
+            last_active_from_ms(1_700_000_000_000),
+            UNIX_EPOCH + Duration::from_millis(1_700_000_000_000)
+        );
+        let before = SystemTime::now();
+        let zero = last_active_from_ms(0);
+        let negative = last_active_from_ms(-50);
+        let after = SystemTime::now();
+        assert!(zero >= before && zero <= after);
+        assert!(negative >= before && negative <= after);
+    }
+
+    #[test]
+    fn list_index_at_maps_listed_indices_past_pinned_tabs() {
+        // [pin, pin, listed0, listed1, pin, listed2]
+        let listed = [false, false, true, true, false, true];
+        assert_eq!(list_index_at(&listed, || 2, 0), 2);
+        assert_eq!(list_index_at(&listed, || 2, 1), 3);
+        assert_eq!(list_index_at(&listed, || 2, 2), 5);
+        // Past the last listed tab lands right after it.
+        assert_eq!(list_index_at(&listed, || 2, 3), 6);
+        assert_eq!(list_index_at(&listed, || 2, 99), 6);
+        // With no listed tabs, lands right after Chromium's pinned prefix.
+        assert_eq!(list_index_at(&[false, false, false], || 2, 0), 2);
+        assert_eq!(list_index_at(&[], || 0, 0), 0);
+    }
+
+    #[test]
+    fn run_move_target_moves_past_runs_of_varying_sizes() {
+        // Runs: [tab@0 (len 1), split@1 (len 2), group@3 (len 3), tab@6 (len 1)]
+        let runs = [(0, 1), (1, 2), (3, 3), (6, 1)];
+        // Boundaries return None.
+        assert_eq!(run_move_target(&runs, 0, -1), None);
+        assert_eq!(run_move_target(&runs, 3, 1), None);
+        // Moving tab@0 down past split@1 (len 2): lands at 1 + 2 - 1 = 2.
+        assert_eq!(run_move_target(&runs, 0, 1), Some(2));
+        // Moving split@1 down past group@3 (len 3): lands at 3 + 3 - 2 = 4.
+        assert_eq!(run_move_target(&runs, 1, 1), Some(4));
+        // Moving split@1 up past tab@0: lands at 0.
+        assert_eq!(run_move_target(&runs, 1, -1), Some(0));
+        // Moving group@3 up past split@1: lands at 1.
+        assert_eq!(run_move_target(&runs, 2, -1), Some(1));
+    }
+
+    #[test]
+    fn next_group_number_picks_lowest_unused_positive_number() {
+        assert_eq!(next_group_number(&[]), 1);
+        assert_eq!(next_group_number(&["Work".into()]), 1);
+        let one = strings::sidebar::groups::numbered(1);
+        let three = strings::sidebar::groups::numbered(3);
+        assert_eq!(next_group_number(std::slice::from_ref(&one)), 2);
+        assert_eq!(next_group_number(&[one, three]), 2);
+    }
 }

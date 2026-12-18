@@ -309,7 +309,8 @@ export class TabsStore {
     };
   }
 
-  private take(every: BrowserTabs[]) {
+  /** Applies whole tab lists from the app (initial load or structure/order changes). */
+  take(every: BrowserTabs[]) {
     for (const said of every) {
       updateReceived();
       const kept = this.spaces.get(said.space)?.said;
@@ -332,7 +333,8 @@ export class TabsStore {
   // sent whole. The page ignores one for a space it has none of, or for a
   // tab it doesn't have: that happens only for a change the page hears
   // before the whole list it doesn't have yet, which says it too.
-  private change({ space, tabs: changed, links }: TabsChanged) {
+  /** Applies incremental field changes for tabs already known in `space`. */
+  change({ space, tabs: changed, links }: TabsChanged) {
     const kept = this.spaces.get(space)?.said;
     if (!kept) return;
     updateReceived();
@@ -350,7 +352,8 @@ export class TabsStore {
     this.update(space, { ...kept, tabs, links: settleLinks(kept.links, links) }, rolesChanged);
   }
 
-  private activate({ space, active }: ActiveChanged) {
+  /** Applies an active-tab change for `space` without changing list order. */
+  activate({ space, active }: ActiveChanged) {
     const kept = this.spaces.get(space)?.said;
     if (!kept) return;
     updateReceived();

@@ -54,3 +54,36 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         })
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn split_and_ratio_json_shapes() {
+        let split = Split {
+            id: "sp1".into(),
+            first: 10,
+            second: 20,
+            ratio: 0.35,
+            stacked: true,
+        };
+        assert_eq!(
+            serde_json::to_value(&split).unwrap(),
+            json!({
+                "id": "sp1",
+                "first": 10,
+                "second": 20,
+                "ratio": 0.35,
+                "stacked": true
+            })
+        );
+
+        let ratio: Ratio =
+            serde_json::from_value(json!({ "id": "sp1", "ratio": 0.6, "dragging": true })).unwrap();
+        assert_eq!(ratio.id, "sp1");
+        assert_eq!(ratio.ratio, 0.6);
+        assert!(ratio.dragging);
+    }
+}

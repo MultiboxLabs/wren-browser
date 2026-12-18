@@ -31,7 +31,7 @@ These do not bend.
 - **Never name a browser Wren takes its design from,** in code, comments, commits, plans or the UI. Describe the behaviour instead. Naming a browser Wren imports from, as `src/main/import/` does, is fine.
 - **User-only actions.** Never run `bun run publish` without `--dry-run`, and run `--dry-run` only when the user asks. Never push unless the user asks. Never launch `Wren.app` on screen (`bun run dev`, `bun run start`, `bun run test:perf`) without asking first, as the user tests UI changes themselves.
 - **Public OSS git hygiene.** Check `git branch --show-current` and `git diff --stat` before committing, and commit only your own files. Never add a `Co-Authored-By` trailer. Never commit secrets, personal paths, signing identities, machine details or closed-source Wren Runtime internals.
-- **Honest proof.** Judge every command by its exit code. Keep proof levels distinct: written, checked (`bun run check`), unit-tested (`bun run test:cargo`), live-tested (`test:e2e`, `test:drags` or `test:perf`) or checked by the user in a window. Never claim a change was seen running if it wasn't.
+- **Honest proof.** Judge every command by its exit code. Keep proof levels distinct: written, checked (`bun run check`), unit-tested (`bun run test:ts`, `bun run test:cargo`), live-tested (`test:e2e`, `test:drags` or `test:perf`) or checked by the user in a window. Never claim a change was seen running if it wasn't.
 
 ## Engineering mindset
 
@@ -67,6 +67,7 @@ Commit directly to `main` unless the user asks for a branch. Run `bun run check`
 ```sh
 bun run check      # strings, cn tables, chrome-pages, React Compiler, boundaries, cargo check, clippy, tsc
 bun run format     # Prettier and rustfmt
+bun run test:ts    # TypeScript unit tests (Bun, needs no Wren Runtime)
 bun run test:cargo # Rust unit tests (uses .cargo/config.toml for .wren/runtime)
 bun run test:e2e   # scenario-based E2E suite behind your windows (--scenario, --list, --no-build, --quick)
 bun run test:drags # alias for `bun run test:e2e --scenario sidebar-drags`

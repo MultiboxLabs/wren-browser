@@ -20,24 +20,42 @@ export type BangMatch = {
   text: string;
 };
 
-type Bang = { name: string; url: string };
+export type Bang = { name: string; url: string };
 
 let bangs: Map<string, Bang> | null = null;
 let loading: Promise<void> | null = null;
+
+/** Builds a trigger lookup table from raw `[name, url, ...triggers]` rows. */
+export function buildBangTable(rows: readonly (readonly string[])[]): Map<string, Bang> {
+  const table = new Map<string, Bang>();
+  for (const [name, url, ...triggers] of rows) {
+    const bang = { name, url };
+    for (const trigger of triggers) table.set(trigger, bang);
+  }
+  return table;
+}
 
 /** Loads the list; the same promise every time. */
 export function loadBangs() {
   loading ??= fetch(bangsFile)
     .then((response) => response.json() as Promise<string[][]>)
     .then((rows) => {
-      const table = new Map<string, Bang>();
-      for (const [name, url, ...triggers] of rows) {
-        const bang = { name, url };
-        for (const trigger of triggers) table.set(trigger, bang);
-      }
-      bangs = table;
+      bangs = buildBangTable(rows);
     });
   return loading;
+}
+
+/** Finds the first matching bang in `text` using `table`, or null if none matches. */
+export function findBangIn(table: ReadonlyMap<string, Bang>, text: string): BangMatch | null {
+  const match = /(^|\s)!(\S+)/.exec(text);
+  const found = match && table.get(match[2].toLowerCase());
+  if (!match || !found) return null;
+  const query = text.replace(/(^|\s)!\S+\s*/, "$1").trim();
+  // "/" stays as it is, for the sites whose searches are paths.
+  const url = query
+    ? found.url.replace("{{{s}}}", encodeURIComponent(query).replace(/%2F/g, "/"))
+    : new URL(found.url).origin;
+  return { trigger: match[2], name: found.name, url, query, text };
 }
 
 /**
@@ -46,14 +64,5 @@ export function loadBangs() {
  * there is none.
  */
 export function findBang(text: string): BangMatch | null {
-  if (!bangs) return null;
-  const match = /(^|\s)!(\S+)/.exec(text);
-  const found = match && bangs.get(match[2].toLowerCase());
-  if (!match || !found) return null;
-  const query = text.replace(/(^|\s)!\S+\s*/, "$1").trim();
-  // "/" stays as it is, for the sites whose searches are paths.
-  const url = query
-    ? found.url.replace("{{{s}}}", encodeURIComponent(query).replace(/%2F/g, "/"))
-    : new URL(found.url).origin;
-  return { trigger: match[2], name: found.name, url, query, text };
+  return bangs ? findBangIn(bangs, text) : null;
 }

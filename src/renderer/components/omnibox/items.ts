@@ -91,7 +91,11 @@ export function openHowOf(event: { metaKey: boolean; altKey: boolean; shiftKey: 
  * suggestion whose page is open in a tab (`hasTab`) has no way to switch to
  * it now; Chrome puts a "Switch to this tab" button on its row.
  */
-function dispositionFor(suggestion: Suggestion, target: OmniboxTarget, how: OpenHow = "default"): OpenDisposition {
+export function dispositionFor(
+  suggestion: Suggestion,
+  target: OmniboxTarget,
+  how: OpenHow = "default"
+): OpenDisposition {
   if (how === "new-window" || how === "background-tab") return how;
   if (isOpenTab(suggestion)) return "switch";
   return target === "new-tab" || how === "new-tab" ? "new-tab" : "current";
@@ -101,7 +105,7 @@ function dispositionFor(suggestion: Suggestion, target: OmniboxTarget, how: Open
 export const isOpenTab = (suggestion: Suggestion) => suggestion.hasTab && suggestion.kind === "open-tab";
 
 /** Where a bang opens: a new window is a new tab, as a bang has no suggestion to ask Chromium to open. */
-function bangDisposition(target: OmniboxTarget, how: OpenHow): BangDisposition {
+export function bangDisposition(target: OmniboxTarget, how: OpenHow): BangDisposition {
   if (how === "background-tab") return how;
   return target === "new-tab" || how !== "default" ? "new-tab" : "current";
 }

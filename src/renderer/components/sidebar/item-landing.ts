@@ -41,7 +41,16 @@ export type DropMark = { kind: "line" | "upright" | "box"; top: number; left: nu
  * shows it, or none for what it is over to light up instead; and the row
  * that makes room on a side for a tab to split with it.
  */
-export type Landing = { to: ItemPlace; mark?: DropMark; room?: { row: HTMLElement; side: "left" | "right" } };
+export type Landing<E = HTMLElement> = { to: ItemPlace; mark?: DropMark; room?: { row: E; side: "left" | "right" } };
+
+/** Plain bounding box geometry used for drop target math, matching `DOMRect`. */
+export type Rect = { top: number; bottom: number; left: number; right: number; width: number; height: number };
+
+/** What a drop calculation reads from a drag, generic over row identity so geometry can be tested without DOM nodes. */
+export type DraggedInfo<E = HTMLElement> = {
+  kind: Dragged["kind"];
+  mine: { key: string; keys: string[]; grab: number; element: E } | null;
+};
 
 /**
  * What each part of the sidebar takes: the favourites no folder or group,
@@ -50,24 +59,25 @@ export type Landing = { to: ItemPlace; mark?: DropMark; room?: { row: HTMLElemen
  * all the pins do.
  */
 export const TAKES = {
-  favorites: ({ kind }: Dragged) => kind !== "folder" && kind !== "group",
-  pinned: (_dragged: Dragged) => true,
-  tabs: ({ kind }: Dragged) => kind !== "folder"
+  favorites: ({ kind }: Pick<Dragged, "kind">) => kind !== "folder" && kind !== "group",
+  pinned: (_dragged: Pick<Dragged, "kind">) => true,
+  tabs: ({ kind }: Pick<Dragged, "kind">) => kind !== "folder"
 };
 
-const takesIn = (container: Item, dragged: Dragged) =>
+const takesIn = (container: Item, dragged: Pick<Dragged, "kind">) =>
   container.kind === "group" ? TAKES.tabs(dragged) && dragged.kind !== "group" : TAKES.pinned(dragged);
 
 /** First among the space's pins: where a drop on the space's heading lands, which lights it up. */
-export const pinnedFirst = (): Landing => ({ to: { to: "pinned", folder: null, index: 0 } });
+export const pinnedFirst = <E = HTMLElement>(): Landing<E> => ({ to: { to: "pinned", folder: null, index: 0 } });
 
-const onMiddle = (box: DOMRect, y: number) => Math.abs(y - (box.top + box.bottom) / 2) < (box.height * MIDDLE_BAND) / 2;
+export const onMiddle = (box: Rect, y: number) =>
+  Math.abs(y - (box.top + box.bottom) / 2) < (box.height * MIDDLE_BAND) / 2;
 
 /** The index an item of `size`, first at `from`, has once it goes before `gap`: past itself, it leaves before it lands. */
-const indexAt = (gap: number, from: number, size: number) => (gap > from ? gap - size : gap);
+export const indexAt = (gap: number, from: number, size: number) => (gap > from ? gap - size : gap);
 
 /** A box over a row, or over one half of it. */
-function boxMark(box: DOMRect, content: DOMRect, half?: "left" | "right"): DropMark {
+export function boxMark(box: Rect, content: Rect, half?: "left" | "right"): DropMark {
   const [offset, width] =
     half === "left"
       ? [0, box.width / 2 - SPLIT_GAP]
@@ -78,13 +88,13 @@ function boxMark(box: DOMRect, content: DOMRect, half?: "left" | "right"): DropM
 }
 
 /** The lines between spans along one axis, in order, and past the first and the last by half `gap`. */
-function linesBetween(spans: [start: number, end: number][], gap: number) {
+export function linesBetween(spans: [start: number, end: number][], gap: number) {
   const between = spans.slice(1).map(([start], at) => (spans[at][1] + start) / 2);
   return [spans[0][0] - gap / 2, ...between, spans[spans.length - 1][1] + gap / 2];
 }
 
 /** The index of the value nearest `to`. */
-const nearest = (values: number[], to: number) =>
+export const nearest = (values: number[], to: number) =>
   values.reduce((best, value, at) => (Math.abs(to - value) < Math.abs(to - values[best]) ? at : best), 0);
 
 /** The elements in `zone` marked with `mark`, by what it says. */
@@ -102,9 +112,9 @@ const within = (item: Item): Item[] => (item.kind === "tab" ? [] : item.items);
 const isOpen = (item: Item) => (item.kind === "folder" ? item.open : item.kind === "group" && !item.group.collapsed);
 
 /** How many of the list's tabs an item holds, and the index of its first among them. */
-const sizeOf = (item: Item): number =>
+export const sizeOf = (item: Item): number =>
   item.kind === "tab" ? item.sides.length : within(item).reduce((size, each) => size + sizeOf(each), 0);
-const startOf = (item: Item) =>
+export const startOf = (item: Item) =>
   item.kind === "group" ? item.start : item.kind === "tab" ? (item.list?.start ?? 0) : 0;
 
 /**
@@ -112,15 +122,15 @@ const startOf = (item: Item) =>
  * what is drawn of it goes (`end`), the folder or group it is drawn in
  * (`up`), and its index there.
  */
-type Placed = {
+export type Placed<E = HTMLElement> = {
   item: Item;
   key: string;
   kind: ItemKind;
-  el: HTMLElement;
-  up: Placed | null;
+  el: E;
+  up: Placed<E> | null;
   index: number;
   depth: number;
-  box: DOMRect;
+  box: Rect;
   end: number;
 };
 
@@ -151,7 +161,7 @@ function placedIn(
 }
 
 /** A place among a list's items: in `up` (null: at the top), before its item at `index`, as deep as `depth`. */
-type Place = { up: Placed | null; index: number; depth: number };
+export type Place<E = HTMLElement> = { up: Placed<E> | null; index: number; depth: number };
 
 /**
  * The place between two rows that what is dragged `may` take: first in a
@@ -160,12 +170,12 @@ type Place = { up: Placed | null; index: number; depth: number };
  * next row's depth and its own, or as near that as it may be. Null if it
  * may take none there, as a group between two tabs of a group.
  */
-function placeBetween(
-  before: Placed | undefined,
-  after: Placed | undefined,
+export function placeBetween<E>(
+  before: Placed<E> | undefined,
+  after: Placed<E> | undefined,
   wanted: number,
-  may: (container: Placed) => boolean
-): Place | null {
+  may: (container: Placed<E>) => boolean
+): Place<E> | null {
   if (!before) return { up: null, index: 0, depth: 0 };
   if (after && after.depth > before.depth) return may(before) ? { up: before, index: 0, depth: after.depth } : null;
   const least = after?.depth ?? 0;
@@ -177,41 +187,20 @@ function placeBetween(
   return null;
 }
 
-/**
- * Where a drag at a point, in the page's coordinates, would land in a list
- * of the sidebar: the space's pins or the Browser's tabs, drawn in `zone`.
- *
- * With nothing drawn, it goes first. A tab alone, of the list, a pinned
- * tab or a favourite, on the middle of another tab's row, makes a split
- * with it, on the left or right of it, where that tab is (pins/): in the
- * list, it leaves the pins for it, and on a pinned tab's row, it goes into
- * that pin, as its split's other side.
- * On the middle of a folder's row it goes in, first if it is open and last
- * if not, and on a folded group's, last. Otherwise it goes in the nearest
- * place between the rows that it may take. Past the last row of a folder or
- * a group, it stays in or leaves by how far in its row is held, as their
- * rows are indented; what comes from outside the window leaves.
- */
-export function listLandingAt(
-  zone: HTMLElement,
+/** Pure drop target resolution for a list section (`pinned` or `tabs`), given pre-measured row boxes. */
+export function resolveListLanding<E>(
+  content: Rect,
+  rows: Placed<E>[],
   section: ListSection,
   items: Item[],
-  dragged: Dragged,
+  dragged: DraggedInfo<E>,
   x: number,
   y: number
-): Landing | null {
-  const content = contentOf(zone).getBoundingClientRect();
+): Landing<E> | null {
   const { mine } = dragged;
-  const rows = placedIn(marked(zone, ITEM_MARK), marked(zone, BODY_MARK), items, mine?.key);
   // The row held, if it is one of this list's.
   const own = mine ? rows.find((row) => row.el === mine.element) : undefined;
-  // A holdout held is none of the rows, as its item is in its folded section
-  // or folder: over itself, it stays where it is.
-  if (mine?.holdout) {
-    const box = rowBox(mine.element, mine.kind);
-    if (y >= box.top && y < box.bottom) return null;
-  }
-  if (!rows.length) return section === "pinned" ? pinnedFirst() : firstInList(zone, content);
+  if (!rows.length) return section === "pinned" ? pinnedFirst() : null;
   // The rows of this list that go: the one held, and those marked with it.
   // Each leaves before it lands, so a place's index is among the rest.
   const carried = mine ? rows.filter((row) => mine.keys.includes(row.key)) : [];
@@ -226,7 +215,7 @@ export function listLandingAt(
   const total = items.reduce((count, item) => count + sizeOf(item), 0);
 
   /** `place` as the app takes it; null where the held item already is. */
-  const placeOf = (place: Place): ItemPlace | null => {
+  const placeOf = (place: Place<E>): ItemPlace | null => {
     const sameParent = own !== undefined && own.up === place.up;
     if (section === "pinned") {
       const index = place.index - carried.filter((row) => row.up === place.up && row.index < place.index).length;
@@ -286,7 +275,7 @@ export function listLandingAt(
     ROW_GAP
   );
   const wanted = mine ? Math.round((x - mine.grab - content.left) / NESTED_INDENT) : 0;
-  let best: { place: Place; line: number } | null = null;
+  let best: { place: Place<E>; line: number } | null = null;
   for (const [at, line] of lines.entries()) {
     const place = placeBetween(rows[at - 1], rows[at], wanted, (container) => takesIn(container.item, dragged));
     if (place && (!best || Math.abs(y - line) < Math.abs(y - best.line))) best = { place, line };
@@ -301,11 +290,47 @@ export function listLandingAt(
 }
 
 /**
+ * Where a drag at a point, in the page's coordinates, would land in a list
+ * of the sidebar: the space's pins or the Browser's tabs, drawn in `zone`.
+ *
+ * With nothing drawn, it goes first. A tab alone, of the list, a pinned
+ * tab or a favourite, on the middle of another tab's row, makes a split
+ * with it, on the left or right of it, where that tab is (pins/): in the
+ * list, it leaves the pins for it, and on a pinned tab's row, it goes into
+ * that pin, as its split's other side.
+ * On the middle of a folder's row it goes in, first if it is open and last
+ * if not, and on a folded group's, last. Otherwise it goes in the nearest
+ * place between the rows that it may take. Past the last row of a folder or
+ * a group, it stays in or leaves by how far in its row is held, as their
+ * rows are indented; what comes from outside the window leaves.
+ */
+export function listLandingAt(
+  zone: HTMLElement,
+  section: ListSection,
+  items: Item[],
+  dragged: Dragged,
+  x: number,
+  y: number
+): Landing | null {
+  const content = contentOf(zone).getBoundingClientRect();
+  const { mine } = dragged;
+  const rows = placedIn(marked(zone, ITEM_MARK), marked(zone, BODY_MARK), items, mine?.key);
+  // A holdout held is none of the rows, as its item is in its folded section
+  // or folder: over itself, it stays where it is.
+  if (mine?.holdout) {
+    const box = rowBox(mine.element, mine.kind);
+    if (y >= box.top && y < box.bottom) return null;
+  }
+  if (!rows.length) return section === "pinned" ? pinnedFirst() : firstInList(zone, content);
+  return resolveListLanding(content, rows, section, items, dragged, x, y);
+}
+
+/**
  * Where what is dropped lands in a list with no tabs: first, the line under
  * the New Tab row. The rows' box starts a gap above the row's bottom
  * (tab-list.tsx), which each row brings with it.
  */
-function firstInList(zone: HTMLElement, content: DOMRect): Landing | null {
+function firstInList(zone: HTMLElement, content: Rect): Landing | null {
   const rows = zone.querySelector("[data-tab-rows]")?.getBoundingClientRect();
   if (!rows) return null;
   return {
@@ -316,6 +341,42 @@ function firstInList(zone: HTMLElement, content: DOMRect): Landing | null {
       left: rows.left - content.left,
       width: rows.width,
       height: 0
+    }
+  };
+}
+
+/** Pure drop target resolution for the favourites grid, given pre-measured tile boxes. */
+export function resolveGridLanding<E>(
+  content: Rect,
+  placed: { el: E; box: Rect }[],
+  mineElement: E | undefined,
+  x: number,
+  y: number
+): Landing | null {
+  if (!placed.length) return { to: { to: "favorites", index: null } };
+  const tiles = placed.map(({ box }) => box);
+  // The row of the tile nearest the pointer, and the place in it nearest.
+  const middles = tiles.map((tile) => (tile.top + tile.bottom) / 2);
+  const near = tiles[nearest(middles, y)];
+  const row = tiles.filter((tile) => tile.top === near.top);
+  const lines = linesBetween(
+    row.map((tile) => [tile.left, tile.right]),
+    TILE_GAP
+  );
+  const at = nearest(lines, x);
+  // Where it is, it does not move; past itself, it leaves before it lands.
+  const mine = placed.findIndex(({ el }) => el === mineElement);
+  const from = mine < 0 ? Infinity : mine;
+  const index = indexAt(tiles.indexOf(row[0]) + at, from, 1);
+  if (index === from) return null;
+  return {
+    to: { to: "favorites", index },
+    mark: {
+      kind: "upright",
+      top: near.top - content.top,
+      left: lines[at] - content.left,
+      width: 0,
+      height: near.height
     }
   };
 }
@@ -338,31 +399,5 @@ export function gridLandingAt(
     const el = drawn.get(itemKey(item));
     return el ? [{ el, box: el.getBoundingClientRect() }] : [];
   });
-  if (!placed.length) return { to: { to: "favorites", index: null } };
-  const content = zone.getBoundingClientRect();
-  const tiles = placed.map(({ box }) => box);
-  // The row of the tile nearest the pointer, and the place in it nearest.
-  const middles = tiles.map((tile) => (tile.top + tile.bottom) / 2);
-  const near = tiles[nearest(middles, y)];
-  const row = tiles.filter((tile) => tile.top === near.top);
-  const lines = linesBetween(
-    row.map((tile) => [tile.left, tile.right]),
-    TILE_GAP
-  );
-  const at = nearest(lines, x);
-  // Where it is, it does not move; past itself, it leaves before it lands.
-  const mine = placed.findIndex(({ el }) => el === dragged.mine?.element);
-  const from = mine < 0 ? Infinity : mine;
-  const index = indexAt(tiles.indexOf(row[0]) + at, from, 1);
-  if (index === from) return null;
-  return {
-    to: { to: "favorites", index },
-    mark: {
-      kind: "upright",
-      top: near.top - content.top,
-      left: lines[at] - content.left,
-      width: 0,
-      height: near.height
-    }
-  };
+  return resolveGridLanding(zone.getBoundingClientRect(), placed, dragged.mine?.element, x, y);
 }

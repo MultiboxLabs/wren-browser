@@ -18,7 +18,7 @@ const folders = ["src/renderer/components/sidebar", "src/renderer/state"];
 
 const files = folders.flatMap((folder) =>
   readdirSync(join(root, folder), { recursive: true, encoding: "utf8" })
-    .filter((name) => /\.tsx?$/.test(name))
+    .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
     .map((name) => join(root, folder, name))
 );
 
