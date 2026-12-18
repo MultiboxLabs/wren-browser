@@ -2,6 +2,7 @@
 // colours, and its name where a menu lists it. The Colour menu
 // itself is built with the rest of a group's menu (menus/item.rs).
 
+use serde::Serialize;
 use wren::{Error, TabGroup, TabGroupColor};
 
 use crate::app::strings;
@@ -48,6 +49,37 @@ pub fn least_used_color(used: &[TabGroupColor]) -> TabGroupColor {
         .into_iter()
         .min_by_key(|color| used.iter().filter(|used| *used == color).count())
         .unwrap_or(TabGroupColor::Grey)
+}
+
+/// One of Chromium's group colours, as the page draws it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GroupColor {
+    Grey,
+    Blue,
+    Red,
+    Yellow,
+    Green,
+    Pink,
+    Purple,
+    Cyan,
+    Orange,
+}
+
+impl From<TabGroupColor> for GroupColor {
+    fn from(color: TabGroupColor) -> GroupColor {
+        match color {
+            TabGroupColor::Grey => GroupColor::Grey,
+            TabGroupColor::Blue => GroupColor::Blue,
+            TabGroupColor::Red => GroupColor::Red,
+            TabGroupColor::Yellow => GroupColor::Yellow,
+            TabGroupColor::Green => GroupColor::Green,
+            TabGroupColor::Pink => GroupColor::Pink,
+            TabGroupColor::Purple => GroupColor::Purple,
+            TabGroupColor::Cyan => GroupColor::Cyan,
+            TabGroupColor::Orange => GroupColor::Orange,
+        }
+    }
 }
 
 /// A group colour's name, for the page, which has a colour for each.

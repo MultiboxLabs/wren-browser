@@ -3,11 +3,13 @@
 // The tabs themselves, as the page draws them, are in tabs.ts, and what
 // moves them in items.ts.
 
+import type { BrowserPreviewChanged, BrowserSetMuted, BrowserStatus } from "./types.generated";
+
 /** The address of the link under the pointer in a tab's page, or of the link with the keyboard; null for none. */
-export type TabStatus = { tab: number; link: string | null };
+export type TabStatus = BrowserStatus;
 
 /** A new picture of a tab's page: the ID it is served at (`previewUrl`). */
-export type TabPreviewChanged = { tab: number; preview: string };
+export type TabPreviewChanged = BrowserPreviewChanged;
 
 export const browser = {
   /** The address of the link under the pointer in a tab's page, or null. */
@@ -31,7 +33,7 @@ export const browser = {
   closeRow: (id: number) => wren.invoke<null>("tabs.closeRow", id),
   /** Closes the list's tabs but the active one, or the active one when it is the only one; the pins stay. */
   clear: () => wren.invoke<null>("tabs.clear"),
-  setMuted: (id: number, muted: boolean) => wren.invoke<null>("tabs.setMuted", { id, muted }),
+  setMuted: (id: number, muted: boolean) => wren.invoke<null>("tabs.setMuted", { id, muted } satisfies BrowserSetMuted),
   /**
    * Back, forward, reload and stop act on the active tab. Back with nothing
    * to go back to closes the tab and returns to the tab that opened it.

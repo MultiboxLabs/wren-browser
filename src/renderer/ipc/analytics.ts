@@ -2,10 +2,12 @@
 // counts them with the rest, and sends the counts if the user shares usage
 // data.
 
-/** A section of the Library. */
-export type LibrarySection = "profiles" | "spaces" | "boosts" | "downloads";
+import type { AnalyticsLibrarySection, AnalyticsPageEvent } from "./types.generated";
 
-export type PageEvent = { event: "library_opened"; section: LibrarySection } | { event: "downloads_shelf_opened" };
+/** A section of the Library. */
+export type LibrarySection = AnalyticsLibrarySection;
+
+export type PageEvent = AnalyticsPageEvent;
 
 export const analytics = {
   record: (event: PageEvent) => wren.invoke<null>("analytics.record", event)

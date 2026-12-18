@@ -45,7 +45,7 @@ These do not bend.
 ## Conventions
 
 - **Main process layout.** Follow [src/main/README.md](src/main/README.md) and each folder's `README.md`. Handlers translate, actions are `part::action(state, …)` and count once, and `src/main/tabs/roles.rs` is the sole table of what each tab is.
-- **Change both sides of IPC together.** Pair every change in `src/main/ipc/<name>.rs` with `src/renderer/ipc/<name>.ts` in the same commit.
+- **Change both sides of IPC together.** Pair every change in `src/main/ipc/<name>.rs` with `src/renderer/ipc/<name>.ts` in the same commit. Rust owns IPC payload types; `scripts/ipc-types.ts` generates `src/renderer/ipc/types.generated.ts` (gitignored), which `src/renderer/ipc/*.ts` imports and re-exports.
 - **UI text lives in `src/strings/en/`.** Read every string by its whole path (`strings.file.group.key` or `strings::file::group::KEY`) so `bun run check` sees it ([docs/development.md](docs/development.md#the-uis-text)).
 - **Import by `@/` across renderer folders.** Use `@/` for anything outside the file's own folder and `./` within it, never `../`.
 - **Follow the `writing` skill for user-facing text.** Load [.claude/skills/writing/SKILL.md](.claude/skills/writing/SKILL.md) before writing UI strings (`src/strings/en/`), public docs (`README.md`, `docs/`) or release notes.
@@ -65,7 +65,8 @@ Commit directly to `main` unless the user asks for a branch. Run `bun run check`
 ## Commands
 
 ```sh
-bun run check      # strings, cn tables, chrome-pages, React Compiler, boundaries, cargo check, clippy, tsc
+bun run codegen    # regenerates strings, IPC types and cn tables (also codegen:strings, codegen:ipc, codegen:cn)
+bun run check      # strings, ipc types, cn tables, chrome-pages, React Compiler, boundaries, cargo check, clippy, tsc
 bun run format     # Prettier and rustfmt
 bun run test:ts    # TypeScript unit tests (Bun, needs no Wren Runtime)
 bun run test:cargo # Rust unit tests (uses .cargo/config.toml for .wren/runtime)

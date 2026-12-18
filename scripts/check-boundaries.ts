@@ -6,8 +6,9 @@
 //   and `menus/` never imports `ipc/`;
 // - `radix-ui` stays in `src/renderer/components/ui/`;
 // - `src/renderer/` imports across folders with `@/`, never `../`;
-// - every IPC call/event name in `src/renderer/ipc/` exists on the Rust side,
-//   and every handler/send name in `src/main/ipc/` exists in `src/renderer/ipc/`.
+// - every IPC call/event lives in `src/main/ipc/` (no direct `web_view.send`
+//   or `bridge::send` outside `src/main/ipc/`), and message names match
+//   between `src/main/ipc/` and `src/renderer/ipc/`.
 import { readdirSync, readFileSync } from "fs";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
@@ -40,12 +41,12 @@ const rustFiles = walk("src/main", /\.rs$/, new Set(["src/main/app/strings.rs"])
 const rendererFiles = walk(
   "src/renderer",
   /\.tsx?$/,
-  new Set(["src/renderer/strings.ts", "src/renderer/utils/cn-tables.ts"])
+  new Set(["src/renderer/strings.ts", "src/renderer/utils/cn-tables.ts", "src/renderer/ipc/types.generated.ts"])
 );
 
-// 1. Rust boundaries: objc2 isolation and main-process layer call direction.
+// 1. Rust boundaries: objc2 isolation, layer call direction, and IPC containment.
 const isolatedLayers = new Set(["db", "pages", "platform"]);
-const rustStrings = new Set<string>();
+const rustIpcStrings = new Set<string>();
 const rustIpcNames: { name: string; file: string; line: number }[] = [];
 
 for (const file of rustFiles) {
@@ -72,19 +73,23 @@ for (const file of rustFiles) {
     }
   }
 
-  for (const match of code.matchAll(/"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g)) {
-    rustStrings.add(match[1]);
-  }
-
   if (file.startsWith("src/main/ipc/")) {
+    for (const match of code.matchAll(/"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g)) {
+      rustIpcStrings.add(match[1]);
+    }
     const patterns = [
-      /\.(?:handle|handle_call|send)\(\s*"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g,
-      /(?:bridge::send|broadcast_with_settings_window)\(\s*[^,\n]+,\s*"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g
+      /\.(?:handle|handle_call|send|on)\(\s*"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g,
+      /(?:bridge::send|broadcast_with_settings_window|send_counted|send)\(\s*[^,\n]+,\s*"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g
     ];
     for (const pattern of patterns) {
       for (const match of code.matchAll(pattern)) {
         rustIpcNames.push({ name: match[1], file, line: lineOf(code, match.index) });
       }
+    }
+  } else if (file !== "src/main/extensions/bridge.rs") {
+    const directIpc = /\b(?:web_view\.(?:handle|handle_call|send)|bridge::(?:handle_call|send))\s*\(/g;
+    for (const match of code.matchAll(directIpc)) {
+      issues.push(`${file}:${lineOf(code, match.index)}: route IPC calls and events through src/main/ipc/`);
     }
   }
 }
@@ -118,8 +123,8 @@ for (const file of rendererFiles) {
 
 // 3. IPC message-name parity between Rust and TypeScript.
 for (const { name, file, line } of tsIpcNames) {
-  if (!rustStrings.has(name)) {
-    issues.push(`${file}:${line}: IPC message "${name}" has no matching string in src/main/`);
+  if (!rustIpcStrings.has(name)) {
+    issues.push(`${file}:${line}: IPC message "${name}" has no matching string in src/main/ipc/`);
   }
 }
 for (const { name, file, line } of rustIpcNames) {

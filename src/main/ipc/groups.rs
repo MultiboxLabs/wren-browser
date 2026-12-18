@@ -3,7 +3,7 @@ use wren::{Browser, MainThread, TabGroup, TabGroupColor, WebView};
 
 use super::{WindowRef, failed, with_browser};
 use crate::sidebar::items::carry;
-use crate::tabs;
+use crate::tabs::{self, groups::GroupColor};
 
 /// A tab group, as the sidebar heads its tabs.
 #[derive(Serialize)]
@@ -12,7 +12,7 @@ pub struct Group {
     /// "" for an untitled group.
     title: String,
     /// Chromium's name for its colour: "grey", "blue", ...
-    color: &'static str,
+    color: GroupColor,
     collapsed: bool,
     /// What a drag of it to another window names it by (sidebar/items/carry.rs).
     carry: Option<String>,
@@ -24,7 +24,7 @@ impl Group {
         Group {
             id: group.to_string(),
             title: group.title(),
-            color: tabs::groups::color_name(color),
+            color: GroupColor::from(color),
             collapsed,
             carry: carry::group_token(group),
         }
@@ -69,7 +69,7 @@ mod tests {
         let group = Group {
             id: "g1".into(),
             title: "Docs".into(),
-            color: "blue",
+            color: GroupColor::Blue,
             collapsed: true,
             carry: Some("tok".into()),
         };

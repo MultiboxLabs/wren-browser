@@ -50,12 +50,21 @@ struct Named {
     id: u64,
 }
 
+/// How the page answers a permission prompt.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum Choice {
+    Allow,
+    AllowOnce,
+    Block,
+    Dismiss,
+}
+
 /// What "permission.answer" takes.
 #[derive(Deserialize)]
 struct Answer {
     id: u64,
-    /// "allow", "allow-once", "block", or "dismiss" to close it with none.
-    answer: String,
+    answer: Choice,
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
@@ -70,12 +79,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("permission.answer", move |answer: Answer| {
         with_browser(&weak, |_, browser| {
-            let chosen = match answer.answer.as_str() {
-                "allow" => PermissionAnswer::Allow,
-                "allow-once" => PermissionAnswer::AllowThisTime,
-                "block" => PermissionAnswer::Block,
-                "dismiss" => PermissionAnswer::Dismiss,
-                _ => return Err("There is no such answer.".into()),
+            let chosen = match answer.answer {
+                Choice::Allow => PermissionAnswer::Allow,
+                Choice::AllowOnce => PermissionAnswer::AllowThisTime,
+                Choice::Block => PermissionAnswer::Block,
+                Choice::Dismiss => PermissionAnswer::Dismiss,
             };
             find(browser, answer.id)?
                 .answer_permission_prompt(chosen)

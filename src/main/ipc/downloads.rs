@@ -15,7 +15,7 @@ use wren::{
 
 use super::{MenuAt, WindowRef, failed, menu_call, with_browser};
 use crate::app::State;
-use crate::downloads::{self, Indicator, thumbnails};
+use crate::downloads::{self, Action, Indicator, Item, thumbnails};
 use crate::menus;
 use crate::windows::{BrowserWindow, WindowId};
 
@@ -23,7 +23,7 @@ use crate::windows::{BrowserWindow, WindowId};
 #[derive(Deserialize)]
 struct Perform {
     id: String,
-    action: String,
+    action: Action,
 }
 
 /// What "downloads.started" says: a download that has started in the window
@@ -45,7 +45,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // The downloads the window lists; "downloads.list" says when they
     // change.
     let weak = window.clone();
-    let _ = web_view.handle("downloads.list", move |()| {
+    let _ = web_view.handle("downloads.list", move |()| -> Result<Vec<Item>, String> {
         with_browser(&weak, |found, browser| {
             // Those that started before the page asked are no news to it.
             let list = downloads::list(browser);
@@ -57,13 +57,16 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // The whole history, which the Library lists; "downloads.history" says
     // when it changes.
     let weak = window.clone();
-    let _ = web_view.handle("downloads.history", move |()| {
-        with_browser(&weak, |found, browser| {
-            let history = downloads::history(browser);
-            found.told.note_history(&history);
-            Ok(history)
-        })
-    });
+    let _ = web_view.handle(
+        "downloads.history",
+        move |()| -> Result<Vec<Item>, String> {
+            with_browser(&weak, |found, browser| {
+                let history = downloads::history(browser);
+                found.told.note_history(&history);
+                Ok(history)
+            })
+        },
+    );
 
     // The indicator, or null while none is drawn; "downloads.indicator"
     // says when it changes.
@@ -95,9 +98,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("downloads.perform", move |perform: Perform| {
         with_browser(&weak, |_, browser| {
-            let action = downloads::action(&perform.action).ok_or("There is no such action.")?;
             downloads::find(browser, &perform.id)?
-                .perform(action)
+                .perform(perform.action.to_wren())
                 .map_err(failed)
         })
     });
@@ -293,8 +295,8 @@ mod tests {
         let perform: Perform =
             serde_json::from_value(json!({ "id": "dl-1", "action": "pause" })).unwrap();
         assert_eq!(
-            (perform.id.as_str(), perform.action.as_str()),
-            ("dl-1", "pause")
+            (perform.id.as_str(), perform.action),
+            ("dl-1", Action::Pause)
         );
 
         let started = Started {

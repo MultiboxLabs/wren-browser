@@ -47,11 +47,19 @@ pub struct Context {
 const SOURCE_ICON_SIZE: f64 = 112.0;
 
 /// What the user must allow for Wren to read what macOS keeps from it.
-const FULL_DISK_ACCESS: &str = "fullDiskAccess";
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum Access {
+    FullDiskAccess,
+}
 
 /// What the page is told of spaces that can be counted only as they come
 /// over (`SpaceSurvey::Locked`).
-const LOCKED: &str = "locked";
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum Locked {
+    Locked,
+}
 
 /// A browser installed with a real profile, as the page lists it; or one
 /// whose profiles macOS keeps from Wren, with none until the user allows it.
@@ -65,7 +73,7 @@ pub struct ListedSource {
     keeps_spaces: bool,
     profiles: Vec<ListedProfile>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    access: Option<&'static str>,
+    access: Option<Access>,
 }
 
 #[derive(Serialize)]
@@ -96,15 +104,15 @@ pub struct ListedSurvey {
     extensions: Vec<ListedExtension>,
     /// What the user must allow for Wren to read the rest.
     #[serde(skip_serializing_if = "Option::is_none")]
-    access: Option<&'static str>,
+    access: Option<Access>,
 }
 
-/// A profile's spaces as the page takes them: how many, or `LOCKED`.
+/// A profile's spaces as the page takes them: how many, or `Locked`.
 #[derive(Serialize)]
 #[serde(untagged)]
 enum ListedSpaces {
     Counted(SpaceCount),
-    Locked(&'static str),
+    Locked(Locked),
 }
 
 #[derive(Serialize)]
@@ -153,7 +161,7 @@ pub fn sources(
                 .filter_map(|(source, icon)| {
                     let (profiles, access) = match source.profiles() {
                         Ok(found) if !found.is_empty() => (found, None),
-                        Err(ReadError::NoAccess) => (Vec::new(), Some(FULL_DISK_ACCESS)),
+                        Err(ReadError::NoAccess) => (Vec::new(), Some(Access::FullDiskAccess)),
                         _ => return None,
                     };
                     // Each with its picture's PNG, read here, off the main
@@ -267,7 +275,7 @@ fn listed_survey(survey: Survey) -> ListedSurvey {
             Some(SpaceSurvey::Counted(count)) if count.spaces > 0 => {
                 Some(ListedSpaces::Counted(count))
             }
-            Some(SpaceSurvey::Locked) => Some(ListedSpaces::Locked(LOCKED)),
+            Some(SpaceSurvey::Locked) => Some(ListedSpaces::Locked(Locked::Locked)),
             _ => None,
         },
         bookmarks: survey.bookmarks,
@@ -283,7 +291,7 @@ fn listed_survey(survey: Survey) -> ListedSurvey {
                 enabled: extension.enabled,
             })
             .collect(),
-        access: survey.no_access.then_some(FULL_DISK_ACCESS),
+        access: survey.no_access.then_some(Access::FullDiskAccess),
     }
 }
 

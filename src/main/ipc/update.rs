@@ -9,7 +9,7 @@ use super::WindowRef;
 use super::window::PageRef;
 use crate::app::State;
 use crate::settings;
-use crate::updates::Shown;
+use crate::updates::{Shown, UpdateInfo};
 use crate::windows::BrowserWindow;
 
 /// The update as the window's page first reads it.
@@ -48,7 +48,7 @@ pub(super) fn handle_settings(web_view: &WebView, page: &impl PageRef) {
 
     let weak = page.clone();
     let _ = web_view.handle("update.info", move |()| {
-        Ok::<_, String>(weak.app()?.updates.info())
+        Ok::<UpdateInfo, String>(weak.app()?.updates.info())
     });
 
     let weak = page.clone();

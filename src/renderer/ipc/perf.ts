@@ -1,5 +1,11 @@
 import type { PerfResults } from "@/perf/budgets";
 import type { ItemRef, MenuChoice } from "./items";
+import type { ItemsMenuOf, PerfChoose, PerfCounts, PerfOpenPeek } from "./types.generated";
+
+// `RunConfig` and `PerfEntry` are relayed opaquely as `serde_json::Value` by
+// `src/main/perf.rs` between the Bun runner scripts (`scripts/perf.ts`,
+// `scripts/e2e.ts`) and `src/renderer/perf/` / `src/renderer/e2e/`, so they
+// live on the TS side.
 
 /** The settings of the sidebar's performance run (scripts/perf.ts). */
 export type PerfConfig = {
@@ -31,12 +37,7 @@ export type E2EConfig = {
 export type RunConfig = PerfConfig | E2EConfig;
 
 /** What the page has been sent of its tabs since it last asked. */
-export type PerfCounts = {
-  /** The length of each message of tabs, in bytes of JSON. */
-  bytes: number[];
-  /** How many batches of Chromium's changes sent the page any. */
-  batches: number;
-};
+export type { PerfCounts };
 
 /** What the page reports, each a line of the run's output. */
 export type PerfEntry =
@@ -81,10 +82,10 @@ export const perf = {
    * Only in a run.
    */
   menu: (item: ItemRef, side: number, marked: ItemRef[] = []) =>
-    wren.invoke<string>("perf.menu", { item, side, marked }),
+    wren.invoke<string>("perf.menu", { item, side, marked } satisfies ItemsMenuOf),
   /** Does what the item of a label would, chosen from an item's menu (`items.menu`). Only in a run. */
   choose: (item: ItemRef, side: number, label: string, marked: ItemRef[] = []) =>
-    wren.invoke<MenuChoice>("perf.choose", { item, side, label, marked }),
+    wren.invoke<MenuChoice>("perf.choose", { item, side, label, marked } satisfies PerfChoose),
   /** Reopens what the window's space closed last, as Reopen Closed Tab does, which no call of the page's does. Only in a run. */
   reopenClosedTab: () => wren.invoke<null>("perf.reopenClosedTab"),
   /** Moves the tab in front one place up (-1) or down (1), as Move Tab Up and Move Tab Down do, which no call of the page's does. Only in a run. */
@@ -96,7 +97,7 @@ export const perf = {
   /** Opens Chromium's find bar on the active tab, as Edit ▸ Find (⌘F) does. Only in a run. */
   openFind: () => wren.invoke<null>("perf.openFind"),
   /** Opens `url` in a peek in front of tab `behind`, as Development's Open Peek Tab does. Only in a run. */
-  openPeek: (behind: number, url: string) => wren.invoke<null>("perf.openPeek", { behind, url }),
+  openPeek: (behind: number, url: string) => wren.invoke<null>("perf.openPeek", { behind, url } satisfies PerfOpenPeek),
   /** Ends the run: the app quits. */
   done: () => wren.invoke<null>("perf.done")
 };

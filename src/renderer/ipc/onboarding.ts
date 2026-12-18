@@ -4,20 +4,12 @@
 
 import { hasApp } from "./app";
 import { migrateCalls } from "./migrate";
-import type { SpaceTheme } from "./spaces";
+import type { DbFirstSpace, OnboardingChoices } from "./types.generated";
 
 /** A first space's icon and theme; null for what is not chosen. */
-export type FirstSpace = { icon: string | null; theme: SpaceTheme | null };
+export type FirstSpace = DbFirstSpace;
 
-/** What the user chose in onboarding, which the app takes as they finish. */
-export type OnboardingChoices = {
-  /** Their first space's; neither when their spaces came from another browser, with icons and colours of their own. */
-  space: FirstSpace;
-  /** Whether ads and trackers are blocked: in every profile there is, and in each made after. */
-  adBlock: boolean;
-  /** Whether Wren saves and fills in passwords, in every profile: the Password Manager setting. */
-  passwordManager: boolean;
-};
+export type { OnboardingChoices };
 
 export const onboarding = {
   /** The user is done, with what they chose: the window closes, and the app starts. */

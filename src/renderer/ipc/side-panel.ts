@@ -1,13 +1,7 @@
+import type { SidePanel } from "./types.generated";
+
 /** The Browser's side panel: which is open, if one is, and how wide. */
-export type SidePanelState = {
-  open: boolean;
-  /** Chromium's name for it ("ReadingList", "Bookmarks", …). */
-  id: string;
-  title: string;
-  /** An extension's panel: its action's icon, as an icon ID (iconUrl). */
-  icon: string | null;
-  width: number;
-};
+export type SidePanelState = SidePanel;
 
 export const sidePanel = {
   state: () => wren.invoke<SidePanelState>("sidePanel.state"),

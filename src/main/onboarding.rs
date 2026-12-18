@@ -199,7 +199,7 @@ fn delete_startup_profile(state: &Rc<State>, mt: MainThread, run: RunState) {
 // Tells the onboarding window how the run is going.
 fn tell(state: &State, run: &RunState) {
     if let Some(page) = window(state) {
-        let _ = page.web_view.send("migrate.progress", run);
+        ipc::send_migrate_progress_to(&page.web_view, run);
     }
 }
 

@@ -6,7 +6,7 @@ use wren::{MainThread, WebView};
 
 use super::WindowRef;
 use crate::app::State;
-use crate::db::{NewSpace, SpaceChange, SpaceId};
+use crate::db::{NewSpace, SpaceChange, SpaceId, SpaceRow};
 use crate::spaces;
 
 /// A space to make: whose it is, then what it has.
@@ -32,7 +32,9 @@ struct Update {
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
-    let _ = web_view.handle("spaces.list", move |()| weak.state()?.db.list_spaces());
+    let _ = web_view.handle("spaces.list", move |()| -> Result<Vec<SpaceRow>, String> {
+        weak.state()?.db.list_spaces()
+    });
 
     // Makes a space at the end of its profile's, and answers with it.
     let weak = window.clone();

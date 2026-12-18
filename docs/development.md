@@ -49,7 +49,9 @@ Run them before every commit:
 bun run check
 ```
 
-It builds `cn`'s class-merging tables (`scripts/cn-tables.ts`), then checks that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check-chrome-pages.ts`), that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check-compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check-boundaries.ts`). Then it runs `cargo check`, `cargo clippy --all-targets` and TypeScript's type checker. `bun run format` formats the repository with Prettier and rustfmt.
+It generates the UI text modules (`scripts/strings.ts`), the TypeScript IPC payload types from Rust (`scripts/ipc-types.ts`) and `cn`'s class-merging tables (`scripts/cn-tables.ts`), then checks that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check-chrome-pages.ts`), that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check-compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check-boundaries.ts`). Then it runs `cargo check`, `cargo clippy --all-targets` and TypeScript's type checker. `bun run format` formats the repository with Prettier and rustfmt.
+
+Vite also runs `scripts/strings.ts` and `scripts/ipc-types.ts` on every build and dev start, regenerating `src/renderer/ipc/types.generated.ts` whenever a Rust file under `src/main/` changes.
 
 `bun run check` compiles the Rust unit tests and type checks the TypeScript unit tests, but doesn't run them. To run the TypeScript unit tests (which need no Wren Runtime):
 

@@ -35,7 +35,7 @@ enum Pin {
     },
     Folder {
         id: PinId,
-        name: Option<String>,
+        name: String,
         open: bool,
         items: Vec<Pin>,
     },
@@ -272,7 +272,7 @@ fn pin(row: PinRow) -> Pin {
         },
         PinKind::Folder { open, items } => Pin::Folder {
             id,
-            name,
+            name: name.unwrap_or_default(),
             open,
             items: pins(items),
         },

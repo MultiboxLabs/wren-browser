@@ -5,6 +5,7 @@ import { existsSync, readdirSync } from "fs";
 import { fileURLToPath } from "url";
 import { defineConfig, type Plugin } from "vite";
 import { cnTables } from "./scripts/cn-tables.ts";
+import { generateIpcTypes, rustDir } from "./scripts/ipc-types.ts";
 import { catalogDir, generateStrings } from "./scripts/strings.ts";
 
 // The renderer: an entry for each page, src/renderer/pages/<page>/index.html,
@@ -39,6 +40,28 @@ function strings(): Plugin {
   };
 }
 
+// Generates the IPC payload types (scripts/ipc-types.ts) from src/main/ as the
+// build or dev server starts, and again when a Rust source file changes.
+function ipcTypes(): Plugin {
+  return {
+    name: "wren-ipc-types",
+    buildStart() {
+      generateIpcTypes();
+    },
+    configureServer(server) {
+      server.watcher.add(rustDir);
+      server.watcher.on("all", (_, file) => {
+        if (!file.startsWith(rustDir) || !file.endsWith(".rs")) return;
+        try {
+          generateIpcTypes();
+        } catch (error) {
+          server.config.logger.error((error as Error).message);
+        }
+      });
+    }
+  };
+}
+
 // A performance run that counts what React renders (scripts/perf.ts
 // --renders) builds the pages with the count (src/renderer/perf/renders.ts).
 // It, and one that records Chromium's trace (--trace), builds them
@@ -54,7 +77,7 @@ export default defineConfig({
   base: "/",
   // React Compiler memoizes the components and hooks it can prove pure.
   // `cn` compiles its class-merging tables (scripts/cn-tables.ts).
-  plugins: [strings(), react({ compiler: true }), tailwindcss(), cn(cnTables)],
+  plugins: [strings(), ipcTypes(), react({ compiler: true }), tailwindcss(), cn(cnTables)],
   define: {
     __PAGES__: JSON.stringify(pages),
     __RENDERS__: JSON.stringify(renders),

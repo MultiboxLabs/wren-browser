@@ -14,7 +14,7 @@ use wren::{MainThread, Profile, WebView};
 
 use crate::app::{State, strings};
 use crate::extensions::bridge;
-use crate::import::listing;
+use crate::import::listing::{self, Context, ListedSource, ListedSurvey};
 use crate::import::run::{self, Plan, RunState};
 use crate::onboarding;
 use crate::pages::{MIGRATE, Page};
@@ -118,28 +118,47 @@ pub fn handle_migrate_in(web_view: &WebView, state: &Rc<State>, mt: MainThread) 
     });
 }
 
+/// Tells every open `wren://migrate` page how the run is going.
+pub fn send_migrate_progress(run: &RunState) {
+    bridge::send(&MIGRATE, "migrate.progress", run);
+}
+
+/// Tells a page's web view (such as onboarding's) how the run is going.
+pub fn send_migrate_progress_to(web_view: &WebView, run: &RunState) {
+    let _ = web_view.send("migrate.progress", run);
+}
+
 // Every call, through `link`, with `start` to start a run.
 fn handle_calls(
     link: impl Link,
     mt: MainThread,
     start: impl Fn(Here, Plan) -> Result<RunState, String> + 'static,
 ) {
-    link.on("migrate.context", move |here, (), answer| {
-        answer(Ok(listing::context(
-            mt,
-            here.profile.as_ref(),
-            here.incognito,
-        )));
-    });
+    link.on(
+        "migrate.context",
+        move |here, (), answer: Answer<Context>| {
+            answer(Ok(listing::context(
+                mt,
+                here.profile.as_ref(),
+                here.incognito,
+            )));
+        },
+    );
 
-    link.on("migrate.sources", move |here, (), answer| {
-        let here = here.profile.map(|profile| profile.id());
-        listing::sources(mt, here, move |listed| answer(Ok(listed)));
-    });
+    link.on(
+        "migrate.sources",
+        move |here, (), answer: Answer<Vec<ListedSource>>| {
+            let here = here.profile.map(|profile| profile.id());
+            listing::sources(mt, here, move |listed| answer(Ok(listed)));
+        },
+    );
 
-    link.on("migrate.survey", |_, args: SurveyArgs, answer| {
-        listing::survey(&args.source, args.profile, answer);
-    });
+    link.on(
+        "migrate.survey",
+        |_, args: SurveyArgs, answer: Answer<ListedSurvey>| {
+            listing::survey(&args.source, args.profile, answer);
+        },
+    );
 
     link.on("migrate.start", move |here, plan: Plan, answer| {
         answer(start(here, plan));

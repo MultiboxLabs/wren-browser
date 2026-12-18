@@ -7,42 +7,46 @@
 // together, or several marked pinned tabs. The app builds each item's menu
 // too, and does what is chosen.
 
+import type {
+  ItemsAdd,
+  ItemsMenuAt,
+  ItemsMenuChoice,
+  ItemsMove,
+  ItemsMoving,
+  SidebarDestination,
+  SidebarItemRef,
+  SidebarSide,
+  SidebarTarget
+} from "./types.generated";
+
 /**
  * An item, as the app finds it. `tab` names a tab of the list, or its split
  * if it is in one; `group` is a group's ID, which it keeps as it moves.
  */
-export type ItemRef = { tab: number } | { group: string } | { pin: number };
+export type ItemRef = SidebarItemRef;
 
 /**
  * An item a move names: as `ItemRef` does, or, dropped from another
  * window's sidebar, a tab or group of the list by the token its drag
  * carried (`BrowserTab.carry`).
  */
-export type MovingRef = ItemRef | { carried: string };
+export type MovingRef = ItemsMoving;
 
 /** The side of another tab a tab is dropped on, to make a split with it: a half of its row, or an edge of its page. At the top or bottom, the split stacks the two. */
-export type SplitSide = "left" | "right" | "top" | "bottom";
+export type SplitSide = SidebarSide;
 
 /** A place in a sidebar. */
-export type ItemPlace =
-  /** Among the favourites, at `index` (null: last). */
-  | { to: "favorites"; index: number | null }
-  /** Among the space's pins, at the top or in `folder`, at `index` there (null: last). */
-  | { to: "pinned"; folder: number | null; index: number | null }
-  /** In the list, its first tab at `index` among the list's tabs, in the group of the ID `group`, or in none. */
-  | { to: "tabs"; group: string | null; index: number }
-  /** On `side` of another tab, a pinned tab or a tab of the list, to make a split with it. */
-  | { to: "split"; with: ItemRef; side: SplitSide };
+export type ItemPlace = SidebarTarget;
 
 /** Where an item goes: a place in the sidebar of `space`, or of the window's own if it is null, as on a profile. */
-export type Destination = { space: number | null } & ItemPlace;
+export type Destination = SidebarDestination;
 
 /**
  * What was chosen from an item's menu, by its ID, once the app has done it;
  * null for nothing. "rename" and "delete-folder" are the page's to do. For
  * "new-folder", `folder` is the folder made, for the page to name.
  */
-export type MenuChoice = { chosen: string | null; folder: number | null };
+export type MenuChoice = ItemsMenuChoice;
 
 export const items = {
   /**
@@ -58,14 +62,14 @@ export const items = {
    * but a tab alone, of the list or kept, onto another tab. Where one of
    * several may not go, none go.
    */
-  move: (items: MovingRef[], to: Destination) => wren.invoke<null>("items.move", { items, to }),
+  move: (items: MovingRef[], to: Destination) => wren.invoke<null>("items.move", { items, to } satisfies ItemsMove),
   /** A drag of the sidebar's items ended, wherever it was dropped: the app renews the tokens it carried. */
   dragEnded: (tokens: string[]) => wren.invoke<null>("items.dragEnded", tokens),
   /**
    * Puts a web or file address dropped on the sidebar at a place: a tab on
    * it in the list, shown, or an unopened pin among the pins or favourites.
    */
-  add: (url: string, to: Destination) => wren.invoke<null>("items.add", { url, to }),
+  add: (url: string, to: Destination) => wren.invoke<null>("items.add", { url, to } satisfies ItemsAdd),
   /**
    * Shows an item's context menu at a point in the page. `item` names a tab
    * of the list by the tab that was pressed, of a split's two, and `side`
@@ -74,5 +78,5 @@ export const items = {
    * tabs of the list or all pinned tabs, and the menu is for them all.
    */
   menu: (item: ItemRef, side: number, x: number, y: number, marked: ItemRef[] = []) =>
-    wren.invoke<MenuChoice>("items.menu", { item, side, x, y, marked })
+    wren.invoke<MenuChoice>("items.menu", { item, side, x, y, marked } satisfies ItemsMenuAt)
 };

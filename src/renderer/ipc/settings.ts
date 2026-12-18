@@ -1,59 +1,36 @@
+import type {
+  AppChannel,
+  DbAddressBar,
+  DbArchiveAfter,
+  DbLinksFromApps,
+  DbSettings,
+  DbSettingsChange,
+  SettingsLink,
+  SettingsQuitWarning,
+  SettingsVersions
+} from "./types.generated";
+
 /** How long a tab goes unused before it is archived. */
-export type ArchiveAfter = "12h" | "24h" | "7d" | "30d";
+export type ArchiveAfter = DbArchiveAfter;
 
 /** Where the page's address shows: atop the sidebar, or atop the page. */
-export type AddressBar = "sidebar" | "top";
+export type AddressBar = DbAddressBar;
 
 /** Where a link from another app opens: in a Mini Wren of its own, or in a new tab of the window in front. */
-export type LinksFromApps = "miniWren" | "tab";
+export type LinksFromApps = DbLinksFromApps;
 
 /** The app's release channel, the build's own. */
-export type Channel = "stable" | "beta" | "dev";
+export type Channel = AppChannel;
 
 /** The user's settings, as the app keeps them. */
-export type Settings = {
-  archiveAfter: ArchiveAfter;
-  /** The user closed the box that shows where favourites go while there are none. */
-  favoritesTipDismissed: boolean;
-  /** The user closed the card under the Library's list that offers to make Wren the default browser. */
-  defaultBrowserCardDismissed: boolean;
-  /** New versions of Wren download by themselves, to install as it restarts or quits. */
-  automaticUpdates: boolean;
-  /** Wren takes beta versions too. On by default in a Beta build. */
-  betaUpdates: boolean;
-  /** The build's channel: not a setting, and never changed. */
-  channel: Channel;
-  /** Wren sends which of its features are used, and its crashes. */
-  shareUsageData: boolean;
-  /** The ad blocker starts on in a profile made from now on; each profile's is turned on or off in Profiles after. */
-  blockAdsInNewProfiles: boolean;
-  /** Chromium's password manager, in every profile: off, it saves, fills and suggests no password; what is saved stays. */
-  passwordManager: boolean;
-  /** Chromium's autofill, in every profile: off, it saves, fills and suggests no address, payment method or value typed before; what is saved stays. */
-  autofill: boolean;
-  /** A gap is left round the page, between it and the window's edges; off, the page fills the window. */
-  windowMargins: boolean;
-  /** Where the page's address shows, and Chromium's bubbles hang off: atop the sidebar, or atop the page (each side's, in a split). */
-  addressBar: AddressBar;
-  /** Wren asks before tabs go to another profile's space, where they are made again without their history. */
-  askBeforeProfileMove: boolean;
-  /** Where a link from another app opens. */
-  linksFromApps: LinksFromApps;
-};
+export type Settings = DbSettings;
 
 /** The running app and the framework it loaded, for About. */
-export type Versions = { app: string; runtime: string; chromium: string };
-export type SettingsLink =
-  | "chromium"
-  | "releaseNotes"
-  | "reportProblem"
-  | "repository"
-  | "uBlockOrigin"
-  | "kagiBangs"
-  | "sparkle"
-  | "henrikRuscon"
-  | "radianBrowser";
-export type QuitWarning = { on: boolean; managed: boolean };
+export type Versions = SettingsVersions;
+
+export type { SettingsLink };
+
+export type QuitWarning = SettingsQuitWarning;
 
 export const settings = {
   versions: () => wren.invoke<Versions>("settings.versions"),
@@ -63,7 +40,7 @@ export const settings = {
     wren.on<QuitWarning>("settings.quitWarningChanged", listener),
   get: () => wren.invoke<Settings>("settings.get"),
   /** Sets what is given, and answers with every setting as it is now. */
-  update: (change: Partial<Omit<Settings, "channel">>) => wren.invoke<Settings>("settings.update", change),
+  update: (change: Partial<DbSettingsChange>) => wren.invoke<Settings>("settings.update", change),
   /** A setting changed, in this window or another. */
   onChanged: (listener: (settings: Settings) => void) => wren.on<Settings>("settings.changed", listener),
   /** Opens the Settings window, or brings it forward (a browser window's page). */

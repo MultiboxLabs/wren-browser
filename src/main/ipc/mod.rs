@@ -65,7 +65,7 @@ pub use downloads::{
 pub use extensions::send_extensions;
 pub use find::{send_find, show_find_bar};
 pub use menu::send_toggle_sidebar;
-pub use migrate::handle_migrate;
+pub use migrate::{handle_migrate, send_migrate_progress, send_migrate_progress_to};
 pub use omnibox::{
     OmniboxTarget, focus_location_bar, send_close_omnibox, send_omnibox, send_show_omnibox,
     stop_omnibox,

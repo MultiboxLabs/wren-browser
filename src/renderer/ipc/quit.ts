@@ -1,11 +1,6 @@
-/** The warning before quitting, as the page shows it. */
-export type QuitShown = {
-  /** It offers Always Quit, which turns the warning off: not when policy sets it. */
-  alwaysQuit: boolean;
-};
+import type { QuitAnswer, QuitShown } from "./types.generated";
 
-/** Quit, quit and never warn again, or keep running. */
-export type QuitAnswer = "quit" | "always" | "cancel";
+export type { QuitAnswer, QuitShown };
 
 export const quit = {
   /** ⌘Q warns, in this window's page; the quit waits for its answer. ⌘Q again quits without one. */

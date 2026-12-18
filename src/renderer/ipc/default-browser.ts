@@ -1,10 +1,6 @@
-/** Whether Wren is the browser macOS opens web links with. */
-export type DefaultBrowser = {
-  /** Null while macOS does not say. */
-  isDefault: boolean | null;
-  /** The user may make it so: not where policy forbids it. */
-  canSet: boolean;
-};
+import type { DefaultBrowser } from "./types.generated";
+
+export type { DefaultBrowser };
 
 export const defaultBrowser = {
   get: () => wren.invoke<DefaultBrowser>("defaultBrowser.get"),

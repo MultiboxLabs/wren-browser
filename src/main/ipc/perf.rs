@@ -9,7 +9,7 @@ use super::items::{MenuOf, choose, menu_of};
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
 use crate::peeks;
-use crate::perf::PageCounts;
+use crate::perf::{Counts, PageCounts};
 use crate::tabs;
 use crate::tabs::roles::{self, Role};
 
@@ -46,7 +46,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     // What the page has been sent of its tabs since it last asked.
     let weak = window.clone();
-    let _ = web_view.handle("perf.counts", move |()| {
+    let _ = web_view.handle("perf.counts", move |()| -> Result<Counts, String> {
         with_window(&weak, |window| {
             let counts = window.perf_counts.as_ref();
             counts

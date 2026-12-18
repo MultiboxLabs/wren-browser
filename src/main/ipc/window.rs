@@ -8,7 +8,7 @@ use crate::app::State;
 use crate::db::SpaceId;
 use crate::platform::{self, PageWindow};
 use crate::tabs::input::{self, InputLock};
-use crate::windows::{self, BrowserWindow, Place};
+use crate::windows::{self, BrowserWindow, MiniWren, Place};
 
 /// The space the page draws for a window on a profile, made up, as no space
 /// of the database has ID 0. Its tabs are this space's.
@@ -111,9 +111,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // What makes the window a Mini Wren, which the page draws with a toolbar
     // and no sidebar; null for a browser window. It never changes.
     let weak = window.clone();
-    let _ = web_view.handle("window.miniWren", move |()| {
-        with_window(&weak, |window| Ok(window.mini_wren()))
-    });
+    let _ = web_view.handle(
+        "window.miniWren",
+        move |()| -> Result<Option<MiniWren>, String> {
+            with_window(&weak, |window| Ok(window.mini_wren()))
+        },
+    );
 
     // Whether the window is a Mini Wren on the New Tab page, drawn as the
     // omnibox alone; "window.newTabPage" says when it changes.

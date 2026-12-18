@@ -6,14 +6,24 @@ use super::{MenuAt, WindowRef, failed, menu_call, with_browser};
 use crate::menus;
 use crate::windows::BrowserWindow;
 
+/// How the active tab's connection stands, as Chromium judges it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Security {
+    Secure,
+    NotSecure,
+    Dangerous,
+    Internal,
+    Enterprise,
+}
+
 /// The active tab's site, as the page info popover shows it.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Site {
     /// "https://example.com", or "" for a page with no origin of its own.
     origin: String,
-    /// "secure", "not-secure", "dangerous", "internal" or "enterprise".
-    security: &'static str,
+    security: Security,
     /// Chrome's summary of it: "Connection is secure".
     summary: String,
     /// The connection has a certificate, which `site.certificate` shows.
@@ -146,11 +156,11 @@ fn site(browser: &Browser) -> Option<Site> {
     Some(Site {
         origin: browser.site_origin(),
         security: match state.security {
-            SiteSecurity::Secure => "secure",
-            SiteSecurity::NotSecure => "not-secure",
-            SiteSecurity::Dangerous => "dangerous",
-            SiteSecurity::Internal => "internal",
-            SiteSecurity::Enterprise => "enterprise",
+            SiteSecurity::Secure => Security::Secure,
+            SiteSecurity::NotSecure => Security::NotSecure,
+            SiteSecurity::Dangerous => Security::Dangerous,
+            SiteSecurity::Internal => Security::Internal,
+            SiteSecurity::Enterprise => Security::Enterprise,
         },
         summary: browser.site_text(UIText::Title),
         has_certificate: state.has_certificate,

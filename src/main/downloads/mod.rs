@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use wren::unstable_ui::UIText;
 use wren::{
     Browser, Download, DownloadAction, DownloadFailure, DownloadIcon, DownloadState,
@@ -24,6 +24,68 @@ use wren::{
 use crate::clipboard;
 use crate::menus::download as menu;
 use crate::platform;
+
+/// A download's status, as the page draws it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Status {
+    InProgress,
+    Done,
+    Cancelled,
+    Failed,
+}
+
+/// A download's safety warning, as the page draws it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Warning {
+    None,
+    Dangerous,
+    Suspicious,
+}
+
+/// Why a download failed, as the page draws it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Failure {
+    None,
+    File,
+    Network,
+    Server,
+    Blocked,
+    Crash,
+}
+
+/// What may be done to a download, as Chrome's bubble offers it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Action {
+    Pause,
+    Resume,
+    Cancel,
+    Open,
+    ShowInFolder,
+    OpenWhenDone,
+    Keep,
+    Discard,
+    Retry,
+}
+
+impl Action {
+    pub fn to_wren(self) -> DownloadAction {
+        match self {
+            Action::Pause => DownloadAction::PAUSE,
+            Action::Resume => DownloadAction::RESUME,
+            Action::Cancel => DownloadAction::CANCEL,
+            Action::Open => DownloadAction::OPEN,
+            Action::ShowInFolder => DownloadAction::SHOW_IN_FINDER,
+            Action::OpenWhenDone => DownloadAction::OPEN_WHEN_DONE,
+            Action::Keep => DownloadAction::KEEP,
+            Action::Discard => DownloadAction::DISCARD,
+            Action::Retry => DownloadAction::RETRY,
+        }
+    }
+}
 
 /// A download, as the page draws it.
 #[derive(Serialize, Clone, PartialEq)]
@@ -39,7 +101,7 @@ pub struct Item {
     kind: String,
     /// Where it came from, after redirects.
     url: String,
-    status: &'static str,
+    status: Status,
     paused: bool,
     /// The bytes received so far, and the total; each 0 when not known.
     received: i64,
@@ -50,14 +112,14 @@ pub struct Item {
     /// epoch; `ended` is None until it has.
     started: u64,
     ended: Option<u64>,
-    warning: &'static str,
+    warning: Warning,
     /// Chrome's sentence for the warning; "" without one.
     warning_text: String,
-    failure: &'static str,
+    failure: Failure,
     /// Done, but the file has since been moved or deleted.
     file_removed: bool,
-    /// What may be done to it now, by the names `action` takes.
-    actions: Vec<&'static str>,
+    /// What may be done to it now.
+    actions: Vec<Action>,
 }
 
 impl Item {
@@ -81,17 +143,17 @@ pub struct Indicator {
     scanning: bool,
 }
 
-// Each action, by the page's name for it.
-const ACTIONS: [(&str, DownloadAction); 9] = [
-    ("pause", DownloadAction::PAUSE),
-    ("resume", DownloadAction::RESUME),
-    ("cancel", DownloadAction::CANCEL),
-    ("open", DownloadAction::OPEN),
-    ("showInFolder", DownloadAction::SHOW_IN_FINDER),
-    ("openWhenDone", DownloadAction::OPEN_WHEN_DONE),
-    ("keep", DownloadAction::KEEP),
-    ("discard", DownloadAction::DISCARD),
-    ("retry", DownloadAction::RETRY),
+// Every action offered to the page, in order.
+const ACTIONS: [Action; 9] = [
+    Action::Pause,
+    Action::Resume,
+    Action::Cancel,
+    Action::Open,
+    Action::ShowInFolder,
+    Action::OpenWhenDone,
+    Action::Keep,
+    Action::Discard,
+    Action::Retry,
 ];
 
 thread_local! {
@@ -148,14 +210,6 @@ pub fn lists(browser: &Browser, profile: &str) -> bool {
     })
 }
 
-/// The action with the page's name for it.
-pub fn action(name: &str) -> Option<DownloadAction> {
-    ACTIONS
-        .iter()
-        .find(|(each, _)| *each == name)
-        .map(|(_, action)| *action)
-}
-
 /// Whether the download may be taken off the list: it is over, done,
 /// cancelled or failed, and policy lets it, as `chrome://downloads` has it.
 pub fn removable(state: &DownloadState) -> bool {
@@ -178,7 +232,9 @@ pub fn indicator(browser: &Browser) -> Option<Indicator> {
 /// progress, and not among them.
 pub fn started(before: &[Item], now: &[Item]) -> Vec<String> {
     now.iter()
-        .filter(|item| item.status == "inProgress" && !before.iter().any(|old| old.id == item.id))
+        .filter(|item| {
+            item.status == Status::InProgress && !before.iter().any(|old| old.id == item.id)
+        })
         .map(|item| item.id.clone())
         .collect()
 }
@@ -249,10 +305,10 @@ fn item(download: Download, state: &DownloadState, profile: &str) -> Item {
         name,
         url: download.url(),
         status: match state.status {
-            DownloadStatus::InProgress => "inProgress",
-            DownloadStatus::Done => "done",
-            DownloadStatus::Cancelled => "cancelled",
-            DownloadStatus::Failed => "failed",
+            DownloadStatus::InProgress => Status::InProgress,
+            DownloadStatus::Done => Status::Done,
+            DownloadStatus::Cancelled => Status::Cancelled,
+            DownloadStatus::Failed => Status::Failed,
         },
         paused: state.paused,
         received: state.received_bytes,
@@ -263,27 +319,26 @@ fn item(download: Download, state: &DownloadState, profile: &str) -> Item {
         // cancelled or failed.
         ended: u64::try_from(state.end_ms).ok().filter(|ms| *ms > 0),
         warning: match state.warning {
-            DownloadWarning::None => "none",
-            DownloadWarning::Dangerous => "dangerous",
-            DownloadWarning::Suspicious => "suspicious",
+            DownloadWarning::None => Warning::None,
+            DownloadWarning::Dangerous => Warning::Dangerous,
+            DownloadWarning::Suspicious => Warning::Suspicious,
         },
         warning_text: match state.warning {
             DownloadWarning::None => String::new(),
             _ => download.ui_text(UIText::Message),
         },
         failure: match state.failure {
-            DownloadFailure::None => "none",
-            DownloadFailure::File => "file",
-            DownloadFailure::Network => "network",
-            DownloadFailure::Server => "server",
-            DownloadFailure::Blocked => "blocked",
-            DownloadFailure::Crash => "crash",
+            DownloadFailure::None => Failure::None,
+            DownloadFailure::File => Failure::File,
+            DownloadFailure::Network => Failure::Network,
+            DownloadFailure::Server => Failure::Server,
+            DownloadFailure::Blocked => Failure::Blocked,
+            DownloadFailure::Crash => Failure::Crash,
         },
         file_removed: state.file_removed,
         actions: ACTIONS
-            .iter()
-            .filter(|(_, action)| state.available().contains(*action))
-            .map(|(name, _)| *name)
+            .into_iter()
+            .filter(|action| state.available().contains(action.to_wren()))
             .collect(),
     }
 }

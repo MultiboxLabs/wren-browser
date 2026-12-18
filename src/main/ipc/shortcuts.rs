@@ -11,7 +11,7 @@ use super::broadcast_with_settings_window;
 use super::window::PageRef;
 use crate::app::State;
 use crate::db::{Keys, Preference};
-use crate::shortcuts::{self, Row};
+use crate::shortcuts::{self, Owner, Recorded, Row};
 
 /// A command as the page shows it.
 #[derive(Serialize)]
@@ -66,14 +66,17 @@ pub fn handle_settings(web_view: &WebView, page: &impl PageRef, mt: MainThread) 
     handle(web_view, page);
 
     let weak = page.clone();
-    let _ = web_view.handle("shortcuts.record", move |record: Record| {
-        shortcuts::record(&weak.app()?, mt, &record.id, record.keys)
-    });
+    let _ = web_view.handle(
+        "shortcuts.record",
+        move |record: Record| -> Result<Recorded, String> {
+            shortcuts::record(&weak.app()?, mt, &record.id, record.keys)
+        },
+    );
 
     let weak = page.clone();
     let _ = web_view.handle("shortcuts.owner", move |keys: Keys| {
         let state = weak.app()?;
-        Ok::<_, String>(shortcuts::owner(&state, &keys))
+        Ok::<Owner, String>(shortcuts::owner(&state, &keys))
     });
 
     let weak = page.clone();

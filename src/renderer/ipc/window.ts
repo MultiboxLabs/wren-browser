@@ -1,23 +1,26 @@
+import type {
+  TabsInputLock,
+  WindowLockTabInput,
+  WindowShownProfile,
+  WindowShownSpace,
+  WindowsMiniWren
+} from "./types.generated";
+
 /** Why the window's tabs ignore input, as one of Wren's dialogs covers them. Each is held and let go on its own. */
-export type TabInputLock = "dialog";
+export type TabInputLock = TabsInputLock;
 
 /** The space a window is on, or that it is on none while the user makes one. */
-export type WindowSpace = { kind: "space"; id: number } | { kind: "newSpace" };
+export type WindowSpace = WindowShownSpace;
 
 /**
  * What makes a window a Mini Wren (for a page's popup, an extension's popup
  * window, an app's window, a link from another app or New Mini Wren), which
  * is drawn with a toolbar and no sidebar.
  */
-export type WindowMiniWren = {
-  /** The space it was opened from, whose colour its accents are, and where its page goes when it is opened as a tab. */
-  space: number | null;
-  /** Whether its toolbar shows its page's address, which opens the omnibox, with page info, as a page's popup has a location bar; else its title alone. */
-  address: boolean;
-};
+export type WindowMiniWren = WindowsMiniWren;
 
 /** The profile a window shows, rather than spaces: its ID, or its off-the-record side. */
-export type WindowProfile = { id: string; offTheRecord: boolean };
+export type WindowProfile = WindowShownProfile;
 
 export const appWindow = {
   /**
@@ -59,7 +62,8 @@ export const appWindow = {
   blocked: () => wren.invoke<boolean>("window.blocked"),
   onBlocked: (listener: (blocked: boolean) => void) => wren.on<boolean>("window.blocked", listener),
   /** Holds `lock` on the window's tabs, or lets it go. They ignore input while any lock is held. */
-  lockTabInput: (lock: TabInputLock, held: boolean) => wren.invoke<null>("window.lockTabInput", { lock, held }),
+  lockTabInput: (lock: TabInputLock, held: boolean) =>
+    wren.invoke<null>("window.lockTabInput", { lock, held } satisfies WindowLockTabInput),
   /** Whether the window's space has an active tab, as the app knows it now, not as the page was last told. */
   hasActiveTab: () => wren.invoke<boolean>("window.hasActiveTab"),
   /** The space the window shows; null while it waits for its first Browser, or shows a profile. */

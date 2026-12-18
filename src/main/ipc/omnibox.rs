@@ -101,11 +101,33 @@ pub struct Suggestions {
     suggestions: Vec<Suggestion>,
 }
 
+/// What a suggestion is, as Chromium sorts them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum Kind {
+    Search,
+    SearchHistory,
+    Url,
+    History,
+    Bookmark,
+    OpenTab,
+    Calculator,
+    Clipboard,
+    Other,
+}
+
+/// What `omnibox.show` tells the page.
+#[derive(Serialize)]
+struct Show {
+    target: OmniboxTarget,
+    toggles: bool,
+}
+
 /// A suggestion as the page draws it, its text as Chromium's list has it.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Suggestion {
-    kind: &'static str,
+    kind: Kind,
     /// Return opens it; its inline completion follows the caret.
     is_default: bool,
     /// `omnibox.delete` removes it.
@@ -344,11 +366,6 @@ pub fn send_omnibox(window: &BrowserWindow, browser: &Browser) {
 /// close it instead if that one is open, as the main menu's shortcuts do.
 /// The page takes the keyboard from the tab for it.
 pub fn send_show_omnibox(window: &BrowserWindow, target: OmniboxTarget, toggles: bool) {
-    #[derive(Serialize)]
-    struct Show {
-        target: OmniboxTarget,
-        toggles: bool,
-    }
     let _ = window.page.web_view.focus();
     let _ = window
         .page
@@ -431,17 +448,17 @@ fn suggestions(browser: &Browser) -> Option<Suggestions> {
     })
 }
 
-fn kind(kind: SuggestionKind) -> &'static str {
+fn kind(kind: SuggestionKind) -> Kind {
     match kind {
-        SuggestionKind::Search => "search",
-        SuggestionKind::SearchHistory => "search-history",
-        SuggestionKind::Url => "url",
-        SuggestionKind::History => "history",
-        SuggestionKind::Bookmark => "bookmark",
-        SuggestionKind::OpenTab => "open-tab",
-        SuggestionKind::Calculator => "calculator",
-        SuggestionKind::Clipboard => "clipboard",
-        SuggestionKind::Other => "other",
+        SuggestionKind::Search => Kind::Search,
+        SuggestionKind::SearchHistory => Kind::SearchHistory,
+        SuggestionKind::Url => Kind::Url,
+        SuggestionKind::History => Kind::History,
+        SuggestionKind::Bookmark => Kind::Bookmark,
+        SuggestionKind::OpenTab => Kind::OpenTab,
+        SuggestionKind::Calculator => Kind::Calculator,
+        SuggestionKind::Clipboard => Kind::Clipboard,
+        SuggestionKind::Other => Kind::Other,
     }
 }
 
@@ -548,9 +565,21 @@ mod tests {
             })
         );
 
-        assert_eq!(kind(SuggestionKind::Search), "search");
-        assert_eq!(kind(SuggestionKind::SearchHistory), "search-history");
-        assert_eq!(kind(SuggestionKind::Calculator), "calculator");
-        assert_eq!(kind(SuggestionKind::Clipboard), "clipboard");
+        assert_eq!(
+            serde_json::to_value(kind(SuggestionKind::Search)).unwrap(),
+            json!("search")
+        );
+        assert_eq!(
+            serde_json::to_value(kind(SuggestionKind::SearchHistory)).unwrap(),
+            json!("search-history")
+        );
+        assert_eq!(
+            serde_json::to_value(kind(SuggestionKind::Calculator)).unwrap(),
+            json!("calculator")
+        );
+        assert_eq!(
+            serde_json::to_value(kind(SuggestionKind::Clipboard)).unwrap(),
+            json!("clipboard")
+        );
     }
 }

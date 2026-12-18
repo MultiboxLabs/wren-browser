@@ -1,23 +1,13 @@
+import type { DbSidebarState, SidebarRegion, SidebarRegions } from "./types.generated";
+
 /** The sidebar as the user left it, for the next run. */
-export type SidebarState = {
-  /** Docked beside the page, rather than away. */
-  open: boolean;
-  /** The docked sidebar's width. */
-  width: number;
-};
+export type SidebarState = DbSidebarState;
 
 /** A rectangle in points from the window's top left; it may reach beyond the window. */
-export type HoverRegion = { x: number; y: number; width: number; height: number };
+export type HoverRegion = SidebarRegion;
 
 /** Where the pointer counts as over the sidebar. */
-export type SidebarHoverRegions = {
-  /** Where it brings the sidebar out. */
-  reveal: HoverRegion[];
-  /** Where it keeps the sidebar out, once it is. */
-  keep: HoverRegion[];
-  /** Whether the sidebar is out for something other than the pointer. */
-  out: boolean;
-};
+export type SidebarHoverRegions = SidebarRegions;
 
 export const sidebar = {
   /** What was saved, or null for nothing yet. */
