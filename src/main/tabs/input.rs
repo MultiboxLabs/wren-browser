@@ -93,7 +93,7 @@ pub fn set_on_window(state: &State, window: &BrowserWindow, lock: InputLock, hel
         .and_then(|browser| browser.active_tab())
         .filter(|tab| state.tabs.input.waiting.borrow().contains(tab));
     for browser in window.browsers() {
-        for tab in browser.tabs() {
+        for tab in super::all(&browser) {
             change(state, tab, |on_tab| toggle(on_tab, lock, held));
         }
     }
@@ -126,7 +126,7 @@ pub fn page_gone(state: &State, window: &BrowserWindow) {
 /// it. A tab's own locks stay.
 pub fn follow(state: &State, window: &BrowserWindow, browser: &Browser) {
     let of_window = window.input_locks.0.borrow();
-    for tab in browser.tabs() {
+    for tab in super::all(browser) {
         change(state, tab, |on_tab| {
             on_tab.retain(|lock| !lock.is_window_wide());
             on_tab.extend(of_window.iter().copied());

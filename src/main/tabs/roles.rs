@@ -94,7 +94,7 @@ impl Roles {
     /// `Roles` handle.
     pub(crate) fn set_pin_closing(&self, browser: &Browser, pin: PinId, closing: bool) {
         let mut roles = self.0.roles.borrow_mut();
-        for tab in browser.tabs() {
+        for tab in super::all(browser) {
             if let Some(Held {
                 role: Role::Pin(claim),
                 ..
@@ -201,8 +201,7 @@ pub fn peek_of(state: &State, behind: BrowserTab) -> Option<BrowserTab> {
 
 /// The Browser's peeks, in its order, each with the tab it is in front of.
 pub fn peeks(state: &State, browser: &Browser) -> Vec<(BrowserTab, BrowserTab)> {
-    browser
-        .tabs()
+    super::all(browser)
         .into_iter()
         .filter_map(|tab| Some((tab, behind(state, tab)?)))
         .collect()
@@ -234,8 +233,7 @@ pub fn update_claim(state: &State, tab: BrowserTab, change: impl FnOnce(&mut Cla
 
 /// The Browser's tabs that are pins', in its order, each with its claim.
 pub fn claims(state: &State, browser: &Browser) -> Vec<(BrowserTab, Claim)> {
-    browser
-        .tabs()
+    super::all(browser)
         .into_iter()
         .filter_map(|tab| match of(state, tab) {
             Role::Pin(claim) => Some((tab, claim)),

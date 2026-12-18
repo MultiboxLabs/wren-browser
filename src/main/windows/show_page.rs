@@ -18,10 +18,12 @@ pub fn show_page(state: &Rc<State>, mt: MainThread, url: &str) {
         .as_ref()
         .and_then(|window| window.browser())
         .and_then(|browser| {
-            browser
-                .tabs()
-                .into_iter()
-                .find(|tab| tab.url().starts_with(url))
+            browser.tabs().ok().and_then(|tabs| {
+                tabs.tabs
+                    .into_iter()
+                    .find(|tab| tab.url.starts_with(url))
+                    .map(|tab| tab.id)
+            })
         });
     match (window, tab) {
         (Some(window), Some(tab)) => {

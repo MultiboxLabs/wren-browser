@@ -78,16 +78,18 @@ pub fn send_no_side_panel(window: &BrowserWindow) {
 }
 
 fn side_panel(app: &State, browser: &Browser) -> SidePanel {
-    let state = browser.side_panel_state().ok();
-    let id = browser.side_panel_id();
+    let (open, id, title, width) = match browser.side_panel() {
+        Ok(panel) => (panel.open, panel.id, panel.title, panel.width),
+        Err(_) => (false, String::new(), String::new(), 0.0),
+    };
     SidePanel {
-        open: state.is_some_and(|state| state.open),
+        open,
         icon: id
             .strip_prefix("Extension")
             .and_then(|extension| browser.extension_action_icon_png(extension, 16, 2.0, false))
             .map(|png| app.pages.icons.id(png)),
         id,
-        title: browser.side_panel_title(),
-        width: state.map_or(0.0, |state| state.width),
+        title,
+        width,
     }
 }

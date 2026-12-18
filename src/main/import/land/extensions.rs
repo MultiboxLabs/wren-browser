@@ -24,7 +24,10 @@ pub(crate) struct Waiting(RefCell<HashMap<String, Vec<(String, bool)>>>);
 pub fn pin(state: &State, profile: &Profile, mut pins: Vec<(String, Option<usize>)>) {
     // Those it did not pin first, then its pins in their order.
     pins.sort_by_key(|(_, place)| *place);
-    let pinned = profile.pinned_extensions();
+    let pinned = profile
+        .extensions()
+        .map(|list| list.pinned_ids)
+        .unwrap_or_default();
     let changes = pins
         .into_iter()
         .map(|(id, place)| (id, place.is_some()))
@@ -59,7 +62,11 @@ fn pin_in_order(profile: &Profile, pins: Vec<(String, bool)>) -> Vec<(String, bo
         match profile.set_extension_pinned(id, *pin) {
             // An extension that is on but refused has no action yet.
             Err(Error::NotAllowed)
-                if profile.extension_state(id).is_ok_and(|state| state.enabled) =>
+                if profile.extensions().is_ok_and(|list| {
+                    list.extensions
+                        .iter()
+                        .any(|extension| extension.id == *id && extension.state.enabled)
+                }) =>
             {
                 return pins[index..].to_vec();
             }

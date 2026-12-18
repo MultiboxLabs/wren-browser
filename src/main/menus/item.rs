@@ -372,21 +372,16 @@ fn closes_pin(tab: Option<BrowserTab>) -> Vec<MenuItem> {
 
 // The Browser's groups, in their order.
 fn groups(browser: &wren::Browser) -> Vec<TabGroup> {
-    let mut groups = Vec::new();
-    for tab in browser.tabs() {
-        if let Some(group) = tab.state().ok().and_then(|state| state.group)
-            && !groups.contains(&group)
-        {
-            groups.push(group);
-        }
-    }
-    groups
+    browser
+        .tabs()
+        .map(|tabs| tabs.groups.into_iter().map(|group| group.id).collect())
+        .unwrap_or_default()
 }
 
 // The items of a group's Colour menu, its own checked: each one's ID is
 // `prefix` and the colour's name.
 fn color_items(group: TabGroup, prefix: &str) -> Result<Vec<MenuItem>, String> {
-    let (current, _) = group.visuals().map_err(|error| format!("{error:?}"))?;
+    let current = group.info().map_err(|error| format!("{error:?}"))?.color;
     Ok(groups::COLORS
         .iter()
         .map(|&color| MenuItem::Item {

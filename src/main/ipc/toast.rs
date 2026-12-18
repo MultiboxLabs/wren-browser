@@ -114,9 +114,10 @@ impl Named {
 
 /// Shows one of the app's toasts, as Chromium shows its own.
 pub fn show_toast(browser: &Browser, toast: OwnToast) -> Result<(), Error> {
+    let text = toast.text();
     browser.show_toast(&ToastOptions {
-        text: toast.text(),
-        name: Some(toast.name().into()),
+        text: &text,
+        name: Some(toast.name()),
         ..Default::default()
     })
 }
@@ -128,7 +129,7 @@ pub fn show_toast(browser: &Browser, toast: OwnToast) -> Result<(), Error> {
 pub fn show_zoom_bubble(mt: MainThread, request: &PopoverRequest) -> PopoverAnswer {
     let browser = request.browser.clone();
     mt.later(move |_| {
-        if let Ok(zoom) = browser.zoom_state() {
+        if let Ok(zoom) = browser.zoom_info() {
             let _ = show_toast(&browser, OwnToast::Zoom(zoom.percent));
         }
     });
@@ -175,19 +176,19 @@ fn open(browser: &Browser) -> Option<Popover> {
 
 fn toast(app: &State, browser: &Browser) -> Option<Toast> {
     let popover = open(browser)?;
-    let state = popover.toast_state().ok()?;
+    let info = popover.toast().ok()?;
     let text = popover.ui_text(UIText::Title);
     Some(Toast {
         id: popover.id(),
-        name: popover.toast_name(),
-        button: state
+        name: info.name,
+        button: info
             .has_button
             .then(|| popover.ui_text(UIText::Accept))
             .filter(|label| !label.is_empty()),
         icon: popover
             .toast_icon_png(16, 2.0)
             .map(|png| app.pages.icons.id(png)),
-        busy: state.has_throbber,
+        busy: info.has_throbber,
         text,
     })
 }

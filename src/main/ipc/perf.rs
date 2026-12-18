@@ -109,7 +109,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             let leaving = window
                 .browsers()
                 .iter()
-                .flat_map(|browser| browser.tabs())
+                .flat_map(tabs::all)
                 .filter(|tab| roles::of(&state, *tab) == Role::Leaving)
                 .map(BrowserTab::url)
                 .collect::<Vec<_>>();

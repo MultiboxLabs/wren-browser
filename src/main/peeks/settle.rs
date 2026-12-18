@@ -30,7 +30,7 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
     if change.kind == ChangeKind::Tab && !change.tab_fields.intersects(structure) {
         return false;
     }
-    let all = browser.tabs();
+    let all = crate::tabs::all(browser);
     let mut changed = judge_new(state, browser, &all);
     changed |= release_stranded(state, browser);
     hold::end_released(state);

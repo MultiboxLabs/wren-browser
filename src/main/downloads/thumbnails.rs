@@ -39,14 +39,15 @@ struct Inner {
 pub fn thumbnail(state: &State, download: Download, done: impl FnOnce(Option<String>) + 'static) {
     let icons = &state.pages.icons;
     let cache = &state.downloads.thumbnails;
-    let name = download.file_name();
-    let has_file = download
-        .state()
-        .is_ok_and(|state| state.status == DownloadStatus::Done && !state.file_removed);
+    let Ok(info) = download.info() else {
+        return done(None);
+    };
+    let name = info.file_name;
+    let has_file = info.state.status == DownloadStatus::Done && !info.state.file_removed;
     if !has_file {
         return done(type_icon(cache, icons, &name));
     }
-    let path = download.path();
+    let path = info.path;
     let modified = fs::metadata(&path).and_then(|meta| meta.modified()).ok();
     let key = (path.clone(), modified);
     if let Some(known) = cache.0.thumbnails.borrow().get(&key).cloned() {

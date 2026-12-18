@@ -101,9 +101,14 @@ pub fn set_in_every_profile(mt: MainThread, enabled: bool) {
 /// The ad blocker in the profile; None while it has none, as Chromium
 /// installs it once the profile has loaded, or refused it.
 pub fn state(profile: &Profile) -> Option<AdBlock> {
-    let state = profile.extension_state(ID).ok()?;
+    let extension = profile
+        .extensions()
+        .ok()?
+        .extensions
+        .into_iter()
+        .find(|extension| extension.id == ID)?;
     Some(AdBlock {
-        enabled: state.enabled,
-        can_change: state.can_change,
+        enabled: extension.state.enabled,
+        can_change: extension.state.can_change,
     })
 }

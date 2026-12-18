@@ -44,7 +44,7 @@ pub fn handle(web_view: &WebView, mt: MainThread) {
     // Asks the user to make it so, and answers once macOS's prompt goes,
     // with what they chose. Every page hears of the change after.
     let _ = web_view.handle_call("defaultBrowser.set", move |call| {
-        mt.set_as_default_browser(move |result| answer(call, result));
+        mt.set_default_browser(move |result| answer(call, result));
     });
 }
 

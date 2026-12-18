@@ -6,7 +6,7 @@
 use std::rc::{Rc, Weak};
 use std::time::{Duration, SystemTime};
 
-use wren::{Browser, BrowserTab, MainThread, TabAlert, TabState};
+use wren::{Browser, BrowserTab, MainThread, TabAlerts, TabState};
 
 use super::roles;
 use crate::analytics::Event;
@@ -60,8 +60,7 @@ pub fn archive_due(state: &State) {
 // The Browser's tabs to archive.
 fn due(state: &State, browser: &Browser, now: SystemTime, after: Duration) -> Vec<BrowserTab> {
     let shown = shown(browser);
-    browser
-        .tabs()
+    super::all(browser)
         .into_iter()
         .filter(|&tab| should_archive(state, tab, &shown, now, after))
         .collect()
@@ -130,13 +129,13 @@ fn is_due(
 // HID, serial or Bluetooth device. Or its page would ask before it closes
 // (beforeunload): archiving it would lose what the user wrote there.
 fn in_use(state: &TabState) -> bool {
-    is_in_use(state.alert_set(), state.muted, state.may_ask_before_close)
+    is_in_use(state.alerts, state.muted, state.may_ask_before_close)
 }
 
-fn is_in_use(alerts: TabAlert, muted: bool, may_ask_before_close: bool) -> bool {
+fn is_in_use(alerts: TabAlerts, muted: bool, may_ask_before_close: bool) -> bool {
     let mut bits = alerts.bits();
     if muted {
-        bits &= !TabAlert::AUDIBLE.bits();
+        bits &= !TabAlerts::AUDIBLE.bits();
     }
     bits != 0 || may_ask_before_close
 }
@@ -148,15 +147,19 @@ mod tests {
 
     #[test]
     fn in_use_ignores_muted_audio_but_keeps_other_alerts_and_beforeunload() {
-        assert!(!is_in_use(TabAlert::empty(), false, false));
-        assert!(is_in_use(TabAlert::AUDIBLE, false, false));
+        assert!(!is_in_use(TabAlerts::empty(), false, false));
+        assert!(is_in_use(TabAlerts::AUDIBLE, false, false));
         // Muted audio does not block archiving.
-        assert!(!is_in_use(TabAlert::AUDIBLE, true, false));
+        assert!(!is_in_use(TabAlerts::AUDIBLE, true, false));
         // Other alerts stay active even when muted.
-        assert!(is_in_use(TabAlert::AUDIBLE | TabAlert::CAMERA, true, false));
-        assert!(is_in_use(TabAlert::MICROPHONE, false, false));
-        assert!(is_in_use(TabAlert::CAPTURING_SCREEN, false, false));
-        assert!(is_in_use(TabAlert::empty(), false, true));
+        assert!(is_in_use(
+            TabAlerts::AUDIBLE | TabAlerts::CAMERA,
+            true,
+            false
+        ));
+        assert!(is_in_use(TabAlerts::MICROPHONE, false, false));
+        assert!(is_in_use(TabAlerts::CAPTURING_SCREEN, false, false));
+        assert!(is_in_use(TabAlerts::empty(), false, true));
     }
 
     #[test]

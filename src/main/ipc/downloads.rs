@@ -114,10 +114,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let _ = web_view.handle_call("downloads.menu", move |call| {
         menu_call(&weak, call, |view, browser, at: MenuAt<String>, done| {
             let download = downloads::find(browser, &at.id)?;
-            let state = download.state().map_err(failed)?;
+            let info = download.info().map_err(failed)?;
+            let state = info.state;
             let chose = move |chosen: Option<String>| {
                 if let Some(chosen) = &chosen {
-                    let _ = downloads::choose(download, &state, chosen);
+                    let _ = downloads::choose(&info, chosen);
                 }
                 done(chosen);
             };

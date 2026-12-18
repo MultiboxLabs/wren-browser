@@ -45,8 +45,7 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
         }
         return false;
     }
-    let pinned: Vec<BrowserTab> = browser
-        .tabs()
+    let pinned: Vec<BrowserTab> = tabs::all(browser)
         .into_iter()
         .filter(|tab| tab.state().is_ok_and(|state| state.pinned))
         .collect();

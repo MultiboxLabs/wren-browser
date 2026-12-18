@@ -12,20 +12,20 @@ pub fn set_color(group: TabGroup, name: &str) -> Result<(), Error> {
     let Some(&color) = COLORS.iter().find(|&&color| color_name(color) == name) else {
         return Ok(());
     };
-    let (_, collapsed) = group.visuals()?;
-    group.set_visuals(&group.title(), color, collapsed)
+    let info = group.info()?;
+    group.set_visuals(&info.title, color, info.collapsed)
 }
 
 /// Collapses an open group, or opens a collapsed one.
 pub fn toggle(group: TabGroup) -> Result<(), Error> {
-    let (color, collapsed) = group.visuals()?;
-    group.set_visuals(&group.title(), color, !collapsed)
+    let info = group.info()?;
+    group.set_visuals(&info.title, info.color, !info.collapsed)
 }
 
 /// Gives a group `title` as its name, without the spaces round it.
 pub fn rename(group: TabGroup, title: &str) -> Result<(), Error> {
-    let (color, collapsed) = group.visuals()?;
-    group.set_visuals(title.trim(), color, collapsed)
+    let info = group.info()?;
+    group.set_visuals(title.trim(), info.color, info.collapsed)
 }
 
 /// The colours a group may have, in the order its Colour menu lists them.
@@ -82,14 +82,10 @@ pub fn color_label(color: TabGroupColor) -> &'static str {
 
 /// A group's title, or its colour for an untitled one.
 pub fn name(group: TabGroup) -> String {
-    match group.title() {
-        title if !title.is_empty() => title,
-        _ => {
-            let color = group
-                .visuals()
-                .map_or(TabGroupColor::Grey, |(color, _)| color);
-            strings::menus::tab_groups::untitled(color_label(color))
-        }
+    match group.info() {
+        Ok(info) if !info.title.is_empty() => info.title,
+        Ok(info) => strings::menus::tab_groups::untitled(color_label(info.color)),
+        Err(_) => strings::menus::tab_groups::untitled(color_label(TabGroupColor::Grey)),
     }
 }
 

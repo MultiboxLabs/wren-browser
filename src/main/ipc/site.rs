@@ -52,13 +52,15 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle_call("site.permissionMenu", move |call| {
         menu_call(&weak, call, |view, browser, at: MenuAt<String>, done| {
-            let index = (0..browser.site_permission_count())
-                .find(|&index| browser.site_permission_id(index) == at.id)
+            let site = browser.site().map_err(failed)?;
+            let permission = site
+                .permissions
+                .iter()
+                .find(|permission| permission.id == at.id)
                 .ok_or_else(|| failed(Error::InvalidArgument))?;
-            let permission = browser.site_permission(index).map_err(failed)?;
             // The page the menu is about: a choice made once the tab shows
             // another does nothing.
-            let page = browser.site_state().map_err(failed)?.page;
+            let page = site.state.page;
             let browser = browser.clone();
             let id = at.id;
             let chose = move |chosen: Option<String>| {
@@ -70,7 +72,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 }
                 done(chosen);
             };
-            menus::show_permission_menu(mt, view, &permission, (at.x, at.y), chose).map_err(failed)
+            menus::show_permission_menu(mt, view, permission, (at.x, at.y), chose).map_err(failed)
         })
     });
 
@@ -79,7 +81,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let _ = web_view.handle_call("site.menu", move |call| {
         menu_call(&weak, call, |view, browser, at: MenuAt<()>, done| {
             // The page the menu is about, as above.
-            let state = browser.site_state().ok();
+            let state = browser.site().ok().map(|site| site.state);
             let web = state.is_some_and(|state| state.security != SiteSecurity::Internal);
             let browser = browser.clone();
             let chose = move |chosen: Option<String>| {
@@ -110,7 +112,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
 // Acts on the active tab's page as it is now.
 fn site_action(browser: &Browser, action: SiteAction) -> Result<(), String> {
-    let page = browser.site_state().map_err(failed)?.page;
+    let page = browser.site().map_err(failed)?.state.page;
     browser.site_action(page, action).map_err(failed)
 }
 
@@ -126,26 +128,28 @@ pub fn send_no_site(window: &BrowserWindow) {
 }
 
 fn site(browser: &Browser) -> Option<Site> {
-    let state = browser.site_state().ok()?;
-    let permissions = (0..browser.site_permission_count())
-        .filter_map(|index| {
-            let permission = browser.site_permission(index).ok()?;
+    let info = browser.site().ok()?;
+    let permissions = info
+        .permissions
+        .into_iter()
+        .enumerate()
+        .map(|(index, permission)| {
             let setting = match permission.setting {
                 PermissionSetting::Default => permission.default_setting,
                 setting => setting,
             };
-            Some(Permission {
-                id: browser.site_permission_id(index),
+            Permission {
+                id: permission.id,
                 label: browser.site_permission_text(index, UIText::Label),
                 state: browser.site_permission_text(index, UIText::State),
                 allowed: setting == PermissionSetting::Allow,
                 managed: permission.managed,
-            })
+            }
         })
         .collect();
     Some(Site {
-        origin: browser.site_origin(),
-        security: match state.security {
+        origin: info.origin,
+        security: match info.state.security {
             SiteSecurity::Secure => "secure",
             SiteSecurity::NotSecure => "not-secure",
             SiteSecurity::Dangerous => "dangerous",
@@ -153,8 +157,8 @@ fn site(browser: &Browser) -> Option<Site> {
             SiteSecurity::Enterprise => "enterprise",
         },
         summary: browser.site_text(UIText::Title),
-        has_certificate: state.has_certificate,
-        reload_needed: state.reload_needed,
+        has_certificate: info.state.has_certificate,
+        reload_needed: info.state.reload_needed,
         permissions,
     })
 }

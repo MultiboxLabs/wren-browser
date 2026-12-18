@@ -103,12 +103,12 @@ impl Shape {
                 .map(|tab| index_of(Some(tab)))
                 .collect();
             let Some(tabs) = tabs else { continue };
-            let (color, collapsed) = group.visuals()?;
+            let info = group.info()?;
             groups.push(Group {
                 tabs,
-                title: group.title(),
-                color,
-                collapsed,
+                title: info.title,
+                color: info.color,
+                collapsed: info.collapsed,
             });
         }
         Ok(Shape {

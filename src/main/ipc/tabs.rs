@@ -8,7 +8,7 @@
 
 use serde::Serialize;
 use wren::{
-    Browser, BrowserTab, Change, ChangeKind, TabAlert, TabCrash, TabFields, TabGroup, TabSplit,
+    Browser, BrowserTab, Change, ChangeKind, TabAlerts, TabCrash, TabFields, TabGroup, TabSplit,
     TabState, WebView,
 };
 
@@ -256,7 +256,10 @@ impl TabChanges {
         }
         let page = &window.told.tabs;
         let reordered = || {
-            let ids: Vec<i32> = browser.tabs().into_iter().map(BrowserTab::id).collect();
+            let ids: Vec<i32> = crate::tabs::all(browser)
+                .into_iter()
+                .map(BrowserTab::id)
+                .collect();
             !page.is_order(browser, &ids)
         };
         if self.whole || !page.has_order(browser) || (self.listed && reordered()) {
@@ -354,8 +357,7 @@ fn every_tab_list(state: &State, window: &BrowserWindow) -> Vec<Tabs> {
 fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Tabs {
     let mut groups: Vec<TabGroup> = Vec::new();
     let mut splits: Vec<TabSplit> = Vec::new();
-    let tabs: Vec<Tab> = browser
-        .tabs()
+    let tabs: Vec<Tab> = crate::tabs::all(browser)
         .into_iter()
         .map(|tab| {
             let tab_state = tab.state().ok();
@@ -400,7 +402,7 @@ fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Tabs {
 
 // A tab as the list draws it, with its state, read once by the caller.
 fn tab_of(app: &State, window: &BrowserWindow, tab: BrowserTab, state: Option<TabState>) -> Tab {
-    let alert = |alert| state.is_some_and(|state| state.alert_set().contains(alert));
+    let alert = |alert| state.is_some_and(|state| state.alerts.contains(alert));
     Tab {
         id: tab.id(),
         title: window.told.tabs.title(tab),
@@ -411,11 +413,11 @@ fn tab_of(app: &State, window: &BrowserWindow, tab: BrowserTab, state: Option<Ta
         can_go_back: back::can_go_back(window, tab),
         can_go_forward: state.is_some_and(|state| state.can_go_forward),
         crashed: state.is_some_and(|state| state.crash != TabCrash::None),
-        capturing_screen: alert(TabAlert::CAPTURING_SCREEN),
-        being_captured: alert(TabAlert::BEING_CAPTURED),
-        camera: alert(TabAlert::CAMERA),
-        microphone: alert(TabAlert::MICROPHONE),
-        audible: alert(TabAlert::AUDIBLE),
+        capturing_screen: alert(TabAlerts::CAPTURING_SCREEN),
+        being_captured: alert(TabAlerts::BEING_CAPTURED),
+        camera: alert(TabAlerts::CAMERA),
+        microphone: alert(TabAlerts::MICROPHONE),
+        audible: alert(TabAlerts::AUDIBLE),
         muted: state.is_some_and(|state| state.muted),
         group: state
             .and_then(|state| state.group)

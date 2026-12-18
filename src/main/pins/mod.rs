@@ -197,9 +197,10 @@ pub fn keep_group(
 ) -> Result<PinId, String> {
     let to = PinTarget::Space { parent }.resolve(state, place)?;
     let grouped = tabs::in_group(browser, group);
-    let folded = group.visuals().is_ok_and(|(_, collapsed)| collapsed);
-    let name = match group.title() {
-        title if !title.trim().is_empty() => title,
+    let info = group.info().ok();
+    let folded = info.as_ref().is_some_and(|info| info.collapsed);
+    let name = match info {
+        Some(info) if !info.title.trim().is_empty() => info.title,
         _ => strings::sidebar::folders::NEW_FOLDER.into(),
     };
     let folder = state.db.create_pin(&to, index, NewPin::Folder { name })?;

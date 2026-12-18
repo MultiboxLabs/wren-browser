@@ -5,8 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 use wren::{
-    Browser, LocationText, MainThread, OmniboxFlags, OmniboxResult, OpenDisposition,
-    SuggestionKind, SuggestionText, WebView,
+    Browser, MainThread, OmniboxFlags, OmniboxResult, OpenDisposition, SuggestionKind, WebView,
 };
 
 use super::{WindowRef, failed, give_back_keyboard, with_browser, with_window};
@@ -181,11 +180,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("omnibox.location", move |()| {
         with_browser(&weak, |_, browser| {
-            let shown = browser.location_state().is_ok_and(|state| state.show_url);
-            Ok(if shown {
-                browser.location_text(LocationText::Edit)
-            } else {
-                String::new()
+            Ok(match browser.location() {
+                Ok(location) if location.show_url => location.edit,
+                _ => String::new(),
             })
         })
     });
@@ -203,7 +200,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 flags |= OmniboxFlags::ON_FOCUS;
             }
             browser
-                .omnibox_query(&query.text, query.cursor, query.keyword.as_deref(), flags)
+                .query_omnibox(&query.text, query.cursor, query.keyword.as_deref(), flags)
                 .map_err(failed)?;
             window.set_omnibox_query(browser.clone());
             let state = weak.state()?;
@@ -219,8 +216,15 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             let (result, index) = (open.chosen.result()?, open.chosen.index);
             // Read before it opens, which may stop the query.
             let kind = browser
-                .suggestion(index)
-                .map_or(OmniboxPick::Other, |suggestion| suggestion.kind.into());
+                .omnibox()
+                .ok()
+                .and_then(|omnibox| {
+                    omnibox
+                        .suggestions
+                        .get(index)
+                        .map(|suggestion| suggestion.kind.into())
+                })
+                .unwrap_or(OmniboxPick::Other);
             let opens_in = match open.disposition {
                 Disposition::Current => OpensIn::CurrentTab,
                 Disposition::NewTab => OpensIn::NewTab,
@@ -368,7 +372,7 @@ pub fn send_close_omnibox(window: &BrowserWindow) {
 /// closes its omnibox as it does.
 pub fn stop_omnibox(window: &BrowserWindow) {
     if let Some(browser) = window.take_omnibox_query() {
-        let _ = browser.omnibox_stop();
+        let _ = browser.stop_omnibox();
     }
 }
 
@@ -386,7 +390,7 @@ fn give_page_keyboard(state: &State, window: &BrowserWindow, browser: &Browser) 
 // hears nothing of it.
 fn stop(window: &BrowserWindow, browser: &Browser) -> Result<(), wren::Error> {
     window.take_omnibox_query();
-    browser.omnibox_stop()
+    browser.stop_omnibox()
 }
 
 // A new tab goes at the top of the sidebar's list, where Chromium's would
@@ -397,40 +401,42 @@ fn open_in_new_tab(
     index: usize,
     disposition: OpenDisposition,
 ) -> Result<(), wren::Error> {
-    let before = browser.tabs();
+    let before = tabs::all(browser);
     browser.open_suggestion(result, index, disposition)?;
-    match browser.tabs().into_iter().find(|tab| !before.contains(tab)) {
+    match tabs::all(browser)
+        .into_iter()
+        .find(|tab| !before.contains(tab))
+    {
         Some(tab) => tab.move_to(0),
         None => Ok(()),
     }
 }
 
 fn suggestions(app: &State, browser: &Browser) -> Option<Suggestions> {
-    let state = browser.omnibox_state().ok()?;
-    let suggestions = (0..state.suggestion_count)
-        .filter_map(|index| {
-            let suggestion = browser.suggestion(index).ok()?;
-            let text = |text| browser.suggestion_text(index, text);
-            Some(Suggestion {
-                kind: kind(suggestion.kind),
-                is_default: suggestion.is_default,
-                deletable: suggestion.deletable,
-                has_tab: suggestion.has_tab,
-                swap: suggestion.swap_contents_and_description,
-                contents: text(SuggestionText::Contents),
-                description: text(SuggestionText::Description),
-                fill: text(SuggestionText::Fill),
-                inline: text(SuggestionText::Inline),
-                keyword: text(SuggestionText::Keyword),
-                keyword_name: text(SuggestionText::KeywordName),
-                icon: browser
-                    .suggestion_icon_png(index)
-                    .map(|png| app.pages.icons.id(png)),
-            })
+    let omnibox = browser.omnibox().ok()?;
+    let suggestions = omnibox
+        .suggestions
+        .into_iter()
+        .enumerate()
+        .map(|(index, suggestion)| Suggestion {
+            kind: kind(suggestion.kind),
+            is_default: suggestion.is_default,
+            deletable: suggestion.deletable,
+            has_tab: suggestion.has_tab,
+            swap: suggestion.swap_contents_and_description,
+            contents: suggestion.contents,
+            description: suggestion.description,
+            fill: suggestion.fill,
+            inline: suggestion.inline_completion,
+            keyword: suggestion.keyword,
+            keyword_name: suggestion.keyword_name,
+            icon: browser
+                .suggestion_icon_png(index)
+                .map(|png| app.pages.icons.id(png)),
         })
         .collect();
     Some(Suggestions {
-        result: state.result.to_string(),
+        result: omnibox.result.to_string(),
         suggestions,
     })
 }

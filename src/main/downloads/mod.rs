@@ -17,7 +17,7 @@ use std::path::Path;
 use serde::Serialize;
 use wren::unstable_ui::UIText;
 use wren::{
-    Browser, Download, DownloadAction, DownloadFailure, DownloadIcon, DownloadState,
+    Browser, Download, DownloadActions, DownloadFailure, DownloadIcon, DownloadInfo, DownloadState,
     DownloadStatus, DownloadWarning, Error, MainThread, Profile, ProfileKind,
 };
 
@@ -92,16 +92,16 @@ pub struct Indicator {
 }
 
 // Each action, by the page's name for it.
-const ACTIONS: [(&str, DownloadAction); 9] = [
-    ("pause", DownloadAction::PAUSE),
-    ("resume", DownloadAction::RESUME),
-    ("cancel", DownloadAction::CANCEL),
-    ("open", DownloadAction::OPEN),
-    ("showInFolder", DownloadAction::SHOW_IN_FINDER),
-    ("openWhenDone", DownloadAction::OPEN_WHEN_DONE),
-    ("keep", DownloadAction::KEEP),
-    ("discard", DownloadAction::DISCARD),
-    ("retry", DownloadAction::RETRY),
+const ACTIONS: [(&str, DownloadActions); 9] = [
+    ("pause", DownloadActions::PAUSE),
+    ("resume", DownloadActions::RESUME),
+    ("cancel", DownloadActions::CANCEL),
+    ("open", DownloadActions::OPEN),
+    ("showInFolder", DownloadActions::SHOW_IN_FINDER),
+    ("openWhenDone", DownloadActions::OPEN_WHEN_DONE),
+    ("keep", DownloadActions::KEEP),
+    ("discard", DownloadActions::DISCARD),
+    ("retry", DownloadActions::RETRY),
 ];
 
 /// The downloads the shelf of `browser`'s window lists, Chrome's bubble's
@@ -128,13 +128,8 @@ pub fn items_of<'a>(
         .into_iter()
         .filter(|(_, profile)| lists(browser, &profile.id()))
         .filter_map(|(download, profile)| {
-            let download_state = download.state().ok()?;
-            Some(item(
-                state,
-                *download,
-                &download_state,
-                &profile.original().id(),
-            ))
+            let info = download.info().ok()?;
+            Some(item(state, info, &profile.original().id()))
         })
         .collect()
 }
@@ -145,8 +140,9 @@ pub fn find(browser: &Browser, id: &str) -> Result<Download, String> {
     let id: u64 = id.parse().map_err(|_| "That is no download's ID.")?;
     listed(browser)
         .iter()
-        .flat_map(Profile::download_history)
-        .find(|download| download.id() == id)
+        .flat_map(|profile| profile.download_history().unwrap_or_default())
+        .find(|info| info.id.id() == id)
+        .map(|info| info.id)
         .ok_or_else(|| "There is no such download.".into())
 }
 
@@ -160,7 +156,7 @@ pub fn lists(browser: &Browser, profile: &str) -> bool {
 }
 
 /// The action with the page's name for it.
-pub fn action(name: &str) -> Option<DownloadAction> {
+pub fn action(name: &str) -> Option<DownloadActions> {
     ACTIONS
         .iter()
         .find(|(each, _)| *each == name)
@@ -170,7 +166,7 @@ pub fn action(name: &str) -> Option<DownloadAction> {
 /// Whether the download may be taken off the list: it is over, done,
 /// cancelled or failed, and policy lets it, as `chrome://downloads` has it.
 pub fn removable(state: &DownloadState) -> bool {
-    state.available().contains(DownloadAction::REMOVE)
+    state.actions.contains(DownloadActions::REMOVE)
 }
 
 /// The indicator for `browser`'s window; None while no download runs.
@@ -196,20 +192,20 @@ pub fn started(before: &[Item], now: &[Item]) -> Vec<String> {
 
 /// Takes the download off the list, and out of the history. The file stays.
 pub fn remove(download: Download) -> Result<(), Error> {
-    download.perform(DownloadAction::REMOVE)
+    download.perform(DownloadActions::REMOVE)
 }
 
 // The profiles whose downloads `browser`'s window lists: off the record, its
 // own; on it, every persistent profile that is open, its own first.
-/// Does what was chosen of `download`'s menu (menus/download.rs), which
-/// listed it as `state` had it.
-pub fn choose(download: Download, state: &DownloadState, chosen: &str) -> Result<(), Error> {
+/// Does what was chosen of `info`'s menu (menus/download.rs), which
+/// listed it as `info.state` had it.
+pub fn choose(info: &DownloadInfo, chosen: &str) -> Result<(), Error> {
     match chosen {
-        menu::OPEN => download.perform(DownloadAction::OPEN),
-        menu::SHOW => download.perform(DownloadAction::SHOW_IN_FINDER),
-        menu::OPEN_WHEN_DONE => download.perform(DownloadAction::OPEN_WHEN_DONE),
-        menu::COPY_LINK => clipboard::copy_link(&download.url(), None, state.off_the_record),
-        menu::REMOVE => remove(download),
+        menu::OPEN => info.id.perform(DownloadActions::OPEN),
+        menu::SHOW => info.id.perform(DownloadActions::SHOW_IN_FINDER),
+        menu::OPEN_WHEN_DONE => info.id.perform(DownloadActions::OPEN_WHEN_DONE),
+        menu::COPY_LINK => clipboard::copy_link(&info.url, None, info.state.off_the_record),
+        menu::REMOVE => remove(info.id),
         _ => Ok(()),
     }
 }
@@ -238,27 +234,33 @@ fn listed(browser: &Browser) -> Vec<Profile> {
 
 // The downloads `read` gives of each profile `browser`'s window lists, each
 // tagged with its profile, leaving out one Chromium no longer has.
-fn items(app: &State, browser: &Browser, read: fn(&Profile) -> Vec<Download>) -> Vec<Item> {
+fn items(
+    app: &State,
+    browser: &Browser,
+    read: fn(&Profile) -> Result<Vec<DownloadInfo>, Error>,
+) -> Vec<Item> {
     listed(browser)
         .iter()
         .flat_map(|profile| {
             let id = profile.original().id();
-            read(profile).into_iter().filter_map(move |download| {
-                let state = download.state().ok()?;
-                Some(item(app, download, &state, &id))
-            })
+            read(profile)
+                .unwrap_or_default()
+                .into_iter()
+                .map(move |info| item(app, info, &id))
         })
         .collect()
 }
 
-fn item(app: &State, download: Download, state: &DownloadState, profile: &str) -> Item {
-    let name = download.file_name();
+fn item(app: &State, info: DownloadInfo, profile: &str) -> Item {
+    let download = info.id;
+    let state = info.state;
+    let name = info.file_name;
     Item {
         id: download.id().to_string(),
         profile: profile.to_owned(),
         kind: kind(app, &name),
         name,
-        url: download.url(),
+        url: info.url,
         status: match state.status {
             DownloadStatus::InProgress => "inProgress",
             DownloadStatus::Done => "done",
@@ -293,7 +295,7 @@ fn item(app: &State, download: Download, state: &DownloadState, profile: &str) -
         file_removed: state.file_removed,
         actions: ACTIONS
             .iter()
-            .filter(|(_, action)| state.available().contains(*action))
+            .filter(|(_, action)| state.actions.contains(*action))
             .map(|(name, _)| *name)
             .collect(),
     }

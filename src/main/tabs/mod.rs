@@ -139,14 +139,21 @@ fn last_active_from_ms(last_active_ms: i64) -> SystemTime {
         .map_or_else(SystemTime::now, |ms| UNIX_EPOCH + Duration::from_millis(ms))
 }
 
+/// The Browser's tabs, in order, as handles alone (without copying their
+/// state or strings).
+pub fn all(browser: &Browser) -> Vec<BrowserTab> {
+    (0..browser.tab_count())
+        .filter_map(|index| browser.tab_at(index))
+        .collect()
+}
+
 /// The tab of `browser` used last before `tab`, of those the window shows as
 /// tabs (of the list or a pin's, not a peek or the placeholder): what a
 /// drag of `tab` over the page goes back to, to split with (split-drop.tsx
 /// in the page). None if `tab` is the only one. By Chromium's own time, not
 /// `last_active`'s: one it has none for is the oldest here, not in use now.
 pub fn used_before(state: &State, browser: &Browser, tab: BrowserTab) -> Option<BrowserTab> {
-    browser
-        .tabs()
+    all(browser)
         .into_iter()
         .filter(|each| {
             *each != tab
@@ -175,8 +182,7 @@ pub fn open(
 /// The tabs the sidebar's list shows, in its order: those whose role is to
 /// be listed (roles.rs), which a pin's tab and the placeholder are not.
 pub fn listed(state: &State, browser: &Browser) -> Vec<BrowserTab> {
-    browser
-        .tabs()
+    all(browser)
         .into_iter()
         .filter(|tab| roles::is_listed(state, *tab))
         .collect()
@@ -227,7 +233,7 @@ pub fn may_ask_before_close(tab: BrowserTab) -> bool {
 // tab there is now, or past the last of them. With none listed, it is past
 // the tabs Chromium has pinned, which it keeps first.
 fn at_list(state: &State, browser: &Browser, index: usize) -> usize {
-    let tabs = browser.tabs();
+    let tabs = all(browser);
     let listed: Vec<bool> = tabs
         .iter()
         .map(|tab| roles::is_listed(state, *tab))
@@ -605,16 +611,9 @@ pub fn new_group(
     browser: &Browser,
     tabs: &[BrowserTab],
 ) -> Result<TabGroup, Error> {
-    let groups: Vec<_> = browser
-        .tabs()
-        .into_iter()
-        .filter_map(|tab| tab.state().ok()?.group)
-        .collect();
-    let used: Vec<_> = groups
-        .iter()
-        .filter_map(|group| Some(group.visuals().ok()?.0))
-        .collect();
-    let titles: Vec<_> = groups.iter().map(|group| group.title()).collect();
+    let groups = browser.tabs().map(|tabs| tabs.groups).unwrap_or_default();
+    let used: Vec<_> = groups.iter().map(|group| group.color).collect();
+    let titles: Vec<_> = groups.into_iter().map(|group| group.title).collect();
     let number = next_group_number(&titles);
     let group = BrowserTab::group(mt, tabs)?;
     group.set_visuals(
@@ -671,8 +670,7 @@ pub fn group(mt: MainThread, browser: &Browser, id: &str) -> Option<TabGroup> {
 
 /// The tabs of `group`, in their order.
 pub fn in_group(browser: &Browser, group: TabGroup) -> Vec<BrowserTab> {
-    browser
-        .tabs()
+    all(browser)
         .into_iter()
         .filter(|tab| tab.state().is_ok_and(|state| state.group == Some(group)))
         .collect()

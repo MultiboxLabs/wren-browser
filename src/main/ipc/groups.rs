@@ -21,10 +21,13 @@ pub struct Group {
 
 impl Group {
     pub fn new(state: &State, group: TabGroup) -> Group {
-        let (color, collapsed) = group.visuals().unwrap_or((TabGroupColor::Grey, false));
+        let (title, color, collapsed) = match group.info() {
+            Ok(info) => (info.title, info.color, info.collapsed),
+            Err(_) => (String::new(), TabGroupColor::Grey, false),
+        };
         Group {
             id: group.to_string(),
-            title: group.title(),
+            title,
             color: tabs::groups::color_name(color),
             collapsed,
             carry: carry::group_token(state, group),

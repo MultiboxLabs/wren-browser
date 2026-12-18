@@ -29,8 +29,7 @@ pub fn is_placeholder(state: &State, tab: BrowserTab) -> bool {
 
 /// Whether the Browser has a tab of its own: one that is not a placeholder.
 pub fn has_tabs(state: &State, browser: &Browser) -> bool {
-    browser
-        .tabs()
+    super::all(browser)
         .into_iter()
         .any(|tab| !is_placeholder(state, tab))
 }
@@ -61,8 +60,7 @@ fn open_for(
     closing: &[BrowserTab],
     activate: bool,
 ) -> Result<(), Error> {
-    if browser
-        .tabs()
+    if super::all(browser)
         .iter()
         .all(|tab| closing.contains(tab) || is_going(state, *tab))
     {
@@ -83,7 +81,7 @@ pub fn create_browser(
         if let Ok(browser) = &result
             && let Some(state) = weak.upgrade()
         {
-            for tab in browser.tabs() {
+            for tab in super::all(browser) {
                 hold(&state, tab, &[]);
             }
         }
@@ -99,8 +97,7 @@ pub fn adopt(state: &State, browser: &Browser) {
     let Some(id) = Tag::of(browser).placeholder else {
         return;
     };
-    let found = browser
-        .tabs()
+    let found = super::all(browser)
         .into_iter()
         .find(|tab| tab.persistent_id() == id && is_new_tab(&tab.url()));
     match found {
@@ -118,7 +115,7 @@ pub fn settle(state: &State, browser: &Browser) {
     if state.tabs.placeholder.0.borrow().is_empty() {
         return;
     }
-    let tabs = browser.tabs();
+    let tabs = super::all(browser);
     let held: Vec<(BrowserTab, Vec<BrowserTab>)> = {
         let mut held = state.tabs.placeholder.0.borrow_mut();
         held.retain(|tab, _| tab.browser().is_some());

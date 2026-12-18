@@ -134,7 +134,10 @@ pub fn send_show_find(
     }
     let shown = Shown {
         tab: tab.map(BrowserTab::id),
-        query: browser.find_string(),
+        query: browser
+            .find_info()
+            .map(|info| info.text)
+            .unwrap_or_default(),
         focus,
     };
     let _ = window.page.web_view.send("find.show", &shown);
@@ -173,19 +176,19 @@ fn popover(browser: &Browser) -> Option<Popover> {
 // The active tab's page, if it has a find open, which the calls act on.
 fn open(browser: &Browser) -> Result<PageToken, String> {
     popover(browser)
-        .and_then(|_| browser.find_state().ok())
-        .filter(|state| state.open)
-        .map(|state| state.page)
+        .and_then(|_| browser.find_info().ok())
+        .filter(|info| info.open)
+        .map(|info| info.page)
         .ok_or_else(|| "There is no find open.".into())
 }
 
 fn bar(browser: &Browser) -> Option<FindBar> {
     popover(browser)?;
-    let state = browser.find_state().ok().filter(|state| state.open)?;
+    let info = browser.find_info().ok().filter(|info| info.open)?;
     Some(FindBar {
-        query: browser.find_string(),
-        count: state.match_count,
-        active: state.active_match,
-        counting: state.counting,
+        query: info.text,
+        count: info.match_count,
+        active: info.active_match,
+        counting: info.counting,
     })
 }

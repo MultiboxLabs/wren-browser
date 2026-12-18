@@ -58,7 +58,7 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     }
     // macOS asks the user; the change that follows checks the item.
     if id == menus::SET_DEFAULT_BROWSER {
-        return mt.set_as_default_browser(|_| {});
+        return mt.set_default_browser(|_| {});
     }
     if id == menus::RESET_ONBOARDING {
         return onboarding::reset(state, mt);

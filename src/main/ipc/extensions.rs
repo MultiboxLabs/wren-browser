@@ -96,19 +96,20 @@ pub fn send_no_extensions(window: &BrowserWindow) {
 
 fn actions(app: &State, browser: &Browser) -> Vec<Action> {
     browser
-        .extension_action_ids()
+        .extension_actions()
+        .unwrap_or_default()
         .into_iter()
-        .map(|id| {
-            let state = browser.extension_action_state(&id).ok();
+        .map(|action| {
+            let icon = browser
+                .extension_action_icon_png(&action.id, 28, 2.0, true)
+                .map(|png| app.pages.icons.id(png));
             Action {
-                name: browser.extension_action_name(&id),
-                pinned: state.is_some_and(|state| state.pinned || state.force_pinned),
-                force_pinned: state.is_some_and(|state| state.force_pinned),
-                popped_out: state.is_some_and(|state| state.popped_out),
-                icon: browser
-                    .extension_action_icon_png(&id, 28, 2.0, true)
-                    .map(|png| app.pages.icons.id(png)),
-                id,
+                id: action.id,
+                name: action.name,
+                pinned: action.state.pinned || action.state.force_pinned,
+                force_pinned: action.state.force_pinned,
+                popped_out: action.state.popped_out,
+                icon,
             }
         })
         .collect()

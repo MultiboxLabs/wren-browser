@@ -152,17 +152,20 @@ fn find(browser: &Browser, id: u64) -> Result<Popover, String> {
 
 fn prompt(browser: &Browser) -> Option<PermissionPrompt> {
     let popover = open(browser)?;
-    let state = popover.permission_prompt_state().ok()?;
+    let prompt = popover.permission_prompt().ok()?;
     Some(PermissionPrompt {
         id: popover.id(),
         title: popover.ui_text(UIText::Title),
-        permissions: (0..state.count)
-            .map(|index| Requested {
-                id: popover.permission_id(index),
+        permissions: prompt
+            .permission_ids
+            .into_iter()
+            .enumerate()
+            .map(|(index, id)| Requested {
+                id,
                 label: popover.permission_text(index, UIText::Label),
             })
             .collect(),
-        can_allow_once: state.can_allow_this_time,
-        quiet: state.quiet != PermissionQuiet::NotQuiet,
+        can_allow_once: prompt.can_allow_this_time,
+        quiet: prompt.quiet != PermissionQuiet::NotQuiet,
     })
 }

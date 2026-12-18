@@ -605,11 +605,17 @@ pub fn marks(browser: &Browser) -> Vec<(BubbleAnchor, String)> {
         (BubbleAnchor::CAST, PAGE_INFO.to_owned()),
         (BubbleAnchor::EXTENSIONS, PAGE_INFO.to_owned()),
     ];
-    marks.extend(browser.extension_action_ids().into_iter().map(|id| {
-        (
-            BubbleAnchor::extension_action(&id),
-            format!("extension:{id}"),
-        )
-    }));
+    marks.extend(
+        browser
+            .extension_actions()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|action| {
+                (
+                    BubbleAnchor::extension_action(&action.id),
+                    format!("extension:{}", action.id),
+                )
+            }),
+    );
     marks
 }

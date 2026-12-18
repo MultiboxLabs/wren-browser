@@ -177,8 +177,7 @@ impl PageTabs {
         let Some(kept) = orders.get(&browser.id()) else {
             return true;
         };
-        browser
-            .tabs()
+        crate::tabs::all(browser)
             .into_iter()
             .any(|tab| !kept.contains(&tab.id()))
     }
@@ -188,7 +187,7 @@ impl PageTabs {
     pub fn forget_closed(&self, browsers: &[Browser]) {
         let open: HashSet<i32> = browsers
             .iter()
-            .flat_map(Browser::tabs)
+            .flat_map(crate::tabs::all)
             .map(BrowserTab::id)
             .collect();
         self.tabs.borrow_mut().retain(|id, _| open.contains(id));

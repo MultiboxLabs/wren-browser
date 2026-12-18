@@ -1,7 +1,7 @@
 // A download's menu, in the shelf and the Library. What is chosen is done
 // by `downloads::choose`.
 
-use wren::{DownloadAction, DownloadState, Error, MainThread, MenuItem, NativeView};
+use wren::{DownloadActions, DownloadState, Error, MainThread, MenuItem, NativeView};
 
 use crate::app::strings;
 use crate::downloads;
@@ -21,12 +21,12 @@ pub fn show_download_menu(
     point: (f64, f64),
     done: impl FnOnce(Option<String>) + 'static,
 ) -> Result<(), Error> {
-    let available = state.available();
+    let available = state.actions;
     let mut items = Vec::new();
-    if available.contains(DownloadAction::OPEN) {
+    if available.contains(DownloadActions::OPEN) {
         items.push(MenuItem::item(OPEN, strings::menus::download::OPEN));
     }
-    if available.contains(DownloadAction::SHOW_IN_FINDER) {
+    if available.contains(DownloadActions::SHOW_IN_FINDER) {
         items.push(MenuItem::item(
             SHOW,
             strings::menus::download::SHOW_IN_FINDER,
@@ -36,7 +36,7 @@ pub fn show_download_menu(
         COPY_LINK,
         strings::menus::download::COPY_DOWNLOAD_LINK,
     ));
-    if available.contains(DownloadAction::OPEN_WHEN_DONE) {
+    if available.contains(DownloadActions::OPEN_WHEN_DONE) {
         items.extend([
             MenuItem::Separator,
             MenuItem::Item {
