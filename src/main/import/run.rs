@@ -21,6 +21,7 @@ use super::data::{Bookmarks, Spaces};
 use super::land::profiles::{self, Landing};
 use super::land::{bookmarks, extensions, spaces};
 use super::source::{ReadError, Source, SourceProfile, SpaceSurvey, Survey};
+use crate::app::main_thread::MainHandle;
 use crate::app::{State, strings};
 use crate::extensions::bridge;
 use crate::pages::MIGRATE;
@@ -132,26 +133,49 @@ struct Run {
     key_refused: bool,
 }
 
-thread_local! {
-    static RUN: RefCell<Option<Run>> = const { RefCell::new(None) };
-    static NEXT_ID: Cell<u64> = const { Cell::new(1) };
+/// The active or last migration run, owned by `Import` on `State`.
+pub(crate) struct RunStore {
+    run: RefCell<Option<Run>>,
+    next_id: Cell<u64>,
+}
+
+impl Default for RunStore {
+    fn default() -> Self {
+        Self {
+            run: RefCell::new(None),
+            next_id: Cell::new(1),
+        }
+    }
 }
 
 /// The run going, or the last one, if there has been one.
-pub fn current() -> Option<RunState> {
-    RUN.with(|run| run.borrow().as_ref().map(|run| run.view.clone()))
+pub fn current(state: &State) -> Option<RunState> {
+    state
+        .import
+        .run
+        .run
+        .borrow()
+        .as_ref()
+        .map(|run| run.view.clone())
 }
 
-fn with<A>(id: u64, f: impl FnOnce(&mut Run) -> A) -> Option<A> {
-    RUN.with(|run| run.borrow_mut().as_mut().filter(|run| run.id == id).map(f))
+fn with<A>(state: &State, id: u64, f: impl FnOnce(&mut Run) -> A) -> Option<A> {
+    state
+        .import
+        .run
+        .run
+        .borrow_mut()
+        .as_mut()
+        .filter(|run| run.id == id)
+        .map(f)
 }
 
-// Out of `RUN`'s borrow, as a watch may read the run.
-fn tell(id: u64) {
-    let Some((view, watch)) = with(id, |run| (run.view.clone(), run.watch.clone())) else {
+// Out of `run`'s borrow, as a watch may read the run.
+fn tell(state: &State, id: u64) {
+    let Some((view, watch)) = with(state, id, |run| (run.view.clone(), run.watch.clone())) else {
         return;
     };
-    bridge::send(&MIGRATE, "migrate.progress", &view);
+    bridge::send(state, &MIGRATE, "migrate.progress", &view);
     if let Some(watch) = watch {
         watch(&view);
     }
@@ -166,14 +190,15 @@ pub fn start(
     plan: Plan,
     watch: Option<Watch>,
 ) -> Result<RunState, String> {
-    if current().is_some_and(|run| !run.finished) {
+    if current(app).is_some_and(|run| !run.finished) {
         return Err(strings::import::errors::ALREADY_RUNNING.into());
     }
     let source = super::source(&plan.source).ok_or(strings::import::errors::NOT_INSTALLED)?;
     if plan.profiles.is_empty() || plan.things.is_empty() {
         return Err(strings::import::errors::NOTHING_CHOSEN.into());
     }
-    let id = NEXT_ID.with(|next| next.replace(next.get() + 1));
+    let next = &app.import.run.next_id;
+    let id = next.replace(next.get() + 1);
     let mut things: Vec<Thing> = Vec::new();
     for thing in &plan.things {
         if !things.contains(thing) {
@@ -195,24 +220,22 @@ pub fn start(
         finished: false,
         stopped: false,
     };
-    RUN.with(|run| {
-        *run.borrow_mut() = Some(Run {
-            id,
-            view: view.clone(),
-            app: Rc::downgrade(app),
-            source,
-            this,
-            watch,
-            extensions: plan.extensions.iter().cloned().collect(),
-            routes: Vec::new(),
-            steps: VecDeque::new(),
-            left: HashMap::new(),
-            failed: HashMap::new(),
-            left_out: HashMap::new(),
-            reading: false,
-            pending: 0,
-            key_refused: false,
-        })
+    *app.import.run.run.borrow_mut() = Some(Run {
+        id,
+        view: view.clone(),
+        app: Rc::downgrade(app),
+        source,
+        this,
+        watch,
+        extensions: plan.extensions.iter().cloned().collect(),
+        routes: Vec::new(),
+        steps: VecDeque::new(),
+        left: HashMap::new(),
+        failed: HashMap::new(),
+        left_out: HashMap::new(),
+        reading: false,
+        pending: 0,
+        key_refused: false,
     });
     // Which profiles come, and what each has, read on a thread.
     let wanted: Vec<(String, Landing)> = plan
@@ -220,6 +243,7 @@ pub fn start(
         .into_iter()
         .map(|profile| (profile.id, profile.landing))
         .collect();
+    let handle = MainHandle::new(Rc::downgrade(app));
     std::thread::spawn(move || {
         let read: Result<Vec<(SourceProfile, Survey, Landing)>, String> = source
             .profiles()
@@ -234,7 +258,11 @@ pub fn start(
                     })
                     .collect()
             });
-        let _ = wren::post_to_main_thread(move |mt| surveyed(mt, id, things, read));
+        let _ = wren::post_to_main_thread(move |mt| {
+            if let Some(app) = handle.get().and_then(Weak::upgrade) {
+                surveyed(&app, mt, id, things, read);
+            }
+        });
     });
     Ok(view)
 }
@@ -242,6 +270,7 @@ pub fn start(
 // What each profile has: the totals; then each lands somewhere, one after
 // another.
 fn surveyed(
+    app: &Rc<State>,
     mt: MainThread,
     id: u64,
     things: Vec<Thing>,
@@ -249,10 +278,10 @@ fn surveyed(
 ) {
     let read = match read {
         Ok(read) if !read.is_empty() => read,
-        Ok(_) => return fail_all(id, strings::import::errors::PROFILES_GONE),
-        Err(error) => return fail_all(id, &error),
+        Ok(_) => return fail_all(app, id, strings::import::errors::PROFILES_GONE),
+        Err(error) => return fail_all(app, id, &error),
     };
-    let counted = with(id, |run| {
+    let counted = with(app, id, |run| {
         for progress in &mut run.view.things {
             progress.total = read
                 .iter()
@@ -269,8 +298,8 @@ fn surveyed(
     if counted.is_none() {
         return;
     }
-    tell(id);
-    land_profiles(mt, id, read.into_iter().collect());
+    tell(app, id);
+    land_profiles(app, mt, id, read.into_iter().collect());
 }
 
 fn total(survey: &Survey, thing: Thing, chosen: &HashSet<String>) -> usize {
@@ -302,21 +331,25 @@ fn locked_with_key(thing: Thing, survey: &Survey) -> bool {
     }
 }
 
-fn land_profiles(mt: MainThread, id: u64, mut left: VecDeque<(SourceProfile, Survey, Landing)>) {
+fn land_profiles(
+    app: &Rc<State>,
+    mt: MainThread,
+    id: u64,
+    mut left: VecDeque<(SourceProfile, Survey, Landing)>,
+) {
     let Some((from, survey, landing)) = left.pop_front() else {
-        return next(mt, id);
+        return next(app, mt, id);
     };
-    let Some((Some(app), this)) = with(id, |run| (run.app.upgrade(), run.this.clone())) else {
+    let Some((Some(run_app), this)) = with(app, id, |run| (run.app.upgrade(), run.this.clone()))
+    else {
         return;
     };
-    profiles::resolve(
-        mt,
-        &app,
-        this.as_ref(),
-        &landing,
-        move |result| match result {
+    let weak = Rc::downgrade(&run_app);
+    profiles::resolve(mt, &run_app, this.as_ref(), &landing, move |result| {
+        let Some(app) = weak.upgrade() else { return };
+        match result {
             Ok((to, made)) => {
-                with(id, |run| {
+                with(&app, id, |run| {
                     run.routes.push(Route {
                         from,
                         survey,
@@ -324,15 +357,15 @@ fn land_profiles(mt: MainThread, id: u64, mut left: VecDeque<(SourceProfile, Sur
                         made,
                     })
                 });
-                land_profiles(mt, id, left);
+                land_profiles(&app, mt, id, left);
             }
-            Err(error) => fail_all(id, &error),
-        },
-    );
+            Err(error) => fail_all(&app, id, &error),
+        }
+    });
 }
 
-fn fail_all(id: u64, why: &str) {
-    with(id, |run| {
+fn fail_all(state: &State, id: u64, why: &str) {
+    with(state, id, |run| {
         for progress in &mut run.view.things {
             progress.state = Stage::Failed;
             progress.note = Some(why.to_owned());
@@ -341,24 +374,24 @@ fn fail_all(id: u64, why: &str) {
         run.view.finished = true;
         run.view.stopped = true;
     });
-    tell(id);
+    tell(state, id);
 }
 
 // The next step, or the run is over.
-fn next(mt: MainThread, id: u64) {
-    let Some(next) = with(id, |run| run.steps.pop_front()) else {
+fn next(app: &Rc<State>, mt: MainThread, id: u64) {
+    let Some(next) = with(app, id, |run| run.steps.pop_front()) else {
         return;
     };
     let Some((route, thing)) = next else {
-        with(id, |run| run.view.finished = true);
-        return tell(id);
+        with(app, id, |run| run.view.finished = true);
+        return tell(app, id);
     };
     let step = Step {
         run: id,
         route,
         thing,
     };
-    let Some((source, from, to, key_refused)) = with(id, |run| {
+    let Some((source, from, to, key_refused)) = with(app, id, |run| {
         run.reading = true;
         run.pending = 0;
         if let Some(progress) = progress(run, thing) {
@@ -375,14 +408,15 @@ fn next(mt: MainThread, id: u64) {
     }) else {
         return;
     };
-    tell(id);
+    tell(app, id);
     let name = source.about().name;
     // The user would not let Wren have the key it is locked with.
     if key_refused {
-        return read_failed(mt, step, name, ReadError::Refused);
+        return read_failed(app, mt, step, name, ReadError::Refused);
     }
     match thing {
         Thing::History => in_batches(
+            app,
             step,
             name,
             // History leaves out what it does not keep, and that is no news.
@@ -398,6 +432,7 @@ fn next(mt: MainThread, id: u64) {
             },
         ),
         Thing::Cookies => in_batches(
+            app,
             step,
             name,
             move |batch| source.cookies(&from, batch),
@@ -414,6 +449,7 @@ fn next(mt: MainThread, id: u64) {
         // Their favicons are a nicety: without them, the pins come over all
         // the same.
         Thing::Bookmarks => whole(
+            app,
             step,
             name,
             move || {
@@ -425,6 +461,7 @@ fn next(mt: MainThread, id: u64) {
             land_bookmarks,
         ),
         Thing::Spaces => whole(
+            app,
             step,
             name,
             move || {
@@ -434,14 +471,14 @@ fn next(mt: MainThread, id: u64) {
             },
             land_spaces,
         ),
-        Thing::Extensions => install_extensions(mt, step, &to),
+        Thing::Extensions => install_extensions(app, mt, step, &to),
     }
 }
 
 // Installs the extensions chosen that the step's route has, from the Chrome
 // Web Store, into its Wren profile, and pins those the source pinned.
-fn install_extensions(mt: MainThread, step: Step, to: &Profile) {
-    let chosen: Vec<(String, Option<usize>)> = with(step.run, |run| {
+fn install_extensions(app: &Rc<State>, mt: MainThread, step: Step, to: &Profile) {
+    let chosen: Vec<(String, Option<usize>)> = with(app, step.run, |run| {
         run.routes[step.route]
             .survey
             .extensions
@@ -452,13 +489,15 @@ fn install_extensions(mt: MainThread, step: Step, to: &Profile) {
     })
     .unwrap_or_default();
     if chosen.is_empty() {
-        return read_over(mt, step, None);
+        return read_over(app, mt, step, None);
     }
-    with(step.run, |run| run.pending += 1);
+    with(app, step.run, |run| run.pending += 1);
     let ids: Vec<String> = chosen.iter().map(|(id, _)| id.clone()).collect();
     let names: Vec<&str> = ids.iter().map(String::as_str).collect();
     let profile = to.clone();
+    let weak = Rc::downgrade(app);
     to.install_from_web_store(&names, move |result| {
+        let Some(app) = weak.upgrade() else { return };
         let installed = result
             .map(|results| {
                 let installed: Vec<bool> = results
@@ -476,17 +515,17 @@ fn install_extensions(mt: MainThread, step: Step, to: &Profile) {
                     .zip(&installed)
                     .filter_map(|(pin, installed)| installed.then_some(pin))
                     .collect();
-                extensions::pin(&profile, pins);
+                extensions::pin(&app, &profile, pins);
                 let missing = installed.iter().filter(|each| !**each).count();
                 if missing > 0 {
-                    note(step, strings::import::notes::not_in_store(missing));
+                    note(&app, step, strings::import::notes::not_in_store(missing));
                 }
                 Landed::all(results.len() - missing)
             })
             .map_err(|error| format!("{error:?}"));
-        landed_batch(mt, step, installed);
+        landed_batch(&app, mt, step, installed);
     });
-    read_over(mt, step, None);
+    read_over(app, mt, step, None);
 }
 
 /// Takes Wren's word on a batch: how much of it landed, or why none did.
@@ -528,35 +567,51 @@ fn cookies_landed(results: &[CookieResult]) -> Landed {
 // to Wren (`land`) on the main thread, in the route's Wren profile. `read`
 // answers how much it could not read.
 fn in_batches<T: Send + 'static>(
+    app: &Rc<State>,
     step: Step,
     source: &'static str,
     read: impl FnOnce(&mut dyn FnMut(Vec<T>)) -> Result<usize, ReadError> + Send + 'static,
     land: fn(&Profile, &[T], BatchLanded),
 ) {
+    let handle = MainHandle::new(Rc::downgrade(app));
     std::thread::spawn(move || {
         let read = read(&mut |batch| {
+            let batch_handle = handle.clone();
             let _ = wren::post_to_main_thread(move |mt| {
-                let Some(to) = with(step.run, |run| {
+                let Some(app) = batch_handle.get().and_then(Weak::upgrade) else {
+                    return;
+                };
+                let Some(to) = with(&app, step.run, |run| {
                     run.pending += 1;
                     run.routes[step.route].to.clone()
                 }) else {
                     return;
                 };
+                let weak = Rc::downgrade(&app);
                 land(
                     &to,
                     &batch,
-                    Box::new(move |result| landed_batch(mt, step, result)),
+                    Box::new(move |result| {
+                        if let Some(app) = weak.upgrade() {
+                            landed_batch(&app, mt, step, result);
+                        }
+                    }),
                 );
             });
         });
-        let _ = wren::post_to_main_thread(move |mt| match read {
-            Ok(unread) => {
-                with(step.run, |run| {
-                    *run.left_out.entry(step.thing).or_default() += unread;
-                });
-                read_over(mt, step, None);
+        let _ = wren::post_to_main_thread(move |mt| {
+            let Some(app) = handle.get().and_then(Weak::upgrade) else {
+                return;
+            };
+            match read {
+                Ok(unread) => {
+                    with(&app, step.run, |run| {
+                        *run.left_out.entry(step.thing).or_default() += unread;
+                    });
+                    read_over(&app, mt, step, None);
+                }
+                Err(error) => read_failed(&app, mt, step, source, error),
             }
-            Err(error) => read_failed(mt, step, source, error),
         });
     });
 }
@@ -564,27 +619,34 @@ fn in_batches<T: Send + 'static>(
 // Reads a step's thing whole on a thread, then lands it (`land`) on the
 // main thread, in the route's Wren profile.
 fn whole<T: Send + 'static>(
+    app: &Rc<State>,
     step: Step,
     source: &'static str,
     read: impl FnOnce() -> Result<T, ReadError> + Send + 'static,
-    land: fn(MainThread, Step, T) -> Option<String>,
+    land: fn(&State, MainThread, Step, T) -> Option<String>,
 ) {
+    let handle = MainHandle::new(Rc::downgrade(app));
     std::thread::spawn(move || {
         let read = read();
-        let _ = wren::post_to_main_thread(move |mt| match read {
-            Ok(read) => {
-                let why = land(mt, step, read);
-                read_over(mt, step, why);
+        let _ = wren::post_to_main_thread(move |mt| {
+            let Some(app) = handle.get().and_then(Weak::upgrade) else {
+                return;
+            };
+            match read {
+                Ok(read) => {
+                    let why = land(&app, mt, step, read);
+                    read_over(&app, mt, step, why);
+                }
+                Err(error) => read_failed(&app, mt, step, source, error),
             }
-            Err(error) => read_failed(mt, step, source, error),
         });
     });
 }
 
 // Lands a route's bookmarks as pins in its Wren profile: why they did not,
 // if not.
-fn land_bookmarks(mt: MainThread, step: Step, read: Bookmarks) -> Option<String> {
-    let (app, to, bar_in_folder) = with(step.run, |run| {
+fn land_bookmarks(state: &State, mt: MainThread, step: Step, read: Bookmarks) -> Option<String> {
+    let (app, to, bar_in_folder) = with(state, step.run, |run| {
         (
             run.app.upgrade(),
             run.routes[step.route].to.id(),
@@ -599,18 +661,18 @@ fn land_bookmarks(mt: MainThread, step: Step, read: Bookmarks) -> Option<String>
         Ok(added) => added,
         Err(error) => return Some(error),
     };
-    landed(step, added);
+    landed(state, step, added);
     let skipped = count.saturating_sub(added);
     if skipped > 0 {
-        note(step, strings::import::notes::pinned_already(skipped));
+        note(state, step, strings::import::notes::pinned_already(skipped));
     }
     None
 }
 
 // Lands a route's spaces in its Wren profile: why they did not, if not.
-fn land_spaces(_: MainThread, step: Step, read: Spaces) -> Option<String> {
+fn land_spaces(state: &State, _: MainThread, step: Step, read: Spaces) -> Option<String> {
     let count = read.count();
-    let (app, to, made) = with(step.run, |run| {
+    let (app, to, made) = with(state, step.run, |run| {
         // Spaces a survey could not count are counted now, as they are read.
         if run.routes[step.route].survey.spaces == Some(SpaceSurvey::Locked)
             && let Some(progress) = progress(run, step.thing)
@@ -624,17 +686,21 @@ fn land_spaces(_: MainThread, step: Step, read: Spaces) -> Option<String> {
         Ok(added) => added,
         Err(error) => return Some(error),
     };
-    landed(step, added.pins);
+    landed(state, step, added.pins);
     let skipped = added.skipped_spaces;
     if skipped > 0 {
-        note(step, strings::import::notes::spaces_there_already(skipped));
+        note(
+            state,
+            step,
+            strings::import::notes::spaces_there_already(skipped),
+        );
     }
     None
 }
 
 // So much more of the step's thing has landed.
-fn landed(step: Step, count: usize) {
-    with(step.run, |run| {
+fn landed(state: &State, step: Step, count: usize) {
+    with(state, step.run, |run| {
         if let Some(progress) = progress(run, step.thing) {
             progress.done += count;
         }
@@ -642,8 +708,8 @@ fn landed(step: Step, count: usize) {
 }
 
 // What the user should know of how the step's thing went, beside its count.
-fn note(step: Step, note: String) {
-    with(step.run, |run| {
+fn note(state: &State, step: Step, note: String) {
+    with(state, step.run, |run| {
         if let Some(progress) = progress(run, step.thing) {
             progress.note = Some(note);
         }
@@ -658,49 +724,51 @@ fn progress(run: &mut Run, thing: Thing) -> Option<&mut ThingProgress> {
 }
 
 // Wren took a batch: so much more has landed, or it failed.
-fn landed_batch(mt: MainThread, step: Step, result: Result<Landed, String>) {
-    with(step.run, |run| run.pending = run.pending.saturating_sub(1));
+fn landed_batch(app: &Rc<State>, mt: MainThread, step: Step, result: Result<Landed, String>) {
+    with(app, step.run, |run| {
+        run.pending = run.pending.saturating_sub(1)
+    });
     match result {
         Ok(Landed { count, refused }) => {
-            with(step.run, |run| {
+            with(app, step.run, |run| {
                 *run.left_out.entry(step.thing).or_default() += refused;
             });
-            landed(step, count);
+            landed(app, step, count);
         }
         Err(error) => {
-            with(step.run, |run| note_failure(run, step.thing, error));
+            with(app, step.run, |run| note_failure(run, step.thing, error));
         }
     }
-    tell(step.run);
-    step_over(mt, step);
+    tell(app, step.run);
+    step_over(app, mt, step);
 }
 
 // The step's reading is over: the step is too, once its batches have landed.
-fn read_over(mt: MainThread, step: Step, why: Option<String>) {
-    with(step.run, |run| {
+fn read_over(app: &Rc<State>, mt: MainThread, step: Step, why: Option<String>) {
+    with(app, step.run, |run| {
         run.reading = false;
         if let Some(why) = why {
             note_failure(run, step.thing, why);
         }
     });
-    step_over(mt, step);
+    step_over(app, mt, step);
 }
 
 // The step's thing could not be read, for `error`, which its note says.
 // A key the user refused is not asked for again.
-fn read_failed(mt: MainThread, step: Step, source: &str, error: ReadError) {
-    with(step.run, |run| {
+fn read_failed(app: &Rc<State>, mt: MainThread, step: Step, source: &str, error: ReadError) {
+    with(app, step.run, |run| {
         run.key_refused |= matches!(error, ReadError::Refused);
     });
-    read_over(mt, step, Some(error.message(source)));
+    read_over(app, mt, step, Some(error.message(source)));
 }
 
 fn note_failure(run: &mut Run, thing: Thing, why: String) {
     run.failed.entry(thing).or_default().push(why);
 }
 
-fn step_over(mt: MainThread, step: Step) {
-    let over = with(step.run, |run| {
+fn step_over(app: &Rc<State>, mt: MainThread, step: Step) {
+    let over = with(app, step.run, |run| {
         if run.reading || run.pending > 0 {
             return false;
         }
@@ -732,8 +800,8 @@ fn step_over(mt: MainThread, step: Step) {
         true
     });
     if over == Some(true) {
-        tell(step.run);
-        next(mt, step.run);
+        tell(app, step.run);
+        next(app, mt, step.run);
     }
 }
 

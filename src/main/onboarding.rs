@@ -101,7 +101,7 @@ pub(crate) fn finish(state: &Rc<State>, mt: MainThread, choices: Choices) {
     // manager is set in those loaded, and the rest follow it as they
     // load (profiles/filling.rs).
     ad_block::set_in_every_profile(mt, choices.ad_block);
-    filling::set(mt, Filler::PasswordManager, choices.password_manager);
+    filling::set(state, mt, Filler::PasswordManager, choices.password_manager);
     if let Err(error) = state.db.set_onboarded(true) {
         eprintln!("Wren could not note that onboarding is done: {error}");
     }

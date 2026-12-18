@@ -11,13 +11,14 @@
 use wren::{BrowserTab, NavigationAnswer, NavigationRequest};
 
 use super::opens_peeks;
+use crate::app::State;
 use crate::tabs::roles;
 
 /// Makes each of `tabs` that keeps to its origin watch its navigations,
 /// and every other stop.
-pub(super) fn watch(tabs: &[BrowserTab]) {
+pub(super) fn watch(state: &State, tabs: &[BrowserTab]) {
     for tab in tabs {
-        let keeps = keeps_to_origin(*tab);
+        let keeps = keeps_to_origin(state, *tab);
         if tab
             .state()
             .is_ok_and(|state| state.watches_navigations != keeps)
@@ -33,10 +34,10 @@ pub(super) fn watch(tabs: &[BrowserTab]) {
 /// the rest go ahead. A navigation the person or Wren starts, such as from
 /// the omnibox, a reload or going back, is not the page's, and stays in the
 /// tab. Runs inside Chromium's call, so it only answers.
-pub fn answer(request: &NavigationRequest) -> NavigationAnswer {
+pub fn answer(state: &State, request: &NavigationRequest) -> NavigationAnswer {
     let tab = request.tab;
     let leaves =
-        request.by_page && keeps_to_origin(tab) && is_other_origin(&tab.url(), &request.url);
+        request.by_page && keeps_to_origin(state, tab) && is_other_origin(&tab.url(), &request.url);
     if leaves {
         NavigationAnswer::OpenInNewTab
     } else {
@@ -46,8 +47,8 @@ pub fn answer(request: &NavigationRequest) -> NavigationAnswer {
 
 // Whether `tab` keeps to its page's origin: it opens peeks, or is behind
 // one.
-fn keeps_to_origin(tab: BrowserTab) -> bool {
-    opens_peeks(tab) || roles::peek_of(tab).is_some()
+fn keeps_to_origin(state: &State, tab: BrowserTab) -> bool {
+    opens_peeks(state, tab) || roles::peek_of(state, tab).is_some()
 }
 
 // Whether `to`, a web address, is on another origin than `from`: another

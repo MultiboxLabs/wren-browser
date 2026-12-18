@@ -30,6 +30,12 @@ use crate::tabs;
 use crate::tabs::roles;
 use crate::windows::{self, BrowserWindow, Place};
 
+/// What `pins/` keeps between calls: cached rows of open pins (open.rs).
+#[derive(Default)]
+pub struct Pins {
+    pub(crate) open: open::Open,
+}
+
 const FOLDER_IS_NO_TAB: &str = "A folder can't be a tab.";
 
 /// Where a pin goes, as the page and the menus name it: the favourites of
@@ -202,7 +208,7 @@ pub fn keep_group(
     };
     for tab in grouped {
         // A split's second tab was pinned with its first.
-        if roles::pin_of(tab).is_none() {
+        if roles::pin_of(state, tab).is_none() {
             pin_tab(state, browser, place, tab, inside, None)?;
         }
     }
@@ -263,7 +269,7 @@ pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Resul
             let split = Some((split_layout(layout), ratio));
             let sides = vec![(one, first), (two, second)];
             if let Err(error) = open::link(state, browser, id, sides, split) {
-                let _ = tabs::close(browser, &[one, two]);
+                let _ = tabs::close(state, browser, &[one, two]);
                 return Err(failed(error));
             }
         }
@@ -289,14 +295,14 @@ pub fn split_with(
     if !matches!(pin_for(state, place, id)?.kind, PinKind::Tab(_)) {
         return Err("Only a tab pin makes a split with a tab.".into());
     }
-    if roles::pin_of(tab).is_some() {
+    if roles::pin_of(state, tab).is_some() {
         return Err("That tab is a pin's.".into());
     }
     open(state, browser, place, id)?;
-    let own = open::opening(browser, id)
+    let own = open::opening(state, browser, id)
         .and_then(|opening| opening.tabs().first().copied())
         .ok_or("The pin did not open.")?;
-    let kept = open::kept(id).and_then(|kept| kept.pages.first().cloned());
+    let kept = open::kept(state, id).and_then(|kept| kept.pages.first().cloned());
     let own_page = kept.ok_or("The pin did not open.")?;
     let page = page_of(tab);
     if tab.state().is_ok_and(|state| state.split.is_some()) {
@@ -382,7 +388,8 @@ fn bring(
     };
     let tabs = opening.tabs();
     if from != *browser {
-        tabs::move_here(browser, &tabs::with_peeks(&tabs), activate).map_err(failed)?;
+        tabs::move_here(state, browser, &tabs::with_peeks(state, &tabs), activate)
+            .map_err(failed)?;
     }
     Ok(tabs.first().copied())
 }
@@ -392,12 +399,12 @@ fn bring(
 /// unopened in `browser`, as it is when its tab closes, and opens a new tab
 /// when next clicked. Chromium unpins the tab, which puts it first in the
 /// list.
-pub fn unlink(browser: &Browser, id: PinId) -> Result<BrowserTab, String> {
-    let opening = open::opening(browser, id).ok_or("That pin is not open.")?;
+pub fn unlink(state: &State, browser: &Browser, id: PinId) -> Result<BrowserTab, String> {
+    let opening = open::opening(state, browser, id).ok_or("That pin is not open.")?;
     let [tab] = opening.tabs()[..] else {
         return Err("Only a tab pin's tab leaves it alone.".into());
     };
-    roles::release(tab);
+    roles::release(state, tab);
     Ok(tab)
 }
 
@@ -405,10 +412,10 @@ pub fn unlink(browser: &Browser, id: PinId) -> Result<BrowserTab, String> {
 /// it, moving the pin's tabs here from another space of the window first.
 pub fn back(state: &State, browser: &Browser, id: PinId, side: usize) -> Result<(), String> {
     bring(state, browser, id, true)?;
-    let opening = open::opening(browser, id).ok_or("That pin is not open.")?;
+    let opening = open::opening(state, browser, id).ok_or("That pin is not open.")?;
     let tab = opening.sides.get(side).copied().flatten();
     let tab = tab.ok_or("The pin's tab is gone.")?;
-    let kept = open::kept(id).ok_or("That pin is not open.")?;
+    let kept = open::kept(state, id).ok_or("That pin is not open.")?;
     let page = kept.pages.get(side).ok_or("The pin has no such side.")?;
     tab.navigate(&page.url).map_err(failed)?;
     tab.activate().map_err(failed)
@@ -424,10 +431,10 @@ pub struct OpenPin {
 
 /// The pins open in `browser`. One a tab of which has gone this moment is
 /// left out; `settle` ends it.
-pub fn open_pins(browser: &Browser) -> Vec<OpenPin> {
-    open::openings(browser)
+pub fn open_pins(state: &State, browser: &Browser) -> Vec<OpenPin> {
+    open::openings(state, browser)
         .into_iter()
-        .filter_map(open_pin_of)
+        .filter_map(|opening| open_pin_of(state, opening))
         .collect()
 }
 
@@ -435,13 +442,13 @@ pub fn open_pins(browser: &Browser) -> Vec<OpenPin> {
 /// as `open_pins` has it: what a window's menus act on, whichever of its
 /// spaces has the pin's tab.
 pub fn open_pin(state: &State, browser: &Browser, id: PinId) -> Option<OpenPin> {
-    open_pin_of(open::opening_near(state, browser, id)?.1)
+    open_pin_of(state, open::opening_near(state, browser, id)?.1)
 }
 
 // An opening as `open_pins` has it, if it is whole.
-fn open_pin_of(opening: open::Opening) -> Option<OpenPin> {
+fn open_pin_of(state: &State, opening: open::Opening) -> Option<OpenPin> {
     let tabs = opening.whole()?;
-    let away = open::read_kept(opening.pin, |kept| {
+    let away = open::read_kept(state, opening.pin, |kept| {
         kept.pages
             .iter()
             .zip(&tabs)
@@ -468,12 +475,12 @@ pub fn update_url(state: &State, browser: &Browser, id: PinId) -> Result<(), Str
     // Nothing of its tabs changed to tell the page they are home, in each
     // Browser the pin is open in.
     let mut told: Vec<Browser> = Vec::new();
-    for (tab, _) in roles::claims_of(id) {
+    for (tab, _) in roles::claims_of(state, id) {
         let Some(each) = tab.browser().filter(|each| !told.contains(each)) else {
             continue;
         };
         if let Some(window) = state.windows.of(&each) {
-            crate::ipc::send_tabs(&window, &each);
+            crate::ipc::send_tabs(state, &window, &each);
         }
         told.push(each);
     }
@@ -506,15 +513,16 @@ pub fn close_then(
     if opening.closing {
         return Ok(());
     }
-    let open = tabs::with_peeks(&opening.tabs());
-    tabs::placeholder::stand_in(browser, &open).map_err(failed)?;
-    open::set_closing(browser, id, true);
+    let open = tabs::with_peeks(state, &opening.tabs());
+    tabs::placeholder::stand_in(state, browser, &open).map_err(failed)?;
+    open::set_closing(state, browser, id, true);
     let kept = browser.clone();
+    let roles = state.tabs.roles.clone();
     BrowserTab::close_all(&open, move |result| {
         let Err(error) = result else {
             return gone();
         };
-        open::set_closing(&kept, id, false);
+        roles.set_pin_closing(&kept, id, false);
         if error != Error::Cancelled {
             eprintln!("Wren could not close a pin's tabs: {error:?}");
         }
@@ -630,25 +638,25 @@ pub fn to_list(
     }
     come_here(state, place, id)?;
     bring(state, browser, id, false)?;
-    let open = open::opening(browser, id).map_or_else(Vec::new, |opening| opening.tabs());
+    let open = open::opening(state, browser, id).map_or_else(Vec::new, |opening| opening.tabs());
     let listed = match (pin.kind, open.as_slice()) {
         (PinKind::Tab(_), [tab]) => {
-            roles::release(*tab);
-            tabs::move_tab(mt, browser, *tab, index, group).map_err(failed)?;
+            roles::release(state, *tab);
+            tabs::move_tab(state, mt, browser, *tab, index, group).map_err(failed)?;
             vec![*tab]
         }
         (PinKind::Tab(page), _) => {
-            vec![tabs::add_at(mt, browser, &page.url, index, group, true).map_err(failed)?]
+            vec![tabs::add_at(state, mt, browser, &page.url, index, group, true).map_err(failed)?]
         }
         (PinKind::Split { .. }, [first, second]) => {
             // Out of their split as they are unpinned, as Chromium ends a
             // split one side of which is unpinned alone.
             let (layout, ratio) = unsplit(*first)?;
-            roles::release(*first);
-            roles::release(*second);
+            roles::release(state, *first);
+            roles::release(state, *second);
             let split = first.split_with(*second, layout).map_err(failed)?;
             split.set_ratio(ratio, false).map_err(failed)?;
-            tabs::move_split(mt, browser, split, index, group).map_err(failed)?;
+            tabs::move_split(state, mt, browser, split, index, group).map_err(failed)?;
             vec![*first, *second]
         }
         (
@@ -660,8 +668,8 @@ pub fn to_list(
             },
             _,
         ) => {
-            let one = tabs::add_at(mt, browser, &first.url, index, group, true);
-            let two = tabs::add_at(mt, browser, &second.url, index + 1, group, false);
+            let one = tabs::add_at(state, mt, browser, &first.url, index, group, true);
+            let two = tabs::add_at(state, mt, browser, &second.url, index + 1, group, false);
             let (one, two) = (one.map_err(failed)?, two.map_err(failed)?);
             one.split_with(two, split_layout(layout))
                 .and_then(|split| split.set_ratio(ratio, false))
@@ -693,7 +701,9 @@ pub fn split_in_list(
     if now.split.is_some() {
         return Err("A pin makes a split only with a tab alone.".into());
     }
-    let index = tabs::listed(browser).iter().position(|each| *each == tab);
+    let index = tabs::listed(state, browser)
+        .iter()
+        .position(|each| *each == tab);
     let index = index.ok_or("That tab is not in the list.")?;
     let own = tab_pin_to_list(state, mt, browser, place, id, index, now.group)?;
     let (first, second) = half.order(own, tab);
@@ -733,7 +743,7 @@ fn close_where(state: &State, pins: &[PinId], closes: impl Fn(&BrowserWindow, &B
             if !closes(&window, &browser) {
                 continue;
             }
-            let going: Vec<Vec<BrowserTab>> = open::openings(&browser)
+            let going: Vec<Vec<BrowserTab>> = open::openings(state, &browser)
                 .into_iter()
                 .filter(|opening| pins.contains(&opening.pin))
                 .map(|opening| opening.tabs())
@@ -742,12 +752,16 @@ fn close_where(state: &State, pins: &[PinId], closes: impl Fn(&BrowserWindow, &B
             if all.is_empty() {
                 continue;
             }
-            if let Err(error) = tabs::placeholder::stand_in(&browser, &all) {
+            if let Err(error) = tabs::placeholder::stand_in(state, &browser, &all) {
                 eprintln!("Wren closed no pin's tabs: {error:?}");
-                all.into_iter().for_each(roles::release);
+                for tab in all {
+                    roles::release(state, tab);
+                }
                 continue;
             }
-            going.into_iter().for_each(let_go);
+            for tabs in going {
+                let_go(state, tabs);
+            }
         }
     }
 }
@@ -757,22 +771,23 @@ fn close_where(state: &State, pins: &[PinId], closes: impl Fn(&BrowserWindow, &B
 // draws them, as their pin has no row and they are not the list's. One
 // whose page may ask first is a tab of the list at once, to be seen while
 // it asks. If a page keeps its tab, they all stay, as tabs of the list.
-fn let_go(tabs: Vec<BrowserTab>) {
+fn let_go(state: &State, tabs: Vec<BrowserTab>) {
     for tab in &tabs {
         if tabs::may_ask_before_close(*tab) {
-            roles::release(*tab);
+            roles::release(state, *tab);
         } else {
-            roles::leave(*tab);
+            roles::leave(state, *tab);
         }
     }
     let kept = tabs.clone();
+    let roles = state.tabs.roles.clone();
     BrowserTab::close_all(&tabs, move |result| {
         let Err(error) = result else {
             return;
         };
-        kept.into_iter()
-            .filter(|tab| tab.browser().is_some())
-            .for_each(roles::release);
+        for tab in kept.into_iter().filter(|tab| tab.browser().is_some()) {
+            roles.release_tab(tab);
+        }
         if error != Error::Cancelled {
             eprintln!("Wren could not close a pin's tabs: {error:?}");
         }

@@ -18,7 +18,7 @@ use std::collections::{HashMap, HashSet};
 use wren::{Browser, BrowserTab, TabFields};
 
 use crate::downloads;
-use crate::pages::icons;
+use crate::pages::icons::Icons;
 
 /// What a window's page has been told.
 #[derive(Default)]
@@ -112,11 +112,11 @@ impl PageTabs {
     }
 
     /// `tab`'s favicon's icon ID, or none, read as its title is.
-    pub fn favicon(&self, tab: BrowserTab) -> Option<String> {
+    pub fn favicon(&self, icons: &Icons, tab: BrowserTab) -> Option<String> {
         self.read(
             tab,
             |kept| &mut kept.favicon,
-            || tab.favicon_png().map(icons::id),
+            || tab.favicon_png().map(|png| icons.id(png)),
         )
     }
 

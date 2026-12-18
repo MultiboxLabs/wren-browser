@@ -34,9 +34,9 @@ pub fn show_space(state: &State, id: WindowId, space: SpaceId) -> Result<(), Str
     spaces::touch(state, space);
     match front {
         Some(browser) => {
-            ipc::send_browser(&window, &browser);
+            ipc::send_browser(state, &window, &browser);
             if let Some(tab) = browser.active_tab() {
-                tabs::input::give_keyboard(tab);
+                tabs::input::give_keyboard(state, tab);
             }
         }
         None => ipc::send_no_browser(&window),

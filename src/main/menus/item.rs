@@ -12,7 +12,7 @@
 use wren::{BrowserTab, MenuItem, SplitLayout, TabGroup};
 
 use super::enabled;
-use crate::app::strings;
+use crate::app::{State, strings};
 use crate::db::PinId;
 use crate::pins;
 use crate::sidebar::items::menu::{Subject, What};
@@ -58,7 +58,7 @@ pub const UNGROUP: &str = "ungroup";
 pub const CLOSE_GROUP: &str = "close-group";
 
 /// The items of `subject`'s menu.
-pub fn item_menu(subject: &Subject) -> Result<Vec<MenuItem>, String> {
+pub fn item_menu(state: &State, subject: &Subject) -> Result<Vec<MenuItem>, String> {
     let sections = match &subject.what {
         What::Listed { tab, .. } => {
             // What a tab is shown with, in one section: its group, then
@@ -75,7 +75,7 @@ pub fn item_menu(subject: &Subject) -> Result<Vec<MenuItem>, String> {
             vec![
                 duplicates(page(Some(*tab))),
                 with,
-                closes_tab(subject, *tab)?,
+                closes_tab(state, subject, *tab)?,
                 keeps_tab(&subject.place, false),
             ]
         }
@@ -90,7 +90,7 @@ pub fn item_menu(subject: &Subject) -> Result<Vec<MenuItem>, String> {
             folders,
         } => {
             let open = browser.as_ref().is_some_and(|browser| {
-                let open = pins::open_pins(browser);
+                let open = pins::open_pins(state, browser);
                 open.iter().any(|open| pins.contains(&open.pin))
             });
             vec![
@@ -345,8 +345,8 @@ fn names(folders: bool) -> Vec<MenuItem> {
 
 // Closing a tab of the list, and the list's other tabs, or those below it:
 // those of other rows, as a split's two are one row.
-fn closes_tab(subject: &Subject, tab: BrowserTab) -> Result<Vec<MenuItem>, String> {
-    let all = tabs::listed(subject.browser()?);
+fn closes_tab(state: &State, subject: &Subject, tab: BrowserTab) -> Result<Vec<MenuItem>, String> {
+    let all = tabs::listed(state, subject.browser()?);
     let row = tabs::with_split(tab);
     let last = all.iter().rposition(|each| row.contains(each));
     Ok(vec![

@@ -59,8 +59,8 @@ pub use anchors::send_anchors;
 pub use browser::send_status;
 pub use default_browser::broadcast_default_browser;
 pub use downloads::{
-    downloads_changed, send_download_changes, send_downloads, send_indicator, send_reveal,
-    show_downloads_bubble,
+    DownloadsShelf, downloads_changed, send_download_changes, send_downloads, send_indicator,
+    send_reveal, show_downloads_bubble,
 };
 pub use extensions::send_extensions;
 pub use find::{send_find, show_find_bar};
@@ -74,7 +74,7 @@ pub use onboarding::handle_onboarding;
 pub use peeks::send_expand_peek;
 pub use permission::{send_permission, show_permission_prompt};
 pub use pins::{broadcast_pin_used, broadcast_pins};
-pub use profile_move::{ask_before_profile_move, forget_move_question};
+pub use profile_move::{ProfileMove, ask_before_profile_move, forget_move_question};
 pub use quit::{OpenQuitPrompt, quit_window_closing, show_quit_prompt};
 pub use settings::{broadcast_settings, handle_settings_window, send_quit_warning};
 pub use shortcuts::broadcast_shortcuts;
@@ -151,16 +151,16 @@ pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 /// Tells the page all it shows of `browser`, as it comes in front, and then
 /// that its space is the window's: the page has the new space's tabs as it
 /// switches to it.
-pub fn send_browser(window: &BrowserWindow, browser: &Browser) {
-    send_tabs(window, browser);
-    send_side_panel(window, browser);
+pub fn send_browser(state: &State, window: &BrowserWindow, browser: &Browser) {
+    send_tabs(state, window, browser);
+    send_side_panel(state, window, browser);
     send_site(window, browser);
-    send_extensions(window, browser);
+    send_extensions(state, window, browser);
     send_anchors(window, browser);
-    send_toast(window, browser);
+    send_toast(state, window, browser);
     send_permission(window, browser);
     send_find(window, browser);
-    send_downloads(window, browser);
+    send_downloads(state, window, browser);
     send_indicator(window, browser);
     send_blocked(window);
     send_profile(window);
@@ -235,11 +235,11 @@ fn menu_call<Id: DeserializeOwned>(
 // bar closes. Not a New Tab page's: Chromium would ask for the address field
 // for it (`focus_location_bar`, omnibox.rs), and the omnibox that closed
 // would open again.
-fn give_back_keyboard(browser: &Browser) {
+fn give_back_keyboard(state: &State, browser: &Browser) {
     if let Some(tab) = browser.active_tab()
         && !is_new_tab(&tab.url())
     {
-        give_keyboard(tab);
+        give_keyboard(state, tab);
     }
 }
 

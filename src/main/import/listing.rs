@@ -4,16 +4,13 @@
 // browser's files are read on a thread, and the answer comes back on the
 // main thread.
 
-use std::any::Any;
-use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
-
 use serde::Serialize;
 use wren::{MainThread, Profile, ProfileListEntry};
 
 use super::{Landing, ReadError, SourceProfile, SpaceCount, SpaceSurvey, Survey};
-use crate::app::strings;
-use crate::pages::icons;
+use crate::app::main_thread::MainOnce;
+use crate::app::{State, strings};
+use crate::pages::icons::Icons;
 
 /// A profile of the user's in Wren.
 #[derive(Serialize)]
@@ -140,12 +137,14 @@ pub fn context(mt: MainThread, here: Option<&Profile>, incognito: bool) -> Conte
 /// `here` is the Wren profile the page is in, if it is in one. The apps'
 /// icons are drawn here; their profiles are read on a thread.
 pub fn sources(
+    state: &State,
     mt: MainThread,
     here: Option<String>,
     answer: impl FnOnce(Vec<ListedSource>) + 'static,
 ) {
     let installed = super::installed_sources(SOURCE_ICON_SIZE);
     let wren = mt.profile_list();
+    let icons = state.pages.icons.clone();
     on_a_thread(
         move || {
             installed
@@ -180,7 +179,7 @@ pub fn sources(
                     ListedSource {
                         id: about.id,
                         name: about.name,
-                        icon: icons::id(icon),
+                        icon: icons.id(icon),
                         keeps_spaces: source.keeps_spaces(),
                         profiles: profiles
                             .into_iter()
@@ -193,7 +192,7 @@ pub fn sources(
                                     here.as_deref(),
                                     &wren,
                                 ),
-                                picture: picture.map(icons::id),
+                                picture: picture.map(|png| icons.id(png)),
                             })
                             .collect(),
                         access,
@@ -208,6 +207,7 @@ pub fn sources(
 /// What profile `profile` of source `source` has: `answer` gets it, or why
 /// it could not be read.
 pub fn survey(
+    state: &State,
     source: &str,
     profile: String,
     answer: impl FnOnce(Result<ListedSurvey, String>) + 'static,
@@ -215,15 +215,16 @@ pub fn survey(
     let Some(source) = super::source(source) else {
         return answer(Err(strings::import::errors::NOT_INSTALLED.into()));
     };
+    let icons = state.pages.icons.clone();
     on_a_thread(
         move || {
             let profile = source.profile(&profile).ok()??;
             Some(source.survey(&profile))
         },
-        |_, survey| {
+        move |_, survey| {
             answer(
                 survey
-                    .map(listed_survey)
+                    .map(|survey| listed_survey(&icons, survey))
                     .ok_or_else(|| strings::import::errors::PROFILE_NOT_THERE.into()),
             )
         },
@@ -261,7 +262,7 @@ fn suggested_landing(
 }
 
 // Its extensions' icons are named for the page to fetch.
-fn listed_survey(survey: Survey) -> ListedSurvey {
+fn listed_survey(icons: &Icons, survey: Survey) -> ListedSurvey {
     ListedSurvey {
         spaces: match survey.spaces {
             Some(SpaceSurvey::Counted(count)) if count.spaces > 0 => {
@@ -279,20 +280,12 @@ fn listed_survey(survey: Survey) -> ListedSurvey {
             .map(|extension| ListedExtension {
                 id: extension.id,
                 name: extension.name,
-                icon: extension.icon.map(icons::id).unwrap_or_default(),
+                icon: extension.icon.map(|png| icons.id(png)).unwrap_or_default(),
                 enabled: extension.enabled,
             })
             .collect(),
         access: survey.no_access.then_some(FULL_DISK_ACCESS),
     }
-}
-
-/// What waits on a thread's answer, which cannot leave the main thread.
-type Waiting = Box<dyn FnOnce(MainThread, Box<dyn Any + Send>)>;
-
-thread_local! {
-    static WAITING: RefCell<HashMap<u64, Waiting>> = RefCell::default();
-    static NEXT: Cell<u64> = const { Cell::new(0) };
 }
 
 // Does `work` on a thread of its own, then gives what it made to `then` on
@@ -301,18 +294,12 @@ fn on_a_thread<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
     then: impl FnOnce(MainThread, T) + 'static,
 ) {
-    let id = NEXT.with(|next| next.replace(next.get() + 1));
-    let waiting: Waiting = Box::new(move |mt, value| {
-        if let Ok(value) = value.downcast::<T>() {
-            then(mt, *value);
-        }
-    });
-    WAITING.with(|all| all.borrow_mut().insert(id, waiting));
+    let then = MainOnce::new(then);
     std::thread::spawn(move || {
         let value = work();
         let _ = wren::post_to_main_thread(move |mt| {
-            if let Some(then) = WAITING.with(|all| all.borrow_mut().remove(&id)) {
-                then(mt, Box::new(value));
+            if let Some(then) = then.take() {
+                then(mt, value);
             }
         });
     });

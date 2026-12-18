@@ -35,11 +35,10 @@ struct Started {
     at: Option<(f64, f64)>,
 }
 
-thread_local! {
-    // The window whose shelf shows for Chromium's bubble, and the bubble's
-    // request, which closes as the shelf goes.
-    static SHELF: Cell<Option<(WindowId, Popover)>> = const { Cell::new(None) };
-}
+/// The window whose shelf shows for Chromium's download bubble, and the
+/// bubble's request, which closes as the shelf goes.
+#[derive(Default)]
+pub struct DownloadsShelf(Cell<Option<(WindowId, Popover)>>);
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // The downloads the window lists; "downloads.list" says when they
@@ -48,7 +47,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let _ = web_view.handle("downloads.list", move |()| {
         with_browser(&weak, |found, browser| {
             // Those that started before the page asked are no news to it.
-            let list = downloads::list(browser);
+            let state = weak.state()?;
+            let list = downloads::list(&state, browser);
             found.told.note_downloads(&list);
             Ok(list)
         })
@@ -59,7 +59,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("downloads.history", move |()| {
         with_browser(&weak, |found, browser| {
-            let history = downloads::history(browser);
+            let state = weak.state()?;
+            let history = downloads::history(&state, browser);
             found.told.note_history(&history);
             Ok(history)
         })
@@ -79,9 +80,14 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         let found = call
             .value::<String>()
             .map_err(|error| error.to_string())
-            .and_then(|id| with_browser(&weak, |_, browser| downloads::find(browser, &id)));
+            .and_then(|id| {
+                let state = weak.state()?;
+                with_browser(&weak, |_, browser| {
+                    Ok((state.clone(), downloads::find(browser, &id)?))
+                })
+            });
         match found {
-            Ok(download) => thumbnails::thumbnail(download, move |thumbnail| {
+            Ok((state, download)) => thumbnails::thumbnail(&state, download, move |thumbnail| {
                 // A page that went before its answer is no error.
                 let _ = call.answer(&thumbnail);
             }),
@@ -123,10 +129,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // closes. Any other shelf going is no request's.
     let weak = window.clone();
     let _ = web_view.handle("downloads.shelfDone", move |()| {
-        if let Some((id, _)) = SHELF.get()
+        let state = weak.state()?;
+        if let Some((id, _)) = state.downloads_shelf.0.get()
             && id == weak.id
         {
-            close_shelf_request();
+            close_shelf_request(&state);
         }
         Ok::<_, String>(())
     });
@@ -137,9 +144,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 /// change, and as another Browser comes in front. Each that has started
 /// since, the window the user is in hears of too, after the shelf's list
 /// that has it: it was started there, by what the pointer did, most likely.
-pub fn send_downloads(window: &BrowserWindow, browser: &Browser) {
-    send_history(window, browser);
-    send_list(window, browser);
+pub fn send_downloads(state: &State, window: &BrowserWindow, browser: &Browser) {
+    send_history(state, window, browser);
+    send_list(state, window, browser);
 }
 
 /// Tells `window`'s page of `changed`, downloads whose progress or state
@@ -149,31 +156,32 @@ pub fn send_downloads(window: &BrowserWindow, browser: &Browser) {
 /// changed ("downloads.historyChanged"). The shelf hears its list, as
 /// `send_downloads` tells it.
 pub fn send_download_changes(
+    state: &State,
     window: &BrowserWindow,
     browser: &Browser,
     changed: &[(&Download, &Profile)],
 ) {
     if !window.is_mini_wren() {
-        let items = downloads::items_of(browser, changed.iter().copied());
+        let items = downloads::items_of(state, browser, changed.iter().copied());
         match window.told.note_history_changes(items) {
             Some(news) if news.is_empty() => {}
             Some(news) => {
                 let _ = window.page.web_view.send("downloads.historyChanged", &news);
             }
-            None => send_history(window, browser),
+            None => send_history(state, window, browser),
         }
     }
-    send_list(window, browser);
+    send_list(state, window, browser);
 }
 
 // Tells `window`'s page of the Library's history, unless it is as it was
 // told last.
-fn send_history(window: &BrowserWindow, browser: &Browser) {
+fn send_history(state: &State, window: &BrowserWindow, browser: &Browser) {
     // A Mini Wren has no Library.
     if window.is_mini_wren() {
         return;
     }
-    let history = downloads::history(browser);
+    let history = downloads::history(state, browser);
     if window.told.note_history(&history) {
         let _ = window.page.web_view.send("downloads.history", &history);
     }
@@ -182,8 +190,8 @@ fn send_history(window: &BrowserWindow, browser: &Browser) {
 // Tells `window`'s page of the shelf's list, unless it is as it was told
 // last, and of each download that has started since, as `send_downloads`
 // says.
-fn send_list(window: &BrowserWindow, browser: &Browser) {
-    let list = downloads::list(browser);
+fn send_list(state: &State, window: &BrowserWindow, browser: &Browser) {
+    let list = downloads::list(state, browser);
     let Some(started) = window.told.note_downloads(&list) else {
         return;
     };
@@ -253,12 +261,18 @@ pub fn show_downloads_bubble(
     let download = request.download.map(|download| download.id().to_string());
     let state = Rc::downgrade(state);
     mt.later(move |_| {
-        let window = state.upgrade().and_then(|state| state.windows.get(id));
+        let Some(state) = state.upgrade() else {
+            if automatic {
+                let _ = popover.close();
+            }
+            return;
+        };
+        let window = state.windows.get(id);
         match window {
             Some(window) if automatic => {
                 // One shelf at a time: a request it showed for before closes.
-                close_shelf_request();
-                SHELF.set(Some((id, popover)));
+                close_shelf_request(&state);
+                state.downloads_shelf.0.set(Some((id, popover)));
                 let _ = window.page.web_view.send("downloads.showShelf", &());
             }
             Some(window) => send_reveal(&window, download),
@@ -277,8 +291,8 @@ pub fn show_downloads_bubble(
 }
 
 // Closes the request of Chromium's bubble a shelf shows for, if one does.
-fn close_shelf_request() {
-    if let Some((_, popover)) = SHELF.take() {
+fn close_shelf_request(state: &State) {
+    if let Some((_, popover)) = state.downloads_shelf.0.take() {
         let _ = popover.close();
     }
 }

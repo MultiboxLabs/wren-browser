@@ -126,7 +126,7 @@ fn front_menu(state: &State) -> Front {
             .windows
             .active(Kind::Tabbed)
             .and_then(|window| window.browser())
-            .and_then(|browser| peeks::active(&browser))
+            .and_then(|browser| peeks::active(state, &browser))
             .is_some(),
         // The window in use alone, a Mini Wren too: none while a window of
         // no Browser, such as Settings, is key (app/commands.rs).

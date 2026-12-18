@@ -27,7 +27,7 @@ pub fn close(state: &Rc<State>, mt: MainThread, id: WindowId) {
     };
     ipc::quit_window_closing(state, id);
     // A move its page asks about waits for an answer that can't come now.
-    ipc::forget_move_question(id);
+    ipc::forget_move_question(state, id);
     if window.has_browsers() {
         let state = Rc::downgrade(state);
         let closed = window.clone();
@@ -63,7 +63,7 @@ pub fn close_tab(state: &Rc<State>, mt: MainThread, window: &BrowserWindow) {
         return;
     }
     let active = window
-        .browser_with_tabs()
+        .browser_with_tabs(state)
         .and_then(|browser| Some((browser.active_tab()?, browser)));
     match active {
         Some((tab, browser)) => {
@@ -92,7 +92,7 @@ pub fn browser_closed(state: &Rc<State>, mt: MainThread, browser: &Browser) {
     if window.is_mini_wren() {
         windows::mini_wren::closed(state, &window);
         ipc::quit_window_closing(state, window.id);
-        ipc::forget_move_question(window.id);
+        ipc::forget_move_question(state, window.id);
         state.windows.remove(window.id);
         return;
     }

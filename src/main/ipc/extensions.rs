@@ -3,7 +3,7 @@ use wren::{Browser, WebView};
 
 use super::{WindowRef, failed, with_browser};
 use crate::analytics::Event;
-use crate::pages::icons;
+use crate::app::State;
 use crate::windows::BrowserWindow;
 
 /// An extension's action, as the page info popover lists it and the
@@ -34,7 +34,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     // "extensions.actions" says when they change.
     let weak = window.clone();
     let _ = web_view.handle("extensions.actions", move |()| {
-        with_browser(&weak, |_, browser| Ok(actions(browser)))
+        with_browser(&weak, |_, browser| {
+            let state = weak.state()?;
+            Ok(actions(&state, browser))
+        })
     });
 
     // As a click on its button: its popup, below its anchor.
@@ -75,11 +78,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
 /// Tells the page the extensions' actions changed: which there are, their
 /// pins, icons or badges.
-pub fn send_extensions(window: &BrowserWindow, browser: &Browser) {
+pub fn send_extensions(state: &State, window: &BrowserWindow, browser: &Browser) {
     let _ = window
         .page
         .web_view
-        .send("extensions.actions", &actions(browser));
+        .send("extensions.actions", &actions(state, browser));
 }
 
 /// Tells the page there are no extensions' buttons: its space has no
@@ -91,7 +94,7 @@ pub fn send_no_extensions(window: &BrowserWindow) {
         .send("extensions.actions", &Vec::<Action>::new());
 }
 
-fn actions(browser: &Browser) -> Vec<Action> {
+fn actions(app: &State, browser: &Browser) -> Vec<Action> {
     browser
         .extension_action_ids()
         .into_iter()
@@ -104,7 +107,7 @@ fn actions(browser: &Browser) -> Vec<Action> {
                 popped_out: state.is_some_and(|state| state.popped_out),
                 icon: browser
                     .extension_action_icon_png(&id, 28, 2.0, true)
-                    .map(icons::id),
+                    .map(|png| app.pages.icons.id(png)),
                 id,
             }
         })

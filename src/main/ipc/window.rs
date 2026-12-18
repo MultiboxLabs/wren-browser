@@ -86,8 +86,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("window.giveBackKeyboard", move |()| {
         with_window(&weak, |window| {
+            let state = weak.state()?;
             if let Some(browser) = window.browser() {
-                give_back_keyboard(&browser);
+                give_back_keyboard(&state, &browser);
             }
             Ok(())
         })
@@ -141,7 +142,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("window.lockTabInput", move |call: LockTabInput| {
         with_window(&weak, |window| {
-            input::set_on_window(window, call.lock, call.held);
+            let state = weak.state()?;
+            input::set_on_window(&state, window, call.lock, call.held);
             Ok(())
         })
     });
@@ -152,7 +154,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // shows its Browser with only its placeholder, then opens them.
     let weak = window.clone();
     let _ = web_view.handle("window.hasActiveTab", move |()| {
-        with_window(&weak, |window| Ok(window.active_tab().is_some()))
+        with_window(&weak, |window| {
+            let state = weak.state()?;
+            Ok(window.active_tab(&state).is_some())
+        })
     });
 
     // Brings a space forward in the window; "window.space" follows.

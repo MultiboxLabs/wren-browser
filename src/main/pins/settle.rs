@@ -56,24 +56,26 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
     let mut kept_pins = false;
     // The pins whose last use alone changed, and when it was.
     let mut used: Vec<(PinId, i64)> = Vec::new();
-    let openings = open::openings(browser);
+    let openings = open::openings(state, browser);
     // A second tab that claims a side another has is no pin's.
-    for (tab, claim) in roles::claims(browser) {
+    for (tab, claim) in roles::claims(state, browser) {
         let found = openings.iter().find(|each| each.pin == claim.pin);
         if !found.is_some_and(|opening| opening.sides.contains(&Some(tab))) {
             changed = true;
-            roles::release(tab);
+            roles::release(state, tab);
         }
     }
     for opening in openings {
-        let Some(shown) =
-            open::read_kept(opening.pin, |kept| is_shown(kept, browser, place.as_ref()))
-        else {
+        let Some(shown) = open::read_kept(state, opening.pin, |kept| {
+            is_shown(kept, browser, place.as_ref())
+        }) else {
             continue;
         };
         if !shown || is_open_elsewhere(state, browser, opening.pin) {
             changed = true;
-            opening.tabs().into_iter().for_each(roles::release);
+            for tab in opening.tabs() {
+                roles::release(state, tab);
+            }
             continue;
         }
         let found: Vec<Option<BrowserTab>> = opening
@@ -99,12 +101,12 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
         }
     }
     for tab in pinned {
-        if roles::of(tab) == Role::Listed {
+        if roles::of(state, tab) == Role::Listed {
             changed = true;
             relink(state, browser, place.as_ref(), tab);
         }
     }
-    open::forget_unopened();
+    open::forget_unopened(state);
     // A pin's last use changes as its tab is switched to or from, which is
     // often, so the pages are told it alone, without reading every pin
     // again; unless they read them all for another change.
@@ -135,12 +137,14 @@ fn is_open_elsewhere(state: &State, browser: &Browser, pin: PinId) -> bool {
     let Some(window) = state.windows.of(browser) else {
         return false;
     };
-    roles::claims_of(pin).into_iter().any(|(tab, claim)| {
-        !claim.closing
-            && tab
-                .browser()
-                .is_some_and(|other| other != *browser && window.has_browser(&other))
-    })
+    roles::claims_of(state, pin)
+        .into_iter()
+        .any(|(tab, claim)| {
+            !claim.closing
+                && tab
+                    .browser()
+                    .is_some_and(|other| other != *browser && window.has_browser(&other))
+        })
 }
 
 // A pin's tabs, if they are all open and pinned, and a split pin's two are
@@ -165,7 +169,11 @@ fn end_broken(state: &State, opening: &Opening, found: &[Option<BrowserTab>]) {
     match (left, found.len()) {
         (Some(_), _) if opening.closing => {}
         (Some(side), 2) => keep_side(state, opening, side, found),
-        _ => opening.tabs().into_iter().for_each(roles::release),
+        _ => {
+            for tab in opening.tabs() {
+                roles::release(state, tab);
+            }
+        }
     }
 }
 
@@ -175,11 +183,13 @@ fn keep_side(state: &State, opening: &Opening, side: usize, found: &[Option<Brow
     let Some(tab) = found[side] else { return };
     if let Err(error) = open::split_to_tab(state, opening.pin, side, tab) {
         eprintln!("Wren could not keep a split pin's tab: {error}");
-        opening.tabs().into_iter().for_each(roles::release);
+        for tab in opening.tabs() {
+            roles::release(state, tab);
+        }
         return;
     }
     for other in opening.tabs().into_iter().filter(|other| *other != tab) {
-        roles::release(other);
+        roles::release(state, other);
     }
     crate::ipc::broadcast_pins(state);
 }
@@ -193,7 +203,7 @@ fn look_fields() -> TabFields {
 // Keeps the look of the pin `tab` is open for, if it is a pin's
 // (`keep_look`). Whether it changed.
 fn keep_look_of(state: &State, tab: BrowserTab) -> bool {
-    match roles::of(tab) {
+    match roles::of(state, tab) {
         Role::Pin(claim) => keep_look(state, claim.pin, claim.side, tab),
         _ => false,
     }
@@ -204,7 +214,7 @@ fn keep_look_of(state: &State, tab: BrowserTab) -> bool {
 // Chromium has fetched it, after its page has loaded: until then, the page
 // keeps the one it had.
 fn keep_look(state: &State, pin: PinId, side: usize, tab: BrowserTab) -> bool {
-    let Some(page) = open::kept(pin).and_then(|kept| kept.pages.get(side).cloned()) else {
+    let Some(page) = open::kept(state, pin).and_then(|kept| kept.pages.get(side).cloned()) else {
         return false;
     };
     if is_away(&page.url, &tab.url()) || tab.state().is_ok_and(|state| state.shows_loading) {
@@ -230,10 +240,11 @@ fn keep_split(state: &State, browser: &Browser, pin: PinId, whole: &[BrowserTab]
     let [first, second] = whole else {
         return false;
     };
-    let Some(kept) = open::read_kept(pin, |kept| kept.split).flatten() else {
+    let Some(kept) = open::read_kept(state, pin, |kept| kept.split).flatten() else {
         return false;
     };
-    let Some(split) = tabs::split_of(*first).filter(|split| !tabs::divider::is_dragged(*split))
+    let Some(split) =
+        tabs::split_of(*first).filter(|split| !tabs::divider::is_dragged(state, *split))
     else {
         return false;
     };
@@ -250,7 +261,7 @@ fn keep_split(state: &State, browser: &Browser, pin: PinId, whole: &[BrowserTab]
     }
     // Each other Browser's, once: both its tabs are in the one split.
     let mut arranged: Vec<TabSplit> = Vec::new();
-    for (tab, _) in roles::claims_of(pin) {
+    for (tab, _) in roles::claims_of(state, pin) {
         let elsewhere = tab.browser().is_some_and(|other| other != *browser);
         let Some(split) =
             tabs::split_of(tab).filter(|split| elsewhere && !arranged.contains(split))
@@ -282,7 +293,7 @@ fn keep_active(state: &State, pin: PinId, whole: &[BrowserTab]) -> Option<i64> {
         .filter_map(|tab| tabs::last_active(*tab).duration_since(UNIX_EPOCH).ok())
         .map(|since| since.as_secs() as i64)
         .max()?;
-    if open::read_kept(pin, |kept| kept.last_active == Some(at)) == Some(true) {
+    if open::read_kept(state, pin, |kept| kept.last_active == Some(at)) == Some(true) {
         return None;
     }
     if let Err(error) = open::set_active(state, pin, at) {
@@ -299,7 +310,7 @@ fn keep_active(state: &State, pin: PinId, whole: &[BrowserTab]) -> Option<i64> {
 // tab of the list, and is unpinned. A pin that has moved to another space
 // since would be drawn in no sidebar of this one.
 fn relink(state: &State, browser: &Browser, place: Option<&Place>, tab: BrowserTab) {
-    let pin = roles::closed_pin(&tab.persistent_id())
+    let pin = roles::closed_pin(state, &tab.persistent_id())
         .filter(|pin| open::opening_near(state, browser, *pin).is_none())
         .and_then(|pin| pin_for(state, place?, pin).ok());
     let linked = match pin {
@@ -311,6 +322,6 @@ fn relink(state: &State, browser: &Browser, place: Option<&Place>, tab: BrowserT
         _ => false,
     };
     if !linked {
-        roles::release(tab);
+        roles::release(state, tab);
     }
 }

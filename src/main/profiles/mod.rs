@@ -10,8 +10,23 @@ use std::rc::Rc;
 use wren::{Error, MainThread, Profile, ProfileKind};
 
 use crate::app::State;
+use crate::db::Settings;
 use crate::spaces;
 use crate::windows;
+
+/// What `profiles/` keeps between calls: the filling settings and loaded
+/// profiles (filling.rs).
+pub struct Profiles {
+    pub(crate) filling: filling::Filling,
+}
+
+impl Profiles {
+    pub fn new(settings: &Settings) -> Profiles {
+        Profiles {
+            filling: filling::Filling::new(settings),
+        }
+    }
+}
 
 /// Makes a profile named `name`, with no space, and gives `done` its ID
 /// once it is made.
@@ -98,8 +113,8 @@ pub fn list_changed(state: &Rc<State>, mt: MainThread) {
 
 /// `profile` opened: it follows the filling settings, and keeps its session
 /// data.
-pub fn opened(profile: &Profile) {
-    filling::opened(profile);
+pub fn opened(state: &State, profile: &Profile) {
+    filling::opened(state, profile);
     keep_session_data(profile);
 }
 

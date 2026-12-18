@@ -50,7 +50,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     first.and_then(BrowserTab::browser).as_ref() == Some(browser)
                 })
                 .ok_or("There is no such split.")?;
-            divider::set_ratio(split, to.ratio, to.dragging).map_err(failed)
+            let state = weak.state()?;
+            divider::set_ratio(&state, split, to.ratio, to.dragging).map_err(failed)
         })
     });
 }

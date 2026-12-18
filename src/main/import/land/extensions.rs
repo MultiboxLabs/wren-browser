@@ -11,16 +11,17 @@ use std::collections::HashMap;
 
 use wren::{Error, Profile};
 
-thread_local! {
-    /// The pins still to make or undo, in order, by the ID of the profile
-    /// they're in.
-    static WAITING: RefCell<HashMap<String, Vec<(String, bool)>>> = RefCell::default();
-}
+use crate::app::State;
+
+/// The pins still to make or undo, in order, by the ID of the profile
+/// they're in.
+#[derive(Default)]
+pub(crate) struct Waiting(RefCell<HashMap<String, Vec<(String, bool)>>>);
 
 /// Pins each extension of `pins` in `profile` as the source did: each by
 /// its ID, with its place among the source's pins, or none if the source
 /// did not pin it.
-pub fn pin(profile: &Profile, mut pins: Vec<(String, Option<usize>)>) {
+pub fn pin(state: &State, profile: &Profile, mut pins: Vec<(String, Option<usize>)>) {
     // Those it did not pin first, then its pins in their order.
     pins.sort_by_key(|(_, place)| *place);
     let pinned = profile.pinned_extensions();
@@ -28,21 +29,26 @@ pub fn pin(profile: &Profile, mut pins: Vec<(String, Option<usize>)>) {
         .into_iter()
         .map(|(id, place)| (id, place.is_some()))
         .filter(|(id, pin)| pinned.contains(id) != *pin);
-    WAITING.with_borrow_mut(|waiting| {
-        waiting.entry(profile.id()).or_default().extend(changes);
-    });
-    retry(profile);
+    state
+        .import
+        .extension_pins
+        .0
+        .borrow_mut()
+        .entry(profile.id())
+        .or_default()
+        .extend(changes);
+    retry(state, profile);
 }
 
 /// Makes the pins waiting in `profile` that Chromium now allows.
-pub fn retry(profile: &Profile) {
+pub fn retry(state: &State, profile: &Profile) {
     let id = profile.id();
-    let Some(pins) = WAITING.with_borrow_mut(|waiting| waiting.remove(&id)) else {
+    let Some(pins) = state.import.extension_pins.0.borrow_mut().remove(&id) else {
         return;
     };
     let left = pin_in_order(profile, pins);
     if !left.is_empty() {
-        WAITING.with_borrow_mut(|waiting| waiting.insert(id, left));
+        state.import.extension_pins.0.borrow_mut().insert(id, left);
     }
 }
 

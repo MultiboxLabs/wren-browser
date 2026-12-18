@@ -16,6 +16,7 @@ use super::groups::Group;
 use super::splits::Split;
 use super::window::page_space;
 use super::{WindowRef, with_window};
+use crate::app::State;
 use crate::db::{PinId, SpaceId};
 use crate::pins;
 use crate::sidebar::items::carry;
@@ -84,8 +85,8 @@ enum PageRole {
 }
 
 impl PageRole {
-    fn of(tab: BrowserTab) -> PageRole {
-        match roles::of(tab) {
+    fn of(state: &State, tab: BrowserTab) -> PageRole {
+        match roles::of(state, tab) {
             Role::Listed => PageRole::Listed,
             Role::Pin(_) => PageRole::Pin,
             Role::Peek { .. } => PageRole::Peek,
@@ -166,7 +167,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     // says when one's change.
     let weak = window.clone();
     let _ = web_view.handle("browser.tabs", move |()| {
-        with_window(&weak, |window| Ok(every_tab_list(window)))
+        with_window(&weak, |window| {
+            let state = weak.state()?;
+            Ok(every_tab_list(&state, window))
+        })
     });
 }
 
@@ -205,12 +209,15 @@ pub struct TabChanges {
 
 impl TabChanges {
     /// Hears one of the Browser's changes.
-    pub fn hear(&mut self, change: &Change) {
+    pub fn hear(&mut self, state: &State, change: &Change) {
         match change.kind {
             ChangeKind::Tabs => self.listed = true,
             // The page draws a split at its own ratio while its divider
             // is dragged, and is sent it as the drag ends.
-            ChangeKind::Split if change.split.is_some_and(divider::is_dragged) => {}
+            ChangeKind::Split
+                if change
+                    .split
+                    .is_some_and(|split| divider::is_dragged(state, split)) => {}
             ChangeKind::Group | ChangeKind::Split | ChangeKind::Fullscreen => self.whole = true,
             ChangeKind::Tab => {
                 let Some(tab) = change.tab else { return };
@@ -243,7 +250,7 @@ impl TabChanges {
     /// order, or when the page has not been sent it yet, so has nothing to
     /// change; it says all the rest. Otherwise, which tab is active, if
     /// that changed, and the tabs that changed.
-    pub fn send(self, window: &BrowserWindow, browser: &Browser) {
+    pub fn send(self, state: &State, window: &BrowserWindow, browser: &Browser) {
         if !self.listed && !self.whole && self.changed.is_empty() {
             return;
         }
@@ -253,7 +260,7 @@ impl TabChanges {
             !page.is_order(browser, &ids)
         };
         if self.whole || !page.has_order(browser) || (self.listed && reordered()) {
-            return send_tabs(window, browser);
+            return send_tabs(state, window, browser);
         }
         let space = page_space(window.place_of(browser));
         if self.listed {
@@ -270,9 +277,9 @@ impl TabChanges {
                 tabs: self
                     .changed
                     .into_iter()
-                    .map(|tab| tab_of(window, tab, tab.state().ok()))
+                    .map(|tab| tab_of(state, window, tab, tab.state().ok()))
                     .collect(),
-                links: links(browser),
+                links: links(state, browser),
             };
             send_counted(window, "browser.tabsChanged", &changed);
         }
@@ -281,8 +288,8 @@ impl TabChanges {
 
 /// Tells the page the tabs changed: which there are, their order, a tab's
 /// title, address, or state, or which is active.
-pub fn send_tabs(window: &BrowserWindow, browser: &Browser) {
-    send_counted(window, "browser.tabs", &tab_list(window, browser));
+pub fn send_tabs(state: &State, window: &BrowserWindow, browser: &Browser) {
+    send_counted(window, "browser.tabs", &tab_list(state, window, browser));
 }
 
 /// Tells the page there are no tabs: its space has no Browser.
@@ -327,11 +334,11 @@ fn no_tabs(space: Option<SpaceId>, front: bool) -> Tabs {
 
 // The tabs of each of the window's Browsers. Its place in front without
 // one has none, unless one is on the way: the page waits for its tabs.
-fn every_tab_list(window: &BrowserWindow) -> Vec<Tabs> {
+fn every_tab_list(state: &State, window: &BrowserWindow) -> Vec<Tabs> {
     let mut every: Vec<Tabs> = window
         .browsers()
         .iter()
-        .map(|browser| tab_list(window, browser))
+        .map(|browser| tab_list(state, window, browser))
         .collect();
     if let Some(place) = window.place()
         && window.browser().is_none()
@@ -344,23 +351,23 @@ fn every_tab_list(window: &BrowserWindow) -> Vec<Tabs> {
 
 // The Browser's tabs, whole, which the page is sent: their IDs are kept as
 // the order the page has (`PageTabs::listed`).
-fn tab_list(window: &BrowserWindow, browser: &Browser) -> Tabs {
+fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Tabs {
     let mut groups: Vec<TabGroup> = Vec::new();
     let mut splits: Vec<TabSplit> = Vec::new();
     let tabs: Vec<Tab> = browser
         .tabs()
         .into_iter()
         .map(|tab| {
-            let state = tab.state().ok();
-            let group = state.and_then(|state| state.group);
+            let tab_state = tab.state().ok();
+            let group = tab_state.and_then(|tab_state| tab_state.group);
             if let Some(group) = group.filter(|group| !groups.contains(group)) {
                 groups.push(group);
             }
-            let split = state.and_then(|state| state.split);
+            let split = tab_state.and_then(|tab_state| tab_state.split);
             if let Some(split) = split.filter(|split| !splits.contains(split)) {
                 splits.push(split);
             }
-            tab_of(window, tab, state)
+            tab_of(state, window, tab, tab_state)
         })
         .collect();
     window
@@ -374,28 +381,31 @@ fn tab_list(window: &BrowserWindow, browser: &Browser) -> Tabs {
         tabs,
         active: browser.active_tab().map(BrowserTab::id),
         full_screen: browser.fullscreen_tab().map(BrowserTab::id),
-        groups: groups.into_iter().map(Group::new).collect(),
+        groups: groups
+            .into_iter()
+            .map(|group| Group::new(state, group))
+            .collect(),
         splits: splits.into_iter().filter_map(Split::new).collect(),
-        links: links(browser),
-        peeks: roles::peeks(browser)
+        links: links(state, browser),
+        peeks: roles::peeks(state, browser)
             .into_iter()
             .map(|(tab, behind)| Peek {
                 tab: tab.id(),
                 behind: behind.id(),
-                from: roles::peek_from(tab),
+                from: roles::peek_from(state, tab),
             })
             .collect(),
     }
 }
 
 // A tab as the list draws it, with its state, read once by the caller.
-fn tab_of(window: &BrowserWindow, tab: BrowserTab, state: Option<TabState>) -> Tab {
+fn tab_of(app: &State, window: &BrowserWindow, tab: BrowserTab, state: Option<TabState>) -> Tab {
     let alert = |alert| state.is_some_and(|state| state.alert_set().contains(alert));
     Tab {
         id: tab.id(),
         title: window.told.tabs.title(tab),
         url: window.told.tabs.url(tab),
-        favicon: window.told.tabs.favicon(tab),
+        favicon: window.told.tabs.favicon(&app.pages.icons, tab),
         loading: state.is_some_and(|state| state.shows_loading),
         progress: state.map_or(0, |state| state.load_progress),
         can_go_back: back::can_go_back(window, tab),
@@ -413,8 +423,8 @@ fn tab_of(window: &BrowserWindow, tab: BrowserTab, state: Option<TabState>) -> T
         split: state
             .and_then(|state| state.split)
             .map(|split| split.to_string()),
-        role: role_for_page(tab, state),
-        carry: carry::tab_token(tab),
+        role: role_for_page(app, tab, state),
+        carry: carry::tab_token(app, tab),
     }
 }
 
@@ -422,16 +432,16 @@ fn tab_of(window: &BrowserWindow, tab: BrowserTab, state: Option<TabState>) -> T
 // pinning and the tab's role disagree, which the pins settle as they follow
 // each change (`pins::settle`): one that lasts is a mistake in
 // what gives the roles.
-fn role_for_page(tab: BrowserTab, state: Option<TabState>) -> PageRole {
-    let role = PageRole::of(tab);
+fn role_for_page(app: &State, tab: BrowserTab, state: Option<TabState>) -> PageRole {
+    let role = PageRole::of(app, tab);
     let pinned = matches!(
-        roles::of(tab),
+        roles::of(app, tab),
         Role::Pin(_) | Role::Peek { .. } | Role::Leaving
     );
     if cfg!(debug_assertions) && state.is_some_and(|state| state.pinned != pinned) {
         eprintln!(
             "Wren has a tab whose role and pinning disagree: {:?}, pinned {}.",
-            roles::of(tab),
+            roles::of(app, tab),
             !pinned
         );
     }
@@ -439,8 +449,8 @@ fn role_for_page(tab: BrowserTab, state: Option<TabState>) -> PageRole {
 }
 
 // The pins open in the Browser, by their tabs' IDs of this launch.
-fn links(browser: &Browser) -> Vec<Link> {
-    pins::open_pins(browser)
+fn links(state: &State, browser: &Browser) -> Vec<Link> {
+    pins::open_pins(state, browser)
         .into_iter()
         .map(|open| Link {
             pin: open.pin,

@@ -7,12 +7,15 @@
 // what was typed in its page and its sign-ins stay with the profile it
 // left.
 
+use std::rc::Rc;
+
 use wren::{
     Browser, BrowserTab, BrowserType, Error, MainThread, SplitLayout, TabGroupColor, TabSplit,
     TabState,
 };
 
 use super::{at_list, in_group, is_new_tab, placeholder};
+use crate::app::State;
 
 /// Closes `moving`, tabs of one Browser of a profile not `browser`'s, all
 /// or none, then makes them again at `to` among `browser`'s listed tabs
@@ -24,6 +27,7 @@ use super::{at_list, in_group, is_new_tab, placeholder};
 /// If a tab cannot be made once they have closed, those made already close
 /// too, and Reopen Closed Tab can bring the old ones back.
 pub fn recreate_in(
+    state: &Rc<State>,
     mt: MainThread,
     browser: &Browser,
     moving: &[BrowserTab],
@@ -36,7 +40,7 @@ pub fn recreate_in(
         let shape = Shape::read(&from, moving)?;
         // A popup closes with its tab, as it should.
         if from.browser_type() == BrowserType::Normal {
-            placeholder::stand_in_behind(&from, moving)?;
+            placeholder::stand_in_behind(state, &from, moving)?;
         }
         Ok(shape)
     })();
@@ -45,8 +49,12 @@ pub fn recreate_in(
         Err(error) => return done(Err(error)),
     };
     let browser = browser.clone();
+    let weak = Rc::downgrade(state);
     BrowserTab::close_all(moving, move |result| {
-        done(result.and_then(|()| shape.make(mt, &browser, to)));
+        done(result.and_then(|()| {
+            let state = weak.upgrade().ok_or(Error::Closed)?;
+            shape.make(&state, mt, &browser, to)
+        }));
     });
 }
 
@@ -114,8 +122,14 @@ impl Shape {
     // Makes the tabs in `browser`, one after another from `to`, then joins
     // them. Splits first, as a split whose two tabs join a group in one
     // call stays one. If any of it fails, the tabs made close.
-    fn make(&self, mt: MainThread, browser: &Browser, to: usize) -> Result<Vec<BrowserTab>, Error> {
-        let at = at_list(browser, to);
+    fn make(
+        &self,
+        state: &State,
+        mt: MainThread,
+        browser: &Browser,
+        to: usize,
+    ) -> Result<Vec<BrowserTab>, Error> {
+        let at = at_list(state, browser, to);
         let mut made = Vec::with_capacity(self.urls.len());
         let built = (|| {
             for (index, url) in self.urls.iter().enumerate() {

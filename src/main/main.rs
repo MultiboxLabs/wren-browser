@@ -94,15 +94,14 @@ fn main() {
     startup.chromium_switches = merge_disabled_features(switches);
     extensions::components::ship(&mut startup);
     // Not in a performance run, which measures the app alone.
-    if perf.is_none() {
-        extensions::ad_block::ship(&mut startup);
-    }
-    let state = Rc::new(State::new(data, channel, perf));
+    let ad_block_at = perf
+        .is_none()
+        .then(|| extensions::ad_block::ship(&mut startup));
+    let state = Rc::new(State::new(data, channel, perf, source, ad_block_at));
     let status = wren::run(
         startup,
         Wren {
             state: state.clone(),
-            source,
         },
     );
     // Drops the pages and their windows before the process ends.

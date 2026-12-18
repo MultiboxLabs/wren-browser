@@ -16,6 +16,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use wren::{NativePort, NativePortEvent, Profile};
 
+use crate::app::State;
 use crate::pages::{self, Page, SCHEME};
 
 /// The pages Wren Components relays, which bridge/worker.js lists too.
@@ -30,10 +31,12 @@ enum Session {
 
 type Handler = Rc<dyn Fn(Call)>;
 
-thread_local! {
-    static SESSIONS: RefCell<HashMap<NativePort, Session>> = RefCell::default();
+/// The active native-port sessions and page call handlers for Wren Components.
+#[derive(Default)]
+pub(crate) struct Bridge {
+    sessions: RefCell<HashMap<NativePort, Session>>,
     // By page (its host) and call.
-    static HANDLERS: RefCell<HashMap<(&'static str, String), Handler>> = RefCell::default();
+    handlers: RefCell<HashMap<(&'static str, String), Handler>>,
 }
 
 /// One call of a page's, to answer once, then or later. One that is never
@@ -88,31 +91,38 @@ impl Drop for Call {
 
 /// Answers `page`'s call `name` with `handler`, which answers the `Call`
 /// itself, then or later.
-pub fn handle_call(page: &'static Page, name: &str, handler: impl Fn(Call) + 'static) {
-    HANDLERS.with(|handlers| {
-        handlers
-            .borrow_mut()
-            .insert((page.host, name.to_owned()), Rc::new(handler))
-    });
+pub fn handle_call(
+    state: &State,
+    page: &'static Page,
+    name: &str,
+    handler: impl Fn(Call) + 'static,
+) {
+    state
+        .extensions
+        .bridge
+        .handlers
+        .borrow_mut()
+        .insert((page.host, name.to_owned()), Rc::new(handler));
 }
 
 /// Sends every open `page` the message `event`, with `value`, as `wren.on`
 /// gets one.
-pub fn send<V: Serialize + ?Sized>(page: &Page, event: &str, value: &V) {
+pub fn send<V: Serialize + ?Sized>(state: &State, page: &Page, event: &str, value: &V) {
     let Ok(value) = serde_json::to_value(value) else {
         return;
     };
     let message = json!({ "event": event, "value": value });
-    let ports: Vec<NativePort> = SESSIONS.with(|sessions| {
-        sessions
-            .borrow()
-            .iter()
-            .filter(|(_, session)| {
-                matches!(session, Session::Open { page: host, .. } if *host == page.host)
-            })
-            .map(|(port, _)| *port)
-            .collect()
-    });
+    let ports: Vec<NativePort> = state
+        .extensions
+        .bridge
+        .sessions
+        .borrow()
+        .iter()
+        .filter(|(_, session)| {
+            matches!(session, Session::Open { page: host, .. } if *host == page.host)
+        })
+        .map(|(port, _)| *port)
+        .collect();
     for port in ports {
         send_to(port, &message);
     }
@@ -127,33 +137,49 @@ fn send_to(port: NativePort, message: &Value) {
 }
 
 /// Each event of each of Wren Components' ports (components.rs).
-pub fn serve(port: NativePort, event: NativePortEvent) {
+pub fn serve(state: &State, port: NativePort, event: NativePortEvent) {
     match event {
         NativePortEvent::Opened => {
-            SESSIONS.with(|sessions| sessions.borrow_mut().insert(port, Session::Waiting));
+            state
+                .extensions
+                .bridge
+                .sessions
+                .borrow_mut()
+                .insert(port, Session::Waiting);
         }
-        NativePortEvent::Message(json) => receive(port, &json),
+        NativePortEvent::Message(json) => receive(state, port, &json),
         NativePortEvent::Closed => {
-            SESSIONS.with(|sessions| sessions.borrow_mut().remove(&port));
+            state.extensions.bridge.sessions.borrow_mut().remove(&port);
         }
     }
 }
 
-fn receive(port: NativePort, json: &str) {
+fn receive(state: &State, port: NativePort, json: &str) {
     let Ok(message) = serde_json::from_str::<Value>(json) else {
-        return refuse(port);
+        return refuse(state, port);
     };
-    let session = SESSIONS.with(|sessions| sessions.borrow().get(&port).copied());
+    let session = state
+        .extensions
+        .bridge
+        .sessions
+        .borrow()
+        .get(&port)
+        .copied();
     match session {
         // Its first message: which page it is.
         Some(Session::Waiting) => match opened(&message) {
             Some(open) => {
-                SESSIONS.with(|sessions| sessions.borrow_mut().insert(port, open));
+                state
+                    .extensions
+                    .bridge
+                    .sessions
+                    .borrow_mut()
+                    .insert(port, open);
             }
-            None => refuse(port),
+            None => refuse(state, port),
         },
-        Some(Session::Open { page, incognito }) => call(port, page, incognito, message),
-        None => refuse(port),
+        Some(Session::Open { page, incognito }) => call(state, port, page, incognito, message),
+        None => refuse(state, port),
     }
 }
 
@@ -171,15 +197,20 @@ fn opened(message: &Value) -> Option<Session> {
     })
 }
 
-fn call(port: NativePort, page: &'static str, incognito: bool, message: Value) {
+fn call(state: &State, port: NativePort, page: &'static str, incognito: bool, message: Value) {
     let (Some(id), Some(name)) = (
         message.get("id").and_then(Value::as_u64),
         message.get("call").and_then(Value::as_str),
     ) else {
-        return refuse(port);
+        return refuse(state, port);
     };
-    let handler =
-        HANDLERS.with(|handlers| handlers.borrow().get(&(page, name.to_owned())).cloned());
+    let handler = state
+        .extensions
+        .bridge
+        .handlers
+        .borrow()
+        .get(&(page, name.to_owned()))
+        .cloned();
     let call = Call {
         port,
         id,
@@ -194,7 +225,7 @@ fn call(port: NativePort, page: &'static str, incognito: bool, message: Value) {
 }
 
 // A port that says what it should not: it is closed, and `Closed` follows.
-fn refuse(port: NativePort) {
-    SESSIONS.with(|sessions| sessions.borrow_mut().remove(&port));
+fn refuse(state: &State, port: NativePort) {
+    state.extensions.bridge.sessions.borrow_mut().remove(&port);
     let _ = port.close();
 }

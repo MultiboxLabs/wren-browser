@@ -14,9 +14,11 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use wren::{Browser, BrowserTab, Error};
 
+use crate::app::State;
 use crate::db::PinId;
 
 /// What a tab is.
@@ -63,71 +65,111 @@ struct Held {
     persistent: String,
 }
 
-thread_local! {
+/// The sole table of what each tab is, and which pin each closed pin tab
+/// belonged to for Reopen Closed Tab.
+#[derive(Clone, Default)]
+pub(crate) struct Roles(Rc<Inner>);
+
+#[derive(Default)]
+struct Inner {
     // By tab, whose ID is the app's own whichever Browser it is in. A tab
     // of the list has no entry.
-    static ROLES: RefCell<HashMap<BrowserTab, Held>> = RefCell::default();
+    roles: RefCell<HashMap<BrowserTab, Held>>,
     // The pin each closed tab was open for, by the tab's persistent ID,
     // which Reopen Closed Tab brings it back with.
-    static CLOSED: RefCell<HashMap<String, PinId>> = RefCell::default();
+    closed: RefCell<HashMap<String, PinId>>,
+}
+
+impl Roles {
+    /// Releases `tab` directly from a cloned `Roles` handle (for `'static`
+    /// callbacks that start from `&State`).
+    pub(crate) fn release_tab(&self, tab: BrowserTab) {
+        self.0.roles.borrow_mut().remove(&tab);
+        if let Err(error) = set_pinned(tab, false) {
+            eprintln!("Wren could not unpin a tab: {error:?}");
+        }
+    }
+
+    /// Marks `pin`'s tabs in `browser` as closing or no longer, from a cloned
+    /// `Roles` handle.
+    pub(crate) fn set_pin_closing(&self, browser: &Browser, pin: PinId, closing: bool) {
+        let mut roles = self.0.roles.borrow_mut();
+        for tab in browser.tabs() {
+            if let Some(Held {
+                role: Role::Pin(claim),
+                ..
+            }) = roles.get_mut(&tab)
+                && claim.pin == pin
+            {
+                claim.closing = closing;
+            }
+        }
+    }
 }
 
 /// What `tab` is.
-pub fn of(tab: BrowserTab) -> Role {
-    ROLES.with(|roles| {
-        roles
-            .borrow()
-            .get(&tab)
-            .map_or(Role::Listed, |held| held.role)
-    })
+pub fn of(state: &State, tab: BrowserTab) -> Role {
+    state
+        .tabs
+        .roles
+        .0
+        .roles
+        .borrow()
+        .get(&tab)
+        .map_or(Role::Listed, |held| held.role)
 }
 
 /// Whether `tab` is a tab of the sidebar's list.
-pub fn is_listed(tab: BrowserTab) -> bool {
-    of(tab) == Role::Listed
+pub fn is_listed(state: &State, tab: BrowserTab) -> bool {
+    of(state, tab) == Role::Listed
 }
 
 /// The pin `tab` is open for, if it is a pin's.
-pub fn pin_of(tab: BrowserTab) -> Option<PinId> {
-    match of(tab) {
+pub fn pin_of(state: &State, tab: BrowserTab) -> Option<PinId> {
+    match of(state, tab) {
         Role::Pin(claim) => Some(claim.pin),
         _ => None,
     }
 }
 
 /// Makes `tab` its Browser's placeholder.
-pub fn hold(tab: BrowserTab) {
-    set(tab, Role::Placeholder, String::new());
+pub fn hold(state: &State, tab: BrowserTab) {
+    set(state, tab, Role::Placeholder, String::new());
 }
 
 /// Makes `tab` the tab open for `side` of `pin`: Chromium pins it, and
 /// keeps it out of the session, as a pin's tab never lasts. A split's two
 /// claim while they are in no split, as Chromium ends a split one side of
 /// which is pinned alone.
-pub fn claim(tab: BrowserTab, pin: PinId, side: usize) -> Result<(), Error> {
+pub fn claim(state: &State, tab: BrowserTab, pin: PinId, side: usize) -> Result<(), Error> {
     set_pinned(tab, true)?;
     let persistent = tab.persistent_id();
-    CLOSED.with(|closed| closed.borrow_mut().remove(&persistent));
+    state.tabs.roles.0.closed.borrow_mut().remove(&persistent);
     let claim = Claim {
         pin,
         side,
         closing: false,
     };
-    set(tab, Role::Pin(claim), persistent);
+    set(state, tab, Role::Pin(claim), persistent);
     Ok(())
 }
 
 /// Makes `tab` the peek in front of `behind`, come from `from` (`Role::Peek`):
 /// Chromium pins it, and keeps it out of the session, as a peek never lasts.
-pub fn peek(tab: BrowserTab, behind: BrowserTab, from: Option<(i32, i32)>) -> Result<(), Error> {
+pub fn peek(
+    state: &State,
+    tab: BrowserTab,
+    behind: BrowserTab,
+    from: Option<(i32, i32)>,
+) -> Result<(), Error> {
     set_pinned(tab, true)?;
-    set(tab, Role::Peek { behind, from }, String::new());
+    set(state, tab, Role::Peek { behind, from }, String::new());
     Ok(())
 }
 
 /// The tab `tab` is in front of, if it is a peek.
-pub fn behind(tab: BrowserTab) -> Option<BrowserTab> {
-    match of(tab) {
+pub fn behind(state: &State, tab: BrowserTab) -> Option<BrowserTab> {
+    match of(state, tab) {
         Role::Peek { behind, .. } => Some(behind),
         _ => None,
     }
@@ -135,70 +177,67 @@ pub fn behind(tab: BrowserTab) -> Option<BrowserTab> {
 
 /// Where peek `tab` came from over its window's page (`Role::Peek`), if it
 /// is a peek and the pointer was over the page.
-pub fn peek_from(tab: BrowserTab) -> Option<(i32, i32)> {
-    match of(tab) {
+pub fn peek_from(state: &State, tab: BrowserTab) -> Option<(i32, i32)> {
+    match of(state, tab) {
         Role::Peek { from, .. } => from,
         _ => None,
     }
 }
 
 /// The peek in front of `behind`, if it has one.
-pub fn peek_of(behind: BrowserTab) -> Option<BrowserTab> {
-    ROLES.with(|roles| {
-        roles
-            .borrow()
-            .iter()
-            .find_map(|(tab, held)| match held.role {
-                Role::Peek { behind: of, .. } if of == behind => Some(*tab),
-                _ => None,
-            })
-    })
+pub fn peek_of(state: &State, behind: BrowserTab) -> Option<BrowserTab> {
+    state
+        .tabs
+        .roles
+        .0
+        .roles
+        .borrow()
+        .iter()
+        .find_map(|(tab, held)| match held.role {
+            Role::Peek { behind: of, .. } if of == behind => Some(*tab),
+            _ => None,
+        })
 }
 
 /// The Browser's peeks, in its order, each with the tab it is in front of.
-pub fn peeks(browser: &Browser) -> Vec<(BrowserTab, BrowserTab)> {
+pub fn peeks(state: &State, browser: &Browser) -> Vec<(BrowserTab, BrowserTab)> {
     browser
         .tabs()
         .into_iter()
-        .filter_map(|tab| Some((tab, behind(tab)?)))
+        .filter_map(|tab| Some((tab, behind(state, tab)?)))
         .collect()
 }
 
 /// Makes `tab` a tab of the list: it has no role, and Chromium unpins it,
 /// back in the session.
-pub fn release(tab: BrowserTab) {
-    ROLES.with(|roles| roles.borrow_mut().remove(&tab));
-    if let Err(error) = set_pinned(tab, false) {
-        eprintln!("Wren could not unpin a tab: {error:?}");
-    }
+pub fn release(state: &State, tab: BrowserTab) {
+    state.tabs.roles.release_tab(tab);
 }
 
 /// Makes a pin's tab one that is leaving: it gives up its claim, and stays
 /// pinned until it has closed. Whoever closes it releases it if it stays
 /// open (`let_go` in pins/mod.rs).
-pub fn leave(tab: BrowserTab) {
-    set(tab, Role::Leaving, String::new());
+pub fn leave(state: &State, tab: BrowserTab) {
+    set(state, tab, Role::Leaving, String::new());
 }
 
 /// Changes the claim of `tab` with `change`, if it is a pin's.
-pub fn update_claim(tab: BrowserTab, change: impl FnOnce(&mut Claim)) {
-    ROLES.with(|roles| {
-        if let Some(Held {
-            role: Role::Pin(claim),
-            ..
-        }) = roles.borrow_mut().get_mut(&tab)
-        {
-            change(claim);
-        }
-    });
+pub fn update_claim(state: &State, tab: BrowserTab, change: impl FnOnce(&mut Claim)) {
+    if let Some(Held {
+        role: Role::Pin(claim),
+        ..
+    }) = state.tabs.roles.0.roles.borrow_mut().get_mut(&tab)
+    {
+        change(claim);
+    }
 }
 
 /// The Browser's tabs that are pins', in its order, each with its claim.
-pub fn claims(browser: &Browser) -> Vec<(BrowserTab, Claim)> {
+pub fn claims(state: &State, browser: &Browser) -> Vec<(BrowserTab, Claim)> {
     browser
         .tabs()
         .into_iter()
-        .filter_map(|tab| match of(tab) {
+        .filter_map(|tab| match of(state, tab) {
             Role::Pin(claim) => Some((tab, claim)),
             _ => None,
         })
@@ -206,55 +245,56 @@ pub fn claims(browser: &Browser) -> Vec<(BrowserTab, Claim)> {
 }
 
 /// The tabs open for `pin`, in every Browser, each with its claim.
-pub fn claims_of(pin: PinId) -> Vec<(BrowserTab, Claim)> {
-    ROLES.with(|roles| {
-        let roles = roles.borrow();
-        let claims = roles.iter().filter_map(|(tab, held)| match held.role {
-            Role::Pin(claim) if claim.pin == pin => Some((*tab, claim)),
-            _ => None,
-        });
-        claims.collect()
-    })
+pub fn claims_of(state: &State, pin: PinId) -> Vec<(BrowserTab, Claim)> {
+    let roles = state.tabs.roles.0.roles.borrow();
+    let claims = roles.iter().filter_map(|(tab, held)| match held.role {
+        Role::Pin(claim) if claim.pin == pin => Some((*tab, claim)),
+        _ => None,
+    });
+    claims.collect()
 }
 
 /// The pins that have a tab open, in any Browser.
-pub fn claimed_pins() -> HashSet<PinId> {
-    ROLES.with(|roles| {
-        let roles = roles.borrow();
-        let pins = roles.values().filter_map(|held| match held.role {
-            Role::Pin(claim) => Some(claim.pin),
-            _ => None,
-        });
-        pins.collect()
-    })
+pub fn claimed_pins(state: &State) -> HashSet<PinId> {
+    let roles = state.tabs.roles.0.roles.borrow();
+    let pins = roles.values().filter_map(|held| match held.role {
+        Role::Pin(claim) => Some(claim.pin),
+        _ => None,
+    });
+    pins.collect()
 }
 
 /// Forgets the tabs that have closed. A pin's is remembered by its
 /// persistent ID, for when Reopen Closed Tab brings it back
 /// (`closed_pin`).
-pub fn forget_closed() {
-    ROLES.with(|roles| {
-        roles.borrow_mut().retain(|tab, held| {
-            if tab.browser().is_some() {
-                return true;
-            }
-            if let Role::Pin(claim) = held.role {
-                let persistent = std::mem::take(&mut held.persistent);
-                CLOSED.with(|closed| closed.borrow_mut().insert(persistent, claim.pin));
-            }
-            false
-        });
+pub fn forget_closed(state: &State) {
+    let mut closed = state.tabs.roles.0.closed.borrow_mut();
+    state.tabs.roles.0.roles.borrow_mut().retain(|tab, held| {
+        if tab.browser().is_some() {
+            return true;
+        }
+        if let Role::Pin(claim) = held.role {
+            let persistent = std::mem::take(&mut held.persistent);
+            closed.insert(persistent, claim.pin);
+        }
+        false
     });
 }
 
 /// The pin the tab with persistent ID `tab` was open for when it closed,
 /// if it was one's.
-pub fn closed_pin(tab: &str) -> Option<PinId> {
-    CLOSED.with(|closed| closed.borrow().get(tab).copied())
+pub fn closed_pin(state: &State, tab: &str) -> Option<PinId> {
+    state.tabs.roles.0.closed.borrow().get(tab).copied()
 }
 
-fn set(tab: BrowserTab, role: Role, persistent: String) {
-    ROLES.with(|roles| roles.borrow_mut().insert(tab, Held { role, persistent }));
+fn set(state: &State, tab: BrowserTab, role: Role, persistent: String) {
+    state
+        .tabs
+        .roles
+        .0
+        .roles
+        .borrow_mut()
+        .insert(tab, Held { role, persistent });
 }
 
 // Pins `tab` in Chromium, out of the session, or unpins it, back in it.

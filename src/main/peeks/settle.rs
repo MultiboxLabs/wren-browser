@@ -5,9 +5,7 @@
 
 use wren::{Browser, BrowserTab, Change, ChangeKind, TabFields, TabOpenedAs};
 
-use super::{
-    Peeks, can_have_peek, hold, navigation, opens_peeks, pointer_over, shift_click, to_list,
-};
+use super::{can_have_peek, hold, navigation, opens_peeks, pointer_over, shift_click, to_list};
 use crate::app::State;
 use crate::tabs::roles;
 
@@ -32,14 +30,13 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
     if change.kind == ChangeKind::Tab && !change.tab_fields.intersects(structure) {
         return false;
     }
-    let peeks = &state.peeks;
     let all = browser.tabs();
     let mut changed = judge_new(state, browser, &all);
-    changed |= release_stranded(peeks, browser);
-    hold::end_released(peeks);
-    hold::keep_in_front(browser);
-    hold::hold_behind(peeks, browser);
-    navigation::watch(&all);
+    changed |= release_stranded(state, browser);
+    hold::end_released(state);
+    hold::keep_in_front(state, browser);
+    hold::hold_behind(state, browser);
+    navigation::watch(state, &all);
     changed
 }
 
@@ -52,16 +49,16 @@ fn judge_new(state: &State, browser: &Browser, tabs: &[BrowserTab]) -> bool {
     shift_click::forget_closed(&state.peeks);
     let mut changed = false;
     for tab in tabs {
-        if !judged.insert(*tab) || !roles::is_listed(*tab) {
+        if !judged.insert(*tab) || !roles::is_listed(state, *tab) {
             continue;
         }
-        let Some(behind) = peek_behind(&state.peeks, *tab)
+        let Some(behind) = peek_behind(state, *tab)
             .filter(|behind| behind.browser().as_ref() == Some(browser))
-            .filter(|behind| can_have_peek(*behind))
+            .filter(|behind| can_have_peek(state, *behind))
         else {
             continue;
         };
-        match roles::peek(*tab, behind, pointer_over(state, browser)) {
+        match roles::peek(state, *tab, behind, pointer_over(state, browser)) {
             Ok(()) => changed = true,
             Err(error) => eprintln!("Wren could not make a peek: {error:?}"),
         }
@@ -73,27 +70,27 @@ fn judge_new(state: &State, browser: &Browser, tabs: &[BrowserTab]) -> bool {
 // a Shift-click asked for (shift_click.rs), or one that opens peeks and
 // opened it in front, as a link with `target=_blank` or Wren's answer to a
 // navigation does.
-fn peek_behind(peeks: &Peeks, tab: BrowserTab) -> Option<BrowserTab> {
-    if let Some(behind) = shift_click::take_asked(peeks, tab) {
+fn peek_behind(app: &State, tab: BrowserTab) -> Option<BrowserTab> {
+    if let Some(behind) = shift_click::take_asked(&app.peeks, tab) {
         return Some(behind);
     }
     let state = tab.state().ok()?;
     let opener = state
         .opened_by
         .filter(|_| state.opened_as == TabOpenedAs::ForegroundTab)?;
-    opens_peeks(opener).then_some(opener)
+    opens_peeks(app, opener).then_some(opener)
 }
 
 // Makes each peek of `browser` whose tab behind has closed or is in another
 // Browser, or that Chromium has unpinned, a tab of the list, at its top, so
 // a page the person was reading is never lost. Whether any did.
-fn release_stranded(peeks: &Peeks, browser: &Browser) -> bool {
+fn release_stranded(state: &State, browser: &Browser) -> bool {
     let mut changed = false;
-    for (tab, behind) in roles::peeks(browser) {
+    for (tab, behind) in roles::peeks(state, browser) {
         let stays = behind.browser().as_ref() == Some(browser)
             && tab.state().is_ok_and(|state| state.pinned);
         if !stays {
-            to_list(peeks, tab);
+            to_list(state, tab);
             changed = true;
         }
     }

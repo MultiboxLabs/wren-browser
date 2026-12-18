@@ -38,7 +38,9 @@ pub fn open_as_tab(
     if window.is_on_new_tab_page() {
         return Err("The Mini Wren has no page to open as a tab.".into());
     }
-    let tab = window.active_tab().ok_or("The Mini Wren has no page.")?;
+    let tab = window
+        .active_tab(state)
+        .ok_or("The Mini Wren has no page.")?;
     let source = window.browser().ok_or("The Mini Wren has no page.")?;
     let profile = source.profile().ok_or("The Mini Wren has no page.")?;
     let place = match space {
@@ -78,7 +80,9 @@ fn bring_page(state: &Rc<State>, mt: MainThread, tab: BrowserTab, place: Place) 
                     return eprintln!("Wren found no Browser for the Mini Wren's page: {error}");
                 }
             };
-            tabs::bring_in(mt, &browser, &[tab], 0, move |brought| {
+            let brought_state = state.clone();
+            tabs::bring_in(&state, mt, &browser, &[tab], 0, move |brought| {
+                let state = brought_state;
                 if let Err(error) = brought {
                     return eprintln!(
                         "Wren could not move the Mini Wren's page to a tab: {error:?}"

@@ -6,9 +6,27 @@
 pub mod hover;
 pub mod items;
 
+use std::path::Path;
+
 use crate::analytics::Event;
 use crate::app::State;
-use crate::db::SidebarState;
+use crate::db::{SidebarState, SidebarStore};
+
+/// What `sidebar/` keeps between calls: its saved state on disk and the
+/// cross-window drag tokens (items/carry.rs).
+pub struct Sidebar {
+    pub store: SidebarStore,
+    pub(crate) carry: items::carry::Carry,
+}
+
+impl Sidebar {
+    pub fn new(data: &Path) -> Sidebar {
+        Sidebar {
+            store: SidebarStore::new(data),
+            carry: items::carry::Carry::default(),
+        }
+    }
+}
 
 /// Saves the sidebar's state as the page has it, and counts a change of
 /// whether it is docked. It is saved as its width is dragged too, which
@@ -17,10 +35,12 @@ pub fn save_state(state: &State, saved: &SidebarState) -> Result<(), String> {
     let docked = saved.is_docked();
     let toggled = state
         .sidebar
+        .store
         .load()
         .is_some_and(|last| last.is_docked() != docked);
     state
         .sidebar
+        .store
         .save(saved)
         .map_err(|error| error.to_string())?;
     if toggled {

@@ -31,7 +31,7 @@ pub fn answer(state: &State, request: &OpenTabRequest) -> OpenTabAnswer {
     {
         return OpenTabAnswer::AsChromium;
     }
-    if can_have_peek(tab) {
+    if can_have_peek(state, tab) {
         state.peeks.asked.borrow_mut().insert(request.id, tab);
     }
     OpenTabAnswer::InBrowser {

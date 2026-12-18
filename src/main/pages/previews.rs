@@ -5,6 +5,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 use wren::{SchemeFailure, SchemeResponse};
 
@@ -23,18 +24,25 @@ struct Preview {
     stale: bool,
 }
 
-thread_local! {
+#[derive(Default)]
+struct Store {
     // Oldest first.
-    static PREVIEWS: RefCell<VecDeque<Preview>> = RefCell::default();
-    static NEXT_ID: Cell<u64> = const { Cell::new(0) };
+    previews: RefCell<VecDeque<Preview>>,
+    next_id: Cell<u64>,
 }
 
-/// Keeps `jpeg` as the picture of tab `tab`, in place of the one it had,
-/// and answers the ID the page asks for it by, at `PATH`.
-pub fn keep(tab: i32, jpeg: Vec<u8>) -> String {
-    let number = NEXT_ID.with(|next| next.replace(next.get() + 1));
-    let name = format!("{tab}-{number}");
-    PREVIEWS.with_borrow_mut(|previews| {
+/// The tab previews kept for the UI page, shared between `Pages` and the
+/// scheme handler.
+#[derive(Clone, Default)]
+pub struct Previews(Rc<Store>);
+
+impl Previews {
+    /// Keeps `jpeg` as the picture of tab `tab`, in place of the one it had,
+    /// and answers the ID the page asks for it by, at `PATH`.
+    pub fn keep(&self, tab: i32, jpeg: Vec<u8>) -> String {
+        let number = self.0.next_id.replace(self.0.next_id.get() + 1);
+        let name = format!("{tab}-{number}");
+        let mut previews = self.0.previews.borrow_mut();
         previews.retain(|preview| preview.tab != tab);
         previews.push_back(Preview {
             tab,
@@ -45,40 +53,45 @@ pub fn keep(tab: i32, jpeg: Vec<u8>) -> String {
         while previews.len() > CAPACITY {
             previews.pop_front();
         }
-    });
-    name
-}
+        name
+    }
 
-/// The ID the page asks for tab `tab`'s picture by, at `PATH`, if it has
-/// one, and whether it is still the page as it is.
-pub fn of(tab: i32) -> Option<(String, bool)> {
-    PREVIEWS.with_borrow(|previews| {
-        previews
+    /// The ID the page asks for tab `tab`'s picture by, at `PATH`, if it has
+    /// one, and whether it is still the page as it is.
+    pub fn of(&self, tab: i32) -> Option<(String, bool)> {
+        self.0
+            .previews
+            .borrow()
             .iter()
             .find(|preview| preview.tab == tab)
             .map(|preview| (preview.name.clone(), !preview.stale))
-    })
-}
+    }
 
-/// Notes that tab `tab`'s page has changed since its picture was taken.
-pub fn mark_stale(tab: i32) {
-    PREVIEWS.with_borrow_mut(|previews| {
-        if let Some(preview) = previews.iter_mut().find(|preview| preview.tab == tab) {
+    /// Notes that tab `tab`'s page has changed since its picture was taken.
+    pub fn mark_stale(&self, tab: i32) {
+        if let Some(preview) = self
+            .0
+            .previews
+            .borrow_mut()
+            .iter_mut()
+            .find(|preview| preview.tab == tab)
+        {
             preview.stale = true;
         }
-    });
-}
+    }
 
-/// The answer to a request for the preview with ID `name`.
-pub fn serve(name: &str) -> SchemeResponse {
-    let jpeg = PREVIEWS.with_borrow(|previews| {
-        previews
+    /// The answer to a request for the preview with ID `name`.
+    pub fn serve(&self, name: &str) -> SchemeResponse {
+        let jpeg = self
+            .0
+            .previews
+            .borrow()
             .iter()
             .find(|preview| preview.name == name)
-            .map(|preview| preview.jpeg.clone())
-    });
-    match jpeg {
-        Some(jpeg) => SchemeResponse::data(jpeg, "image/jpeg"),
-        None => SchemeResponse::Failure(SchemeFailure::NotFound),
+            .map(|preview| preview.jpeg.clone());
+        match jpeg {
+            Some(jpeg) => SchemeResponse::data(jpeg, "image/jpeg"),
+            None => SchemeResponse::Failure(SchemeFailure::NotFound),
+        }
     }
 }

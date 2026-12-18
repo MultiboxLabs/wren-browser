@@ -56,7 +56,7 @@ Code that fits no folder's README is a new part. Don't stretch a part to hold it
 
 1. A part calls other parts, and any layer. An action that saves calls `db/`, and one that tells every window calls `ipc/`.
 2. `ipc/` and `menus/` call parts, as that is how a page or a menu asks for something. `ipc/` also calls `menus/`, to show the menu a page asks for. `menus/` never calls `ipc/`. Both may read `db/` for what they list, and call `pages/` and `platform/`.
-3. `db/`, `pages/` and `platform/` call no part and no other layer. They may use the core's `app::channel`, which says which build this is, and `app::strings`, the UI's text.
+3. `db/`, `pages/` and `platform/` call no part and no other layer. They may use the core's `app::channel`, which says which build this is, `app::strings`, the UI's text, and `app::main_thread`, which carries main-thread values across worker threads.
 
 `scripts/check-boundaries.ts` (run by `bun run check`) enforces rule 3 and checks that `menus/` never calls `ipc/`. Read any new `use crate::` line against the rest in review.
 
@@ -79,6 +79,6 @@ Code that fits no folder's README is a new part. Don't stretch a part to hold it
 
 ## Rules for the core
 
-1. `app/mod.rs` holds `State` and startup. `app/callbacks.rs` holds Wren Runtime's callbacks. `app/commands.rs` holds the main menu's commands. `app/channel.rs` says which build this is. `app/strings.rs` is the UI's text, which `scripts/strings.ts` generates from `src/strings/`.
+1. `app/mod.rs` holds `State` and startup. `app/callbacks.rs` holds Wren Runtime's callbacks. `app/commands.rs` holds the main menu's commands. `app/channel.rs` says which build this is. `app/main_thread.rs` carries main-thread values across worker threads. `app/strings.rs` is the UI's text, which `scripts/strings.ts` generates from `src/strings/`.
 2. A callback or a command hands off. It may find the window or the Browser an event is for, and call several parts in turn. A test of the app's state that picks what happens is a rule, and a rule is a part's. Move it to the part, and have the callback call it.
 3. What must wait until Chromium's call is over waits in the part. `popover`, `context_menu`, `fullscreen`, `quit_prompt` and `quit_committed` run while Chromium waits, and a change to a Browser, a tab or a popover fails there (`.wren/runtime/AGENTS.md`). The part's function answers at once and puts that work off with `MainThread::later`.

@@ -39,10 +39,10 @@ enum Moving {
 
 impl Moving {
     // The item it names; a token, once its drag is long over, names none.
-    fn item(self) -> Result<ItemRef, String> {
+    fn item(self, state: &State) -> Result<ItemRef, String> {
         match self {
             Moving::Carried { carried } => {
-                carry::item_of(&carried).ok_or_else(|| "The drag has ended.".into())
+                carry::item_of(state, &carried).ok_or_else(|| "The drag has ended.".into())
             }
             Moving::Item(item) => Ok(item),
         }
@@ -92,8 +92,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         let Some((moving, state, call)) = asked::<Move>(&weak, call) else {
             return;
         };
-        let found: Result<Vec<ItemRef>, String> =
-            moving.items.into_iter().map(Moving::item).collect();
+        let found: Result<Vec<ItemRef>, String> = moving
+            .items
+            .into_iter()
+            .map(|item| item.item(&state))
+            .collect();
         let found = match found {
             Ok(found) => found,
             Err(error) => return answer(call, Err(error)),
@@ -175,7 +178,7 @@ pub(super) fn menu_of(
     of: &MenuOf,
 ) -> Result<(Subject, Vec<MenuItem>), String> {
     let subject = Subject::find(state, mt, window, &of.item, of.side, &of.marked)?;
-    let items = menus::item_menu(&subject)?;
+    let items = menus::item_menu(state, &subject)?;
     Ok((subject, items))
 }
 

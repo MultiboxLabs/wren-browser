@@ -21,9 +21,19 @@ use wren::{
     DownloadStatus, DownloadWarning, Error, MainThread, Profile, ProfileKind,
 };
 
+use crate::app::State;
 use crate::clipboard;
 use crate::menus::download as menu;
 use crate::platform;
+
+/// What `downloads/` keeps between calls: cached file kinds by extension and
+/// file thumbnails / type icons (thumbnails.rs).
+#[derive(Default)]
+pub struct Downloads {
+    // Each kind of file, by its name's extension.
+    kinds: RefCell<HashMap<String, String>>,
+    pub(crate) thumbnails: thumbnails::Thumbnails,
+}
 
 /// A download, as the page draws it.
 #[derive(Serialize, Clone, PartialEq)]
@@ -94,27 +104,23 @@ const ACTIONS: [(&str, DownloadAction); 9] = [
     ("retry", DownloadAction::RETRY),
 ];
 
-thread_local! {
-    // Each kind of file, by its name's extension.
-    static KINDS: RefCell<HashMap<String, String>> = RefCell::default();
-}
-
 /// The downloads the shelf of `browser`'s window lists, Chrome's bubble's
 /// (the last 24 hours, at most 30), each profile's in Chromium's order: in
 /// progress first, then paused, then the rest, newest first.
-pub fn list(browser: &Browser) -> Vec<Item> {
-    items(browser, Profile::downloads)
+pub fn list(state: &State, browser: &Browser) -> Vec<Item> {
+    items(state, browser, Profile::downloads)
 }
 
 /// The downloads the Library of `browser`'s window lists: each profile's
 /// whole history, as chrome://downloads has it, newest first.
-pub fn history(browser: &Browser) -> Vec<Item> {
-    items(browser, Profile::download_history)
+pub fn history(state: &State, browser: &Browser) -> Vec<Item> {
+    items(state, browser, Profile::download_history)
 }
 
 /// Of `changed`, each download with its own Profile, those `browser`'s
 /// window lists, as it lists them; not one Chromium no longer has.
 pub fn items_of<'a>(
+    state: &State,
     browser: &Browser,
     changed: impl IntoIterator<Item = (&'a Download, &'a Profile)>,
 ) -> Vec<Item> {
@@ -122,8 +128,13 @@ pub fn items_of<'a>(
         .into_iter()
         .filter(|(_, profile)| lists(browser, &profile.id()))
         .filter_map(|(download, profile)| {
-            let state = download.state().ok()?;
-            Some(item(*download, &state, &profile.original().id()))
+            let download_state = download.state().ok()?;
+            Some(item(
+                state,
+                *download,
+                &download_state,
+                &profile.original().id(),
+            ))
         })
         .collect()
 }
@@ -227,25 +238,25 @@ fn listed(browser: &Browser) -> Vec<Profile> {
 
 // The downloads `read` gives of each profile `browser`'s window lists, each
 // tagged with its profile, leaving out one Chromium no longer has.
-fn items(browser: &Browser, read: fn(&Profile) -> Vec<Download>) -> Vec<Item> {
+fn items(app: &State, browser: &Browser, read: fn(&Profile) -> Vec<Download>) -> Vec<Item> {
     listed(browser)
         .iter()
         .flat_map(|profile| {
             let id = profile.original().id();
             read(profile).into_iter().filter_map(move |download| {
                 let state = download.state().ok()?;
-                Some(item(download, &state, &id))
+                Some(item(app, download, &state, &id))
             })
         })
         .collect()
 }
 
-fn item(download: Download, state: &DownloadState, profile: &str) -> Item {
+fn item(app: &State, download: Download, state: &DownloadState, profile: &str) -> Item {
     let name = download.file_name();
     Item {
         id: download.id().to_string(),
         profile: profile.to_owned(),
-        kind: kind(&name),
+        kind: kind(app, &name),
         name,
         url: download.url(),
         status: match state.status {
@@ -289,15 +300,16 @@ fn item(download: Download, state: &DownloadState, profile: &str) -> Item {
 }
 
 // The kind of a file named `name`, by its extension.
-fn kind(name: &str) -> String {
+fn kind(state: &State, name: &str) -> String {
     let extension = Path::new(name)
         .extension()
         .map(|extension| extension.to_string_lossy().to_lowercase())
         .unwrap_or_default();
-    KINDS.with_borrow_mut(|kinds| {
-        kinds
-            .entry(extension)
-            .or_insert_with(|| platform::file_kind(name).unwrap_or_default())
-            .clone()
-    })
+    state
+        .downloads
+        .kinds
+        .borrow_mut()
+        .entry(extension)
+        .or_insert_with(|| platform::file_kind(name).unwrap_or_default())
+        .clone()
 }

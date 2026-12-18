@@ -6,7 +6,7 @@
 
 use wren::{Browser, BrowserTab};
 
-use super::Peeks;
+use crate::app::State;
 use crate::tabs::input::{self, InputLock};
 use crate::tabs::{self, roles};
 
@@ -24,11 +24,11 @@ pub(super) struct Hold {
 
 /// Makes each of `browser`'s peeks active in place of the tabs behind it,
 /// should one of them be, as the tab behind a peek is never shown alone.
-pub(super) fn keep_in_front(browser: &Browser) {
+pub(super) fn keep_in_front(state: &State, browser: &Browser) {
     let Some(active) = browser.active_tab() else {
         return;
     };
-    for (tab, behind) in roles::peeks(browser) {
+    for (tab, behind) in roles::peeks(state, browser) {
         if tabs::with_split(behind).contains(&active) {
             // It fails only for a tab that has closed.
             let _ = tab.activate();
@@ -39,10 +39,10 @@ pub(super) fn keep_in_front(browser: &Browser) {
 /// Holds a lock on the input of the tabs behind each of `browser`'s peeks,
 /// following the tab behind into a split or out of one, and notes whether
 /// the peek is active.
-pub(super) fn hold_behind(peeks: &Peeks, browser: &Browser) {
+pub(super) fn hold_behind(state: &State, browser: &Browser) {
     let active = browser.active_tab();
-    let mut holds = peeks.holds.borrow_mut();
-    for (tab, behind) in roles::peeks(browser) {
+    let mut holds = state.peeks.holds.borrow_mut();
+    for (tab, behind) in roles::peeks(state, browser) {
         let locked = tabs::with_split(behind);
         let hold = holds.entry(tab).or_insert_with(|| Hold {
             behind,
@@ -50,10 +50,10 @@ pub(super) fn hold_behind(peeks: &Peeks, browser: &Browser) {
             active: false,
         });
         for gone in hold.locked.iter().filter(|each| !locked.contains(each)) {
-            input::set_on_tab(*gone, InputLock::Peek, false);
+            input::set_on_tab(state, *gone, InputLock::Peek, false);
         }
         for each in &locked {
-            input::set_on_tab(*each, InputLock::Peek, true);
+            input::set_on_tab(state, *each, InputLock::Peek, true);
         }
         hold.locked = locked;
         hold.active = active == Some(tab);
@@ -63,17 +63,18 @@ pub(super) fn hold_behind(peeks: &Peeks, browser: &Browser) {
 /// Lets go the hold of each peek that has closed, or is no longer a peek,
 /// in any Browser. The tab behind one that closed while it was active is
 /// made active.
-pub(super) fn end_released(peeks: &Peeks) {
-    let ended: Vec<BrowserTab> = peeks
+pub(super) fn end_released(state: &State) {
+    let ended: Vec<BrowserTab> = state
+        .peeks
         .holds
         .borrow()
         .keys()
-        .filter(|tab| roles::behind(**tab).is_none() || tab.browser().is_none())
+        .filter(|tab| roles::behind(state, **tab).is_none() || tab.browser().is_none())
         .copied()
         .collect();
     for tab in ended {
         let closed = tab.browser().is_none();
-        if let Some(hold) = let_go(peeks, tab)
+        if let Some(hold) = let_go(state, tab)
             && closed
             && hold.active
         {
@@ -85,10 +86,10 @@ pub(super) fn end_released(peeks: &Peeks) {
 
 /// Lets go peek `tab`'s hold on the tabs behind it, as it closes or is no
 /// longer a peek, and answers the hold it had.
-pub(super) fn let_go(peeks: &Peeks, tab: BrowserTab) -> Option<Hold> {
-    let hold = peeks.holds.borrow_mut().remove(&tab)?;
+pub(super) fn let_go(state: &State, tab: BrowserTab) -> Option<Hold> {
+    let hold = state.peeks.holds.borrow_mut().remove(&tab)?;
     for locked in &hold.locked {
-        input::set_on_tab(*locked, InputLock::Peek, false);
+        input::set_on_tab(state, *locked, InputLock::Peek, false);
     }
     Some(hold)
 }

@@ -56,7 +56,7 @@ fn take_key(state: &State, key: Key) -> bool {
             let window = (state.tab_switcher.open.get())
                 .and_then(|id| state.windows.get(id))
                 .or_else(|| state.windows.active(Kind::Tabbed))
-                .filter(|window| window.browser_with_tabs().is_some() && !window.has_dialog());
+                .filter(|window| window.browser_with_tabs(state).is_some() && !window.has_dialog());
             let Some(window) = window else {
                 return false;
             };

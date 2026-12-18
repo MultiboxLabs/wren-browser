@@ -111,7 +111,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             }
             let quit = !matches!(answer, Answer::Cancel);
             if !quit && let Some(browser) = found.browser() {
-                give_back_keyboard(&browser);
+                give_back_keyboard(&state, &browser);
             }
             answer_open(&state, quit);
             Ok(())
