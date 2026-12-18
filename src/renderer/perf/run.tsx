@@ -18,7 +18,6 @@ import { useEffect, useLayoutEffect } from "react";
 import { browser, perf, type PerfConfig } from "@/ipc";
 import { useBrowser } from "@/state/browser";
 import type { PerfResults } from "./budgets";
-import { closeOmnibox } from "./dragging";
 import { countFrames, frameIntervals, framePainted, median, sleep, stats } from "./frames";
 import { observeFrames, startMeasuring, takeCommits, takeLongestFrame, takeUpdates } from "./measure";
 import { scene } from "./marks";
@@ -40,7 +39,8 @@ async function run(config: PerfConfig) {
   const before = (await until((state) => state.id !== null)).tabs.length;
   // A new window opens with the omnibox for a new tab, and while it is open
   // no tab is drawn selected: closed, selecting a tab draws its row.
-  closeOmnibox();
+  const cover = document.querySelector('[role="dialog"][aria-label="New Tab"]')?.parentElement;
+  cover?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
   const idle = await pinging(50, 10);
   const frameInterval = median(await frameIntervals(500));
   const still = config.manual ? null : await stillScenes(config.url, frameInterval);

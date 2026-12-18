@@ -16,15 +16,19 @@ export type PerfConfig = {
   tracePort?: number;
 };
 
-/** The settings of the run that checks the sidebar's drags (scripts/drags.ts). */
-export type DragsConfig = {
-  run: "drags";
-  /** The script's server, as `PerfConfig.url`. */
+/** The settings of an end-to-end test run (scripts/e2e.ts). */
+export type E2EConfig = {
+  run: "e2e";
+  /** The script's primary server, as `PerfConfig.url`. */
   url: string;
+  /** A second local origin on another port, for cross-origin flows such as peeks. */
+  otherOrigin: string;
+  /** The scenarios to run, in order. */
+  scenarios: string[];
 };
 
 /** The settings of a run the page drives (scripts/page-run.ts): which it is, and what it takes. */
-export type RunConfig = PerfConfig | DragsConfig;
+export type RunConfig = PerfConfig | E2EConfig;
 
 /** What the page has been sent of its tabs since it last asked. */
 export type PerfCounts = {
@@ -44,12 +48,20 @@ export type PerfEntry =
   /** What React rendered during a scene, by component, in a run built with --renders. */
   | { kind: "renders"; scene: string; counts: Record<string, number> }
   /**
-   * One check of the sidebar's drags, by its scene and its own name: what
+   * One check of an E2E scenario, by its scenario, scene and step name: what
    * went wrong with it, or null, and the checks after it in its scene, which
    * were then not tried. `known` is why it went wrong, for a check marked as
-   * failing until a change to come (`Step.fails` in perf/drag-steps.ts).
+   * failing until a change to come (`Step.fails`).
    */
-  | { kind: "drag"; scene: string; name: string; wrong: string | null; known: string | null; untried: string[] }
+  | {
+      kind: "e2e";
+      scenario: string;
+      scene: string;
+      name: string;
+      wrong: string | null;
+      known: string | null;
+      untried: string[];
+    }
   | { kind: "failed"; error: string };
 
 export const perf = {
@@ -81,6 +93,10 @@ export const perf = {
   leaving: () => wren.invoke<string[]>("perf.leaving"),
   /** Tells the page the pointer is over the sidebar or the window's left edge, or not, as the app does as it moves. Only in a run. */
   hover: (over: boolean) => wren.invoke<null>("perf.hover", over),
+  /** Opens Chromium's find bar on the active tab, as Edit ▸ Find (⌘F) does. Only in a run. */
+  openFind: () => wren.invoke<null>("perf.openFind"),
+  /** Opens `url` in a peek in front of tab `behind`, as Development's Open Peek Tab does. Only in a run. */
+  openPeek: (behind: number, url: string) => wren.invoke<null>("perf.openPeek", { behind, url }),
   /** Ends the run: the app quits. */
   done: () => wren.invoke<null>("perf.done")
 };

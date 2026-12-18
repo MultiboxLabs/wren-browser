@@ -1,0 +1,157 @@
+// Shared E2E harness primitives: scenario/scene/step types, window/space reset
+// between scenarios, tab-row and pin invariants, and deterministic DOM helpers.
+
+import { appWindow, browser, pins, spaces as spacesOfApp } from "@/ipc";
+import { setTrackedSpaces } from "./drag-steps";
+import {
+  closeOmnibox,
+  hasHeard,
+  heardOf,
+  pinOpenTwice,
+  resetTrackedSpaces,
+  spaces,
+  tabsOf,
+  tabWithoutRow,
+  until
+} from "./dragging";
+
+/** Context passed to each E2E scenario builder. */
+export type E2EContext = {
+  /** Primary local HTTP server origin (`http://127.0.0.1:<port>`). */
+  url: string;
+  /** Secondary local HTTP server origin on another port, for cross-origin checks. */
+  otherOrigin: string;
+  /** The window's initial primary space ID, preserved across scenarios. */
+  primarySpace: number;
+};
+
+/** One check within an E2E scene. */
+export type E2EStep = {
+  name: string;
+  does: () => Promise<unknown>;
+  /**
+   * Optional reason why this check is known to fail until a planned fix lands.
+   * The run passes while a marked step fails and fails once it starts passing.
+   */
+  fails?: string;
+  /**
+   * When true (default), verify `everyTabHasRow` and `noPinOpenTwice` after
+   * this step completes.
+   */
+  checkInvariants?: boolean;
+};
+
+/** A sequence of dependent steps; a failure skips the remaining steps in the scene. */
+export type E2EScene = {
+  name: string;
+  steps: E2EStep[];
+};
+
+/** One named E2E scenario producing one or more scenes to execute in order. */
+export type E2EScenario = (context: E2EContext) => E2EScene[];
+
+/**
+ * Waits for every open tab of the run's spaces to have a row (`tabWithoutRow`).
+ * A pin's tab closes a moment after its pin goes, so one without a row is
+ * given that long to go.
+ */
+export async function everyTabHasRow() {
+  let found: string | null = null;
+  await until(
+    async () => (found = await tabWithoutRow()) === null,
+    () => `A tab is open and no sidebar has a row for it: ${found}.`,
+    4000
+  );
+}
+
+/** Fails if a pin is open in two spaces of the window (`pinOpenTwice`). */
+export function noPinOpenTwice() {
+  const found = pinOpenTwice();
+  if (found !== null) throw new Error(`A pin is open in two spaces: ${found}.`);
+}
+
+/** Has the window show `space`, and waits until it does. */
+export async function shownOn(space: number) {
+  await appWindow.showSpace(space);
+  await until(
+    async () => {
+      const shown = await appWindow.space();
+      return shown?.kind === "space" && shown.id === space;
+    },
+    () => `The window did not show space ${space}.`
+  );
+}
+
+/**
+ * Deletes the pins of `space` (which must be shown), opens any replacement
+ * tabs via `opening`, and closes the previous tabs so its Browser stays alive.
+ */
+export async function emptied(space: number, opening = async () => {}) {
+  const kept = await pins.list(space);
+  // A favourite belongs to every space of its profile, so another space may have deleted it.
+  for (const pin of [...kept.favorites, ...kept.pinned]) await pins.delete(pin.id).catch(() => {});
+  const old = tabsOf(space);
+  await opening();
+  // A pin's tab closed with its pin.
+  for (const tab of old) await browser.close(tab.id).catch(() => {});
+}
+
+/**
+ * Resets the window back to a single clean primary space with one still tab
+ * open and no pins or extra spaces left over from an earlier scenario.
+ */
+export async function resetWindow(primarySpace: number, url: string) {
+  closeOmnibox();
+  await shownOn(primarySpace);
+
+  const listed = await spacesOfApp.list();
+  for (const entry of listed) {
+    if (entry.id !== primarySpace) await spacesOfApp.delete(entry.id);
+  }
+  resetTrackedSpaces(primarySpace);
+  setTrackedSpaces([primarySpace]);
+
+  await until(
+    () => hasHeard(primarySpace),
+    () => "The page has no tabs of the window's primary space."
+  );
+
+  await emptied(primarySpace, async () => {
+    await browser.open(`${url}/still/0`);
+  });
+
+  await until(
+    () => {
+      const state = heardOf(primarySpace);
+      const listedTabs = (state?.tabs ?? []).filter((tab) => tab.role === "listed");
+      return listedTabs.length === 1 && listedTabs[0].url === `${url}/still/0` && !listedTabs[0].loading;
+    },
+    () => "The primary space did not reset to a single clean tab."
+  );
+  await everyTabHasRow();
+  noPinOpenTwice();
+  closeOmnibox();
+}
+
+/**
+ * Sets a React controlled `<input>`'s value through its native descriptor
+ * setter and fires a bubbling `input` event so React's `onChange` runs.
+ */
+export function setInputValue(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  if (!setter) throw new Error("HTMLInputElement.value has no setter.");
+  setter.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+/** Dispatches a bubbling cancelable keydown event on `target`. */
+export function dispatchKey(
+  target: EventTarget,
+  key: string,
+  modifiers: { metaKey?: boolean; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean } = {}
+) {
+  target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...modifiers }));
+}
+
+/** Convenience wrapper to read the currently tracked space IDs. */
+export const trackedSpaces = () => [...spaces];

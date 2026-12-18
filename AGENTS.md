@@ -11,16 +11,16 @@ Agents often assume Wren is Electron, or that it uses Chrome's own toolbar, tab 
 - **Rust main process.** `src/main/` owns windows, spaces, pins, profiles, settings, storage and platform glue. It calls Wren Runtime, a closed-source library wrapping a prebuilt Chromium. Wren Runtime's source isn't in this repository. Look up its `AGENTS.md`, guides and C headers under `.wren/runtime/` instead of guessing.
 - **React interface at `wren://`.** `src/renderer/` draws the sidebar, omnibox, find bar, dialogs, menus and popovers in Wren Runtime's web views. Chromium's own UI shows only where Wren lets it, such as bubbles anchored to Wren's pages and `chrome://` pages restyled from `extensions/wren-components/chrome-pages/`.
 
-| Path              | Contents                                                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main/`       | Rust main process: core (`app/`), user-facing parts and five outer layers ([src/main/README.md](src/main/README.md))             |
-| `src/renderer/`   | React interface: `pages/`, `components/`, `state/`, `ipc/`, `perf/`, `utils/` ([src/renderer/README.md](src/renderer/README.md)) |
-| `src/strings/en/` | Source catalog for every string people see or hear                                                                               |
-| `extensions/`     | Bundled `uBlock0.crx` and `wren-components` (`chrome://` restyles and page bridge)                                               |
-| `scripts/`        | Build, dev, check, test, notice and publish scripts run with Bun                                                                 |
-| `.wren/runtime/`  | Installed Wren Runtime release: C headers, Rust crate, `wren.d.ts` and guides (gitignored)                                       |
-| `docs/`           | Maintainer reference for building, channels, checks and publishing                                                               |
-| `.agent/`         | Agent workflow, verified traps and living plans                                                                                  |
+| Path              | Contents                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main/`       | Rust main process: core (`app/`), user-facing parts and five outer layers ([src/main/README.md](src/main/README.md))                     |
+| `src/renderer/`   | React interface: `pages/`, `components/`, `state/`, `ipc/`, `perf/`, `e2e/`, `utils/` ([src/renderer/README.md](src/renderer/README.md)) |
+| `src/strings/en/` | Source catalog for every string people see or hear                                                                                       |
+| `extensions/`     | Bundled `uBlock0.crx` and `wren-components` (`chrome://` restyles and page bridge)                                                       |
+| `scripts/`        | Build, dev, check, test, notice and publish scripts run with Bun                                                                         |
+| `.wren/runtime/`  | Installed Wren Runtime release: C headers, Rust crate, `wren.d.ts` and guides (gitignored)                                               |
+| `docs/`           | Maintainer reference for building, channels, checks and publishing                                                                       |
+| `.agent/`         | Agent workflow, verified traps and living plans                                                                                          |
 
 ## Hard rules
 
@@ -31,7 +31,7 @@ These do not bend.
 - **Never name a browser Wren takes its design from,** in code, comments, commits, plans or the UI. Describe the behaviour instead. Naming a browser Wren imports from, as `src/main/import/` does, is fine.
 - **User-only actions.** Never run `bun run publish` without `--dry-run`, and run `--dry-run` only when the user asks. Never push unless the user asks. Never launch `Wren.app` on screen (`bun run dev`, `bun run start`, `bun run test:perf`) without asking first, as the user tests UI changes themselves.
 - **Public OSS git hygiene.** Check `git branch --show-current` and `git diff --stat` before committing, and commit only your own files. Never add a `Co-Authored-By` trailer. Never commit secrets, personal paths, signing identities, machine details or closed-source Wren Runtime internals.
-- **Honest proof.** Judge every command by its exit code. Keep proof levels distinct: written, checked (`bun run check`), unit-tested (`bun run test:cargo`), live-tested (`test:drags` or `test:perf`) or checked by the user in a window. Never claim a change was seen running if it wasn't.
+- **Honest proof.** Judge every command by its exit code. Keep proof levels distinct: written, checked (`bun run check`), unit-tested (`bun run test:cargo`), live-tested (`test:e2e`, `test:drags` or `test:perf`) or checked by the user in a window. Never claim a change was seen running if it wasn't.
 
 ## Engineering mindset
 
@@ -68,7 +68,8 @@ Commit directly to `main` unless the user asks for a branch. Run `bun run check`
 bun run check      # strings, cn tables, chrome-pages, React Compiler, boundaries, cargo check, clippy, tsc
 bun run format     # Prettier and rustfmt
 bun run test:cargo # Rust unit tests (uses .cargo/config.toml for .wren/runtime)
-bun run test:drags # sidebar drag and tab-role invariant checks, behind your windows
+bun run test:e2e   # scenario-based E2E suite behind your windows (--scenario, --list, --no-build, --quick)
+bun run test:drags # alias for `bun run test:e2e --scenario sidebar-drags`
 bun run test:perf  # sidebar performance budget against 200 tabs (needs window in front)
 bun run build      # builds Wren.app (--channel stable|beta|dev, --debug, --quick)
 bun run dev        # Vite dev server + Wren.app (ask before launching; restart after Rust changes)
@@ -86,7 +87,7 @@ Read only the file for what you are touching.
 | Living plan format and archiving plans                                                    | [.agent/plans/README.md](.agent/plans/README.md)                   |
 | Main process architecture, parts, layers and call direction                               | [src/main/README.md](src/main/README.md)                           |
 | Renderer layout, `TabsStore`, React Compiler and UI rules                                 | [src/renderer/README.md](src/renderer/README.md)                   |
-| Channels, `wren://` pages, UI strings, bundled data, perf and drag runs                   | [docs/development.md](docs/development.md)                         |
+| Channels, `wren://` pages, UI strings, bundled data, perf and E2E runs                    | [docs/development.md](docs/development.md)                         |
 | Signing, notarising, DMG, deltas and releasing                                            | [docs/publishing.md](docs/publishing.md)                           |
 | Wren Runtime C API, Rust SDK, `wren.d.ts` and runtime rules                               | `.wren/runtime/AGENTS.md`                                          |
 | Naming, British spelling and macOS phrasing for UI strings, public docs and release notes | [.claude/skills/writing/SKILL.md](.claude/skills/writing/SKILL.md) |

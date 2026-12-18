@@ -11,7 +11,7 @@ Write for an agent resuming after compaction with only the plan and the code.
 - **Read first.** Name the key files and what each holds today.
 - **Decisions.** List only choices that need the user's input or carry real trade-offs. Number each one and recommend an answer with its reason.
 - **Stages or rounds.** Use natural milestones for `Plan` mode, or numbered slices with hypotheses and findings for `Iterative` mode.
-- **Verification.** Name the checks (`bun run check`, `bun run test:cargo`, `bun run test:drags`, `bun run test:perf`) and what the user should try in `Wren.app`.
+- **Verification.** Name the checks (`bun run check`, `bun run test:cargo`, `bun run test:e2e`, `bun run test:perf`) and what the user should try in `Wren.app`.
 
 Start work only once the user approves a plan. When an item is finished, update `Progress and current state` to its final state and move the file into `.agent/plans/completed/`.
 
