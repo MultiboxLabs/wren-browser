@@ -36,7 +36,7 @@ const signing = typeof identity === "string" ? ["--identity", identity] : [];
 
 await $`wren install --manifest ${manifest}`;
 await sparkle();
-await $`bunx vite build`;
+await $`WREN_CHANNEL=${channel} bunx vite build`;
 await notices();
 await $`WREN_CHANNEL=${channel} cargo build --profile ${profile === "debug" ? "dev" : profile}`;
 await withProvisioningProfile(

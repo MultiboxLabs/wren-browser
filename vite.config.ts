@@ -43,8 +43,11 @@ function strings(): Plugin {
 // --renders) builds the pages with the count (src/renderer/perf/renders.ts).
 // It, and one that records Chromium's trace (--trace), builds them
 // unminified, so the components and functions they report keep their names.
+// Release channels (stable and beta) leave the perf and E2E runners out of
+// the embedded assets altogether (src/renderer/perf/mount.tsx).
 const renders = process.env.WREN_RENDERS === "1";
 const unminified = renders || process.env.WREN_UNMINIFIED === "1";
+const perfRuns = process.env.WREN_CHANNEL !== "stable" && process.env.WREN_CHANNEL !== "beta";
 
 export default defineConfig({
   root: "src/renderer",
@@ -52,7 +55,11 @@ export default defineConfig({
   // React Compiler memoizes the components and hooks it can prove pure.
   // `cn` compiles its class-merging tables (scripts/cn-tables.ts).
   plugins: [strings(), react({ compiler: true }), tailwindcss(), cn(cnTables)],
-  define: { __PAGES__: JSON.stringify(pages), __RENDERS__: JSON.stringify(renders) },
+  define: {
+    __PAGES__: JSON.stringify(pages),
+    __RENDERS__: JSON.stringify(renders),
+    __PERF_RUNS__: JSON.stringify(perfRuns)
+  },
   // `@/` is src/renderer/, as tsconfig.json's `paths` has it.
   resolve: { alias: { "@": fileURLToPath(new URL("src/renderer", import.meta.url)) } },
   build: {

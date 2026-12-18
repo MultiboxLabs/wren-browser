@@ -2,11 +2,13 @@ use std::rc::Rc;
 
 use serde::Deserialize;
 use serde_json::Value;
-use wren::{BrowserTab, MainThread, MenuItem, WebView};
+use wren::{BrowserTab, ChromiumCommand, MainThread, MenuItem, WebView};
 
+use super::browser::tab;
 use super::items::{MenuOf, choose, menu_of};
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
+use crate::peeks;
 use crate::perf::PageCounts;
 use crate::tabs;
 use crate::tabs::roles::{self, Role};
@@ -16,6 +18,12 @@ struct Choose {
     #[serde(flatten)]
     of: MenuOf,
     label: String,
+}
+
+#[derive(Deserialize)]
+struct OpenPeek {
+    behind: i32,
+    url: String,
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
@@ -156,6 +164,26 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 .web_view
                 .send("sidebar.hovered", &over)
                 .map_err(|error| format!("{error:?}"))
+        })
+    });
+
+    // Opens Chromium's find bar on the active tab, as Edit ▸ Find (⌘F) does.
+    let weak = window.clone();
+    let _ = web_view.handle("perf.openFind", move |()| {
+        run(&weak)?;
+        with_browser(&weak, |_, browser| {
+            browser
+                .run_chromium_command(ChromiumCommand::Find)
+                .map_err(|error| format!("{error:?}"))
+        })
+    });
+
+    // Opens `url` in a peek in front of `behind`, as Development's Open Peek Tab does.
+    let weak = window.clone();
+    let _ = web_view.handle("perf.openPeek", move |open: OpenPeek| {
+        let state = run(&weak)?;
+        with_browser(&weak, |_, browser| {
+            peeks::open(&state, browser, tab(mt, browser, open.behind)?, &open.url)
         })
     });
 

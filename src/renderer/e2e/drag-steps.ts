@@ -46,7 +46,7 @@ import {
   type What,
   type Where
 } from "./dragging";
-import { sleep } from "./frames";
+import { sleep } from "@/perf/frames";
 
 /** One check: what is done, and what the sidebar must hold once it is (`picture`), with a row for every open tab. */
 export type Step = {
@@ -81,7 +81,14 @@ export const onSpaceAdded = (listener: (spaces: number[]) => void) => void (spac
 
 /** Adds a space to those the scenes use. */
 export function addSpace(space: number) {
-  spaces.push(space);
+  if (!spaces.includes(space)) spaces.push(space);
+  spaceAdded([...spaces]);
+}
+
+/** Replaces the tracked spaces list with `next` (used when resetting between scenarios). */
+export function setTrackedSpaces(next: number[]) {
+  spaces.length = 0;
+  spaces.push(...next);
   spaceAdded([...spaces]);
 }
 

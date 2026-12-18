@@ -10,7 +10,8 @@ The React interface at `wren://`, styled with Tailwind CSS, rendered in Wren Run
 | `components/` | Feature UI (`sidebar/`, `omnibox/`, `address/`, `downloads/`, `peek/`, `library/`, `settings/`, `tab-switcher/`, `theme-picker/`). Shared primitives live in `components/ui/`                             |
 | `state/`      | Window and sidebar state (`browser.tsx`, `tabs.ts`, `space.tsx`, `pins.tsx`, `settings.ts`, `shortcuts.ts`, `downloads.tsx`)                                                                              |
 | `ipc/`        | Renderer side of main-process calls (`wren.invoke` / `wren.on`, and `tabPage` for tab pages like `wren://migrate`), re-exported from `ipc/index.ts`. Each file pairs with `src/main/ipc/`                 |
-| `perf/`       | Sidebar performance budgets (`budgets.ts`), still/space/drag scenes and frame/render counters for `bun run test:perf` and `bun run test:drags`                                                            |
+| `perf/`       | Sidebar performance budgets (`budgets.ts`), still scenes, frame/render counters (`bun run test:perf`) and lazy run launcher (`mount.tsx`)                                                                 |
+| `e2e/`        | Scenario-based end-to-end test suite (`runner.tsx`, `catalog.ts`, `harness.ts`, `scenarios/`) for `bun run test:e2e` and `bun run test:drags`; lazy-loaded in Dev and omitted from release channel builds |
 | `utils/`      | Shared helpers: class merging (`cn.ts`), colours, themes, springs/motion, shortcuts, URLs and bangs                                                                                                       |
 
 Root files: `boot.tsx` sets `data-platform` and `data-system-scheme` and shows the window on uncaught errors, `index.css` holds design tokens and light/dark scheme rules, `strings.ts` is generated from `src/strings/en/` by `scripts/strings.ts`, and `wren-view.d.ts` types `<wren-view>`.

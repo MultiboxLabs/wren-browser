@@ -1,16 +1,16 @@
 # Developing Wren
 
-This page is for working on Wren Browser. It covers how Wren is built, running it from source, the checks, the build channels, the app's own `wren://` pages, the UI's text, the data the app bundles, the sidebar's performance budget, and the check of the sidebar's drags. [AGENTS.md](../AGENTS.md) has the project's conventions.
+This page is for working on Wren Browser. It covers how Wren is built, running it from source, the checks, the build channels, the app's own `wren://` pages, the UI's text, the data the app bundles, the sidebar's performance budget, and the end-to-end test suite. [AGENTS.md](../AGENTS.md) has the project's conventions.
 
 ## How Wren is built
 
 Wren Browser is built on Wren Runtime, a library that wraps a prebuilt Chromium. The main process is written in Rust. It owns the windows, the profiles and what Wren keeps of its own, and calls Wren Runtime for everything Chromium does. Wren's interface, such as the sidebar, the omnibox and the dialogs, is React pages at `wren://`, styled with Tailwind CSS. They call the main process through pairs of IPC modules, one in Rust and one in TypeScript.
 
-| Path            | What lives there                                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `src/main/`     | The main process. [Its README](../src/main/README.md) says where its code goes, and each folder has one of its own       |
-| `src/renderer/` | The interface ([its README](../src/renderer/README.md)): `pages/`, `components/`, `state/`, `ipc/`, `perf/` and `utils/` |
-| `scripts/`      | Running, building, checking and publishing                                                                               |
+| Path            | What lives there                                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main/`     | The main process. [Its README](../src/main/README.md) says where its code goes, and each folder has one of its own               |
+| `src/renderer/` | The interface ([its README](../src/renderer/README.md)): `pages/`, `components/`, `state/`, `ipc/`, `perf/`, `e2e/` and `utils/` |
+| `scripts/`      | Running, building, checking and publishing                                                                                       |
 
 ## Run from source
 
@@ -156,17 +156,25 @@ Two flags show where a scene's time goes. Both build the pages unminified, so wh
 - `--trace` records Chromium's trace over the still scenes and the tabs opening, by its DevTools port, 9333 (`scripts/trace.ts`). For each scene it prints what the interface's main thread spent its time on, such as restyling and how many elements each restyle touched, the functions its script spent it in, from V8's samples (`scripts/profile.ts`), and what the main process ran. It keeps the trace in your temporary folder as `wren-perf-trace.json`, which Chrome's Performance panel opens.
 - `--renders` counts what React renders (`src/renderer/perf/renders.ts`), and prints for each scene the renders in all and the components that rendered most, which shows a component drawn again for changes it doesn't show. It counts each context whose value changed too, as each change has React look through everything under it for what reads it.
 
-## Checking the sidebar's drags
+## End-to-end tests
 
 ```sh
-bun run test:drags
+bun run test:e2e
 ```
 
-It builds an optimised Dev `Wren.app` and opens it on a data folder of its own, behind your windows, so you can keep working. The sidebar's page then drags its own rows, such as a tab into a group, a split out of a folder, a link onto the favourites and a tab to another space, and compares what the sidebar holds after each drag with what it should. It prints each check and fails with the names of those that went wrong. `--no-build` runs the `Wren.app` already there.
+It builds an optimised Dev `Wren.app` and opens it on an isolated data folder, behind your windows, so you can keep working. The UI page then drives real browser flows against local Bun HTTP servers and checks the resulting app state and DOM invariants:
 
-After every check, each open tab must also have a row in a sidebar. A tab that is open and drawn nowhere fails the check that left it so.
+- `sidebar-drags`: sidebar drags, context menus, multi-select, folders, favourites and cross-space moves (also runnable alone with `bun run test:drags`).
+- `peeks`: opening peeks from pins, keeping the back tab behind the peek, closing, expanding to a tab and splitting beside the back tab.
+- `spaces`: creating, switching, renaming and deleting spaces while isolating each space's tabs and pins.
+- `omnibox-find`: querying open tabs and bangs in the omnibox, closing it on a New Tab page without reopening, and counting and stepping matches in Find in Page.
+- `downloads`: triggering a real streaming download into a temporary run folder, checking the progress indicator, shelf and download history.
 
-The checks are the scenes in `src/renderer/perf/drag-scenes.ts`. Add a step there when you change what a drag does. A step that checks what a later change will fix has `fails`, with the reason. The run passes while that step fails, and fails once it passes, so the mark comes off with the fix.
+Pass `--list` to print the available scenarios, `--scenario <name>` (repeatable) to run specific scenarios, `--quick` to build Dev `Wren.app` with `--quick` for faster iteration, and `--no-build` to run the `Wren.app` already built.
+
+After every step, each open tab must have a row in a sidebar, and no pin may be open in two spaces at once. A tab that is open and drawn nowhere fails the check that left it so.
+
+The scenarios live under `src/renderer/e2e/scenarios/` and are catalogued in `src/renderer/e2e/catalog.ts`. The runner loads lazily through dynamic `import()` only when an E2E run is active, and Stable and Beta builds leave the perf and E2E chunks out of `dist/renderer/` altogether. A step checking behaviour that a later change will fix can set `fails` with the reason: the run passes while that step fails, and fails once it passes so the mark comes off with the fix.
 
 ## Publishing
 

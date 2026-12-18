@@ -1,10 +1,11 @@
-// Starts a run of the app that its own page drives (src/renderer/perf/), for
-// the scripts that check one: the sidebar's performance budget (perf.ts)
-// and its drags (drags.ts). It builds Wren.app (Dev, optimised), serves
-// pages for the run's tabs, starts the app on a data folder of its own with
-// the run's settings, and gives what the page reports once the app quits.
+// Starts a run of the app that its own page drives (`src/renderer/perf/` or
+// `src/renderer/e2e/`), for the scripts that check one: the sidebar's
+// performance budget (`perf.ts`) and the end-to-end suite (`e2e.ts`). It builds
+// Wren.app (Dev, optimised), serves pages for the run's tabs, starts the app on
+// a data folder of its own with the run's settings, and gives what the page
+// reports once the app quits.
 import { $ } from "bun";
-import { mkdtemp, rm } from "fs/promises";
+import { mkdir, mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import type { PerfEntry, RunConfig } from "../src/renderer/ipc/perf";
@@ -37,6 +38,55 @@ const still = (index: number) => `<!doctype html>
 <link rel="icon" href="/favicon/${index}/0">
 <p>Still ${index}</p>`;
 
+// A static page with known repeated words (/find), for find-in-page match
+// counts and stepping (3x "kestrel", 2x "skylark", 0x "albatross").
+const findPage = () => `<!doctype html>
+<title>Find Target</title>
+<link rel="icon" href="/favicon/90/0">
+<p>The kestrel hovered above the ridge.</p>
+<p>Another kestrel glided past a skylark.</p>
+<p>A third kestrel circled beside a second skylark.</p>`;
+
+// A page (/download-trigger/<name>) that clicks an attachment link to start a
+// real download without replacing the tab's document.
+const downloadTrigger = (name: string) => `<!doctype html>
+<title>Download ${name}</title>
+<link rel="icon" href="/favicon/91/0">
+<a id="trigger" href="/download-file/${encodeURIComponent(name)}">Download ${name}</a>
+<script>
+  window.addEventListener("load", () => {
+    setTimeout(() => document.getElementById("trigger")?.click(), 50);
+  });
+</script>`;
+
+// Streams a deterministic 64 KB file over ~1.2 s so a run can observe both the
+// in-progress download indicator and the completed download state.
+const DOWNLOAD_CHUNKS = 8;
+const DOWNLOAD_CHUNK_BYTES = 8192;
+const DOWNLOAD_TOTAL_BYTES = DOWNLOAD_CHUNKS * DOWNLOAD_CHUNK_BYTES;
+
+function downloadFile(name: string) {
+  const safe = name.replace(/[^a-zA-Z0-9._-]/g, "_") || "download.txt";
+  const chunk = new Uint8Array(DOWNLOAD_CHUNK_BYTES).fill(0x57); // "W"
+  let sent = 0;
+  const body = new ReadableStream({
+    async pull(controller) {
+      if (sent >= DOWNLOAD_CHUNKS) return controller.close();
+      if (sent > 0) await Bun.sleep(150);
+      controller.enqueue(chunk);
+      sent++;
+    }
+  });
+  return new Response(body, {
+    headers: {
+      "content-type": "application/octet-stream",
+      "content-disposition": `attachment; filename="${safe}"`,
+      "content-length": String(DOWNLOAD_TOTAL_BYTES),
+      "cache-control": "no-store"
+    }
+  });
+}
+
 // A page that is still loading for `seconds` (/slow/<seconds>): its body
 // comes a little at a time, and only then ends.
 function slow(seconds: number) {
@@ -55,29 +105,51 @@ function slow(seconds: number) {
 const favicon = (hue: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="oklch(0.65 0.17 ${hue})"/></svg>`;
 
-/** A settings type without the address of the script's server, which the run adds. */
-type Without<Config> = Config extends unknown ? Omit<Config, "url"> : never;
+/** A settings type without the local server origins, which the run adds. */
+type Without<Config> = Config extends unknown ? Omit<Config, "url" | "otherOrigin"> : never;
 
 /**
  * Runs the app with `config`, and answers with what its page reported, once
- * the app has quit. `build` false runs the Wren.app there is. `background`
- * opens the app behind the user's windows and leaves them the focus.
- * `starting` is printed as the app opens, and
- * `heard` is called with each report as it comes. The script ends, failed,
- * if the page reports that the run failed.
+ * the app has quit. `build` false runs the Wren.app there is. `quick` passes
+ * `--quick` to `scripts/build.ts --channel dev` for faster local iteration.
+ * `background` opens the app behind the user's windows and leaves them the
+ * focus. `starting` is printed as the app opens, and `heard` is called with
+ * each report as it comes. The script ends, failed, if the page reports that
+ * the run failed.
  */
 export async function pageRun(
   config: Without<RunConfig>,
   {
     build,
+    quick = false,
     background = false,
     starting,
     heard
-  }: { build: boolean; background?: boolean; starting: string; heard?: (entry: PerfEntry) => void }
+  }: { build: boolean; quick?: boolean; background?: boolean; starting: string; heard?: (entry: PerfEntry) => void }
 ): Promise<PerfEntry[]> {
-  if (build) await $`bun run scripts/build.ts --channel dev`;
+  if (build) {
+    if (quick) await $`bun run scripts/build.ts --channel dev --quick`;
+    else await $`bun run scripts/build.ts --channel dev`;
+  }
+
+  // A second local origin on another port for cross-origin navigation checks
+  // (such as opening a peek from a pin).
+  const otherServer = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const [, kind, index, count] = new URL(request.url).pathname.split("/");
+      if (kind === "still") return new Response(still(Number(index)), { headers: { "content-type": "text/html" } });
+      if (kind === "favicon")
+        return new Response(favicon((Number(index) * 47 + Number(count) * 13) % 360), {
+          headers: { "content-type": "image/svg+xml" }
+        });
+      return new Response("Not found", { status: 404 });
+    }
+  });
 
   const server = Bun.serve({
+    hostname: "127.0.0.1",
     port: 0,
     fetch(request) {
       const [, kind, index, count] = new URL(request.url).pathname.split("/");
@@ -85,6 +157,10 @@ export async function pageRun(
       if (kind === "tab") return new Response(page(Number(index)), html);
       if (kind === "still") return new Response(still(Number(index)), html);
       if (kind === "slow") return new Response(slow(Number(index)), html);
+      if (kind === "find") return new Response(findPage(), html);
+      if (kind === "download-trigger")
+        return new Response(downloadTrigger(decodeURIComponent(index ?? "file.txt")), html);
+      if (kind === "download-file") return downloadFile(decodeURIComponent(index ?? "file.txt"));
       if (kind === "favicon")
         return new Response(favicon((Number(index) * 47 + Number(count) * 13) % 360), {
           headers: { "content-type": "image/svg+xml" }
@@ -94,12 +170,32 @@ export async function pageRun(
   });
 
   const run = await mkdtemp(join(tmpdir(), "wren-perf-"));
+  const downloadsDir = join(run, "downloads");
   const output = join(run, "output.jsonl");
   const settings = join(run, "config.json");
-  await Bun.write(settings, JSON.stringify({ ...config, url: server.url.origin, output }));
+  const fullConfig = {
+    ...config,
+    url: server.url.origin,
+    ...(config.run === "e2e" ? { otherOrigin: otherServer.url.origin } : {}),
+    output
+  };
+  await mkdir(downloadsDir, { recursive: true });
+  await Bun.write(settings, JSON.stringify(fullConfig));
   await Bun.write(output, "");
-  // Nothing of the last run to restore.
+
+  // Nothing of the last run to restore, and keep downloads inside the temp run
+  // folder so automated tests never touch ~/Downloads or trigger a save panel.
   await rm(dataFolder, { recursive: true, force: true });
+  await mkdir(join(dataFolder, "Default"), { recursive: true });
+  await Bun.write(
+    join(dataFolder, "Default", "Preferences"),
+    JSON.stringify({
+      download: {
+        default_directory: downloadsDir,
+        prompt_for_download: false
+      }
+    })
+  );
 
   // Started with open, as dev.ts does, so the window has the focus and its
   // frames are not held back; -n, so a Wren already running is not the one
@@ -109,21 +205,14 @@ export async function pageRun(
   const bundle = `${process.cwd()}/${app}`;
   const stop = async () => {
     await $`pkill -INT -f ${bundle}/Contents/MacOS/${executable}`.nothrow().quiet();
+    server.stop();
+    otherServer.stop();
+    await rm(run, { recursive: true, force: true }).catch(() => {});
     process.exit(1);
   };
   process.on("SIGINT", stop);
   console.log(starting);
-  const running = Bun.spawn([
-    "open",
-    "-W",
-    "-n",
-    ...(background ? ["-g"] : []),
-    bundle,
-    "--env",
-    `WREN_PERF=${settings}`
-  ]);
 
-  // The page's reports, as they come.
   const entries: PerfEntry[] = [];
   let read = 0;
   const follow = async () => {
@@ -138,14 +227,29 @@ export async function pageRun(
       heard?.(entry);
     }
   };
-  // Often: a run reads what the app's processes use as each report of a
-  // scene's start or end comes.
-  const following = setInterval(follow, 50);
-  await running.exited;
-  clearInterval(following);
-  await follow();
-  server.stop();
-  process.off("SIGINT", stop);
+
+  try {
+    const running = Bun.spawn([
+      "open",
+      "-W",
+      "-n",
+      ...(background ? ["-g"] : []),
+      bundle,
+      "--env",
+      `WREN_PERF=${settings}`
+    ]);
+    // Often: a run reads what the app's processes use as each report of a
+    // scene's start or end comes.
+    const following = setInterval(follow, 50);
+    await running.exited;
+    clearInterval(following);
+    await follow();
+  } finally {
+    server.stop();
+    otherServer.stop();
+    process.off("SIGINT", stop);
+    await rm(run, { recursive: true, force: true }).catch(() => {});
+  }
 
   const failed = entries.find((entry) => entry.kind === "failed");
   if (failed) {

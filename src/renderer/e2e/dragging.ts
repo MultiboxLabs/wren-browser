@@ -29,7 +29,7 @@ import { AHEAD_MARK } from "@/components/sidebar/sidebar";
 import { ITEM_MARK, rowBox } from "@/components/sidebar/item-drag";
 import { ZONE_MARK } from "@/components/sidebar/item-landing";
 import { MARKED_MARK, NESTED_INDENT } from "@/components/sidebar/rows";
-import { nextFrame, sleep } from "./frames";
+import { nextFrame, sleep } from "@/perf/frames";
 
 /** The spaces of the run, the window's first: `picture` shows each. */
 export const spaces: number[] = [];
@@ -63,6 +63,7 @@ export async function until<A>(ready: () => A | Promise<A>, otherwise: () => str
  */
 export type Heard = {
   tabs: BrowserTab[];
+  active: number | null;
   groups: TabGroup[];
   splits: TabSplit[];
   links: PinLink[];
@@ -75,8 +76,20 @@ const heard = new Map<number, Heard>();
 /** The page has drawn a space's tabs as these: the run tells it of each of its spaces'. */
 export const hear = (space: number, tabs: Heard) => void heard.set(space, tabs);
 
+/** What the page last heard of a space's tabs, or undefined if not tracked yet. */
+export const heardOf = (space: number) => heard.get(space);
+
 /** Whether the page has said what it has of a space's tabs. */
 export const hasHeard = (space: number) => heard.has(space);
+
+/** Resets tracked spaces back to `[primary]` and drops deleted spaces from `heard`. */
+export function resetTrackedSpaces(primary: number) {
+  spaces.length = 0;
+  spaces.push(primary);
+  for (const id of [...heard.keys()]) {
+    if (id !== primary) heard.delete(id);
+  }
+}
 
 /** What the run's spaces hold: each one's tabs by its ID, and its favourites and pins in the order of `spaces`. */
 type Said = { browsers: Map<number, Heard>; kept: { favorites: Pin[]; pinned: Pin[] }[] };
@@ -641,7 +654,11 @@ function keysSaid(said: Said, space: number) {
   const groups = new Set(listed.flatMap((tab) => (tab.group === null ? [] : [`group:${tab.group}`])));
   const rows = listed
     .filter((tab) => tab.group === null || !folded.has(tab.group))
-    .map((tab) => keyOf(said, { tab: Number(numberOf(tab.url)) }));
+    .map((tab) => {
+      const split = splitOf(browser, listed, tab);
+      const lead = split ? listed.find((each) => each.id === split.first || each.id === split.second) : tab;
+      return `tab:${lead?.id}`;
+    });
   const shown = (pins: Pin[]): Pin[] =>
     pins.flatMap((pin) => (pin.kind === "folder" ? [pin, ...(pin.open ? shown(pin.items) : [])] : [pin]));
   const kept = [...said.kept[at].favorites, ...shown(said.kept[at].pinned)].map((pin) => `pin:${pin.id}`);
