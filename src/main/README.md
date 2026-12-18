@@ -58,7 +58,7 @@ Code that fits no folder's README is a new part. Don't stretch a part to hold it
 2. `ipc/` and `menus/` call parts, as that is how a page or a menu asks for something. `ipc/` also calls `menus/`, to show the menu a page asks for. `menus/` never calls `ipc/`. Both may read `db/` for what they list, and call `pages/` and `platform/`.
 3. `db/`, `pages/` and `platform/` call no part and no other layer. They may use the core's `app::channel`, which says which build this is, and `app::strings`, the UI's text.
 
-The compiler checks none of this, as every action takes the state and can reach anything. A call that goes the wrong way is found in review, so read a new `use crate::` line against these three rules.
+`scripts/check-boundaries.ts` (run by `bun run check`) enforces rule 3 and checks that `menus/` never calls `ipc/`. Read any new `use crate::` line against the rest in review.
 
 ## Rules for layers
 

@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: Write a pull request's description for the current branch, as a short summary for the people who use Wren followed by what the branch adds, changes, removes and fixes. Use when the user asks for a PR description, a pull request body, a summary of a branch or its changes, or a list of what a branch added, removed or changed. Not for commit messages or release notes, which the writing skill covers.
+description: Write a pull request's description for the current branch, as a short summary for the people who use Wren followed by what the branch adds, changes, removes and fixes. Use when the user asks for a PR description, a pull request body, a summary of a branch or its changes, or a list of what a branch added, removed or changed. Not for commit messages or release notes.
 ---
 
 # PR descriptions

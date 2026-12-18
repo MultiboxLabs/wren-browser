@@ -6,14 +6,11 @@ This page is for working on Wren Browser. It covers how Wren is built, running i
 
 Wren Browser is built on Wren Runtime, a library that wraps a prebuilt Chromium. The main process is written in Rust. It owns the windows, the profiles and what Wren keeps of its own, and calls Wren Runtime for everything Chromium does. Wren's interface, such as the sidebar, the omnibox and the dialogs, is React pages at `wren://`, styled with Tailwind CSS. They call the main process through pairs of IPC modules, one in Rust and one in TypeScript.
 
-| Path                       | What lives there                                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `src/main/`                | The main process. [Its README](../src/main/README.md) says where its code goes, and each folder has one of its own |
-| `src/renderer/ipc/`        | The interface's side of each call, and the messages it gets                                                        |
-| `src/renderer/components/` | The interface, with the shared controls in `ui/`                                                                   |
-| `src/renderer/state/`      | The interface's state for windows, spaces, tabs and pins                                                           |
-| `src/renderer/pages/`      | One folder for each `wren://` page                                                                                 |
-| `scripts/`                 | Running, building, checking and publishing                                                                         |
+| Path            | What lives there                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/main/`     | The main process. [Its README](../src/main/README.md) says where its code goes, and each folder has one of its own       |
+| `src/renderer/` | The interface ([its README](../src/renderer/README.md)): `pages/`, `components/`, `state/`, `ipc/`, `perf/` and `utils/` |
+| `scripts/`      | Running, building, checking and publishing                                                                               |
 
 ## Run from source
 
@@ -52,7 +49,7 @@ Run them before every commit:
 bun run check
 ```
 
-It builds `cn`'s class-merging tables (`scripts/cn-tables.ts`), then checks that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check-chrome-pages.ts`), and that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check-compiler.ts`). Then it runs `cargo check`, `cargo clippy --all-targets` and TypeScript's type checker. `bun run format` formats the repository with Prettier and rustfmt.
+It builds `cn`'s class-merging tables (`scripts/cn-tables.ts`), then checks that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check-chrome-pages.ts`), that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check-compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check-boundaries.ts`). Then it runs `cargo check`, `cargo clippy --all-targets` and TypeScript's type checker. `bun run format` formats the repository with Prettier and rustfmt.
 
 `bun run check` compiles the Rust unit tests but doesn't run them. To run them:
 

@@ -1,2 +1,3 @@
 branding/*.icon
 src/renderer/data
+.agent/plans/old
