@@ -449,3 +449,127 @@ fn links(browser: &Browser) -> Vec<Link> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn sample_tab(id: i32, role: PageRole) -> Tab {
+        Tab {
+            id,
+            title: "Wren".into(),
+            url: "https://wrenbrowser.com".into(),
+            favicon: Some("icon-1".into()),
+            loading: true,
+            progress: 42,
+            can_go_back: true,
+            can_go_forward: false,
+            crashed: false,
+            capturing_screen: true,
+            being_captured: false,
+            camera: true,
+            microphone: false,
+            audible: true,
+            muted: false,
+            group: Some("g1".into()),
+            split: None,
+            role,
+            carry: Some("tok".into()),
+        }
+    }
+
+    #[test]
+    fn tab_and_tabs_serialize_with_camel_case_and_roles() {
+        let tab = sample_tab(7, PageRole::Peek);
+        assert_eq!(
+            serde_json::to_value(&tab).unwrap(),
+            json!({
+                "id": 7,
+                "title": "Wren",
+                "url": "https://wrenbrowser.com",
+                "favicon": "icon-1",
+                "loading": true,
+                "progress": 42,
+                "canGoBack": true,
+                "canGoForward": false,
+                "crashed": false,
+                "capturingScreen": true,
+                "beingCaptured": false,
+                "camera": true,
+                "microphone": false,
+                "audible": true,
+                "muted": false,
+                "group": "g1",
+                "split": null,
+                "role": "peek",
+                "carry": "tok"
+            })
+        );
+
+        assert_eq!(
+            serde_json::to_value(PageRole::Listed).unwrap(),
+            json!("listed")
+        );
+        assert_eq!(serde_json::to_value(PageRole::Pin).unwrap(), json!("pin"));
+        assert_eq!(
+            serde_json::to_value(PageRole::Hidden).unwrap(),
+            json!("hidden")
+        );
+
+        let empty = no_tabs(Some(3), true);
+        assert_eq!(
+            serde_json::to_value(&empty).unwrap(),
+            json!({
+                "browser": null,
+                "space": 3,
+                "front": true,
+                "tabs": [],
+                "active": null,
+                "fullScreen": null,
+                "groups": [],
+                "splits": [],
+                "links": [],
+                "peeks": []
+            })
+        );
+    }
+
+    #[test]
+    fn tabs_changed_active_changed_link_and_peek_serialize_cleanly() {
+        let changed = TabsChanged {
+            space: Some(2),
+            tabs: vec![sample_tab(1, PageRole::Listed)],
+            links: vec![Link {
+                pin: 9,
+                tabs: vec![1, 2],
+                away: vec![false, true],
+            }],
+        };
+        let value = serde_json::to_value(&changed).unwrap();
+        assert_eq!(value["space"], json!(2));
+        assert_eq!(
+            value["links"][0],
+            json!({ "pin": 9, "tabs": [1, 2], "away": [false, true] })
+        );
+
+        let active = ActiveChanged {
+            space: None,
+            active: Some(5),
+        };
+        assert_eq!(
+            serde_json::to_value(&active).unwrap(),
+            json!({ "space": null, "active": 5 })
+        );
+
+        let peek = Peek {
+            tab: 11,
+            behind: 10,
+            from: Some((120, 240)),
+        };
+        assert_eq!(
+            serde_json::to_value(&peek).unwrap(),
+            json!({ "tab": 11, "behind": 10, "from": [120, 240] })
+        );
+    }
+}

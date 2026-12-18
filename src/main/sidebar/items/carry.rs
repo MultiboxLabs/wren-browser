@@ -123,3 +123,22 @@ fn new_token() -> Option<String> {
         });
     Some(token)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_token_generates_unique_32_char_lowercase_hex() {
+        let first = new_token().unwrap();
+        let second = new_token().unwrap();
+        assert_eq!(first.len(), 32);
+        assert!(
+            first
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        );
+        assert_ne!(first, second);
+        assert!(item_of(&first).is_none());
+    }
+}

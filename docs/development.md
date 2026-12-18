@@ -51,7 +51,13 @@ bun run check
 
 It builds `cn`'s class-merging tables (`scripts/cn-tables.ts`), then checks that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check-chrome-pages.ts`), that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check-compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check-boundaries.ts`). Then it runs `cargo check`, `cargo clippy --all-targets` and TypeScript's type checker. `bun run format` formats the repository with Prettier and rustfmt.
 
-`bun run check` compiles the Rust unit tests but doesn't run them. To run them:
+`bun run check` compiles the Rust unit tests and type checks the TypeScript unit tests, but doesn't run them. To run the TypeScript unit tests (which need no Wren Runtime):
+
+```sh
+bun run test:ts
+```
+
+To run the Rust unit tests:
 
 ```sh
 bun run test:cargo
@@ -61,7 +67,7 @@ It runs `cargo test`. A test binary isn't in `Wren.app`, and the framework's ins
 
 The restyle check matters because a renamed Chromium property breaks nothing visibly. That piece of the page just goes back to Chromium's look, and the check is what names it.
 
-CI (`.github/workflows/ci.yml`) runs `bun run check` and `bun run test:cargo`, and checks the formatting, on every push to `main` and every pull request.
+CI (`.github/workflows/ci.yml`) runs `bun run check`, `bun run test:ts` and `bun run test:cargo`, and checks the formatting, on every push to `main` and every pull request.
 
 ## Build channels
 

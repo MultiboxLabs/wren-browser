@@ -320,3 +320,38 @@ pub fn split_to_tab(state: &State, pin: PinId, side: usize, tab: BrowserTab) -> 
     roles::update_claim(tab, |claim| claim.side = 0);
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn owner_of_maps_pin_places() {
+        assert_eq!(
+            Owner::of(PinPlace::Favorites {
+                profile: "p1".into()
+            }),
+            Owner::Favorites {
+                profile: "p1".into()
+            }
+        );
+        assert_eq!(
+            Owner::of(PinPlace::Space {
+                space: 7,
+                parent: Some(99)
+            }),
+            Owner::Space(7)
+        );
+    }
+
+    #[test]
+    fn opening_whole_is_none_when_any_side_is_missing() {
+        let missing = Opening {
+            pin: 1,
+            sides: vec![None, None],
+            closing: false,
+        };
+        assert!(missing.tabs().is_empty());
+        assert!(missing.whole().is_none());
+    }
+}

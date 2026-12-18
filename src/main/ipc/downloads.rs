@@ -282,3 +282,28 @@ fn close_shelf_request() {
         let _ = popover.close();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn download_ipc_payloads_round_trip() {
+        let perform: Perform =
+            serde_json::from_value(json!({ "id": "dl-1", "action": "pause" })).unwrap();
+        assert_eq!(
+            (perform.id.as_str(), perform.action.as_str()),
+            ("dl-1", "pause")
+        );
+
+        let started = Started {
+            id: "dl-1".into(),
+            at: Some((42.5, 18.0)),
+        };
+        assert_eq!(
+            serde_json::to_value(&started).unwrap(),
+            json!({ "id": "dl-1", "at": [42.5, 18.0] })
+        );
+    }
+}

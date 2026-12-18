@@ -16,9 +16,11 @@ use crate::app::State;
 /// inside Chromium's call, so it only answers.
 pub fn answer(state: &State, request: &OpenTabRequest) -> OpenTabAnswer {
     let tab = request.tab;
-    let shift_click = request.opened_as == TabOpenedAs::Window
-        && request.user_gesture
-        && !request.from_context_menu;
+    let shift_click = is_shift_click(
+        request.opened_as,
+        request.user_gesture,
+        request.from_context_menu,
+    );
     let Some(browser) = tab.browser().filter(|_| shift_click) else {
         return OpenTabAnswer::AsChromium;
     };
@@ -46,10 +48,29 @@ pub(super) fn take_asked(peeks: &Peeks, tab: BrowserTab) -> Option<BrowserTab> {
     peeks.asked.borrow_mut().remove(&request)
 }
 
+fn is_shift_click(opened_as: TabOpenedAs, user_gesture: bool, from_context_menu: bool) -> bool {
+    opened_as == TabOpenedAs::Window && user_gesture && !from_context_menu
+}
+
 /// Forgets the Shift-clicks of tabs that have closed since.
 pub(super) fn forget_closed(peeks: &Peeks) {
     peeks
         .asked
         .borrow_mut()
         .retain(|_, behind| behind.browser().is_some());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shift_click_requires_window_open_with_user_gesture_outside_context_menu() {
+        assert!(is_shift_click(TabOpenedAs::Window, true, false));
+        assert!(!is_shift_click(TabOpenedAs::Window, false, false));
+        assert!(!is_shift_click(TabOpenedAs::Window, true, true));
+        assert!(!is_shift_click(TabOpenedAs::ForegroundTab, true, false));
+        assert!(!is_shift_click(TabOpenedAs::BackgroundTab, true, false));
+        assert!(!is_shift_click(TabOpenedAs::Popup, true, false));
+    }
 }

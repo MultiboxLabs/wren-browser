@@ -15,6 +15,7 @@
 
 import type { BrowserTab, Pin, PinLink, PinPage, TabGroup, TabSplit } from "@/ipc";
 import { type TabShape, useMarked, useSelected, useTab, useTabShape, useWindowLinks } from "./browser";
+import type { Key, SpaceLink } from "./tabs";
 
 /** What keeps a tab: nothing but the list, the space's pins, or the favourites. */
 export type ItemType = "normal" | "pinned" | "favorite";
@@ -114,7 +115,7 @@ const side = (tab: number): Side => ({ tab, page: null, away: false, elsewhere: 
  * into one. A group is one item all the same, as its row's key is its ID.
  * Two rows of one key leave React with a row it never takes away.
  */
-function listItems(listed: TabShape[], groups: TabGroup[], splits: TabSplit[]): Item[] {
+export function listItems(listed: TabShape[], groups: TabGroup[], splits: TabSplit[]): Item[] {
   const ids = new Set(listed.map((tab) => tab.id));
   const placed = new Set<string>();
   const items: Item[] = [];
@@ -141,13 +142,26 @@ function listItems(listed: TabShape[], groups: TabGroup[], splits: TabSplit[]): 
   return items;
 }
 
-/**
- * The items of the space whose Browser is around what calls it
- * (`BrowserOfSpace`), from its favourites and pins as they were read.
- */
-export function useItems(favorites: Pin[], pinned: Pin[]): Items {
-  const { space, listed, groups, splits, links } = useTabShape();
-  const every = useWindowLinks();
+/** Builds the sidebar item tree for one space from its pins, shape and window-wide open pin links. */
+export function buildItems({
+  space,
+  favorites,
+  pinned,
+  listed,
+  groups,
+  splits,
+  links,
+  every
+}: {
+  space: Key;
+  favorites: Pin[];
+  pinned: Pin[];
+  listed: TabShape[];
+  groups: TabGroup[];
+  splits: TabSplit[];
+  links: PinLink[];
+  every: SpaceLink[];
+}): Items {
   const own = (pin: number): Found | undefined => {
     const link = links.find((link) => link.pin === pin);
     return link && { link, elsewhere: null };
@@ -164,6 +178,16 @@ export function useItems(favorites: Pin[], pinned: Pin[]): Items {
     pinned: pinned.map((pin) => keptItem(pin, "pinned", own)),
     tabs: listItems(listed, groups, splits)
   };
+}
+
+/**
+ * The items of the space whose Browser is around what calls it
+ * (`BrowserOfSpace`), from its favourites and pins as they were read.
+ */
+export function useItems(favorites: Pin[], pinned: Pin[]): Items {
+  const { space, listed, groups, splits, links } = useTabShape();
+  const every = useWindowLinks();
+  return buildItems({ space, favorites, pinned, listed, groups, splits, links, every });
 }
 
 /**

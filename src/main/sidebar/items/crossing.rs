@@ -62,15 +62,21 @@ pub fn crossing(
         groups += usize::from(matches!(item, Listed::Group(_)));
         tabs += moving(&source, item)?.len();
     }
-    if rows == 0 {
+    let Some(what) = crossed_kind(rows, groups, tabs) else {
         return Ok(None);
+    };
+    crossing_to(state, &place, what, tabs).map(Some)
+}
+
+fn crossed_kind(rows: usize, groups: usize, tabs: usize) -> Option<Crossed> {
+    if rows == 0 {
+        return None;
     }
-    let what = match (rows, groups, tabs) {
+    Some(match (rows, groups, tabs) {
         (1, 1, _) => Crossed::Group,
         (_, _, 1) => Crossed::Tab,
         _ => Crossed::Tabs,
-    };
-    crossing_to(state, &place, what, tabs).map(Some)
+    })
 }
 
 /// What a Mini Wren's page, a tab of `source`, makes again in another profile
@@ -100,4 +106,37 @@ fn crossing_to(
         what,
         tabs,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn crossed_kind_distinguishes_none_single_tab_group_and_multiple_tabs() {
+        assert_eq!(crossed_kind(0, 0, 0), None);
+        assert_eq!(crossed_kind(1, 0, 1), Some(Crossed::Tab));
+        // A single split row carries 2 tabs -> Tabs.
+        assert_eq!(crossed_kind(1, 0, 2), Some(Crossed::Tabs));
+        // A single group row is always Group regardless of tab count.
+        assert_eq!(crossed_kind(1, 1, 1), Some(Crossed::Group));
+        assert_eq!(crossed_kind(1, 1, 5), Some(Crossed::Group));
+        // Multiple marked rows -> Tabs.
+        assert_eq!(crossed_kind(2, 0, 2), Some(Crossed::Tabs));
+    }
+
+    #[test]
+    fn crossing_serializes_in_camel_case() {
+        let crossing = Crossing {
+            space: Some(4),
+            profile: "work".into(),
+            what: Crossed::Group,
+            tabs: 3,
+        };
+        assert_eq!(
+            serde_json::to_value(&crossing).unwrap(),
+            json!({ "space": 4, "profile": "work", "what": "group", "tabs": 3 })
+        );
+    }
 }

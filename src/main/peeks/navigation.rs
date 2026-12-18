@@ -141,4 +141,21 @@ mod tests {
     fn credentials_are_not_the_host() {
         assert!(!is_other_origin("https://x.com/", "https://me:pw@x.com/"));
     }
+
+    #[test]
+    fn origin_handles_default_ports_case_ipv6_and_invalid_urls() {
+        assert_eq!(
+            super::origin("HTTP://Example.COM:80/path"),
+            Some(("http".into(), "example.com".into(), 80))
+        );
+        assert_eq!(
+            super::origin("https://[::1]/path"),
+            Some(("https".into(), "[::1]".into(), 443))
+        );
+        assert_eq!(super::origin("https://example.com:notaport/"), None);
+        assert_eq!(super::origin("wren://settings"), None);
+        assert_eq!(super::origin("about:blank"), None);
+        assert!(!is_other_origin("https://x.com/", "javascript:void(0)"));
+        assert!(!is_other_origin("https://x.com/", "wren://migrate"));
+    }
 }

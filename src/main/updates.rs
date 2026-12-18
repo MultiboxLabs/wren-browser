@@ -124,21 +124,11 @@ impl Updates {
     }
 
     pub fn shown(&self) -> Shown {
-        let state = self.state().unwrap_or(UpdaterState::Idle);
-        let (phase, version, progress) = match state {
-            UpdaterState::Available { version } => (Phase::Available, Some(version), None),
-            UpdaterState::Downloading { version, progress } if self.shown.get() => {
-                (Phase::Downloading, Some(version), progress)
-            }
-            UpdaterState::Ready { version } => (Phase::Ready, Some(version), None),
-            _ => (Phase::None, None, None),
-        };
-        Shown {
-            phase,
-            version,
-            progress,
-            installed: self.installed.borrow().clone(),
-        }
+        shown_for(
+            self.state(),
+            self.shown.get(),
+            self.installed.borrow().clone(),
+        )
     }
 
     /// Whether window `id` opened with the app on a version just installed,
@@ -273,6 +263,28 @@ impl Updates {
     }
 }
 
+fn shown_for(
+    state: Option<UpdaterState>,
+    shown_download: bool,
+    installed: Option<String>,
+) -> Shown {
+    let state = state.unwrap_or(UpdaterState::Idle);
+    let (phase, version, progress) = match state {
+        UpdaterState::Available { version } => (Phase::Available, Some(version), None),
+        UpdaterState::Downloading { version, progress } if shown_download => {
+            (Phase::Downloading, Some(version), progress)
+        }
+        UpdaterState::Ready { version } => (Phase::Ready, Some(version), None),
+        _ => (Phase::None, None, None),
+    };
+    Shown {
+        phase,
+        version,
+        progress,
+        installed,
+    }
+}
+
 fn options(settings: &Settings) -> UpdaterOptions {
     UpdaterOptions {
         automatic: settings.automatic_updates,
@@ -291,7 +303,14 @@ fn changed(state: &Weak<State>, now: &UpdaterState) {
 // downloaded, which the card offers: About shows none until it downloads,
 // and asks for no check meanwhile.
 fn set_about(mt: MainThread, now: &UpdaterState) {
-    let about = match now {
+    let about = about_state_for(now);
+    if let Err(error) = mt.set_update_state(&about) {
+        eprintln!("Wren could not tell About of its update: {error:?}");
+    }
+}
+
+fn about_state_for(now: &UpdaterState) -> UpdateState {
+    match now {
         UpdaterState::Idle | UpdaterState::Checking => UpdateState::new(UpdateStatus::Checking),
         UpdaterState::Available { .. } => UpdateState::new(UpdateStatus::None),
         UpdaterState::Downloading { progress, .. } => UpdateState {
@@ -307,9 +326,6 @@ fn set_about(mt: MainThread, now: &UpdaterState) {
             message: Some(message.clone()),
             ..UpdateState::new(UpdateStatus::Failed)
         },
-    };
-    if let Err(error) = mt.set_update_state(&about) {
-        eprintln!("Wren could not tell About of its update: {error:?}");
     }
 }
 
@@ -352,5 +368,92 @@ mod tests {
             serde_json::to_value(failed).unwrap(),
             json!({ "phase": "failed" })
         );
+    }
+
+    #[test]
+    fn shown_for_hides_background_download_and_preserves_installed_version() {
+        let dl = UpdaterState::Downloading {
+            version: "2.0.0".into(),
+            progress: Some(0.25),
+        };
+        let hidden = shown_for(Some(dl.clone()), false, Some("1.0.0".into()));
+        assert_eq!(hidden.phase, Phase::None);
+        assert_eq!(hidden.version, None);
+        assert_eq!(hidden.progress, None);
+        assert_eq!(hidden.installed.as_deref(), Some("1.0.0"));
+
+        let visible = shown_for(Some(dl), true, None);
+        assert_eq!(
+            serde_json::to_value(&visible).unwrap(),
+            json!({
+                "phase": "downloading",
+                "version": "2.0.0",
+                "progress": 0.25,
+                "installed": null
+            })
+        );
+
+        let ready = shown_for(
+            Some(UpdaterState::Ready {
+                version: "2.0.0".into(),
+            }),
+            false,
+            None,
+        );
+        assert_eq!(ready.phase, Phase::Ready);
+        assert_eq!(ready.version.as_deref(), Some("2.0.0"));
+    }
+
+    #[test]
+    fn about_state_for_maps_all_updater_states() {
+        assert_eq!(
+            about_state_for(&UpdaterState::Idle).status,
+            UpdateStatus::Checking
+        );
+        assert_eq!(
+            about_state_for(&UpdaterState::Available {
+                version: "1.1.0".into()
+            })
+            .status,
+            UpdateStatus::None
+        );
+        let indeterminate = about_state_for(&UpdaterState::Downloading {
+            version: "1.1.0".into(),
+            progress: None,
+        });
+        assert_eq!(indeterminate.status, UpdateStatus::Downloading);
+        assert_eq!(indeterminate.progress, -1);
+
+        let partial = about_state_for(&UpdaterState::Downloading {
+            version: "1.1.0".into(),
+            progress: Some(0.456),
+        });
+        assert_eq!(partial.progress, 46);
+
+        let ready = about_state_for(&UpdaterState::Ready {
+            version: "1.1.0".into(),
+        });
+        assert_eq!(ready.status, UpdateStatus::Ready);
+        assert_eq!(ready.version.as_deref(), Some("1.1.0"));
+
+        let failed = about_state_for(&UpdaterState::Failed {
+            message: "network".into(),
+        });
+        assert_eq!(failed.status, UpdateStatus::Failed);
+        assert_eq!(failed.message.as_deref(), Some("network"));
+    }
+
+    #[test]
+    fn new_updates_tracks_installed_version_and_take_sweep_fires_once() {
+        let fresh = Updates::new(true);
+        assert_eq!(fresh.shown().installed.as_deref(), Some(VERSION));
+        assert!(!fresh.available());
+
+        let unchanged = Updates::new(false);
+        assert_eq!(unchanged.shown().installed, None);
+
+        fresh.sweeps.borrow_mut().insert(WindowId(7));
+        assert!(fresh.take_sweep(WindowId(7)));
+        assert!(!fresh.take_sweep(WindowId(7)));
     }
 }

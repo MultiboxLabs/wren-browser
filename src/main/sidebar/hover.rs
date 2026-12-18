@@ -57,10 +57,23 @@ impl SidebarHover {
     /// Checks the pointer over `page` again: whether it is over now, if
     /// that changed.
     pub fn check(&self, page: &PageWindow) -> Option<bool> {
+        self.evaluate(
+            page.pointer_place(),
+            page.owns_pointer(),
+            page.pointer_pressed(),
+        )
+    }
+
+    fn evaluate(
+        &self,
+        pointer: Option<(f64, f64)>,
+        owns_pointer: bool,
+        pointer_pressed: bool,
+    ) -> Option<bool> {
         // Once over, it stays out while a button is held, until it comes up:
         // a drag of the window by it, whose frame trails the pointer so the
         // pointer seems to leave it, or of a tab out of it.
-        if self.over.get() && page.pointer_pressed() {
+        if self.over.get() && pointer_pressed {
             return None;
         }
         let regions = self.regions.borrow();
@@ -70,9 +83,82 @@ impl SidebarHover {
             true => &regions.keep,
             false => &regions.reveal,
         };
-        let over = page.pointer_place().is_some_and(|at| {
-            counted.iter().any(|region| region.contains(at)) && page.owns_pointer()
-        });
+        let over = pointer
+            .is_some_and(|at| counted.iter().any(|region| region.contains(at)) && owns_pointer);
         (self.over.replace(over) != over).then_some(over)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn regions(out: bool) -> SidebarRegions {
+        serde_json::from_value(serde_json::json!({
+            "reveal": [{ "x": 0.0, "y": 0.0, "width": 8.0, "height": 600.0 }],
+            "keep": [{ "x": 0.0, "y": 0.0, "width": 240.0, "height": 600.0 }],
+            "out": out
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn region_contains_is_half_open_on_upper_bounds() {
+        let region = Region {
+            x: 10.0,
+            y: 20.0,
+            width: 30.0,
+            height: 40.0,
+        };
+        assert!(region.contains((10.0, 20.0)));
+        assert!(region.contains((39.9, 59.9)));
+        assert!(!region.contains((40.0, 20.0)));
+        assert!(!region.contains((10.0, 60.0)));
+        assert!(!region.contains((9.9, 20.0)));
+    }
+
+    #[test]
+    fn hover_uses_reveal_until_open_then_keep_with_press_hold() {
+        let hover = SidebarHover::default();
+        hover.set_regions(regions(false));
+
+        // Inside keep-only zone does not open while hidden.
+        assert_eq!(hover.evaluate(Some((100.0, 100.0)), true, false), None);
+        assert!(!hover.is_over());
+
+        // Entering reveal edge opens it.
+        assert_eq!(hover.evaluate(Some((4.0, 100.0)), true, false), Some(true));
+        assert!(hover.is_over());
+
+        // Moving into keep zone stays open with no redundant transition.
+        assert_eq!(hover.evaluate(Some((180.0, 100.0)), true, false), None);
+        assert!(hover.is_over());
+
+        // Leaving while mouse button is held keeps it open.
+        assert_eq!(hover.evaluate(Some((400.0, 100.0)), false, true), None);
+        assert!(hover.is_over());
+
+        // Releasing outside keep closes it.
+        assert_eq!(
+            hover.evaluate(Some((400.0, 100.0)), true, false),
+            Some(false)
+        );
+        assert!(!hover.is_over());
+    }
+
+    #[test]
+    fn hover_uses_keep_when_already_out_and_requires_window_ownership() {
+        let hover = SidebarHover::default();
+        hover.set_regions(regions(true));
+
+        // Window does not own pointer: stays false.
+        assert_eq!(hover.evaluate(Some((150.0, 100.0)), false, false), None);
+        // Window owns pointer inside keep region while out=true: flips true.
+        assert_eq!(
+            hover.evaluate(Some((150.0, 100.0)), true, false),
+            Some(true)
+        );
+        // Pointer disappears: flips false.
+        assert_eq!(hover.evaluate(None, true, false), Some(false));
     }
 }

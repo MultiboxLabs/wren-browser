@@ -98,3 +98,53 @@ pub fn handle_settings(web_view: &WebView, page: &impl PageRef, mt: MainThread) 
 pub fn broadcast_shortcuts(state: &State, rows: Vec<Row>) {
     broadcast_with_settings_window(state, "shortcuts.changed", &shortcuts_of(rows));
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn shortcut_serializes_camel_case_and_requests_deserialize() {
+        let shortcut = Shortcut {
+            id: "tabs.new",
+            keys: Some(Keys {
+                key: "t".into(),
+                primary: true,
+                shift: false,
+                alt: false,
+                control: false,
+            }),
+            preference: Preference::Wren,
+            default_preference: Preference::Site,
+            changed: true,
+            in_every_app: false,
+        };
+        assert_eq!(
+            serde_json::to_value(&shortcut).unwrap(),
+            json!({
+                "id": "tabs.new",
+                "keys": {
+                    "key": "t",
+                    "primary": true,
+                    "shift": false,
+                    "alt": false,
+                    "control": false
+                },
+                "preference": "wren",
+                "defaultPreference": "site",
+                "changed": true,
+                "inEveryApp": false
+            })
+        );
+
+        let cleared: Record =
+            serde_json::from_value(json!({ "id": "tabs.new", "keys": null })).unwrap();
+        assert_eq!(cleared.id, "tabs.new");
+        assert!(cleared.keys.is_none());
+
+        let prefer: Prefer =
+            serde_json::from_value(json!({ "id": "tabs.new", "preference": "site" })).unwrap();
+        assert_eq!(prefer.preference, Preference::Site);
+    }
+}

@@ -463,3 +463,94 @@ pub fn focus_location_bar(state: &State, browser: &Browser) {
     }
     send_show_omnibox(&window, OmniboxTarget::Current, false);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn omnibox_requests_deserialize_camel_and_kebab_case() {
+        let query: Query = serde_json::from_value(json!({
+            "text": "wren",
+            "cursor": 4,
+            "keyword": null,
+            "noInline": true,
+            "onFocus": false
+        }))
+        .unwrap();
+        assert_eq!(query.text, "wren");
+        assert_eq!(query.cursor, 4);
+        assert_eq!(query.keyword, None);
+        assert!(query.no_inline);
+        assert!(!query.on_focus);
+
+        let open: Open = serde_json::from_value(json!({
+            "result": "123456789012345",
+            "index": 2,
+            "disposition": "background-tab"
+        }))
+        .unwrap();
+        assert_eq!(open.chosen.result, "123456789012345");
+        assert_eq!(open.chosen.index, 2);
+        assert!(matches!(open.disposition, Disposition::BackgroundTab));
+
+        let nav: Navigate = serde_json::from_value(json!({
+            "url": "https://github.com",
+            "disposition": "new-tab"
+        }))
+        .unwrap();
+        assert!(matches!(nav.disposition, BangDisposition::NewTab));
+    }
+
+    #[test]
+    fn omnibox_target_round_trips_and_suggestions_serialize_camel_case() {
+        let new_tab: OmniboxTarget = serde_json::from_value(json!("new-tab")).unwrap();
+        assert_eq!(serde_json::to_value(&new_tab).unwrap(), json!("new-tab"));
+        let current: OmniboxTarget = serde_json::from_value(json!("current")).unwrap();
+        assert_eq!(serde_json::to_value(&current).unwrap(), json!("current"));
+
+        let out = Suggestions {
+            result: "42".into(),
+            suggestions: vec![Suggestion {
+                kind: kind(SuggestionKind::OpenTab),
+                is_default: true,
+                deletable: false,
+                has_tab: true,
+                swap: false,
+                contents: "wrenbrowser.com".into(),
+                description: "Wren".into(),
+                fill: "https://wrenbrowser.com".into(),
+                inline: "".into(),
+                keyword: "".into(),
+                keyword_name: "".into(),
+                icon: Some("ic-1".into()),
+            }],
+        };
+        assert_eq!(
+            serde_json::to_value(&out).unwrap(),
+            json!({
+                "result": "42",
+                "suggestions": [{
+                    "kind": "open-tab",
+                    "isDefault": true,
+                    "deletable": false,
+                    "hasTab": true,
+                    "swap": false,
+                    "contents": "wrenbrowser.com",
+                    "description": "Wren",
+                    "fill": "https://wrenbrowser.com",
+                    "inline": "",
+                    "keyword": "",
+                    "keywordName": "",
+                    "icon": "ic-1"
+                }]
+            })
+        );
+
+        assert_eq!(kind(SuggestionKind::Search), "search");
+        assert_eq!(kind(SuggestionKind::SearchHistory), "search-history");
+        assert_eq!(kind(SuggestionKind::Calculator), "calculator");
+        assert_eq!(kind(SuggestionKind::Clipboard), "clipboard");
+    }
+}

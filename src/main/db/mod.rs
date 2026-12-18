@@ -69,7 +69,7 @@ impl Db {
 
 /// A database in memory with the schema, for tests.
 #[cfg(test)]
-fn test_db() -> Db {
+pub(crate) fn test_db() -> Db {
     let conn = Connection::open_in_memory().unwrap();
     conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
     for step in MIGRATIONS {

@@ -90,3 +90,43 @@ pub fn broadcast_spaces(state: &State) {
         let _ = window.page.web_view.send("spaces.changed", &());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn space_ipc_payloads_deserialize_flattened_fields() {
+        let create: Create = serde_json::from_value(json!({
+            "profile": "default",
+            "name": "Personal",
+            "icon": "lucide:home",
+            "theme": {
+                "primary": { "hue": 0.5, "saturation": 0.6, "brightness": 0.7 },
+                "colors": 1,
+                "wheel": "complimentary",
+                "appearance": "auto",
+                "intensity": 0.8,
+                "noise": 0.0,
+                "texture": "grain"
+            }
+        }))
+        .unwrap();
+        assert_eq!(create.profile, "default");
+        assert_eq!(create.space.name, "Personal");
+
+        let moved: Move = serde_json::from_value(json!({ "id": 3, "index": 1 })).unwrap();
+        assert_eq!((moved.id, moved.index), (3, 1));
+
+        let update: Update = serde_json::from_value(json!({
+            "id": 3,
+            "name": "Renamed"
+        }))
+        .unwrap();
+        assert_eq!(update.id, 3);
+        assert_eq!(update.change.name.as_deref(), Some("Renamed"));
+        assert!(update.change.icon.is_none());
+        assert!(update.change.theme.is_none());
+    }
+}

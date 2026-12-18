@@ -92,3 +92,36 @@ pub fn name(group: TabGroup) -> String {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    use super::*;
+
+    #[test]
+    fn least_used_color_picks_first_minimum_in_menu_order() {
+        assert_eq!(least_used_color(&[]), TabGroupColor::Grey);
+        assert_eq!(
+            least_used_color(&[TabGroupColor::Grey]),
+            TabGroupColor::Blue
+        );
+        // When all 9 colours appear once, ties break back to the first (Grey).
+        assert_eq!(least_used_color(&COLORS), TabGroupColor::Grey);
+        // Everything used once except Cyan (used zero times).
+        let used: Vec<_> = COLORS
+            .into_iter()
+            .filter(|c| *c != TabGroupColor::Cyan)
+            .collect();
+        assert_eq!(least_used_color(&used), TabGroupColor::Cyan);
+    }
+
+    #[test]
+    fn every_group_color_has_unique_name_and_non_empty_label() {
+        let names: HashSet<_> = COLORS.into_iter().map(color_name).collect();
+        assert_eq!(names.len(), COLORS.len());
+        for color in COLORS {
+            assert!(!color_label(color).is_empty());
+        }
+    }
+}

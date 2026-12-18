@@ -184,3 +184,41 @@ fn toast(browser: &Browser) -> Option<Toast> {
         text,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn own_toast_names_and_toast_json_shape() {
+        assert_eq!(OwnToast::UrlCopied.name(), "UrlCopied");
+        assert_eq!(OwnToast::Zoom(125).name(), "Zoom");
+        assert_eq!(OwnToast::UpToDate.name(), "UpToDate");
+        assert_eq!(OwnToast::UpdateCheckFailed.name(), "UpdateCheckFailed");
+        assert!(!OwnToast::Zoom(125).text().is_empty());
+
+        let toast = Toast {
+            id: 9,
+            name: "UrlCopied".into(),
+            text: "Link copied".into(),
+            button: Some("Undo".into()),
+            icon: None,
+            busy: false,
+        };
+        assert_eq!(
+            serde_json::to_value(&toast).unwrap(),
+            json!({
+                "id": 9,
+                "name": "UrlCopied",
+                "text": "Link copied",
+                "button": "Undo",
+                "icon": null,
+                "busy": false
+            })
+        );
+
+        let named: Named = serde_json::from_value(json!({ "id": 9 })).unwrap();
+        assert_eq!(named.id, 9);
+    }
+}

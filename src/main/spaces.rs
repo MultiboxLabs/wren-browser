@@ -9,7 +9,7 @@ use wren::{Browser, Error, MainThread, Profile};
 
 use crate::analytics::{Event, SpaceField};
 use crate::app::State;
-use crate::db::{NewSpace, SpaceChange, SpaceId, SpaceRow};
+use crate::db::{Db, NewSpace, SpaceChange, SpaceId, SpaceRow};
 use crate::ipc;
 use crate::menus;
 use crate::windows::{self, Place};
@@ -78,17 +78,24 @@ pub fn create(
 
 /// Changes what `change` has of space `id`, and gives it as it is now.
 pub fn update(state: &State, id: SpaceId, change: SpaceChange) -> Result<SpaceRow, String> {
-    let fields = [
-        (change.name.is_some(), SpaceField::Name),
-        (change.icon.is_some(), SpaceField::Icon),
-        (change.theme.is_some(), SpaceField::Theme),
-    ];
+    let fields = changed_fields(&change);
     let space = state.db.update_space(id, change)?;
-    for (_, field) in fields.into_iter().filter(|(changed, _)| *changed) {
+    for field in fields {
         state.analytics.record(Event::SpaceCustomized { field });
     }
     changed(state);
     Ok(space)
+}
+
+fn changed_fields(change: &SpaceChange) -> Vec<SpaceField> {
+    [
+        (change.name.is_some(), SpaceField::Name),
+        (change.icon.is_some(), SpaceField::Icon),
+        (change.theme.is_some(), SpaceField::Theme),
+    ]
+    .into_iter()
+    .filter_map(|(changed, field)| changed.then_some(field))
+    .collect()
 }
 
 /// Moves space `id` to its place among every space, of any profile.
@@ -148,13 +155,17 @@ pub fn delete(state: &Rc<State>, space: SpaceId, done: impl FnOnce(Result<(), St
 /// The space to go to from a deleted one: `profile`'s most recently
 /// used, or with none, the most recently used of all.
 pub fn left(state: &State, profile: Option<&str>) -> Result<SpaceId, String> {
+    left_in(&state.db, profile)
+}
+
+fn left_in(db: &Db, profile: Option<&str>) -> Result<SpaceId, String> {
     let of_profile = match profile {
-        Some(profile) => state.db.recent_space(profile)?,
+        Some(profile) => db.recent_space(profile)?,
         None => None,
     };
     let next = match of_profile {
         Some(space) => Some(space),
-        None => state.db.most_recent_space()?,
+        None => db.most_recent_space()?,
     };
     next.map(|space| space.id)
         .ok_or_else(|| "No space is left.".into())
@@ -171,5 +182,63 @@ pub fn changed(state: &State) {
     ipc::broadcast_spaces(state);
     for window in state.windows.all() {
         windows::update_title(state, &window);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::{SpaceTheme, test_db};
+
+    fn add_space(db: &Db, profile: &str, name: &str) -> SpaceId {
+        db.create_space(
+            profile,
+            NewSpace {
+                name: name.into(),
+                icon: "lucide:orbit".into(),
+                theme: SpaceTheme::default_for("#ffffff"),
+            },
+        )
+        .unwrap()
+        .id
+    }
+
+    #[test]
+    fn left_in_prefers_same_profile_then_falls_back_to_most_recent_overall() {
+        let db = test_db();
+        assert_eq!(left_in(&db, Some("a")).unwrap_err(), "No space is left.");
+
+        let a1 = add_space(&db, "a", "A1");
+        let a2 = add_space(&db, "a", "A2");
+        let b1 = add_space(&db, "b", "B1");
+        db.touch_space(a2).unwrap();
+        db.touch_space(b1).unwrap();
+
+        assert_eq!(left_in(&db, Some("a")).unwrap(), a2);
+        // Profile "c" has no spaces, so it falls back to most recently used overall (b1).
+        assert_eq!(left_in(&db, Some("c")).unwrap(), b1);
+        // None picks most recently used overall.
+        assert_eq!(left_in(&db, None).unwrap(), b1);
+
+        // After deleting a2, profile "a" picks remaining a1.
+        db.delete_space(a2).unwrap();
+        assert_eq!(left_in(&db, Some("a")).unwrap(), a1);
+    }
+
+    #[test]
+    fn changed_fields_lists_only_present_updates() {
+        let empty = SpaceChange {
+            name: None,
+            icon: None,
+            theme: None,
+        };
+        assert!(changed_fields(&empty).is_empty());
+
+        let partial = SpaceChange {
+            name: Some("Focus".into()),
+            icon: None,
+            theme: Some(SpaceTheme::default_for("#112233")),
+        };
+        assert_eq!(changed_fields(&partial).len(), 2);
     }
 }

@@ -594,3 +594,66 @@ fn count_add(state: &State, added: Added) {
         },
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn side_half_maps_edges_to_split_indices_and_layouts() {
+        let left = Side::Left.half();
+        assert_eq!((left.index, left.layout), (0, SplitLayout::SideBySide));
+        let right = Side::Right.half();
+        assert_eq!((right.index, right.layout), (1, SplitLayout::SideBySide));
+        let top = Side::Top.half();
+        assert_eq!((top.index, top.layout), (0, SplitLayout::Stacked));
+        let bottom = Side::Bottom.half();
+        assert_eq!((bottom.index, bottom.layout), (1, SplitLayout::Stacked));
+    }
+
+    #[test]
+    fn destination_and_target_deserialize_tagged_variants() {
+        let fav: Destination =
+            serde_json::from_value(json!({ "space": null, "to": "favorites", "index": 2 }))
+                .unwrap();
+        assert_eq!(fav.space, None);
+        assert!(matches!(fav.target, Target::Favorites { index: Some(2) }));
+
+        let pinned: Destination = serde_json::from_value(
+            json!({ "space": 3, "to": "pinned", "folder": 9, "index": null }),
+        )
+        .unwrap();
+        assert_eq!(pinned.space, Some(3));
+        assert!(matches!(
+            pinned.target,
+            Target::Pinned {
+                folder: Some(9),
+                index: None
+            }
+        ));
+
+        let tabs: Destination =
+            serde_json::from_value(json!({ "space": 4, "to": "tabs", "group": "g1", "index": 1 }))
+                .unwrap();
+        assert!(matches!(
+            tabs.target,
+            Target::Tabs {
+                group: Some(ref g),
+                index: 1
+            } if g == "g1"
+        ));
+
+        let split: Destination = serde_json::from_value(
+            json!({ "space": 4, "to": "split", "with": { "pin": 5 }, "side": "bottom" }),
+        )
+        .unwrap();
+        assert!(matches!(
+            split.target,
+            Target::Split {
+                with: ItemRef::Pin(5),
+                side: Side::Bottom
+            }
+        ));
+    }
+}
