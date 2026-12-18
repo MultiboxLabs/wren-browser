@@ -12,6 +12,22 @@ use wren::{ProfileExtensionsRequest, ProfileKind};
 
 use crate::app::State;
 
+/// What `extensions/` keeps between calls: where the ad blocker was shipped
+/// in `Startup::extensions`, and Wren Components' active native-port bridge.
+pub struct Extensions {
+    pub(crate) ad_block_at: Option<usize>,
+    pub(crate) bridge: bridge::Bridge,
+}
+
+impl Extensions {
+    pub fn new(ad_block_at: Option<usize>) -> Extensions {
+        Extensions {
+            ad_block_at,
+            bridge: bridge::Bridge::default(),
+        }
+    }
+}
+
 /// Which of the app's extensions a profile gets, for
 /// `App::profile_extensions`: the ad blocker and Wren Components, in every
 /// profile but the pages', the one ephemeral profile. The ad blocker starts
@@ -24,5 +40,5 @@ pub fn for_profile(state: &State, request: &mut ProfileExtensionsRequest) {
     }
     let settings = state.db.settings();
     let block_ads = settings.map_or(true, |settings| settings.block_ads_in_new_profiles);
-    ad_block::on_install(request, block_ads);
+    ad_block::on_install(state, request, block_ads);
 }

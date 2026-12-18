@@ -90,7 +90,7 @@ impl Subject {
                         _ => Err("Only tabs of the list are marked with one.".into()),
                     })
                     .collect::<Result<_, _>>()?;
-                if tabs.iter().any(|tab| !tabs::roles::is_listed(*tab)) {
+                if tabs.iter().any(|tab| !tabs::roles::is_listed(state, *tab)) {
                     return Err("Only tabs of the list are marked with one.".into());
                 }
                 What::Marked { browser, tabs }
@@ -244,11 +244,11 @@ fn act(
         return Ok(None);
     }
     match &subject.what {
-        What::Listed { browser, tab } => on_listed(mt, browser, *tab, chosen)?,
+        What::Listed { browser, tab } => on_listed(state, mt, browser, *tab, chosen)?,
         What::Kept { pin, side, .. } => return on_kept(state, subject, pin, *side, chosen),
         What::Folder(pin) => return on_pin(state, pin, chosen),
-        What::Group { browser, group } => on_group(mt, browser, *group, chosen)?,
-        What::Marked { browser, tabs } => on_marked(mt, browser, tabs, chosen)?,
+        What::Group { browser, group } => on_group(state, mt, browser, *group, chosen)?,
+        What::Marked { browser, tabs } => on_marked(state, mt, browser, tabs, chosen)?,
         What::MarkedPins { pins, browser, .. } => {
             on_marked_pins(state, browser.as_ref(), pins, chosen)?;
         }
@@ -359,6 +359,7 @@ fn on_tab(tab: BrowserTab, chosen: &str) -> Result<bool, String> {
 }
 
 fn on_listed(
+    state: &State,
     mt: MainThread,
     browser: &Browser,
     tab: BrowserTab,
@@ -377,16 +378,20 @@ fn on_listed(
             None => Ok(()),
         },
         command::UNSPLIT => tabs::split_of(tab).map_or(Ok(()), |split| split.unsplit()),
-        command::CLOSE => tabs::closes::close(browser, tab, TabFrom::Sidebar),
+        command::CLOSE => tabs::closes::close(state, browser, tab, TabFrom::Sidebar),
         command::CLOSE_OTHERS => {
-            let mut others = tabs::listed(browser);
+            let mut others = tabs::listed(state, browser);
             others.retain(|each| !row.contains(each));
-            tabs::close(browser, &others)
+            tabs::close(state, browser, &others)
         }
         command::CLOSE_BELOW => {
-            let all = tabs::listed(browser);
+            let all = tabs::listed(state, browser);
             let last = all.iter().rposition(|each| row.contains(each));
-            tabs::close(browser, last.map_or(&[][..], |last| &all[last + 1..]))
+            tabs::close(
+                state,
+                browser,
+                last.map_or(&[][..], |last| &all[last + 1..]),
+            )
         }
         _ => match chosen.strip_prefix(command::JOIN_GROUP) {
             Some(id) => match tabs::group(mt, browser, id) {
@@ -459,6 +464,7 @@ fn spot(state: &State, id: PinId) -> Result<(SpaceId, Option<PinId>, usize), Str
 }
 
 fn on_group(
+    state: &State,
     mt: MainThread,
     browser: &Browser,
     group: TabGroup,
@@ -476,7 +482,7 @@ fn on_group(
                 .and_then(|tab| group.add(&[tab]))
         }
         command::UNGROUP => BrowserTab::ungroup(mt, &members),
-        command::CLOSE_GROUP => tabs::close(browser, &members),
+        command::CLOSE_GROUP => tabs::close(state, browser, &members),
         _ => match chosen.strip_prefix(command::COLOR) {
             Some(name) => tabs::groups::set_color(group, name),
             None => Ok(()),
@@ -489,6 +495,7 @@ fn on_group(
 // together, which keeps the split. Close Tabs closes each tab on its own:
 // a page that asks to stay keeps its tab, and the others close.
 fn on_marked(
+    state: &State,
     mt: MainThread,
     browser: &Browser,
     tabs: &[BrowserTab],
@@ -497,7 +504,7 @@ fn on_marked(
     let all: Vec<BrowserTab> = tabs.iter().flat_map(|tab| tabs::with_split(*tab)).collect();
     let done = match chosen {
         command::NEW_GROUP => tabs::new_group(mt, browser, &all).map(drop),
-        command::CLOSE => tabs::close(browser, &all),
+        command::CLOSE => tabs::close(state, browser, &all),
         _ => match chosen.strip_prefix(command::JOIN_GROUP) {
             Some(id) => match tabs::group(mt, browser, id) {
                 Some(group) => group.add(&all),

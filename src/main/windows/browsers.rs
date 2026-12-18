@@ -65,7 +65,9 @@ pub fn open_browser(
                 Ok(profile) => profile,
                 Err(error) => return failed_browser(&state, id, &place, &error),
             };
-            placeholder::create_browser(&profile, move |result| {
+            let created = state.clone();
+            placeholder::create_browser(&state, &profile, move |result| {
+                let state = created;
                 let browser = match result {
                     Ok(browser) => browser,
                     Err(error) => return failed_browser(&state, id, &place, &format!("{error:?}")),
@@ -159,7 +161,7 @@ pub fn place_opened(state: &Rc<State>, mt: MainThread, browser: Browser, opener:
         })
         .or_else(|| spaces::recent(state, mt, &profile));
     let place = space.map_or_else(|| Place::of_profile(&profile), Place::Space);
-    placeholder::adopt(&browser);
+    placeholder::adopt(state, &browser);
     if host_opened(state, mt, &browser, place, state.windows.waiting())
         && let Some(space) = space
     {
@@ -191,12 +193,12 @@ fn host_opened(
 /// Shows `browser` as `window`'s for `place`, in front if that is its
 /// current place, and keeps the window as it is now.
 fn host(state: &State, window: &BrowserWindow, place: Place, browser: &Browser) {
-    window.add(place, browser.clone());
+    window.add(state, place, browser.clone());
     if window.is_front(browser) {
-        ipc::send_browser(window, browser);
+        ipc::send_browser(state, window, browser);
         windows::update_title(state, window);
     } else {
-        ipc::send_tabs(window, browser);
+        ipc::send_tabs(state, window, browser);
     }
     windows::save(state, window);
 }

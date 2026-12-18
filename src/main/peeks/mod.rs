@@ -55,16 +55,16 @@ pub struct Peeks {
 /// another origin. Only a pin's tab does for now: nothing yet turns them on
 /// for a tab of the list, though a peek in front of one, as a Shift-click
 /// opens, behaves as it does in front of a pin's.
-pub fn opens_peeks(tab: BrowserTab) -> bool {
-    roles::pin_of(tab).is_some()
+pub fn opens_peeks(state: &State, tab: BrowserTab) -> bool {
+    roles::pin_of(state, tab).is_some()
 }
 
 /// `browser`'s active tab, if it is a peek, which the main menu's Open as
 /// Tab expands (`expand_active`) and Escape closes (`close_active`).
-pub fn active(browser: &Browser) -> Option<BrowserTab> {
+pub fn active(state: &State, browser: &Browser) -> Option<BrowserTab> {
     browser
         .active_tab()
-        .filter(|tab| roles::behind(*tab).is_some())
+        .filter(|tab| roles::behind(state, *tab).is_some())
 }
 
 /// Opens `url` in a peek in front of `behind`, one of `browser`'s tabs, as
@@ -72,11 +72,11 @@ pub fn active(browser: &Browser) -> Option<BrowserTab> {
 /// is how a peek is tried in front of any tab. A peek can't have one, and a
 /// tab has one at most.
 pub fn open(state: &State, browser: &Browser, behind: BrowserTab, url: &str) -> Result<(), String> {
-    if !can_have_peek(behind) {
+    if !can_have_peek(state, behind) {
         return Err("That tab is a peek, or has one already.".into());
     }
     let tab = browser.add_tab(url, None, true).map_err(failed)?;
-    roles::peek(tab, behind, pointer_over(state, browser)).map_err(failed)
+    roles::peek(state, tab, behind, pointer_over(state, browser)).map_err(failed)
 }
 
 /// Closes peek `tab`, as its Close button, a click on its overlay, Close
@@ -84,16 +84,16 @@ pub fn open(state: &State, browser: &Browser, behind: BrowserTab, url: &str) -> 
 /// back into where it came from as it closes, however it closes, by a
 /// picture of its last frame. Once it has closed, the tab behind it takes
 /// input again and is made active (settle.rs).
-pub fn close(tab: BrowserTab) -> Result<(), String> {
-    behind(tab)?;
+pub fn close(state: &State, tab: BrowserTab) -> Result<(), String> {
+    behind(state, tab)?;
     tab.close().map_err(failed)
 }
 
 /// Closes `browser`'s active tab if it is a peek, as Escape in its page
 /// asks.
-pub fn close_active(browser: &Browser) {
-    if let Some(tab) = active(browser)
-        && let Err(error) = close(tab)
+pub fn close_active(state: &State, browser: &Browser) {
+    if let Some(tab) = active(state, browser)
+        && let Err(error) = close(state, tab)
     {
         eprintln!("Wren could not close the peek: {error}");
     }
@@ -107,9 +107,9 @@ pub fn expand(
     browser: &Browser,
     tab: BrowserTab,
 ) -> Result<(), String> {
-    behind(tab)?;
-    to_list(&state.peeks, tab);
-    tabs::move_tab(mt, browser, tab, 0, None).map_err(failed)?;
+    behind(state, tab)?;
+    to_list(state, tab);
+    tabs::move_tab(state, mt, browser, tab, 0, None).map_err(failed)?;
     tab.activate().map_err(failed)
 }
 
@@ -117,8 +117,8 @@ pub fn expand(
 /// as Tab asks. `window`'s page does it as it does for the peek's own Open
 /// as Tab button, so the peek grows to fill the tab before `expand` makes
 /// it one.
-pub fn expand_active(window: &BrowserWindow, browser: &Browser) {
-    if let Some(tab) = active(browser) {
+pub fn expand_active(state: &State, window: &BrowserWindow, browser: &Browser) {
+    if let Some(tab) = active(state, browser) {
         ipc::send_expand_peek(window, tab);
     }
 }
@@ -135,20 +135,20 @@ pub fn split(
     browser: &Browser,
     tab: BrowserTab,
 ) -> Result<(), String> {
-    let behind = behind(tab)?;
+    let behind = behind(state, tab)?;
     if tabs::split_of(behind).is_some() {
         return Err("A peek in front of a split makes no split.".into());
     }
-    let pin = roles::pin_of(behind);
+    let pin = roles::pin_of(state, behind);
     if let Some(pin) = pin {
-        pins::unlink(browser, pin)?;
+        pins::unlink(state, browser, pin)?;
     }
-    to_list(&state.peeks, tab);
+    to_list(state, tab);
     let split = behind
         .split_with(tab, SplitLayout::SideBySide)
         .map_err(failed)?;
     if pin.is_some() {
-        tabs::move_split(mt, browser, split, 0, None).map_err(failed)?;
+        tabs::move_split(state, mt, browser, split, 0, None).map_err(failed)?;
     }
     tab.activate().map_err(failed)
 }
@@ -162,20 +162,20 @@ fn pointer_over(state: &State, browser: &Browser) -> Option<(i32, i32)> {
 }
 
 // Whether `tab` can have a peek in front of it: it is no peek, and has none.
-fn can_have_peek(tab: BrowserTab) -> bool {
-    roles::behind(tab).is_none() && roles::peek_of(tab).is_none()
+fn can_have_peek(state: &State, tab: BrowserTab) -> bool {
+    roles::behind(state, tab).is_none() && roles::peek_of(state, tab).is_none()
 }
 
 // The tab peek `tab` is in front of, or why there is none.
-fn behind(tab: BrowserTab) -> Result<BrowserTab, String> {
-    roles::behind(tab).ok_or_else(|| "That tab is not a peek.".into())
+fn behind(state: &State, tab: BrowserTab) -> Result<BrowserTab, String> {
+    roles::behind(state, tab).ok_or_else(|| "That tab is not a peek.".into())
 }
 
 // Makes peek `tab` a tab of the list, its hold let go. Unpinned, Chromium
 // puts it first among the tabs of the list.
-fn to_list(peeks: &Peeks, tab: BrowserTab) {
-    hold::let_go(peeks, tab);
-    roles::release(tab);
+fn to_list(state: &State, tab: BrowserTab) {
+    hold::let_go(state, tab);
+    roles::release(state, tab);
 }
 
 fn failed(error: wren::Error) -> String {

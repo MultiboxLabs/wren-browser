@@ -24,6 +24,7 @@ use std::collections::{HashMap, HashSet};
 use serde::Deserialize;
 use wren::{Browser, BrowserTab};
 
+use crate::app::State;
 use crate::windows::BrowserWindow;
 
 /// Why a tab ignores input. Each is held and let go on its own.
@@ -62,36 +63,38 @@ impl WindowInputLocks {
     }
 }
 
-thread_local! {
+/// Per-tab input locks and tabs waiting for keyboard focus once unlocked.
+#[derive(Default)]
+pub(crate) struct Input {
     // By tab, whose ID is the app's own whichever Browser it is in. A tab
     // with no lock on it has no entry.
-    static LOCKS: RefCell<HashMap<BrowserTab, HashSet<InputLock>>> = RefCell::default();
+    locks: RefCell<HashMap<BrowserTab, HashSet<InputLock>>>,
     // Tabs given the keyboard while they ignored input.
-    static WAITING: RefCell<HashSet<BrowserTab>> = RefCell::default();
+    waiting: RefCell<HashSet<BrowserTab>>,
 }
 
 /// Gives `tab`'s page the keyboard, or, while it ignores input, once its
 /// window lets go of its last lock.
-pub fn give_keyboard(tab: BrowserTab) {
-    if is_locked(tab) {
-        WAITING.with(|waiting| waiting.borrow_mut().insert(tab));
+pub fn give_keyboard(state: &State, tab: BrowserTab) {
+    if is_locked(state, tab) {
+        state.tabs.input.waiting.borrow_mut().insert(tab);
     } else {
         let _ = tab.focus();
     }
 }
 
 /// Holds `lock` on `window`'s tabs, or lets it go.
-pub fn set_on_window(window: &BrowserWindow, lock: InputLock, held: bool) {
+pub fn set_on_window(state: &State, window: &BrowserWindow, lock: InputLock, held: bool) {
     let was_locked = !window.input_locks.0.borrow().is_empty();
     toggle(&mut window.input_locks.0.borrow_mut(), lock, held);
     // Its active tab in front, if it waits for the keyboard.
     let waiting = window
         .browser()
         .and_then(|browser| browser.active_tab())
-        .filter(|tab| WAITING.with(|waiting| waiting.borrow().contains(tab)));
+        .filter(|tab| state.tabs.input.waiting.borrow().contains(tab));
     for browser in window.browsers() {
         for tab in browser.tabs() {
-            change(tab, |on_tab| toggle(on_tab, lock, held));
+            change(state, tab, |on_tab| toggle(on_tab, lock, held));
         }
     }
     // A tab that ignores input can still take keys from an input method and
@@ -99,32 +102,32 @@ pub fn set_on_window(window: &BrowserWindow, lock: InputLock, held: bool) {
     if held && !was_locked {
         let _ = window.page.web_view.focus();
     }
-    if let Some(tab) = waiting.filter(|tab| !is_locked(*tab)) {
+    if let Some(tab) = waiting.filter(|tab| !is_locked(state, *tab)) {
         let _ = tab.focus();
     }
 }
 
 /// Holds `lock`, one of a tab's own, on `tab`, or lets it go.
-pub fn set_on_tab(tab: BrowserTab, lock: InputLock, held: bool) {
+pub fn set_on_tab(state: &State, tab: BrowserTab, lock: InputLock, held: bool) {
     debug_assert!(!lock.is_window_wide(), "a window holds {lock:?}");
-    change(tab, |on_tab| toggle(on_tab, lock, held));
+    change(state, tab, |on_tab| toggle(on_tab, lock, held));
 }
 
 /// Lets go every lock `window`'s page held, as the page has gone.
-pub fn page_gone(window: &BrowserWindow) {
+pub fn page_gone(state: &State, window: &BrowserWindow) {
     let held: Vec<InputLock> = window.input_locks.0.borrow().iter().copied().collect();
     for lock in held {
-        set_on_window(window, lock, false);
+        set_on_window(state, window, lock, false);
     }
 }
 
 /// Gives `browser`'s tabs the locks `window` holds on all its tabs in place
 /// of any window's before, as it comes to the window and as tabs come to
 /// it. A tab's own locks stay.
-pub fn follow(window: &BrowserWindow, browser: &Browser) {
+pub fn follow(state: &State, window: &BrowserWindow, browser: &Browser) {
     let of_window = window.input_locks.0.borrow();
     for tab in browser.tabs() {
-        change(tab, |on_tab| {
+        change(state, tab, |on_tab| {
             on_tab.retain(|lock| !lock.is_window_wide());
             on_tab.extend(of_window.iter().copied());
         });
@@ -132,13 +135,23 @@ pub fn follow(window: &BrowserWindow, browser: &Browser) {
 }
 
 /// Forgets the locks of tabs that have closed.
-pub fn forget_closed() {
-    LOCKS.with(|locks| locks.borrow_mut().retain(|tab, _| tab.browser().is_some()));
-    WAITING.with(|waiting| waiting.borrow_mut().retain(|tab| tab.browser().is_some()));
+pub fn forget_closed(state: &State) {
+    state
+        .tabs
+        .input
+        .locks
+        .borrow_mut()
+        .retain(|tab, _| tab.browser().is_some());
+    state
+        .tabs
+        .input
+        .waiting
+        .borrow_mut()
+        .retain(|tab| tab.browser().is_some());
 }
 
-fn is_locked(tab: BrowserTab) -> bool {
-    LOCKS.with(|locks| locks.borrow().contains_key(&tab))
+fn is_locked(state: &State, tab: BrowserTab) -> bool {
+    state.tabs.input.locks.borrow().contains_key(&tab)
 }
 
 fn toggle(locks: &mut HashSet<InputLock>, lock: InputLock, held: bool) {
@@ -151,9 +164,9 @@ fn toggle(locks: &mut HashSet<InputLock>, lock: InputLock, held: bool) {
 
 // Changes `tab`'s locks. The tab ignores input while it has any, and waits
 // for the keyboard no longer once it has none.
-fn change(tab: BrowserTab, change: impl FnOnce(&mut HashSet<InputLock>)) {
-    let (was_locked, locked) = LOCKS.with(|locks| {
-        let mut locks = locks.borrow_mut();
+fn change(state: &State, tab: BrowserTab, change: impl FnOnce(&mut HashSet<InputLock>)) {
+    let (was_locked, locked) = {
+        let mut locks = state.tabs.input.locks.borrow_mut();
         let mut on_tab = locks.remove(&tab).unwrap_or_default();
         let was_locked = !on_tab.is_empty();
         change(&mut on_tab);
@@ -162,9 +175,9 @@ fn change(tab: BrowserTab, change: impl FnOnce(&mut HashSet<InputLock>)) {
             locks.insert(tab, on_tab);
         }
         (was_locked, locked)
-    });
+    };
     if !locked {
-        WAITING.with(|waiting| waiting.borrow_mut().remove(&tab));
+        state.tabs.input.waiting.borrow_mut().remove(&tab);
     }
     if locked != was_locked {
         // It fails only for a tab that has closed.

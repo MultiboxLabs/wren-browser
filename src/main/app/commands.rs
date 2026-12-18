@@ -190,10 +190,10 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
         return;
     }
     if id == menus::OPEN_AS_TAB {
-        return peeks::expand_active(&window, &browser);
+        return peeks::expand_active(state, &window, &browser);
     }
     if id == menus::CLOSE_PEEK {
-        return peeks::close_active(&browser);
+        return peeks::close_active(state, &browser);
     }
     if id == menus::OPEN_PEEK_TAB {
         let opened = browser

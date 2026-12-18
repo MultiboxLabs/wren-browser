@@ -42,6 +42,18 @@ use crate::pins;
 use crate::sidebar::items;
 use crate::windows::Place;
 
+/// What `tabs/` keeps between calls: tab roles, placeholder tabs, divider drag
+/// state, preview capture tracking, input locks and pending close counts.
+#[derive(Default)]
+pub struct Tabs {
+    pub(crate) roles: roles::Roles,
+    pub(crate) placeholder: placeholder::Placeholder,
+    pub(crate) divider: divider::Divider,
+    pub(crate) previews: previews::Previews,
+    pub(crate) input: input::Input,
+    pub(crate) closes: closes::Closes,
+}
+
 /// What follows a change to `browser`'s tabs, to one of them, or to a split
 /// (`change`). What was kept of the tabs that closed is forgotten. A
 /// placeholder goes, or stays, as the tabs change, and the pins' links
@@ -51,26 +63,30 @@ use crate::windows::Place;
 /// that come to a Browser take on its window's locks on their input.
 pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) {
     // A step of a divider's drag changes nothing but its ratio.
-    if change.kind == ChangeKind::Split && change.split.is_some_and(divider::is_dragged) {
+    if change.kind == ChangeKind::Split
+        && change
+            .split
+            .is_some_and(|split| divider::is_dragged(state, split))
+    {
         return;
     }
     // Only a change to the list closes a tab. One tab's change comes often,
     // as a page loads or the pointer goes over its links, and each of these
     // asks Chromium of every tab it has kept.
     if change.kind == ChangeKind::Tabs {
-        closes::settle(&state.analytics);
-        roles::forget_closed();
-        input::forget_closed();
-        items::carry::forget_gone();
+        closes::settle(state);
+        roles::forget_closed(state);
+        input::forget_closed(state);
+        items::carry::forget_gone(state);
     }
-    placeholder::settle(browser);
-    previews::follow_active(browser);
+    placeholder::settle(state, browser);
+    previews::follow_active(state, browser);
     if let Some(tab) = change.tab
         && change
             .tab_fields
             .intersects(TabFields::URL | TabFields::LOADING)
     {
-        previews::page_changed(tab);
+        previews::page_changed(state, tab);
     }
     // A peek depends on the role of the tab behind it, which the pins
     // settle first.
@@ -79,12 +95,12 @@ pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) {
     if (pins_changed || peeks_changed)
         && let Some(window) = state.windows.of(browser)
     {
-        ipc::send_tabs(&window, browser);
+        ipc::send_tabs(state, &window, browser);
     }
     if change.kind == ChangeKind::Tabs
         && let Some(window) = state.windows.of(browser)
     {
-        input::follow(&window, browser);
+        input::follow(state, &window, browser);
     }
 }
 
@@ -128,11 +144,14 @@ fn last_active_from_ms(last_active_ms: i64) -> SystemTime {
 /// drag of `tab` over the page goes back to, to split with (split-drop.tsx
 /// in the page). None if `tab` is the only one. By Chromium's own time, not
 /// `last_active`'s: one it has none for is the oldest here, not in use now.
-pub fn used_before(browser: &Browser, tab: BrowserTab) -> Option<BrowserTab> {
+pub fn used_before(state: &State, browser: &Browser, tab: BrowserTab) -> Option<BrowserTab> {
     browser
         .tabs()
         .into_iter()
-        .filter(|each| *each != tab && (roles::is_listed(*each) || roles::pin_of(*each).is_some()))
+        .filter(|each| {
+            *each != tab
+                && (roles::is_listed(state, *each) || roles::pin_of(state, *each).is_some())
+        })
         .max_by_key(|each| each.state().map_or(0, |state| state.last_active_ms))
 }
 
@@ -145,7 +164,7 @@ pub fn open(
     from: Option<TabFrom>,
 ) -> Result<(), Error> {
     browser
-        .add_tab(url, Some(at_list(browser, 0)), true)
+        .add_tab(url, Some(at_list(state, browser, 0)), true)
         .map(drop)?;
     if let Some(from) = from {
         state.analytics.record(Event::TabOpened { from });
@@ -155,11 +174,11 @@ pub fn open(
 
 /// The tabs the sidebar's list shows, in its order: those whose role is to
 /// be listed (roles.rs), which a pin's tab and the placeholder are not.
-pub fn listed(browser: &Browser) -> Vec<BrowserTab> {
+pub fn listed(state: &State, browser: &Browser) -> Vec<BrowserTab> {
     browser
         .tabs()
         .into_iter()
-        .filter(|tab| roles::is_listed(*tab))
+        .filter(|tab| roles::is_listed(state, *tab))
         .collect()
 }
 
@@ -207,9 +226,12 @@ pub fn may_ask_before_close(tab: BrowserTab) -> bool {
 // The Browser's index of `index` among the listed tabs: where the listed
 // tab there is now, or past the last of them. With none listed, it is past
 // the tabs Chromium has pinned, which it keeps first.
-fn at_list(browser: &Browser, index: usize) -> usize {
+fn at_list(state: &State, browser: &Browser, index: usize) -> usize {
     let tabs = browser.tabs();
-    let listed: Vec<bool> = tabs.iter().map(|tab| roles::is_listed(*tab)).collect();
+    let listed: Vec<bool> = tabs
+        .iter()
+        .map(|tab| roles::is_listed(state, *tab))
+        .collect();
     let pinned_prefix = || {
         tabs.iter()
             .take_while(|tab| tab.state().is_ok_and(|state| state.pinned))
@@ -240,9 +262,9 @@ pub fn is_new_tab(url: &str) -> bool {
 /// Closes `tabs`, and the peek in front of each (`with_peeks`). When they
 /// are all the Browser has, a placeholder stands in for them, and the
 /// Browser stays (`placeholder`).
-pub fn close(browser: &Browser, tabs: &[BrowserTab]) -> Result<(), Error> {
-    let tabs = with_peeks(tabs);
-    placeholder::stand_in(browser, &tabs)?;
+pub fn close(state: &State, browser: &Browser, tabs: &[BrowserTab]) -> Result<(), Error> {
+    let tabs = with_peeks(state, tabs);
+    placeholder::stand_in(state, browser, &tabs)?;
     for tab in tabs {
         tab.close()?;
     }
@@ -253,23 +275,27 @@ pub fn close(browser: &Browser, tabs: &[BrowserTab]) -> Result<(), Error> {
 /// closes when the person closes `tabs`, as a peek has no row of its own to
 /// be closed from. A peek whose tab behind closes some other way, such as
 /// its page closing itself, becomes a tab of the list instead (peeks/).
-pub fn with_peeks(tabs: &[BrowserTab]) -> Vec<BrowserTab> {
-    let peeks = tabs.iter().filter_map(|tab| roles::peek_of(*tab));
+pub fn with_peeks(state: &State, tabs: &[BrowserTab]) -> Vec<BrowserTab> {
+    let peeks = tabs.iter().filter_map(|tab| roles::peek_of(state, *tab));
     tabs.iter().copied().chain(peeks).collect()
 }
 
 /// Clears the list: closes its tabs but the active one, or the active one
 /// when it is the only one. The placeholder stays, and so do the pins'
 /// tabs, as neither is the list's.
-pub fn clear(browser: &Browser) -> Result<(), Error> {
+pub fn clear(state: &State, browser: &Browser) -> Result<(), Error> {
     let active = browser.active_tab();
-    let tabs = listed(browser);
+    let tabs = listed(state, browser);
     let others: Vec<_> = tabs
         .iter()
         .copied()
         .filter(|tab| Some(*tab) != active)
         .collect();
-    close(browser, if others.is_empty() { &tabs } else { &others })
+    close(
+        state,
+        browser,
+        if others.is_empty() { &tabs } else { &others },
+    )
 }
 
 /// What keeps tabs together in the sidebar's list: a group's, or a split's.
@@ -282,11 +308,15 @@ enum Together {
 /// The runs of tabs a tab moves among, as the sidebar draws them, and which
 /// is the tab's: the tabs of a group together, then a split's two together,
 /// and each other tab alone. A tab in a group moves among that group's.
-fn runs(browser: &Browser, tab: BrowserTab) -> Result<(Vec<Vec<BrowserTab>>, usize), Error> {
+fn runs(
+    state: &State,
+    browser: &Browser,
+    tab: BrowserTab,
+) -> Result<(Vec<Vec<BrowserTab>>, usize), Error> {
     let group = tab.state()?.group;
     let among = match group {
         Some(group) => in_group(browser, group),
-        None => listed(browser),
+        None => listed(state, browser),
     };
     let mut runs: Vec<Vec<BrowserTab>> = Vec::new();
     let mut last = None;
@@ -319,22 +349,23 @@ pub fn move_by(
     tab: BrowserTab,
     by: isize,
 ) -> Result<(), String> {
-    match roles::pin_of(tab) {
+    match roles::pin_of(state, tab) {
         Some(pin) => pins::move_by(state, place, pin, by),
-        None => move_in_list(mt, browser, tab, by).map_err(|error| format!("{error:?}")),
+        None => move_in_list(state, mt, browser, tab, by).map_err(|error| format!("{error:?}")),
     }
 }
 
 // Moves a tab one place up the list (`by` -1) or down (1), past a tab, a
 // split or a whole group, as dragging it there would. Its split goes with it.
 fn move_in_list(
+    state: &State,
     mt: MainThread,
     browser: &Browser,
     tab: BrowserTab,
     by: isize,
 ) -> Result<(), Error> {
-    let (runs, mine) = runs(browser, tab)?;
-    let all = listed(browser);
+    let (runs, mine) = runs(state, browser, tab)?;
+    let all = listed(state, browser);
     let spans: Vec<(usize, usize)> = runs
         .iter()
         .map(|run| {
@@ -345,10 +376,10 @@ fn move_in_list(
     let Some(to) = run_move_target(&spans, mine, by) else {
         return Ok(());
     };
-    let state = tab.state()?;
-    match state.split {
-        Some(split) => move_split(mt, browser, split, to, state.group),
-        None => move_tab(mt, browser, tab, to, state.group),
+    let tab_state = tab.state()?;
+    match tab_state.split {
+        Some(split) => move_split(state, mt, browser, split, to, tab_state.group),
+        None => move_tab(state, mt, browser, tab, to, tab_state.group),
     }
 }
 
@@ -378,6 +409,7 @@ pub fn is_droppable(url: &str) -> bool {
 /// A tab on `url`, shown, at `index` of the list and in `group` (None:
 /// none). The page puts what is dropped on it here (`is_droppable`).
 pub fn open_at(
+    state: &State,
     mt: MainThread,
     browser: &Browser,
     url: &str,
@@ -387,12 +419,13 @@ pub fn open_at(
     if !is_droppable(url) {
         return Err(Error::InvalidArgument);
     }
-    add_at(mt, browser, url, index, group, true).map(drop)
+    add_at(state, mt, browser, url, index, group, true).map(drop)
 }
 
 /// A tab on `url` at `index` of the list and in `group` (None: none),
 /// shown if `activate`.
 pub fn add_at(
+    state: &State,
     mt: MainThread,
     browser: &Browser,
     url: &str,
@@ -400,8 +433,8 @@ pub fn add_at(
     group: Option<TabGroup>,
     activate: bool,
 ) -> Result<BrowserTab, Error> {
-    let tab = browser.add_tab(url, Some(at_list(browser, index)), activate)?;
-    move_tab(mt, browser, tab, index, group)?;
+    let tab = browser.add_tab(url, Some(at_list(state, browser, index)), activate)?;
+    move_tab(state, mt, browser, tab, index, group)?;
     Ok(tab)
 }
 
@@ -436,6 +469,7 @@ pub fn split(first: BrowserTab, second: BrowserTab, layout: SplitLayout) -> Resu
 /// puts it out past that end, and the move then keeps the group, as the tab
 /// lands next to one of its tabs, or, leaving, next to none.
 pub fn move_tab(
+    state: &State,
     mt: MainThread,
     browser: &Browser,
     tab: BrowserTab,
@@ -448,7 +482,7 @@ pub fn move_tab(
             None => BrowserTab::ungroup(mt, &[tab])?,
         }
     }
-    move_alone(browser, tab, to)
+    move_alone(state, browser, tab, to)
 }
 
 /// Brings `moving`, tabs of one other Browser, to `to` among `browser`'s
@@ -461,6 +495,7 @@ pub fn move_tab(
 /// (`recreate::recreate_in`), and a page that keeps its tab keeps them all
 /// where they are, with `Error::Cancelled`.
 pub fn bring_in(
+    state: &Rc<State>,
     mt: MainThread,
     browser: &Browser,
     moving: &[BrowserTab],
@@ -471,13 +506,13 @@ pub fn bring_in(
         return done(Err(Error::TabUnavailable));
     };
     if crosses_profile(&from, browser) {
-        return recreate::recreate_in(mt, browser, moving, to, done);
+        return recreate::recreate_in(state, mt, browser, moving, to, done);
     }
     done(match from.browser_type() {
-        BrowserType::Normal => move_in(browser, moving, to).map(|()| moving.to_vec()),
+        BrowserType::Normal => move_in(state, browser, moving, to).map(|()| moving.to_vec()),
         BrowserType::Popup | BrowserType::AppPopup => moving
             .iter()
-            .map(|tab| browser.move_popup_tab(*tab, Some(at_list(browser, to)), true))
+            .map(|tab| browser.move_popup_tab(*tab, Some(at_list(state, browser, to)), true))
             .collect(),
         _ => Err(Error::NotAllowed),
     });
@@ -497,12 +532,17 @@ pub fn crosses_profile(from: &Browser, to: &Browser) -> bool {
 /// among `browser`'s listed tabs, the first of them shown there. A split or
 /// a group that moves whole stays one. When they are all their Browser has,
 /// a placeholder stands in for them, and that Browser stays (`placeholder`).
-pub fn move_in(browser: &Browser, moving: &[BrowserTab], to: usize) -> Result<(), Error> {
+pub fn move_in(
+    state: &State,
+    browser: &Browser,
+    moving: &[BrowserTab],
+    to: usize,
+) -> Result<(), Error> {
     let Some(from) = moving.first().and_then(|tab| tab.browser()) else {
         return Err(Error::TabUnavailable);
     };
-    placeholder::stand_in(&from, moving)?;
-    browser.move_tabs(moving, Some(at_list(browser, to)), true)
+    placeholder::stand_in(state, &from, moving)?;
+    browser.move_tabs(moving, Some(at_list(state, browser, to)), true)
 }
 
 /// Moves `moving`, a pin's tabs in another Browser of the same profile, and
@@ -510,11 +550,16 @@ pub fn move_in(browser: &Browser, moving: &[BrowserTab], to: usize) -> Result<()
 /// `activate`. They are pinned, so Chromium puts them among the pinned tabs,
 /// and a split stays one. When they are all their Browser has, a placeholder
 /// stands in for them, as `move_in` does.
-pub fn move_here(browser: &Browser, moving: &[BrowserTab], activate: bool) -> Result<(), Error> {
+pub fn move_here(
+    state: &State,
+    browser: &Browser,
+    moving: &[BrowserTab],
+    activate: bool,
+) -> Result<(), Error> {
     let Some(from) = moving.first().and_then(|tab| tab.browser()) else {
         return Err(Error::TabUnavailable);
     };
-    placeholder::stand_in(&from, moving)?;
+    placeholder::stand_in(state, &from, moving)?;
     browser.move_tabs(moving, None, activate)
 }
 
@@ -531,13 +576,14 @@ pub fn in_split(split: TabSplit) -> Result<Vec<BrowserTab>, Error> {
 /// Both tabs join or leave together: Chromium keeps a split whose two tabs
 /// are grouped in one call, and ends one whose tabs are grouped apart.
 pub fn move_split(
+    state: &State,
     mt: MainThread,
     browser: &Browser,
     split: TabSplit,
     to: usize,
     group: Option<TabGroup>,
 ) -> Result<(), Error> {
-    split.move_to(at_list(browser, to))?;
+    split.move_to(at_list(state, browser, to))?;
     let both = in_split(split)?;
     let Some(first) = both.first() else {
         return Ok(());
@@ -581,14 +627,19 @@ pub fn new_group(
 
 /// Moves a group's tabs to `to`, the first's index among the listed tabs,
 /// keeping the group.
-pub fn move_group(browser: &Browser, group: TabGroup, to: usize) -> Result<(), Error> {
-    group.move_to(at_list(browser, to))
+pub fn move_group(
+    state: &State,
+    browser: &Browser,
+    group: TabGroup,
+    to: usize,
+) -> Result<(), Error> {
+    group.move_to(at_list(state, browser, to))
 }
 
 // Moves `tab` so it is at `to` among the listed tabs.
-fn move_alone(browser: &Browser, tab: BrowserTab, to: usize) -> Result<(), Error> {
-    let last = listed(browser).len().saturating_sub(1);
-    tab.move_to(at_list(browser, to.min(last)))
+fn move_alone(state: &State, browser: &Browser, tab: BrowserTab, to: usize) -> Result<(), Error> {
+    let last = listed(state, browser).len().saturating_sub(1);
+    tab.move_to(at_list(state, browser, to.min(last)))
 }
 
 /// Puts the active tab's address on the clipboard, and says so in a toast.

@@ -6,6 +6,7 @@
 
 use wren::{Browser, Change, ChangeKind, Download, Profile, TabFields};
 
+use crate::app::State;
 use crate::ipc;
 use crate::tabs;
 use crate::windows::BrowserWindow;
@@ -13,21 +14,21 @@ use crate::windows::BrowserWindow;
 /// Tells `window`'s page of the changes to its Browser in front, and
 /// answers whether the window's title may have changed with them: the
 /// active tab's title, or which tab is active, or whether one is.
-pub fn apply(window: &BrowserWindow, changes: &[Change]) -> bool {
+pub fn apply(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool {
     // A performance run counts the batches that send the page its tabs.
     let Some(counts) = &window.perf_counts else {
-        return apply_batch(window, changes);
+        return apply_batch(state, window, changes);
     };
     let before = counts.messages();
-    let title_changed = apply_batch(window, changes);
+    let title_changed = apply_batch(state, window, changes);
     counts.batch_done(before);
     title_changed
 }
 
-fn apply_batch(window: &BrowserWindow, changes: &[Change]) -> bool {
-    let mut behind = collect_behind(window, changes);
+fn apply_batch(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool {
+    let mut behind = collect_behind(state, window, changes);
     let Some(browser) = window.browser() else {
-        send_tab_changes(window, behind);
+        send_tab_changes(state, window, behind);
         return false;
     };
     let mut tab_changes = ipc::TabChanges::default();
@@ -59,22 +60,22 @@ fn apply_batch(window: &BrowserWindow, changes: &[Change]) -> bool {
         if change.browser.as_ref() != Some(&browser) {
             continue;
         }
-        tab_changes.hear(change);
+        tab_changes.hear(state, change);
         match change.kind {
             ChangeKind::Tabs => {
                 site_changed = true;
                 title_changed = true;
             }
-            ChangeKind::SidePanel => ipc::send_side_panel(window, &browser),
+            ChangeKind::SidePanel => ipc::send_side_panel(state, window, &browser),
             ChangeKind::Site => site_changed = true,
             ChangeKind::ExtensionActions => extensions_changed = true,
             ChangeKind::Anchors => ipc::send_anchors(window, &browser),
-            ChangeKind::Omnibox => ipc::send_omnibox(window, &browser),
+            ChangeKind::Omnibox => ipc::send_omnibox(state, window, &browser),
             // One the app answered has gone: Chromium's time for it is
             // up, the tab switched, or another came. A find going is a
             // popover going.
             ChangeKind::Popover => {
-                ipc::send_toast(window, &browser);
+                ipc::send_toast(state, window, &browser);
                 ipc::send_permission(window, &browser);
                 ipc::send_find(window, &browser);
             }
@@ -96,25 +97,25 @@ fn apply_batch(window: &BrowserWindow, changes: &[Change]) -> bool {
                     && active
                     && tab.state().is_ok_and(|state| state.in_element)
                 {
-                    tabs::input::give_keyboard(tab);
+                    tabs::input::give_keyboard(state, tab);
                 }
             }
             _ => {}
         }
     }
     behind.push((browser.clone(), tab_changes));
-    send_tab_changes(window, behind);
+    send_tab_changes(state, window, behind);
     if site_changed {
         ipc::send_site(window, &browser);
     }
     if downloads_listed {
-        ipc::send_downloads(window, &browser);
+        ipc::send_downloads(state, window, &browser);
     } else if !downloads_changed.is_empty() {
-        ipc::send_download_changes(window, &browser, &downloads_changed);
+        ipc::send_download_changes(state, window, &browser, &downloads_changed);
     }
     // A pin or a pop-out shows or hides an extension's button, its mark.
     if extensions_changed {
-        ipc::send_extensions(window, &browser);
+        ipc::send_extensions(state, window, &browser);
         ipc::send_anchors(window, &browser);
     }
     title_changed
@@ -144,7 +145,11 @@ pub fn forget_changed(window: &BrowserWindow, changes: &[Change]) {
 
 // Collects the changes to the tabs of `window`'s Browsers behind the one in
 // front.
-fn collect_behind(window: &BrowserWindow, changes: &[Change]) -> Vec<(Browser, ipc::TabChanges)> {
+fn collect_behind(
+    state: &State,
+    window: &BrowserWindow,
+    changes: &[Change],
+) -> Vec<(Browser, ipc::TabChanges)> {
     let front = window.browser();
     let mut behind: Vec<(Browser, ipc::TabChanges)> = Vec::new();
     for change in changes {
@@ -161,7 +166,7 @@ fn collect_behind(window: &BrowserWindow, changes: &[Change]) -> Vec<(Browser, i
                 behind.len() - 1
             }
         };
-        behind[at].1.hear(change);
+        behind[at].1.hear(state, change);
     }
     behind
 }
@@ -169,11 +174,11 @@ fn collect_behind(window: &BrowserWindow, changes: &[Change]) -> Vec<(Browser, i
 // Sends each Browser's tab changes, those that gained a tab before those
 // that lost one, so a tab moved between two spaces in one window never drops
 // out of the page's set of open tabs and keeps its <wren-view>.
-fn send_tab_changes(window: &BrowserWindow, batch: Vec<(Browser, ipc::TabChanges)>) {
+fn send_tab_changes(state: &State, window: &BrowserWindow, batch: Vec<(Browser, ipc::TabChanges)>) {
     let (gained, rest): (Vec<_>, Vec<_>) = batch
         .into_iter()
         .partition(|(browser, _)| window.told.tabs.has_new_tab(browser));
     for (browser, tab_changes) in gained.into_iter().chain(rest) {
-        tab_changes.send(window, &browser);
+        tab_changes.send(state, window, &browser);
     }
 }

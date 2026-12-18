@@ -221,16 +221,17 @@ impl BrowserWindow {
     /// `window.close()` does), or one holding only its placeholder. This is
     /// the one check for an empty place; `browser` is for what needs a
     /// Browser to ask, tabs or not.
-    pub fn browser_with_tabs(&self) -> Option<Browser> {
-        self.browser().filter(placeholder::has_tabs)
+    pub fn browser_with_tabs(&self, state: &crate::app::State) -> Option<Browser> {
+        self.browser()
+            .filter(|browser| placeholder::has_tabs(state, browser))
     }
 
     /// The active tab of the place in front, if it has one: none with no
     /// Browser, or one holding only its placeholder, which the page neither
     /// lists nor shows.
-    pub fn active_tab(&self) -> Option<BrowserTab> {
+    pub fn active_tab(&self, state: &crate::app::State) -> Option<BrowserTab> {
         let tab = self.browser()?.active_tab()?;
-        (!placeholder::is_placeholder(tab)).then_some(tab)
+        (!placeholder::is_placeholder(state, tab)).then_some(tab)
     }
 
     /// The window's Browser for `place`, if it has one open.
@@ -431,7 +432,7 @@ impl BrowserWindow {
     /// Shows `browser` as the window's for `place`: in front if that is the
     /// current place, or the window waits for one, otherwise in the
     /// background.
-    pub fn add(&self, place: Place, browser: Browser) {
+    pub fn add(&self, state: &crate::app::State, place: Place, browser: Browser) {
         // A Mini Wren's is never restored into a window.
         if !self.is_mini_wren() {
             Tag::update(&browser, |tag| {
@@ -456,7 +457,7 @@ impl BrowserWindow {
         {
             self.page.restore_frame(bounds);
         }
-        input::follow(self, &browser);
+        input::follow(state, self, &browser);
         self.places.borrow_mut().insert(place, Slot::Open(browser));
     }
 

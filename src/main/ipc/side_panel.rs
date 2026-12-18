@@ -3,7 +3,7 @@ use wren::{Browser, WebView};
 
 use super::{WindowRef, failed, with_browser};
 use crate::analytics::Event;
-use crate::pages::icons;
+use crate::app::State;
 use crate::windows::BrowserWindow;
 
 /// The Browser's side panel: which is open, if one is, and how wide.
@@ -24,7 +24,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     // own opening of one included.
     let weak = window.clone();
     let _ = web_view.handle("sidePanel.state", move |()| {
-        with_browser(&weak, |_, browser| Ok(side_panel(browser)))
+        with_browser(&weak, |_, browser| {
+            let state = weak.state()?;
+            Ok(side_panel(&state, browser))
+        })
     });
 
     // Opens a panel by Chromium's name for it.
@@ -55,11 +58,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 }
 
 /// Tells the page the side panel opened, closed, or changed width.
-pub fn send_side_panel(window: &BrowserWindow, browser: &Browser) {
+pub fn send_side_panel(state: &State, window: &BrowserWindow, browser: &Browser) {
     let _ = window
         .page
         .web_view
-        .send("sidePanel.state", &side_panel(browser));
+        .send("sidePanel.state", &side_panel(state, browser));
 }
 
 /// Tells the page no side panel is open: its space has no Browser.
@@ -74,7 +77,7 @@ pub fn send_no_side_panel(window: &BrowserWindow) {
     let _ = window.page.web_view.send("sidePanel.state", &none);
 }
 
-fn side_panel(browser: &Browser) -> SidePanel {
+fn side_panel(app: &State, browser: &Browser) -> SidePanel {
     let state = browser.side_panel_state().ok();
     let id = browser.side_panel_id();
     SidePanel {
@@ -82,7 +85,7 @@ fn side_panel(browser: &Browser) -> SidePanel {
         icon: id
             .strip_prefix("Extension")
             .and_then(|extension| browser.extension_action_icon_png(extension, 16, 2.0, false))
-            .map(icons::id),
+            .map(|png| app.pages.icons.id(png)),
         id,
         title: browser.side_panel_title(),
         width: state.map_or(0.0, |state| state.width),

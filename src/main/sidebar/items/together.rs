@@ -64,7 +64,7 @@ pub(super) fn move_together(
             Target::Tabs { index, .. } => {
                 let found = state.windows.get(window).ok_or("The window is closing.")?;
                 let there = found.browser_of(&place);
-                let listed = there.map_or_else(Vec::new, |there| tabs::listed(&there));
+                let listed = there.map_or_else(Vec::new, |there| tabs::listed(state, &there));
                 let mut stay = listed.into_iter().filter(|tab| !tabs.contains(tab));
                 Anchor::Tab(stay.nth(*index))
             }
@@ -187,7 +187,8 @@ impl Together {
                 let own = own.unwrap_or_default();
                 let there = self.state.windows.get(self.window);
                 let there = there.and_then(|window| window.browser_of(&self.place));
-                let mut others = there.map_or_else(Vec::new, |there| tabs::listed(&there));
+                let mut others =
+                    there.map_or_else(Vec::new, |there| tabs::listed(&self.state, &there));
                 others.retain(|tab| !own.contains(tab));
                 let at = anchor.and_then(|anchor| others.iter().position(|tab| *tab == anchor));
                 Some(at.unwrap_or(others.len()))

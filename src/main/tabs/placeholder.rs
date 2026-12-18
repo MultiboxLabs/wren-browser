@@ -8,63 +8,83 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use wren::{Browser, BrowserTab, Error, Profile};
 
 use super::is_new_tab;
 use super::roles::{self, Role};
+use crate::app::State;
 use crate::windows::Tag;
 
-thread_local! {
-    // The tabs each placeholder stands in for, which are closing as it
-    // opens. Which tab is a placeholder is its role (roles.rs).
-    static HELD: RefCell<HashMap<BrowserTab, Vec<BrowserTab>>> = RefCell::default();
-}
+/// The tabs each placeholder stands in for, which are closing as it opens.
+/// Which tab is a placeholder is its role (roles.rs).
+#[derive(Default)]
+pub(crate) struct Placeholder(RefCell<HashMap<BrowserTab, Vec<BrowserTab>>>);
 
 /// Whether `tab` stands in for its Browser's tabs.
-pub fn is_placeholder(tab: BrowserTab) -> bool {
-    roles::of(tab) == Role::Placeholder
+pub fn is_placeholder(state: &State, tab: BrowserTab) -> bool {
+    roles::of(state, tab) == Role::Placeholder
 }
 
 /// Whether the Browser has a tab of its own: one that is not a placeholder.
-pub fn has_tabs(browser: &Browser) -> bool {
-    browser.tabs().into_iter().any(|tab| !is_placeholder(tab))
+pub fn has_tabs(state: &State, browser: &Browser) -> bool {
+    browser
+        .tabs()
+        .into_iter()
+        .any(|tab| !is_placeholder(state, tab))
 }
 
 /// Before `closing` close: if they are all the Browser has, a placeholder
 /// opens to stand in for them, so the Browser stays. A tab that is closing
 /// already (`is_going`) is not one the Browser has.
-pub fn stand_in(browser: &Browser, closing: &[BrowserTab]) -> Result<(), Error> {
-    open_for(browser, closing, true)
+pub fn stand_in(state: &State, browser: &Browser, closing: &[BrowserTab]) -> Result<(), Error> {
+    open_for(state, browser, closing, true)
 }
 
 /// As `stand_in`, but behind the tab shown, which stays shown: for tabs
 /// whose pages may ask before they close, which Chromium shows as each
 /// asks, and then the placeholder once they have gone.
-pub fn stand_in_behind(browser: &Browser, closing: &[BrowserTab]) -> Result<(), Error> {
-    open_for(browser, closing, false)
+pub fn stand_in_behind(
+    state: &State,
+    browser: &Browser,
+    closing: &[BrowserTab],
+) -> Result<(), Error> {
+    open_for(state, browser, closing, false)
 }
 
 // Opens a placeholder for `closing` if they are all the Browser has, shown
 // if `activate`.
-fn open_for(browser: &Browser, closing: &[BrowserTab], activate: bool) -> Result<(), Error> {
+fn open_for(
+    state: &State,
+    browser: &Browser,
+    closing: &[BrowserTab],
+    activate: bool,
+) -> Result<(), Error> {
     if browser
         .tabs()
         .iter()
-        .all(|tab| closing.contains(tab) || is_going(*tab))
+        .all(|tab| closing.contains(tab) || is_going(state, *tab))
     {
-        hold(browser.add_tab("", None, activate)?, closing);
+        hold(state, browser.add_tab("", None, activate)?, closing);
     }
     Ok(())
 }
 
 /// Makes a Browser of `profile` with no tab of its own: Chromium's first
 /// one, on the New Tab page, is its placeholder.
-pub fn create_browser(profile: &Profile, done: impl FnOnce(Result<Browser, Error>) + 'static) {
+pub fn create_browser(
+    state: &Rc<State>,
+    profile: &Profile,
+    done: impl FnOnce(Result<Browser, Error>) + 'static,
+) {
+    let weak = Rc::downgrade(state);
     profile.create_browser("", move |result| {
-        if let Ok(browser) = &result {
+        if let Ok(browser) = &result
+            && let Some(state) = weak.upgrade()
+        {
             for tab in browser.tabs() {
-                hold(tab, &[]);
+                hold(&state, tab, &[]);
             }
         }
         done(result);
@@ -75,7 +95,7 @@ pub fn create_browser(profile: &Profile, done: impl FnOnce(Result<Browser, Error
 /// its tag names, if that tab came back, still on the New Tab page. A tab
 /// reopened from an earlier launch has a new ID, and comes back as a tab of
 /// its own.
-pub fn adopt(browser: &Browser) {
+pub fn adopt(state: &State, browser: &Browser) {
     let Some(id) = Tag::of(browser).placeholder else {
         return;
     };
@@ -84,7 +104,7 @@ pub fn adopt(browser: &Browser) {
         .into_iter()
         .find(|tab| tab.persistent_id() == id && is_new_tab(&tab.url()));
     match found {
-        Some(tab) => hold(tab, &[]),
+        Some(tab) => hold(state, tab, &[]),
         None => Tag::update(browser, |tag| tag.placeholder = None),
     }
 }
@@ -93,28 +113,28 @@ pub fn adopt(browser: &Browser) {
 /// opens beside it (not one it stands in for, which close as it opens, nor
 /// one closing already), and is a tab like any other once it leaves the New
 /// Tab page. It stays hidden as it closes; one that has closed is forgotten.
-pub fn settle(browser: &Browser) {
+pub fn settle(state: &State, browser: &Browser) {
     // Most often none is held, and the Browser's tabs need not be read.
-    if HELD.with(|held| held.borrow().is_empty()) {
+    if state.tabs.placeholder.0.borrow().is_empty() {
         return;
     }
     let tabs = browser.tabs();
-    let held: Vec<(BrowserTab, Vec<BrowserTab>)> = HELD.with(|held| {
-        let mut held = held.borrow_mut();
+    let held: Vec<(BrowserTab, Vec<BrowserTab>)> = {
+        let mut held = state.tabs.placeholder.0.borrow_mut();
         held.retain(|tab, _| tab.browser().is_some());
         held.iter()
             .filter(|(tab, _)| tabs.contains(tab))
             .map(|(tab, closing)| (*tab, closing.clone()))
             .collect()
-    });
+    };
     for (tab, closing) in held {
         if !is_new_tab(&tab.url()) {
-            HELD.with(|held| held.borrow_mut().remove(&tab));
-            roles::release(tab);
+            state.tabs.placeholder.0.borrow_mut().remove(&tab);
+            roles::release(state, tab);
             Tag::update(browser, |tag| tag.placeholder = None);
         } else if tabs
             .iter()
-            .any(|other| *other != tab && !closing.contains(other) && !is_going(*other))
+            .any(|other| *other != tab && !closing.contains(other) && !is_going(state, *other))
         {
             Tag::update(browser, |tag| tag.placeholder = None);
             let _ = tab.close();
@@ -127,8 +147,8 @@ pub fn settle(browser: &Browser) {
 // is asked of Chromium and comes later, so the tab is still among its
 // Browser's meanwhile. If a page keeps the tab, it is no longer going, and
 // the placeholder closes as the tabs next change.
-fn is_going(tab: BrowserTab) -> bool {
-    match roles::of(tab) {
+fn is_going(state: &State, tab: BrowserTab) -> bool {
+    match roles::of(state, tab) {
         Role::Leaving => true,
         Role::Pin(claim) => claim.closing,
         Role::Listed | Role::Placeholder | Role::Peek { .. } => false,
@@ -136,9 +156,14 @@ fn is_going(tab: BrowserTab) -> bool {
 }
 
 // Makes `tab` its Browser's placeholder, standing in for `closing`.
-fn hold(tab: BrowserTab, closing: &[BrowserTab]) {
-    roles::hold(tab);
-    HELD.with(|held| held.borrow_mut().insert(tab, closing.to_vec()));
+fn hold(state: &State, tab: BrowserTab, closing: &[BrowserTab]) {
+    roles::hold(state, tab);
+    state
+        .tabs
+        .placeholder
+        .0
+        .borrow_mut()
+        .insert(tab, closing.to_vec());
     if let Some(browser) = tab.browser() {
         Tag::update(&browser, |tag| tag.placeholder = Some(tab.persistent_id()));
     }

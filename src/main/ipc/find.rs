@@ -103,7 +103,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
                     .close()
                     .map_err(failed)?;
             }
-            give_back_keyboard(browser);
+            let state = weak.state()?;
+            give_back_keyboard(&state, browser);
             Ok(())
         })
     });

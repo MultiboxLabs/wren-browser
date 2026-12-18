@@ -2,6 +2,7 @@ use serde::Serialize;
 use wren::{Browser, MainThread, TabGroup, TabGroupColor, WebView};
 
 use super::{WindowRef, failed, with_browser};
+use crate::app::State;
 use crate::sidebar::items::carry;
 use crate::tabs;
 
@@ -19,14 +20,14 @@ pub struct Group {
 }
 
 impl Group {
-    pub fn new(group: TabGroup) -> Group {
+    pub fn new(state: &State, group: TabGroup) -> Group {
         let (color, collapsed) = group.visuals().unwrap_or((TabGroupColor::Grey, false));
         Group {
             id: group.to_string(),
             title: group.title(),
             color: tabs::groups::color_name(color),
             collapsed,
-            carry: carry::group_token(group),
+            carry: carry::group_token(state, group),
         }
     }
 }

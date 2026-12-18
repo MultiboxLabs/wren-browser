@@ -104,13 +104,13 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // none, as one that stayed would be a tab open and hidden.
     let weak = window.clone();
     let _ = web_view.handle("perf.leaving", move |()| {
-        run(&weak)?;
+        let state = run(&weak)?;
         with_window(&weak, |window| {
             let leaving = window
                 .browsers()
                 .iter()
                 .flat_map(|browser| browser.tabs())
-                .filter(|tab| roles::of(*tab) == Role::Leaving)
+                .filter(|tab| roles::of(&state, *tab) == Role::Leaving)
                 .map(BrowserTab::url)
                 .collect::<Vec<_>>();
             Ok(leaving)

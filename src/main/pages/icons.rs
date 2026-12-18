@@ -10,6 +10,7 @@ use std::cell::RefCell;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, VecDeque};
 use std::hash::{Hash, Hasher};
+use std::rc::Rc;
 
 use wren::{SchemeFailure, SchemeResponse};
 
@@ -21,24 +22,25 @@ pub const PATH: &str = "icons/";
 const CAPACITY: usize = 4096;
 
 #[derive(Default)]
-struct Icons {
+struct Store {
     by_name: HashMap<String, Vec<u8>>,
     // By when they were added, oldest first.
     order: VecDeque<String>,
 }
 
-thread_local! {
-    static ICONS: RefCell<Icons> = RefCell::default();
-}
+/// The PNG icons kept for the app's pages, shared between `Pages` and the
+/// scheme handler.
+#[derive(Clone, Default)]
+pub struct Icons(Rc<RefCell<Store>>);
 
-/// The ID the page asks for `png` by, at `PATH` (`iconUrl`, in ipc/icons.ts).
-/// It is kept for the request.
-pub fn id(png: Vec<u8>) -> String {
-    let mut hasher = DefaultHasher::new();
-    png.hash(&mut hasher);
-    let name = format!("{:016x}", hasher.finish());
-    ICONS.with(|icons| {
-        let mut icons = icons.borrow_mut();
+impl Icons {
+    /// The ID the page asks for `png` by, at `PATH` (`iconUrl`, in
+    /// ipc/icons.ts). It is kept for the request.
+    pub fn id(&self, png: Vec<u8>) -> String {
+        let mut hasher = DefaultHasher::new();
+        png.hash(&mut hasher);
+        let name = format!("{:016x}", hasher.finish());
+        let mut icons = self.0.borrow_mut();
         if !icons.by_name.contains_key(&name) {
             icons.order.push_back(name.clone());
             icons.by_name.insert(name.clone(), png);
@@ -48,14 +50,14 @@ pub fn id(png: Vec<u8>) -> String {
                 }
             }
         }
-    });
-    name
-}
+        name
+    }
 
-/// The answer to a request for the icon with ID `name`.
-pub fn serve(name: &str) -> SchemeResponse {
-    match ICONS.with(|icons| icons.borrow().by_name.get(name).cloned()) {
-        Some(png) => SchemeResponse::data(png, "image/png"),
-        None => SchemeResponse::Failure(SchemeFailure::NotFound),
+    /// The answer to a request for the icon with ID `name`.
+    pub fn serve(&self, name: &str) -> SchemeResponse {
+        match self.0.borrow().by_name.get(name).cloned() {
+            Some(png) => SchemeResponse::data(png, "image/png"),
+            None => SchemeResponse::Failure(SchemeFailure::NotFound),
+        }
     }
 }

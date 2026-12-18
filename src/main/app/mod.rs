@@ -1,6 +1,7 @@
 // The core: the app's state (`State`) and startup, here; Wren Runtime's
 // callbacks (callbacks.rs); the main menu's commands (commands.rs); which
-// release channel this build is (channel.rs); and the UI's text
+// release channel this build is (channel.rs); carrying main-thread values
+// across worker threads (main_thread.rs); and the UI's text
 // (strings.rs, generated from src/strings/ by scripts/strings.ts). A callback or a command
 // finds the part an event is for and calls it. What happens then is the
 // part's to decide.
@@ -8,6 +9,7 @@
 mod callbacks;
 pub mod channel;
 mod commands;
+pub mod main_thread;
 #[rustfmt::skip]
 pub mod strings;
 
@@ -23,17 +25,22 @@ use channel::Channel;
 
 use crate::analytics::Analytics;
 use crate::db::Db;
-use crate::db::SidebarStore;
-use crate::ipc::{self, TabSwitcher};
+use crate::downloads::Downloads;
+use crate::extensions::Extensions;
+use crate::import::Import;
+use crate::ipc::{self, DownloadsShelf, ProfileMove, TabSwitcher};
 use crate::menus;
 use crate::onboarding;
+use crate::pages::{Pages, Source};
 use crate::peeks::Peeks;
 use crate::perf::Perf;
+use crate::pins::Pins;
 use crate::platform::PageWindow;
-use crate::profiles::filling;
+use crate::profiles::Profiles;
 use crate::shortcuts::Shortcuts;
+use crate::sidebar::Sidebar;
 use crate::spaces;
-use crate::tabs;
+use crate::tabs::{self, Tabs};
 use crate::updates::{self, Updates};
 use crate::windows::mini_wren::MiniWrens;
 use crate::windows::{self, DevTools, Windows};
@@ -42,16 +49,34 @@ use crate::windows::{self, DevTools, Windows};
 pub struct State {
     // The pages', not the user's.
     pub(crate) ui_profile: RefCell<Option<Profile>>,
+    /// What the pages serve (`pages/`): files, icons and tab previews.
+    pub pages: Pages,
     /// The windows of Chromium's undocked DevTools (windows/devtools.rs).
     pub devtools: DevTools,
     pub windows: Windows,
-    // What the pages keep between runs, in `data`; all windows share it.
-    pub sidebar: SidebarStore,
+    // What the sidebar keeps: saved state in `data` and cross-window drag
+    // tokens (sidebar/).
+    pub sidebar: Sidebar,
     /// What the app keeps of its own, spaces for now.
     pub db: Db,
     pub analytics: Analytics,
+    /// What `tabs/` keeps: roles, placeholders, previews, divider drag, input
+    /// locks and pending close counts (tabs/).
+    pub tabs: Tabs,
+    /// What `pins/` keeps: cached rows of open pins (pins/).
+    pub pins: Pins,
     /// The peeks in front of pins' tabs (peeks/).
     pub peeks: Peeks,
+    /// What `profiles/` keeps: filling settings and loaded profiles (profiles/).
+    pub profiles: Profiles,
+    /// What `downloads/` keeps: cached file kinds and thumbnails (downloads/).
+    pub downloads: Downloads,
+    /// What `extensions/` keeps: shipped ad blocker index and Wren Components
+    /// bridge (extensions/).
+    pub extensions: Extensions,
+    /// What `import/` keeps: the migration run and pending extension pins
+    /// (import/).
+    pub import: Import,
     /// Profiles whose last session is being restored (windows/session.rs).
     pub(crate) restoring: Cell<u32>,
     /// The sidebar's performance run, if this is one.
@@ -61,6 +86,12 @@ pub struct State {
     /// The tab switcher, while ⌃ is held, and what hears its keys
     /// (ipc/tab_switcher.rs).
     pub tab_switcher: TabSwitcher,
+    /// The window whose shelf shows for Chromium's download bubble
+    /// (ipc/downloads.rs).
+    pub downloads_shelf: DownloadsShelf,
+    /// Pending cross-profile tab move confirmations by window
+    /// (ipc/profile_move.rs).
+    pub profile_move: ProfileMove,
     /// The onboarding window, while the user goes through it, before the
     /// app starts (onboarding.rs).
     pub(crate) onboarding: RefCell<Option<Rc<PageWindow>>>,
@@ -86,10 +117,16 @@ pub struct State {
 }
 
 impl State {
-    pub fn new(data: PathBuf, channel: Channel, perf: Option<Perf>) -> State {
+    pub fn new(
+        data: PathBuf,
+        channel: Channel,
+        perf: Option<Perf>,
+        source: Source,
+        ad_block_at: Option<usize>,
+    ) -> State {
         let db = Db::open(&data);
         let settings = db.settings().unwrap_or_default();
-        filling::start(&settings);
+        let profiles = Profiles::new(&settings);
         let on = settings.share_usage_data;
         // The one place that notes the version: noting it forgets the last.
         let updated_from = db.note_version(updates::VERSION).unwrap_or_else(|error| {
@@ -100,16 +137,25 @@ impl State {
         let analytics = Analytics::start(&db, &data, channel, perf.is_some(), on, updated_from);
         State {
             ui_profile: RefCell::default(),
+            pages: Pages::new(source),
             devtools: DevTools::default(),
             windows: Windows::default(),
-            sidebar: SidebarStore::new(&data),
+            sidebar: Sidebar::new(&data),
             db,
             analytics,
+            tabs: Tabs::default(),
+            pins: Pins::default(),
             peeks: Peeks::default(),
+            profiles,
+            downloads: Downloads::default(),
+            extensions: Extensions::new(ad_block_at),
+            import: Import::default(),
             restoring: Cell::new(0),
             perf,
             quit_prompt: RefCell::default(),
             tab_switcher: TabSwitcher::default(),
+            downloads_shelf: DownloadsShelf::default(),
+            profile_move: ProfileMove::default(),
             onboarding: RefCell::default(),
             settings_window: RefCell::default(),
             menu_front: Cell::new(menus::Front {

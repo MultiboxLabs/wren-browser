@@ -75,7 +75,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     Ok(())
                 });
             };
-            Ok(tabs::previews::request(tab(mt, browser, id)?, taken))
+            let state = weak.state()?;
+            Ok(tabs::previews::request(
+                &state,
+                tab(mt, browser, id)?,
+                taken,
+            ))
         })
     });
 
@@ -83,7 +88,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("tabs.usedBefore", move |id: i32| {
         with_browser(&weak, |_, browser| {
-            Ok(tabs::used_before(browser, tab(mt, browser, id)?).map(BrowserTab::id))
+            let state = weak.state()?;
+            Ok(tabs::used_before(&state, browser, tab(mt, browser, id)?).map(BrowserTab::id))
         })
     });
 
@@ -106,8 +112,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("tabs.close", move |id: i32| {
         with_browser(&weak, |_, browser| {
+            let state = weak.state()?;
             let tab = tab(mt, browser, id)?;
-            tabs::closes::close(browser, tab, TabFrom::Sidebar).map_err(failed)
+            tabs::closes::close(&state, browser, tab, TabFrom::Sidebar).map_err(failed)
         })
     });
 
@@ -116,8 +123,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("tabs.closeRow", move |id: i32| {
         with_browser(&weak, |_, browser| {
+            let state = weak.state()?;
             let row = tabs::with_split(tab(mt, browser, id)?);
-            tabs::closes::close_together(browser, &row, TabFrom::Sidebar).map_err(failed)
+            tabs::closes::close_together(&state, browser, &row, TabFrom::Sidebar).map_err(failed)
         })
     });
 
@@ -125,7 +133,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // (`tabs::clear`).
     let weak = window.clone();
     let _ = web_view.handle("tabs.clear", move |()| {
-        with_browser(&weak, |_, browser| tabs::clear(browser).map_err(failed))
+        with_browser(&weak, |_, browser| {
+            let state = weak.state()?;
+            tabs::clear(&state, browser).map_err(failed)
+        })
     });
 
     // Go Back in the active tab, as the main menu's Back does: with nothing

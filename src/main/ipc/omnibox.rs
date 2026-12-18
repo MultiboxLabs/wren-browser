@@ -12,7 +12,6 @@ use wren::{
 use super::{WindowRef, failed, give_back_keyboard, with_browser, with_window};
 use crate::analytics::{Event, OmniboxPick, OpensIn};
 use crate::app::State;
-use crate::pages::icons;
 use crate::tabs;
 use crate::windows::{self, BrowserWindow};
 
@@ -207,7 +206,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 .omnibox_query(&query.text, query.cursor, query.keyword.as_deref(), flags)
                 .map_err(failed)?;
             window.set_omnibox_query(browser.clone());
-            Ok(suggestions(browser))
+            let state = weak.state()?;
+            Ok(suggestions(&state, browser))
         })
     });
 
@@ -257,7 +257,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             // A new tab gets it as it arrives in its element (App::changed),
             // and a new window as it is shown.
             if !matches!(open.disposition, Disposition::NewWindow) {
-                give_page_keyboard(window, browser);
+                let state = weak.state()?;
+                give_page_keyboard(&state, window, browser);
             }
             Ok(())
         })
@@ -298,7 +299,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 }
                 _ => tabs::open(&state, browser, &url, None).map_err(failed)?,
             }
-            give_page_keyboard(window, browser);
+            give_page_keyboard(&state, window, browser);
             Ok(())
         })
     });
@@ -319,7 +320,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let _ = web_view.handle("omnibox.close", move |()| {
         with_browser(&weak, |window, browser| {
             stop(window, browser).map_err(failed)?;
-            give_back_keyboard(browser);
+            let state = weak.state()?;
+            give_back_keyboard(&state, browser);
             Ok(())
         })
     });
@@ -328,11 +330,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 /// Tells the page Chromium's suggestions changed: more arrived, or an icon.
 /// Only for the omnibox's query: once it stops, Chromium's list is cleared,
 /// which is no news of the list the page shows as it closes.
-pub fn send_omnibox(window: &BrowserWindow, browser: &Browser) {
+pub fn send_omnibox(state: &State, window: &BrowserWindow, browser: &Browser) {
     if !window.asks_omnibox(browser) {
         return;
     }
-    if let Some(suggestions) = suggestions(browser) {
+    if let Some(suggestions) = suggestions(state, browser) {
         let _ = window
             .page
             .web_view
@@ -374,9 +376,9 @@ pub fn stop_omnibox(window: &BrowserWindow) {
 // Mini Wren's drawn as the omnibox alone: its page is not shown, and the
 // omnibox stays for another choice. The page gets the keyboard once it
 // is shown (`mini_wren::follow_new_tab_page`).
-fn give_page_keyboard(window: &BrowserWindow, browser: &Browser) {
+fn give_page_keyboard(state: &State, window: &BrowserWindow, browser: &Browser) {
     if !window.is_on_new_tab_page() {
-        give_back_keyboard(browser);
+        give_back_keyboard(state, browser);
     }
 }
 
@@ -403,7 +405,7 @@ fn open_in_new_tab(
     }
 }
 
-fn suggestions(browser: &Browser) -> Option<Suggestions> {
+fn suggestions(app: &State, browser: &Browser) -> Option<Suggestions> {
     let state = browser.omnibox_state().ok()?;
     let suggestions = (0..state.suggestion_count)
         .filter_map(|index| {
@@ -421,7 +423,9 @@ fn suggestions(browser: &Browser) -> Option<Suggestions> {
                 inline: text(SuggestionText::Inline),
                 keyword: text(SuggestionText::Keyword),
                 keyword_name: text(SuggestionText::KeywordName),
-                icon: browser.suggestion_icon_png(index).map(icons::id),
+                icon: browser
+                    .suggestion_icon_png(index)
+                    .map(|png| app.pages.icons.id(png)),
             })
         })
         .collect();
@@ -458,7 +462,7 @@ pub fn focus_location_bar(state: &State, browser: &Browser) {
     else {
         return;
     };
-    if window.active_tab().is_none() || window.has_new_tab_omnibox() {
+    if window.active_tab(state).is_none() || window.has_new_tab_omnibox() {
         return;
     }
     send_show_omnibox(&window, OmniboxTarget::Current, false);

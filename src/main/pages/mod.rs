@@ -7,6 +7,9 @@ pub mod icons;
 mod policy;
 pub mod previews;
 
+#[cfg(debug_assertions)]
+use std::rc::Rc;
+
 use wren::{
     Profile, SchemeFailure, SchemeRequest, SchemeResponse, WebView, WebViewKind, WebViewOptions,
 };
@@ -248,65 +251,99 @@ impl Source {
     }
 }
 
-// Answers wren://<host>/<path> for a page. Its address with no path is its
-// entry, pages/<host>/index.html in the renderer.
-pub fn serve_page(request: SchemeRequest, source: &Source) {
-    let url = request.url();
-    let Some((host, path)) = url
-        .strip_prefix(SCHEME)
-        .and_then(|rest| rest.strip_prefix("://"))
-        .map(|rest| rest.split_once('/').unwrap_or((rest, "")))
-    else {
-        let _ = request.respond(SchemeResponse::Failure(SchemeFailure::NotFound));
-        return;
-    };
-    let Some(page) = PAGES.iter().find(|page| page.host == host) else {
-        let _ = request.respond(SchemeResponse::Failure(SchemeFailure::NotFound));
-        return;
-    };
-    if !page.in_tabs && request.web_view().is_none() {
-        let _ = request.respond(SchemeResponse::Failure(SchemeFailure::AccessDenied));
-        return;
-    }
-    let path = path.split('#').next().unwrap_or("");
-    // Another page's files are not this one's: a tab must not show the UI's
-    // page on the game's address.
-    if let Some(rest) = path.strip_prefix("pages/")
-        && !rest.starts_with(&format!("{host}/"))
-    {
-        let _ = request.respond(SchemeResponse::Failure(SchemeFailure::NotFound));
-        return;
-    }
-    let entry;
-    let path = if path.is_empty() || path.starts_with('?') {
-        entry = format!("pages/{host}/index.html{path}");
-        &entry
-    } else {
-        path
-    };
-    // The icons the app names to a page, and the UI's tabs' previews, come
-    // from the app, whatever serves its files.
-    if page.icons
-        && let Some(name) = path.strip_prefix(icons::PATH)
-    {
-        let _ = request.respond(icons::serve(name));
-        return;
-    }
-    if page.host == UI.host
-        && let Some(name) = path.strip_prefix(previews::PATH)
-    {
-        let _ = request.respond(previews::serve(name));
-        return;
-    }
-    match source {
+/// The state for serving `wren://`: where files come from, the dev server
+/// fetcher pool in debug builds, and the cached icons and tab previews.
+#[derive(Clone)]
+pub struct Pages {
+    source: Source,
+    #[cfg(debug_assertions)]
+    dev_server: Option<Rc<dev_server::DevServer>>,
+    pub icons: icons::Icons,
+    pub previews: previews::Previews,
+}
+
+impl Pages {
+    pub fn new(source: Source) -> Pages {
         #[cfg(debug_assertions)]
-        Source::DevServer(server) => {
-            dev_server::proxy(request, format!("{server}/{path}"), policy::of(source));
+        let dev_server = match &source {
+            Source::DevServer(_) => Some(Rc::new(dev_server::DevServer::start())),
+            Source::Embedded => None,
+        };
+        Pages {
+            source,
+            #[cfg(debug_assertions)]
+            dev_server,
+            icons: icons::Icons::default(),
+            previews: previews::Previews::default(),
         }
-        Source::Embedded => {
-            let mut response = embedded::file(path);
-            policy::apply(&mut response, &policy::of(source));
-            let _ = request.respond(response);
+    }
+
+    // Answers wren://<host>/<path> for a page. Its address with no path is
+    // its entry, pages/<host>/index.html in the renderer.
+    pub fn serve(&self, request: SchemeRequest) {
+        let url = request.url();
+        let Some((host, path)) = url
+            .strip_prefix(SCHEME)
+            .and_then(|rest| rest.strip_prefix("://"))
+            .map(|rest| rest.split_once('/').unwrap_or((rest, "")))
+        else {
+            let _ = request.respond(SchemeResponse::Failure(SchemeFailure::NotFound));
+            return;
+        };
+        let Some(page) = PAGES.iter().find(|page| page.host == host) else {
+            let _ = request.respond(SchemeResponse::Failure(SchemeFailure::NotFound));
+            return;
+        };
+        if !page.in_tabs && request.web_view().is_none() {
+            let _ = request.respond(SchemeResponse::Failure(SchemeFailure::AccessDenied));
+            return;
+        }
+        let path = path.split('#').next().unwrap_or("");
+        // Another page's files are not this one's: a tab must not show the
+        // UI's page on the game's address.
+        if let Some(rest) = path.strip_prefix("pages/")
+            && !rest.starts_with(&format!("{host}/"))
+        {
+            let _ = request.respond(SchemeResponse::Failure(SchemeFailure::NotFound));
+            return;
+        }
+        let entry;
+        let path = if path.is_empty() || path.starts_with('?') {
+            entry = format!("pages/{host}/index.html{path}");
+            &entry
+        } else {
+            path
+        };
+        // The icons the app names to a page, and the UI's tabs' previews,
+        // come from the app, whatever serves its files.
+        if page.icons
+            && let Some(name) = path.strip_prefix(icons::PATH)
+        {
+            let _ = request.respond(self.icons.serve(name));
+            return;
+        }
+        if page.host == UI.host
+            && let Some(name) = path.strip_prefix(previews::PATH)
+        {
+            let _ = request.respond(self.previews.serve(name));
+            return;
+        }
+        match &self.source {
+            #[cfg(debug_assertions)]
+            Source::DevServer(server) => {
+                if let Some(dev_server) = &self.dev_server {
+                    dev_server.proxy(
+                        request,
+                        format!("{server}/{path}"),
+                        policy::of(&self.source),
+                    );
+                }
+            }
+            Source::Embedded => {
+                let mut response = embedded::file(path);
+                policy::apply(&mut response, &policy::of(&self.source));
+                let _ = request.respond(response);
+            }
         }
     }
 }

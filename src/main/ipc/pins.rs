@@ -8,7 +8,7 @@ use wren::{MainThread, WebView};
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
 use crate::db::{PinId, PinKind, PinLayout, PinPage, PinRow, SpaceId};
-use crate::pages::icons;
+use crate::pages::icons::Icons;
 use crate::pins;
 use crate::windows::Place;
 
@@ -214,8 +214,8 @@ pub fn broadcast_pin_used(state: &State, pin: PinId, at: i64) {
 fn space_pins(state: &State, space: SpaceId) -> Result<Pins, String> {
     let profile = state.db.space(space)?.ok_or("That space is gone.")?.profile;
     Ok(Pins {
-        favorites: pins(state.db.favorites(&profile)?),
-        pinned: pins(state.db.space_pins(space)?),
+        favorites: pins(&state.pages.icons, state.db.favorites(&profile)?),
+        pinned: pins(&state.pages.icons, state.db.space_pins(space)?),
     })
 }
 
@@ -226,7 +226,7 @@ fn profile_pins(state: &State, place: Option<Place>) -> Result<Pins, String> {
         Some(Place::Profile {
             id,
             off_the_record: false,
-        }) => pins(state.db.favorites(&id)?),
+        }) => pins(&state.pages.icons, state.db.favorites(&id)?),
         _ => Vec::new(),
     };
     Ok(Pins {
@@ -235,11 +235,11 @@ fn profile_pins(state: &State, place: Option<Place>) -> Result<Pins, String> {
     })
 }
 
-fn pins(rows: Vec<PinRow>) -> Vec<Pin> {
-    rows.into_iter().map(pin).collect()
+fn pins(icons: &Icons, rows: Vec<PinRow>) -> Vec<Pin> {
+    rows.into_iter().map(|row| pin(icons, row)).collect()
 }
 
-fn pin(row: PinRow) -> Pin {
+fn pin(icons: &Icons, row: PinRow) -> Pin {
     let PinRow {
         id,
         name,
@@ -251,7 +251,7 @@ fn pin(row: PinRow) -> Pin {
         PinKind::Tab(page) => Pin::Tab {
             id,
             name,
-            page: drawn(page),
+            page: drawn(icons, page),
             last_active,
         },
         PinKind::Split {
@@ -262,7 +262,7 @@ fn pin(row: PinRow) -> Pin {
         } => Pin::Split {
             id,
             name,
-            pages: [drawn(first), drawn(second)],
+            pages: [drawn(icons, first), drawn(icons, second)],
             layout: match layout {
                 PinLayout::SideBySide => Layout::SideBySide,
                 PinLayout::Stacked => Layout::Stacked,
@@ -274,7 +274,7 @@ fn pin(row: PinRow) -> Pin {
             id,
             name,
             open,
-            items: pins(items),
+            items: pins(icons, items),
         },
     }
 }
@@ -285,11 +285,11 @@ fn millis(seconds: i64) -> i64 {
     seconds * 1000
 }
 
-fn drawn(page: PinPage) -> Page {
+fn drawn(icons: &Icons, page: PinPage) -> Page {
     Page {
         url: page.url,
         title: page.title,
-        favicon: page.favicon.map(icons::id),
+        favicon: page.favicon.map(|png| icons.id(png)),
     }
 }
 
@@ -300,16 +300,20 @@ mod tests {
 
     #[test]
     fn pin_variants_serialize_with_kind_tag_and_camel_case_fields() {
-        let tab = pin(PinRow {
-            id: 1,
-            name: Some("Mail".into()),
-            kind: PinKind::Tab(PinPage {
-                url: "https://mail.test".into(),
-                title: "Inbox".into(),
-                favicon: None,
-            }),
-            last_active: 12,
-        });
+        let icons = Icons::default();
+        let tab = pin(
+            &icons,
+            PinRow {
+                id: 1,
+                name: Some("Mail".into()),
+                kind: PinKind::Tab(PinPage {
+                    url: "https://mail.test".into(),
+                    title: "Inbox".into(),
+                    favicon: None,
+                }),
+                last_active: 12,
+            },
+        );
         assert_eq!(
             serde_json::to_value(&tab).unwrap(),
             json!({
@@ -321,25 +325,28 @@ mod tests {
             })
         );
 
-        let split = pin(PinRow {
-            id: 2,
-            name: None,
-            kind: PinKind::Split {
-                first: PinPage {
-                    url: "https://a.test".into(),
-                    title: "A".into(),
-                    favicon: None,
+        let split = pin(
+            &icons,
+            PinRow {
+                id: 2,
+                name: None,
+                kind: PinKind::Split {
+                    first: PinPage {
+                        url: "https://a.test".into(),
+                        title: "A".into(),
+                        favicon: None,
+                    },
+                    second: PinPage {
+                        url: "https://b.test".into(),
+                        title: "B".into(),
+                        favicon: None,
+                    },
+                    layout: PinLayout::SideBySide,
+                    ratio: 0.4,
                 },
-                second: PinPage {
-                    url: "https://b.test".into(),
-                    title: "B".into(),
-                    favicon: None,
-                },
-                layout: PinLayout::SideBySide,
-                ratio: 0.4,
+                last_active: 5,
             },
-            last_active: 5,
-        });
+        );
         assert_eq!(
             serde_json::to_value(&split).unwrap(),
             json!({
@@ -356,15 +363,18 @@ mod tests {
             })
         );
 
-        let folder = pin(PinRow {
-            id: 3,
-            name: Some("Work".into()),
-            kind: PinKind::Folder {
-                open: false,
-                items: vec![],
+        let folder = pin(
+            &icons,
+            PinRow {
+                id: 3,
+                name: Some("Work".into()),
+                kind: PinKind::Folder {
+                    open: false,
+                    items: vec![],
+                },
+                last_active: 0,
             },
-            last_active: 0,
-        });
+        );
         assert_eq!(
             serde_json::to_value(&folder).unwrap(),
             json!({ "kind": "folder", "id": 3, "name": "Work", "open": false, "items": [] })

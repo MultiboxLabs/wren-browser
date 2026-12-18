@@ -14,6 +14,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt::Write;
+use std::rc::Rc;
 use std::time::Duration;
 
 use wren::{Browser, BrowserTab, MainThread, TabGroup};
@@ -26,56 +27,70 @@ use crate::ipc::TabChanges;
 /// that comes after its drag's end.
 const GRACE: Duration = Duration::from_secs(2);
 
-thread_local! {
+/// The tokens carried across windows while dragging listed tabs and groups.
+#[derive(Default)]
+pub(crate) struct Carry {
     // Each tab's and group's token, made as a page is first told it.
-    static TOKENS: RefCell<HashMap<Listed, String>> = RefCell::default();
+    tokens: RefCell<HashMap<Listed, String>>,
     // What each token names: the tokens above, and those renewed within
     // `GRACE`.
-    static NAMED: RefCell<HashMap<String, Listed>> = RefCell::default();
+    named: RefCell<HashMap<String, Listed>>,
 }
 
 /// The token of `tab`, made if it has none; none if no token can be made,
 /// and then it moves to no other window.
-pub fn tab_token(tab: BrowserTab) -> Option<String> {
-    token(Listed::Tab(tab))
+pub fn tab_token(state: &State, tab: BrowserTab) -> Option<String> {
+    token(state, Listed::Tab(tab))
 }
 
 /// The token of `group`, as `tab_token`.
-pub fn group_token(group: TabGroup) -> Option<String> {
-    token(Listed::Group(group))
+pub fn group_token(state: &State, group: TabGroup) -> Option<String> {
+    token(state, Listed::Group(group))
 }
 
 /// The tab or group `token` names, if it is one still.
-pub fn item_of(token: &str) -> Option<ItemRef> {
-    named(token).map(Listed::item)
+pub fn item_of(state: &State, token: &str) -> Option<ItemRef> {
+    named(state, token).map(Listed::item)
 }
 
-fn token(item: Listed) -> Option<String> {
-    if let Some(token) = TOKENS.with_borrow(|tokens| tokens.get(&item).cloned()) {
+fn token(state: &State, item: Listed) -> Option<String> {
+    if let Some(token) = state.sidebar.carry.tokens.borrow().get(&item).cloned() {
         return Some(token);
     }
     let token = new_token()?;
-    TOKENS.with_borrow_mut(|tokens| tokens.insert(item, token.clone()));
-    NAMED.with_borrow_mut(|named| named.insert(token.clone(), item));
+    state
+        .sidebar
+        .carry
+        .tokens
+        .borrow_mut()
+        .insert(item, token.clone());
+    state
+        .sidebar
+        .carry
+        .named
+        .borrow_mut()
+        .insert(token.clone(), item);
     Some(token)
 }
 
-fn named(token: &str) -> Option<Listed> {
-    NAMED.with_borrow(|named| named.get(token).copied())
+fn named(state: &State, token: &str) -> Option<Listed> {
+    state.sidebar.carry.named.borrow().get(token).copied()
 }
 
 /// Renews the tokens of a drag that ended, and tells each window whose tabs
 /// and groups they named the new ones. The old ones go after `GRACE`.
-pub fn renew(state: &State, mt: MainThread, tokens: Vec<String>) {
+pub fn renew(state: &Rc<State>, mt: MainThread, tokens: Vec<String>) {
     let mut told: Vec<(Browser, TabChanges)> = Vec::new();
     for token in &tokens {
-        let Some(item) = named(token) else { continue };
+        let Some(item) = named(state, token) else {
+            continue;
+        };
         // Unless it was renewed already, and has another now.
-        let current = TOKENS.with_borrow(|tokens| tokens.get(&item) == Some(token));
+        let current = state.sidebar.carry.tokens.borrow().get(&item) == Some(token);
         let Some(browser) = item.browser().filter(|_| current) else {
             continue;
         };
-        TOKENS.with_borrow_mut(|tokens| tokens.remove(&item));
+        state.sidebar.carry.tokens.borrow_mut().remove(&item);
         let at = match told.iter().position(|(each, _)| *each == browser) {
             Some(at) => at,
             None => {
@@ -88,24 +103,35 @@ pub fn renew(state: &State, mt: MainThread, tokens: Vec<String>) {
             Listed::Group(_) => told[at].1.hear_group(),
         }
     }
+    let weak = Rc::downgrade(state);
     mt.after(GRACE, move |_| {
-        NAMED.with_borrow_mut(|named| {
-            for token in &tokens {
-                named.remove(token);
-            }
-        });
+        let Some(state) = weak.upgrade() else { return };
+        let mut named = state.sidebar.carry.named.borrow_mut();
+        for token in &tokens {
+            named.remove(token);
+        }
     });
     for (browser, changes) in told {
         if let Some(window) = state.windows.of(&browser) {
-            changes.send(&window, &browser);
+            changes.send(state, &window, &browser);
         }
     }
 }
 
 /// Forgets the tokens of tabs and groups that have gone.
-pub fn forget_gone() {
-    TOKENS.with_borrow_mut(|tokens| tokens.retain(|item, _| item.browser().is_some()));
-    NAMED.with_borrow_mut(|named| named.retain(|_, item| item.browser().is_some()));
+pub fn forget_gone(state: &State) {
+    state
+        .sidebar
+        .carry
+        .tokens
+        .borrow_mut()
+        .retain(|item, _| item.browser().is_some());
+    state
+        .sidebar
+        .carry
+        .named
+        .borrow_mut()
+        .retain(|_, item| item.browser().is_some());
 }
 
 // 128 random bits, as hexadecimal.
@@ -139,6 +165,6 @@ mod tests {
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         );
         assert_ne!(first, second);
-        assert!(item_of(&first).is_none());
+        assert!(Carry::default().named.borrow().get(&first).is_none());
     }
 }

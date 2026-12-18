@@ -17,7 +17,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // The peek closes, and the tab behind it is shown again.
     let weak = window.clone();
     let _ = web_view.handle("peeks.close", move |id: i32| {
-        with_browser(&weak, |_, browser| peeks::close(tab(mt, browser, id)?))
+        with_browser(&weak, |_, browser| {
+            let state = weak.state()?;
+            peeks::close(&state, tab(mt, browser, id)?)
+        })
     });
 
     // The peek becomes a tab of the list.

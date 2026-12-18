@@ -37,7 +37,7 @@ pub fn update(state: &State, change: SettingsChange) -> Result<Settings, String>
             (Filler::Autofill, change.autofill),
         ] {
             if let Some(on) = on {
-                filling::set(mt, filler, on);
+                filling::set(state, mt, filler, on);
             }
         }
     }

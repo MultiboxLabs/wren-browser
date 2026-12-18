@@ -18,7 +18,7 @@ use crate::import;
 use crate::ipc::{self, changes};
 use crate::menus;
 use crate::onboarding;
-use crate::pages::{SCHEME, Source, serve_page};
+use crate::pages::SCHEME;
 use crate::peeks;
 use crate::profiles::{self, filling};
 use crate::settings;
@@ -28,21 +28,17 @@ use crate::windows;
 
 pub struct Wren {
     pub state: Rc<State>,
-    pub source: Source,
 }
 
 impl App for Wren {
     fn ready(&self, mt: MainThread) {
         menus::update_main_menu(&self.state, mt);
         settings::check_default_browser(&self.state, mt);
-        components::ready(mt);
+        components::ready(&self.state, mt);
         ipc::handle_migrate(mt, &self.state);
         ipc::watch_tab_switcher_keys(&self.state);
-        let source = self.source.clone();
-        let _ = mt.set_scheme_handler(
-            SCHEME,
-            Some(Box::new(move |request| serve_page(request, &source))),
-        );
+        let pages = self.state.pages.clone();
+        let _ = mt.set_scheme_handler(SCHEME, Some(Box::new(move |request| pages.serve(request))));
         // The pages get a Profile of their own, so their storage is not
         // among the user's sites'.
         let state = self.state.clone();
@@ -111,8 +107,8 @@ impl App for Wren {
             tabs::record_crash(state, change);
             if let Some(profile) = &change.profile {
                 match change.kind {
-                    ChangeKind::ProfileOpened => profiles::opened(profile),
-                    ChangeKind::ProfileClosed => filling::closed(&profile.id()),
+                    ChangeKind::ProfileOpened => profiles::opened(state, profile),
+                    ChangeKind::ProfileClosed => filling::closed(state, &profile.id()),
                     ChangeKind::Autofill => filling::autofill_changed(state, mt, profile),
                     _ => {}
                 }
@@ -123,7 +119,7 @@ impl App for Wren {
                 && let Some(profile) = &change.profile
             {
                 ipc::broadcast_ad_block(state, profile);
-                import::pin_waiting_extensions(profile);
+                import::pin_waiting_extensions(state, profile);
             }
             let Some(browser) = &change.browser else {
                 continue;
@@ -139,7 +135,7 @@ impl App for Wren {
             }
         }
         for window in self.state.windows.all() {
-            if changes::apply(&window, changes) {
+            if changes::apply(state, &window, changes) {
                 windows::update_title(state, &window);
             }
             // A Mini Wren's page may have gone to the New Tab page, or left
@@ -192,7 +188,7 @@ impl App for Wren {
     // A pin's tab watches its navigations, and one that leaves for another
     // origin opens in a peek (peeks/navigation.rs).
     fn navigation(&self, _: MainThread, request: &NavigationRequest) -> NavigationAnswer {
-        peeks::answer_navigation(request)
+        peeks::answer_navigation(&self.state, request)
     }
 
     // A link Shift-clicked in a tab's page opens in a peek in front of it,
@@ -287,10 +283,10 @@ impl App for Wren {
     // DevTools or the app's own, does what it does as one goes
     // (windows/close.rs).
     fn browser_closed(&self, mt: MainThread, browser: Browser) {
-        tabs::roles::forget_closed();
-        items::carry::forget_gone();
-        tabs::closes::forget_gone();
-        tabs::previews::forget(&browser);
+        tabs::roles::forget_closed(&self.state);
+        items::carry::forget_gone(&self.state);
+        tabs::closes::forget_gone(&self.state);
+        tabs::previews::forget(&self.state, &browser);
         if self.state.devtools.closed(&browser) {
             return;
         }

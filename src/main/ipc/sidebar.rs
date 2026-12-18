@@ -11,7 +11,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("sidebar.state", move |()| {
         let state = weak.state()?;
-        Ok::<_, String>(state.sidebar.load())
+        Ok::<_, String>(state.sidebar.store.load())
     });
 
     let weak = window.clone();

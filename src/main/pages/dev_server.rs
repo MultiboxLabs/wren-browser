@@ -5,41 +5,46 @@
 // over one pool of connections: a connection for each at once has the server
 // reset some, and a page missing one of its modules never starts.
 
-use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
 use wren::{SchemeFailure, SchemeRequest, SchemeResponse};
 
+use crate::app::main_thread::MainOnce;
+
 /// How many requests go to the server at once.
 const FETCHERS: usize = 6;
 
 struct Fetch {
-    id: u64,
+    request: MainOnce<SchemeRequest>,
     url: String,
     /// The pages' policy (policy.rs), for the response if it is a page.
     policy: String,
 }
 
-thread_local! {
-    // Requests waiting for the server, by ID. A request stays on the main
-    // thread; only its ID goes to the thread that fetches it.
-    static WAITING: RefCell<HashMap<u64, SchemeRequest>> = RefCell::new(HashMap::new());
-    static NEXT_ID: Cell<u64> = const { Cell::new(0) };
-    static FETCHES: Sender<Fetch> = start_fetchers();
+/// The pool of fetcher threads talking to Vite's dev server.
+pub(super) struct DevServer {
+    fetches: Sender<Fetch>,
 }
 
-/// Fetches `url` off the main thread, and answers `request` with it back on
-/// the main thread, with `policy` if it is a page.
-pub fn proxy(request: SchemeRequest, url: String, policy: String) {
-    let id = NEXT_ID.with(|next| next.replace(next.get() + 1));
-    WAITING.with(|waiting| waiting.borrow_mut().insert(id, request));
-    FETCHES.with(|fetches| {
-        // The fetchers end only with the process.
-        let _ = fetches.send(Fetch { id, url, policy });
-    });
+impl DevServer {
+    pub(super) fn start() -> Self {
+        Self {
+            fetches: start_fetchers(),
+        }
+    }
+
+    /// Fetches `url` off the main thread, and answers `request` with it back on
+    /// the main thread, with `policy` if it is a page.
+    pub(super) fn proxy(&self, request: SchemeRequest, url: String, policy: String) {
+        // The fetchers end only when `DevServer` is dropped.
+        let _ = self.fetches.send(Fetch {
+            request: MainOnce::new(request),
+            url,
+            policy,
+        });
+    }
 }
 
 fn start_fetchers() -> Sender<Fetch> {
@@ -61,13 +66,18 @@ fn fetcher(agent: &ureq::Agent, fetches: &Mutex<Receiver<Fetch>>) {
     loop {
         // Held only while it waits for the next, not while it fetches.
         let next = fetches.lock().map(|fetches| fetches.recv());
-        let Ok(Ok(Fetch { id, url, policy })) = next else {
+        let Ok(Ok(Fetch {
+            request,
+            url,
+            policy,
+        })) = next
+        else {
             return;
         };
         let mut response = fetch(agent, &url);
         super::policy::apply(&mut response, &policy);
         let _ = wren::post_to_main_thread(move |_| {
-            if let Some(request) = WAITING.with(|waiting| waiting.borrow_mut().remove(&id)) {
+            if let Some(request) = request.take() {
                 let _ = request.respond(response);
             }
         });

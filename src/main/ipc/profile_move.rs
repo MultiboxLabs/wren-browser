@@ -20,10 +20,10 @@ use crate::windows::WindowId;
 /// A move waiting for the page's answer: it goes if the answer is yes.
 type Waiting = Box<dyn FnOnce(bool)>;
 
-thread_local! {
-    // The move each window's page asks about (`ask_before_profile_move`).
-    static ASKING: RefCell<HashMap<WindowId, Waiting>> = RefCell::default();
-}
+/// The move each window's page is currently asking about
+/// (`ask_before_profile_move`).
+#[derive(Default)]
+pub struct ProfileMove(RefCell<HashMap<WindowId, Waiting>>);
 
 /// Calls `answered` with whether a move that makes `crossing` again in
 /// another profile goes: at once if it makes nothing, or the user said not
@@ -45,10 +45,14 @@ pub fn ask_before_profile_move(
     let Some(window) = state.windows.get(id) else {
         return answered(false);
     };
-    if ASKING.with(|asking| asking.borrow().contains_key(&id)) {
+    if state.profile_move.0.borrow().contains_key(&id) {
         return answered(false);
     }
-    ASKING.with(|asking| asking.borrow_mut().insert(id, Box::new(answered)));
+    state
+        .profile_move
+        .0
+        .borrow_mut()
+        .insert(id, Box::new(answered));
     // The dialog takes the keyboard, for Return and Escape.
     let _ = window.page.web_view.focus();
     let _ = window.page.web_view.send("profileMove.ask", &crossing);
@@ -56,8 +60,8 @@ pub fn ask_before_profile_move(
 
 /// Forgets the move window `id`'s page asks about, as the window closes: no
 /// answer can come, and the move does not go.
-pub fn forget_move_question(id: WindowId) {
-    answer(id, false);
+pub fn forget_move_question(state: &State, id: WindowId) {
+    answer(state, id, false);
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
@@ -65,11 +69,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("profileMove.answer", move |go: bool| {
         with_window(&weak, |found| {
-            if !answer(found.id, go) {
+            let state = weak.state()?;
+            if !answer(&state, found.id, go) {
                 return Err("The window asks nothing.".into());
             }
             if let Some(browser) = found.browser() {
-                give_back_keyboard(&browser);
+                give_back_keyboard(&state, &browser);
             }
             Ok(())
         })
@@ -78,7 +83,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
 // Gives window `id`'s move the page's answer, and answers whether one was
 // asked.
-fn answer(id: WindowId, go: bool) -> bool {
-    let answered = ASKING.with(|asking| asking.borrow_mut().remove(&id));
+fn answer(state: &State, id: WindowId, go: bool) -> bool {
+    let answered = state.profile_move.0.borrow_mut().remove(&id);
     answered.map(|answered| answered(go)).is_some()
 }

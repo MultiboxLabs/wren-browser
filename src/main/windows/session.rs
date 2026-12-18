@@ -140,7 +140,7 @@ pub(super) fn place_tagged(state: &State, browser: &Browser, profile: &Profile) 
     if !free || !fits {
         return false;
     }
-    placeholder::adopt(browser);
+    placeholder::adopt(state, browser);
     windows::host_as_requested(state, &window, place, browser);
     true
 }

@@ -49,7 +49,9 @@ pub fn move_to_place(
             };
             let crosses = tabs::crosses_profile(&source, &browser);
             let target = browser.clone();
-            tabs::bring_in(mt, &target, &moving, index, move |brought| {
+            let brought_state = state.clone();
+            tabs::bring_in(&state, mt, &target, &moving, index, move |brought| {
+                let state = brought_state;
                 if crosses && brought.is_ok() {
                     show_brought(&state, id, &place);
                 }

@@ -75,7 +75,7 @@ use crate::app::{State, strings};
 /// user makes.
 pub fn update_title(state: &State, window: &BrowserWindow) {
     let tab = window
-        .active_tab()
+        .active_tab(state)
         .map(|tab| tab.title())
         .filter(|title| !title.is_empty());
     let making = window

@@ -14,7 +14,6 @@ use wren::{
 
 use super::{WindowRef, failed, with_browser};
 use crate::app::{State, strings};
-use crate::pages::icons;
 use crate::windows::BrowserWindow;
 
 /// The app's own toasts.
@@ -81,7 +80,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     // The toast showing, or null; "toast.state" says when it changes.
     let weak = window.clone();
     let _ = web_view.handle("toast.state", move |()| {
-        with_browser(&weak, |_, browser| Ok(toast(browser)))
+        with_browser(&weak, |_, browser| {
+            let state = weak.state()?;
+            Ok(toast(&state, browser))
+        })
     });
 
     // Its button, as Chrome's: it does what it says, and the toast goes.
@@ -148,15 +150,18 @@ pub fn show_requested_toast(
         if let Some(window) = state.windows.of(&browser)
             && window.is_front(&browser)
         {
-            send_toast(&window, &browser);
+            send_toast(&state, &window, &browser);
         }
     });
     PopoverAnswer::App
 }
 
 /// Tells the page a toast came or went.
-pub fn send_toast(window: &BrowserWindow, browser: &Browser) {
-    let _ = window.page.web_view.send("toast.state", &toast(browser));
+pub fn send_toast(state: &State, window: &BrowserWindow, browser: &Browser) {
+    let _ = window
+        .page
+        .web_view
+        .send("toast.state", &toast(state, browser));
 }
 
 /// Tells the page no toast is showing: its space has no Browser.
@@ -168,7 +173,7 @@ fn open(browser: &Browser) -> Option<Popover> {
     browser.open_popover(PopoverKind::Toast)
 }
 
-fn toast(browser: &Browser) -> Option<Toast> {
+fn toast(app: &State, browser: &Browser) -> Option<Toast> {
     let popover = open(browser)?;
     let state = popover.toast_state().ok()?;
     let text = popover.ui_text(UIText::Title);
@@ -179,7 +184,9 @@ fn toast(browser: &Browser) -> Option<Toast> {
             .has_button
             .then(|| popover.ui_text(UIText::Accept))
             .filter(|label| !label.is_empty()),
-        icon: popover.toast_icon_png(16, 2.0).map(icons::id),
+        icon: popover
+            .toast_icon_png(16, 2.0)
+            .map(|png| app.pages.icons.id(png)),
         busy: state.has_throbber,
         text,
     })

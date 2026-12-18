@@ -6,9 +6,12 @@
 // relays a page of Wren's own in a tab to the app, through the native host
 // declared here).
 
+use std::rc::Rc;
+
 use wren::{AppExtension, MainThread, NativeHost, Startup};
 
 use super::bridge;
+use crate::app::State;
 use crate::platform;
 
 /// Its ID, which its manifest's `key` gives
@@ -32,8 +35,16 @@ pub fn ship(startup: &mut Startup) {
 }
 
 /// Answers its host, once the app is ready.
-pub fn ready(mt: MainThread) {
-    if let Err(error) = mt.set_native_host_handler(HOST, Some(Box::new(bridge::serve))) {
+pub fn ready(state: &Rc<State>, mt: MainThread) {
+    let weak = Rc::downgrade(state);
+    if let Err(error) = mt.set_native_host_handler(
+        HOST,
+        Some(Box::new(move |port, event| {
+            if let Some(state) = weak.upgrade() {
+                bridge::serve(&state, port, event);
+            }
+        })),
+    ) {
         eprintln!("Wren could not answer Wren Components: {error:?}");
     }
 }

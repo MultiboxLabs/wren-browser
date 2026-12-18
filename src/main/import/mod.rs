@@ -22,6 +22,15 @@ pub use land::profiles::Landing;
 pub use source::{ReadError, Source, SourceProfile, SpaceSurvey, Survey};
 use sources::SOURCES;
 
+/// What `import/` keeps between calls: the active or last migration run
+/// (run.rs) and the extension pins waiting for Chromium to expose their
+/// actions (land/extensions.rs).
+#[derive(Default)]
+pub struct Import {
+    pub(crate) run: run::RunStore,
+    pub(crate) extension_pins: land::extensions::Waiting,
+}
+
 /// The source with `id`, if it is installed.
 pub fn source(id: &str) -> Option<&'static dyn Source> {
     SOURCES

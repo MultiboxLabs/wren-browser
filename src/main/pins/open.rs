@@ -64,26 +64,31 @@ pub struct Kept {
     pub last_active: Option<i64>,
 }
 
-thread_local! {
-    static KEPT: RefCell<HashMap<PinId, Kept>> = RefCell::default();
-}
+/// Cached rows of pins that currently have an open tab.
+#[derive(Default)]
+pub(crate) struct Open(RefCell<HashMap<PinId, Kept>>);
 
 /// What open pin `pin` keeps; None for a pin with no tab open.
-pub fn kept(pin: PinId) -> Option<Kept> {
-    read_kept(pin, Kept::clone)
+pub fn kept(state: &State, pin: PinId) -> Option<Kept> {
+    read_kept(state, pin, Kept::clone)
 }
 
 /// What `read` reads of what open pin `pin` keeps, which is not copied, as
 /// its pages' favicons would be; None for a pin with no tab open. `read`
 /// must not change what any pin keeps.
-pub fn read_kept<R>(pin: PinId, read: impl FnOnce(&Kept) -> R) -> Option<R> {
-    KEPT.with(|kept| kept.borrow().get(&pin).map(read))
+pub fn read_kept<R>(state: &State, pin: PinId, read: impl FnOnce(&Kept) -> R) -> Option<R> {
+    state.pins.open.0.borrow().get(&pin).map(read)
 }
 
 /// Forgets what the pins with no tab open any more kept.
-pub fn forget_unopened() {
-    let open = roles::claimed_pins();
-    KEPT.with(|kept| kept.borrow_mut().retain(|pin, _| open.contains(pin)));
+pub fn forget_unopened(state: &State) {
+    let open = roles::claimed_pins(state);
+    state
+        .pins
+        .open
+        .0
+        .borrow_mut()
+        .retain(|pin, _| open.contains(pin));
 }
 
 /// A pin's tabs in one Browser.
@@ -111,15 +116,15 @@ impl Opening {
 
 /// The pins open in the Browser, in the order of their first tabs there.
 /// Of two tabs that claim one side, the first is the pin's.
-pub fn openings(browser: &Browser) -> Vec<Opening> {
+pub fn openings(state: &State, browser: &Browser) -> Vec<Opening> {
     let mut openings: Vec<Opening> = Vec::new();
-    for (tab, claim) in roles::claims(browser) {
+    for (tab, claim) in roles::claims(state, browser) {
         let at = match openings.iter().position(|each| each.pin == claim.pin) {
             Some(at) => at,
             None => {
                 openings.push(Opening {
                     pin: claim.pin,
-                    sides: vec![None; sides_of(claim.pin)],
+                    sides: vec![None; sides_of(state, claim.pin)],
                     closing: false,
                 });
                 openings.len() - 1
@@ -136,8 +141,10 @@ pub fn openings(browser: &Browser) -> Vec<Opening> {
 }
 
 /// The pin's tabs in the Browser, if it is open there.
-pub fn opening(browser: &Browser, pin: PinId) -> Option<Opening> {
-    openings(browser).into_iter().find(|each| each.pin == pin)
+pub fn opening(state: &State, browser: &Browser, pin: PinId) -> Option<Opening> {
+    openings(state, browser)
+        .into_iter()
+        .find(|each| each.pin == pin)
 }
 
 /// The pin's tabs in `browser`, or else in another Browser of its window,
@@ -146,27 +153,29 @@ pub fn opening(browser: &Browser, pin: PinId) -> Option<Opening> {
 /// space that opens it, and a space's pin is shown by that space's Browser
 /// alone. Other windows have their own.
 pub fn opening_near(state: &State, browser: &Browser, pin: PinId) -> Option<(Browser, Opening)> {
-    if let Some(opening) = opening(browser, pin) {
+    if let Some(opening) = opening(state, browser, pin) {
         return Some((browser.clone(), opening));
     }
     let window = state.windows.of(browser)?;
-    roles::claims_of(pin)
+    roles::claims_of(state, pin)
         .into_iter()
         .filter_map(|(tab, _)| tab.browser())
         .find(|other| window.has_browser(other))
         .and_then(|other| {
-            let found = opening(&other, pin).filter(|opening| !opening.closing)?;
+            let found = opening(state, &other, pin).filter(|opening| !opening.closing)?;
             Some((other, found))
         })
 }
 
 // How many sides a pin has, as it keeps them: at least one.
-fn sides_of(pin: PinId) -> usize {
-    KEPT.with(|kept| {
-        kept.borrow()
-            .get(&pin)
-            .map_or(1, |kept| kept.pages.len().max(1))
-    })
+fn sides_of(state: &State, pin: PinId) -> usize {
+    state
+        .pins
+        .open
+        .0
+        .borrow()
+        .get(&pin)
+        .map_or(1, |kept| kept.pages.len().max(1))
 }
 
 /// Opens `pin` on tabs of `browser`, each for the page beside it, in the
@@ -182,15 +191,15 @@ pub fn link(
     sides: Vec<(BrowserTab, PinPage)>,
     split: Option<(SplitLayout, f64)>,
 ) -> Result<(), Error> {
-    for (tab, _) in roles::claims(browser) {
-        if roles::pin_of(tab) == Some(pin) && !sides.iter().any(|(side, _)| *side == tab) {
-            roles::release(tab);
+    for (tab, _) in roles::claims(state, browser) {
+        if roles::pin_of(state, tab) == Some(pin) && !sides.iter().any(|(side, _)| *side == tab) {
+            roles::release(state, tab);
         }
     }
     let tabs: Vec<BrowserTab> = sides.iter().map(|(tab, _)| *tab).collect();
     let owner = owner_of(state, pin);
-    KEPT.with(|kept| {
-        let mut kept = kept.borrow_mut();
+    {
+        let mut kept = state.pins.open.0.borrow_mut();
         let last_active = kept.get(&pin).and_then(|kept| kept.last_active);
         let pages = sides.into_iter().map(|(_, page)| page).collect();
         kept.insert(
@@ -202,9 +211,9 @@ pub fn link(
                 last_active,
             },
         );
-    });
+    }
     for (side, tab) in tabs.iter().enumerate() {
-        roles::claim(*tab, pin, side)?;
+        roles::claim(state, *tab, pin, side)?;
     }
     if let (Some((layout, ratio)), [first, second]) = (split, tabs.as_slice()) {
         first.split_with(*second, layout)?.set_ratio(ratio, false)?;
@@ -221,31 +230,29 @@ fn owner_of(state: &State, pin: PinId) -> Option<Owner> {
 /// Pin `pin` has moved: an open one keeps whose it is now.
 pub fn moved(state: &State, pin: PinId) {
     let owner = owner_of(state, pin);
-    keep(pin, |kept| kept.owner = owner);
+    keep(state, pin, |kept| kept.owner = owner);
 }
 
 /// Marks the pin's tabs in the Browser as closing, or no longer.
-pub fn set_closing(browser: &Browser, pin: PinId, closing: bool) {
-    for (tab, claim) in roles::claims(browser) {
+pub fn set_closing(state: &State, browser: &Browser, pin: PinId, closing: bool) {
+    for (tab, claim) in roles::claims(state, browser) {
         if claim.pin == pin {
-            roles::update_claim(tab, |claim| claim.closing = closing);
+            roles::update_claim(state, tab, |claim| claim.closing = closing);
         }
     }
 }
 
 // Changes what open pin `pin` keeps, once its row is written.
-fn keep(pin: PinId, change: impl FnOnce(&mut Kept)) {
-    KEPT.with(|kept| {
-        if let Some(kept) = kept.borrow_mut().get_mut(&pin) {
-            change(kept);
-        }
-    });
+fn keep(state: &State, pin: PinId, change: impl FnOnce(&mut Kept)) {
+    if let Some(kept) = state.pins.open.0.borrow_mut().get_mut(&pin) {
+        change(kept);
+    }
 }
 
 /// Makes the pin's page on `side` another: its address, title and favicon.
 pub fn set_page(state: &State, pin: PinId, side: usize, page: &PinPage) -> Result<(), String> {
     state.db.set_pin_page(pin, side, page)?;
-    keep(pin, |kept| {
+    keep(state, pin, |kept| {
         if let Some(kept) = kept.pages.get_mut(side) {
             *kept = page.clone();
         }
@@ -264,7 +271,7 @@ pub fn set_look(
     state
         .db
         .set_pin_look(pin, side, &title, favicon.as_deref())?;
-    keep(pin, |kept| {
+    keep(state, pin, |kept| {
         if let Some(page) = kept.pages.get_mut(side) {
             page.title = title;
             page.favicon = favicon;
@@ -286,15 +293,17 @@ pub fn set_split(
     state
         .db
         .set_pin_split(pin, pin_layout(layout), ratio, swapped)?;
-    keep(pin, |kept| {
+    keep(state, pin, |kept| {
         kept.split = Some((layout, ratio));
         if swapped {
             kept.pages.reverse();
         }
     });
     if swapped {
-        for (tab, _) in roles::claims_of(pin) {
-            roles::update_claim(tab, |claim: &mut Claim| claim.side = 1 - claim.side.min(1));
+        for (tab, _) in roles::claims_of(state, pin) {
+            roles::update_claim(state, tab, |claim: &mut Claim| {
+                claim.side = 1 - claim.side.min(1)
+            });
         }
     }
     Ok(())
@@ -303,7 +312,7 @@ pub fn set_split(
 /// Keeps when the pin's tabs were last active.
 pub fn set_active(state: &State, pin: PinId, at: i64) -> Result<(), String> {
     state.db.set_pin_active(pin, at)?;
-    keep(pin, |kept| kept.last_active = Some(at));
+    keep(state, pin, |kept| kept.last_active = Some(at));
     Ok(())
 }
 
@@ -311,13 +320,13 @@ pub fn set_active(state: &State, pin: PinId, at: i64) -> Result<(), String> {
 /// open for.
 pub fn split_to_tab(state: &State, pin: PinId, side: usize, tab: BrowserTab) -> Result<(), String> {
     state.db.split_to_tab(pin, side)?;
-    keep(pin, |kept| {
+    keep(state, pin, |kept| {
         if side < kept.pages.len() {
             kept.pages = vec![kept.pages.swap_remove(side)];
         }
         kept.split = None;
     });
-    roles::update_claim(tab, |claim| claim.side = 0);
+    roles::update_claim(state, tab, |claim| claim.side = 0);
     Ok(())
 }
 

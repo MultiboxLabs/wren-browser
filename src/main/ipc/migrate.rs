@@ -47,13 +47,18 @@ trait Link {
 }
 
 /// A page in a tab, through Wren Components.
-impl Link for &'static Page {
+struct TabPage<'a> {
+    state: &'a State,
+    page: &'static Page,
+}
+
+impl Link for TabPage<'_> {
     fn on<V, A>(&self, name: &str, handler: impl Fn(Here, V, Answer<A>) + 'static)
     where
         V: DeserializeOwned + 'static,
         A: Serialize + 'static,
     {
-        bridge::handle_call(self, name, move |call| {
+        bridge::handle_call(self.state, self.page, name, move |call| {
             let here = Here {
                 profile: call.profile(),
                 incognito: call.incognito(),
@@ -98,21 +103,29 @@ impl Link for &WebView {
 /// page's tab is in.
 pub fn handle_migrate(mt: MainThread, state: &Rc<State>) {
     let weak = Rc::downgrade(state);
-    handle_calls(&MIGRATE, mt, move |here, plan| {
-        if here.incognito {
-            return Err(strings::import::errors::INCOGNITO.into());
-        }
-        let state = weak.upgrade().ok_or(strings::import::errors::CLOSING)?;
-        let this = here.profile.ok_or(strings::import::errors::PROFILE_GONE)?;
-        run::start(&state, Some(this), plan, None)
-    });
+    handle_calls(
+        TabPage {
+            state,
+            page: &MIGRATE,
+        },
+        state,
+        mt,
+        move |here, plan| {
+            if here.incognito {
+                return Err(strings::import::errors::INCOGNITO.into());
+            }
+            let state = weak.upgrade().ok_or(strings::import::errors::CLOSING)?;
+            let this = here.profile.ok_or(strings::import::errors::PROFILE_GONE)?;
+            run::start(&state, Some(this), plan, None)
+        },
+    );
 }
 
 /// Onboarding's calls. Its run lands each profile in a new one, and its
 /// progress comes to the window (`onboarding::import`).
 pub fn handle_migrate_in(web_view: &WebView, state: &Rc<State>, mt: MainThread) {
     let weak = Rc::downgrade(state);
-    handle_calls(web_view, mt, move |_, plan| {
+    handle_calls(web_view, state, mt, move |_, plan| {
         let state = weak.upgrade().ok_or(strings::import::errors::CLOSING)?;
         onboarding::import(&state, mt, plan)
     });
@@ -121,6 +134,7 @@ pub fn handle_migrate_in(web_view: &WebView, state: &Rc<State>, mt: MainThread) 
 // Every call, through `link`, with `start` to start a run.
 fn handle_calls(
     link: impl Link,
+    state: &Rc<State>,
     mt: MainThread,
     start: impl Fn(Here, Plan) -> Result<RunState, String> + 'static,
 ) {
@@ -132,21 +146,33 @@ fn handle_calls(
         )));
     });
 
+    let weak = Rc::downgrade(state);
     link.on("migrate.sources", move |here, (), answer| {
+        let Some(state) = weak.upgrade() else {
+            return answer(Err(strings::import::errors::CLOSING.into()));
+        };
         let here = here.profile.map(|profile| profile.id());
-        listing::sources(mt, here, move |listed| answer(Ok(listed)));
+        listing::sources(&state, mt, here, move |listed| answer(Ok(listed)));
     });
 
-    link.on("migrate.survey", |_, args: SurveyArgs, answer| {
-        listing::survey(&args.source, args.profile, answer);
+    let weak = Rc::downgrade(state);
+    link.on("migrate.survey", move |_, args: SurveyArgs, answer| {
+        let Some(state) = weak.upgrade() else {
+            return answer(Err(strings::import::errors::CLOSING.into()));
+        };
+        listing::survey(&state, &args.source, args.profile, answer);
     });
 
     link.on("migrate.start", move |here, plan: Plan, answer| {
         answer(start(here, plan));
     });
 
-    link.on("migrate.run", |_, (), answer| {
-        answer(Ok::<Option<RunState>, String>(run::current()));
+    let weak = Rc::downgrade(state);
+    link.on("migrate.run", move |_, (), answer| {
+        let Some(state) = weak.upgrade() else {
+            return answer(Err(strings::import::errors::CLOSING.into()));
+        };
+        answer(Ok::<Option<RunState>, String>(run::current(&state)));
     });
 
     link.on("migrate.openAccessSettings", |_, (), answer| {

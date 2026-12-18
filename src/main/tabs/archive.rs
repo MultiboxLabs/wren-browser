@@ -42,11 +42,11 @@ pub fn archive_due(state: &State) {
             continue;
         }
         for browser in window.browsers() {
-            let due = due(&browser, now, after);
+            let due = due(state, &browser, now, after);
             if due.is_empty() {
                 continue;
             }
-            match super::close(&browser, &due) {
+            match super::close(state, &browser, &due) {
                 Ok(()) => count += due.len(),
                 Err(error) => eprintln!("Wren archived no tabs: {error:?}"),
             }
@@ -58,12 +58,12 @@ pub fn archive_due(state: &State) {
 }
 
 // The Browser's tabs to archive.
-fn due(browser: &Browser, now: SystemTime, after: Duration) -> Vec<BrowserTab> {
+fn due(state: &State, browser: &Browser, now: SystemTime, after: Duration) -> Vec<BrowserTab> {
     let shown = shown(browser);
     browser
         .tabs()
         .into_iter()
-        .filter(|&tab| should_archive(tab, &shown, now, after))
+        .filter(|&tab| should_archive(state, tab, &shown, now, after))
         .collect()
 }
 
@@ -83,13 +83,24 @@ fn shown(browser: &Browser) -> Vec<BrowserTab> {
 // Whether `tab` has gone unused for `after`, and nothing keeps it: it is a
 // tab of the list, so no pin's and not a placeholder, and is not `shown` or
 // in use.
-fn should_archive(tab: BrowserTab, shown: &[BrowserTab], now: SystemTime, after: Duration) -> bool {
+fn should_archive(
+    app: &State,
+    tab: BrowserTab,
+    shown: &[BrowserTab],
+    now: SystemTime,
+    after: Duration,
+) -> bool {
+    let is_shown = shown.contains(&tab);
+    let listed = roles::is_listed(app, tab);
+    if is_shown || !listed {
+        return false;
+    }
     let Ok(state) = tab.state() else {
         return false;
     };
     is_due(
-        shown.contains(&tab),
-        roles::is_listed(tab),
+        is_shown,
+        listed,
         in_use(&state),
         super::last_active_in(&state),
         now,

@@ -223,10 +223,11 @@ pub fn add_address(
         Target::Favorites { index } => done(pin(PinTarget::Favorites, index)),
         Target::Pinned { folder, index } => done(pin(PinTarget::Space { parent: folder }, index)),
         Target::Tabs { group, index } => {
+            let inner = state.clone();
             windows::with_browser_of(state, mt, window, place, move |browser| {
                 done(browser.and_then(|browser| {
                     let group = group_of(mt, &browser, group.as_deref())?;
-                    tabs::open_at(mt, &browser, &url, index, group).map_err(failed)?;
+                    tabs::open_at(&inner, mt, &browser, &url, index, group).map_err(failed)?;
                     Ok(Added::Tab)
                 }));
             })
@@ -343,7 +344,7 @@ fn move_listed(
             ..
         } => there
             .and_then(|browser| {
-                let listed = tabs::listed(&browser);
+                let listed = tabs::listed(state, &browser);
                 listed.iter().position(|each| each.id() == with)
             })
             .unwrap_or(0),
@@ -460,8 +461,8 @@ fn land(
         Target::Tabs { group, index } => {
             let group = group_of(mt, browser, group.as_deref())?;
             let moved = match now.split {
-                Some(split) => tabs::move_split(mt, browser, split, index, group),
-                None => tabs::move_tab(mt, browser, tab, index, group),
+                Some(split) => tabs::move_split(state, mt, browser, split, index, group),
+                None => tabs::move_tab(state, mt, browser, tab, index, group),
             };
             moved.map_err(failed)?;
             Ok(Moved::Placed)
@@ -505,7 +506,7 @@ fn land_group(
     }
     match target {
         Target::Tabs { index, .. } => {
-            tabs::move_group(browser, group, index).map_err(failed)?;
+            tabs::move_group(state, browser, group, index).map_err(failed)?;
             Ok(Moved::Placed)
         }
         Target::Pinned { folder, index } => {
