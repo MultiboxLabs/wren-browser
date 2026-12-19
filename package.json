@@ -24,7 +24,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "oxc-transform-react": "^0.158.0",
+    "oxc-transform-react": "^0.163.0",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "7",
@@ -34,7 +34,7 @@
     "@floating-ui/react-dom": "^2.1.10",
     "cn": "^0.5.2",
     "lucide-react": "^1.94.0",
-    "motion": "^14.14.0",
+    "motion": "^15.0.3",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
