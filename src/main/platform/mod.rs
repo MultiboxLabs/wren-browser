@@ -11,8 +11,10 @@ use macos as current;
 
 mod apps;
 mod files;
+mod installed_apps;
 mod keyboard;
 mod paths;
+#[cfg(target_os = "macos")]
 mod property_list;
 mod secrets;
 mod shortcut;
@@ -20,17 +22,20 @@ mod system;
 mod updater;
 mod window;
 
-pub use apps::{
-    RunningApp, activate_app, app_preferences, frontmost_other_app, installed_app_icon,
-    is_app_installed,
-};
+pub use apps::{RunningApp, frontmost_other_app};
 pub use files::{file_kind, file_thumbnail, file_type_icon};
+#[cfg(target_os = "macos")]
+pub use installed_apps::app_preferences;
+pub use installed_apps::{installed_app_icon, is_app_installed};
 pub use keyboard::{Key, KeyWatch};
-pub use paths::{data_dir, home_dir, resources_dir};
+pub use paths::{data_dir, home_dir, resources_dir, roaming_data_dir};
+#[cfg(target_os = "macos")]
 pub use property_list::read_property_list;
 pub use secrets::{BrowserKey, chromium_key, decrypt};
 pub use shortcut::GlobalShortcut;
-pub use system::{OS_NAME, Privacy, accent_colour, open_privacy_settings, os_version};
+pub use system::{OS_NAME, accent_colour, os_version};
+#[cfg(target_os = "macos")]
+pub use system::{Privacy, open_privacy_settings};
 pub use updater::{Updater, UpdaterOptions, UpdaterState};
 pub use window::{
     Backdrop, DevToolsWindow, PageWindow, WindowKind, WindowSize, close_other_key_window,

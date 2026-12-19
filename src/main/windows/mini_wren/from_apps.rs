@@ -283,8 +283,8 @@ pub fn closed(state: &State, window: &BrowserWindow) {
     let app = app.filter(|_| window.page.is_active());
     window.page.close();
     if let Some(app) = app
-        && !platform::activate_app(&app.id)
+        && !app.activate()
     {
-        eprintln!("Wren could not go back to {}.", app.name);
+        eprintln!("Wren could not go back to {}.", app.name());
     }
 }

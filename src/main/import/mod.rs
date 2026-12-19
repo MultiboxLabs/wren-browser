@@ -40,14 +40,15 @@ pub fn source(id: &str) -> Option<&'static dyn Source> {
         .find(|source| source.about().id == id && platform::is_app_installed(source.about().app))
 }
 
-/// Every source installed, by name, with its app's icon at `size` points.
-pub fn installed_sources(size: f64) -> Vec<(&'static dyn Source, Vec<u8>)> {
+/// Every source installed, by name, with its app's icon at `size` points
+/// and `scale` pixels per point.
+pub fn installed_sources(size: f64, scale: f64) -> Vec<(&'static dyn Source, Vec<u8>)> {
     SOURCES
         .iter()
         .filter_map(|source| {
             Some((
                 *source,
-                platform::installed_app_icon(source.about().app, size)?,
+                platform::installed_app_icon(source.about().app, size, scale)?,
             ))
         })
         .collect()

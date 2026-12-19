@@ -82,27 +82,35 @@ impl ReadError {
     }
 }
 
+fn from_io_error(error: io::Error, has_full_disk_access: bool) -> ReadError {
+    match error.kind() {
+        io::ErrorKind::NotFound => ReadError::Missing,
+        io::ErrorKind::PermissionDenied if has_full_disk_access => ReadError::NoAccess,
+        _ => ReadError::Unreadable(error.to_string()),
+    }
+}
+
+fn from_sqlite_error(error: rusqlite::Error, has_full_disk_access: bool) -> ReadError {
+    // macOS refuses a protected file's open as SQLite's "unable to open".
+    match &error {
+        rusqlite::Error::SqliteFailure(failure, _)
+            if has_full_disk_access && failure.code == rusqlite::ErrorCode::CannotOpen =>
+        {
+            ReadError::NoAccess
+        }
+        _ => ReadError::Unreadable(error.to_string()),
+    }
+}
+
 impl From<io::Error> for ReadError {
     fn from(error: io::Error) -> ReadError {
-        match error.kind() {
-            io::ErrorKind::NotFound => ReadError::Missing,
-            io::ErrorKind::PermissionDenied => ReadError::NoAccess,
-            _ => ReadError::Unreadable(error.to_string()),
-        }
+        from_io_error(error, cfg!(target_os = "macos"))
     }
 }
 
 impl From<rusqlite::Error> for ReadError {
     fn from(error: rusqlite::Error) -> ReadError {
-        // macOS refuses a protected file's open as SQLite's "unable to open".
-        match &error {
-            rusqlite::Error::SqliteFailure(failure, _)
-                if failure.code == rusqlite::ErrorCode::CannotOpen =>
-            {
-                ReadError::NoAccess
-            }
-            _ => ReadError::Unreadable(error.to_string()),
-        }
+        from_sqlite_error(error, cfg!(target_os = "macos"))
     }
 }
 
@@ -264,5 +272,48 @@ impl dyn Source {
             .profiles()?
             .into_iter()
             .find(|profile| profile.id == id))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_io_errors_according_to_full_disk_access() {
+        assert!(matches!(
+            from_io_error(io::Error::from(io::ErrorKind::NotFound), true),
+            ReadError::Missing
+        ));
+        assert!(matches!(
+            from_io_error(io::Error::from(io::ErrorKind::NotFound), false),
+            ReadError::Missing
+        ));
+        assert!(matches!(
+            from_io_error(io::Error::from(io::ErrorKind::PermissionDenied), true),
+            ReadError::NoAccess
+        ));
+        assert!(matches!(
+            from_io_error(io::Error::from(io::ErrorKind::PermissionDenied), false),
+            ReadError::Unreadable(_)
+        ));
+    }
+
+    #[test]
+    fn maps_sqlite_cannot_open_according_to_full_disk_access() {
+        let cannot_open = || {
+            rusqlite::Error::SqliteFailure(
+                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CANTOPEN),
+                None,
+            )
+        };
+        assert!(matches!(
+            from_sqlite_error(cannot_open(), true),
+            ReadError::NoAccess
+        ));
+        assert!(matches!(
+            from_sqlite_error(cannot_open(), false),
+            ReadError::Unreadable(_)
+        ));
     }
 }

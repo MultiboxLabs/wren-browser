@@ -5,8 +5,10 @@
 // The Keychain is the Security framework's, and the key derivation and
 // AES-128-CBC decryption use RustCrypto.
 
+use std::collections::HashMap;
 use std::ffi::c_void;
 use std::path::Path;
+use std::sync::{LazyLock, Mutex};
 
 use aes::Aes128;
 use cbc::cipher::{BlockModeDecrypt, KeyIvInit, block_padding::Pkcs7};
@@ -50,15 +52,29 @@ const ROUNDS: u32 = 1003;
 const VERSION: &[u8] = b"v10";
 const IV: [u8; 16] = [b' '; 16];
 
+/// The keys given from Keychain, by their item's service and account. Kept
+/// while Wren runs so the user is asked once per browser, not per profile.
+static GIVEN: LazyLock<Mutex<HashMap<(String, String), Key>>> = LazyLock::new(Mutex::default);
+
 pub fn chromium_key(
     service: &str,
     account: &str,
     _data_folder: &Path,
 ) -> Result<Option<Key>, String> {
+    let item = (service.to_owned(), account.to_owned());
+    // Held while macOS asks, so that two reads ask once between them.
+    let mut given = GIVEN
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(key) = given.get(&item) {
+        return Ok(Some(key.clone()));
+    }
     let Some(password) = keychain_password(service, account)? else {
         return Ok(None);
     };
-    Ok(Some(derive(&password)))
+    let key = derive(&password);
+    given.insert(item, key.clone());
+    Ok(Some(key))
 }
 
 // The key Chromium makes from `password`.

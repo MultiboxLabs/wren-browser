@@ -19,10 +19,12 @@ use objc2_uniform_type_identifiers::UTType;
 
 use crate::app::main_thread::MainOnce;
 
-// Drawn at twice the size in points, as on a Retina screen.
-const SCALE: f64 = 2.0;
-
-pub fn file_thumbnail(path: &str, size: f64, done: impl FnOnce(Option<Vec<u8>>) + 'static) {
+pub fn file_thumbnail(
+    path: &str,
+    size: f64,
+    scale: f64,
+    done: impl FnOnce(Option<Vec<u8>>) + 'static,
+) {
     if path.is_empty() || !Path::new(path).exists() {
         return done(None);
     }
@@ -33,7 +35,7 @@ pub fn file_thumbnail(path: &str, size: f64, done: impl FnOnce(Option<Vec<u8>>) 
             QLThumbnailGenerationRequest::alloc(),
             &url,
             NSSize::new(size, size),
-            SCALE,
+            scale,
             QLThumbnailGenerationRequestRepresentationTypes::All,
         )
     };
@@ -59,10 +61,10 @@ pub fn file_thumbnail(path: &str, size: f64, done: impl FnOnce(Option<Vec<u8>>) 
     }
 }
 
-pub fn file_type_icon(name: &str, size: f64) -> Option<Vec<u8>> {
+pub fn file_type_icon(name: &str, size: f64, scale: f64) -> Option<Vec<u8>> {
     let kind = type_of(name)?;
     let icon = NSWorkspace::sharedWorkspace().iconForContentType(&kind);
-    image_png(&icon, size)
+    image_png(&icon, size, scale)
 }
 
 pub fn file_kind(name: &str) -> Option<String> {
@@ -80,9 +82,10 @@ fn type_of(name: &str) -> Option<Retained<UTType>> {
     UTType::typeWithFilenameExtension(&NSString::from_str(extension))
 }
 
-// An image drawn at `size` points, as a PNG; apps.rs draws apps' icons so.
-pub(super) fn image_png(image: &NSImage, size: f64) -> Option<Vec<u8>> {
-    let mut rect = NSRect::new(NSPoint::ZERO, NSSize::new(size * SCALE, size * SCALE));
+// An image drawn at `size` points and `scale` pixels per point, as a PNG;
+// installed_apps.rs draws apps' icons so.
+pub(super) fn image_png(image: &NSImage, size: f64, scale: f64) -> Option<Vec<u8>> {
+    let mut rect = NSRect::new(NSPoint::ZERO, NSSize::new(size * scale, size * scale));
     let cg = unsafe { image.CGImageForProposedRect_context_hints(&mut rect, None, None) }?;
     png(&cg)
 }

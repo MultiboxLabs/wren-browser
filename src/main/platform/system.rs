@@ -17,12 +17,14 @@ pub fn accent_colour() -> String {
 }
 
 /// What the user may let the app do in the system's privacy settings.
+#[cfg(target_os = "macos")]
 pub enum Privacy {
     /// Read what other apps keep (Safari's, on macOS).
     FullDiskAccess,
 }
 
 /// Opens the system's settings where the user allows `what`.
+#[cfg(target_os = "macos")]
 pub fn open_privacy_settings(what: Privacy) {
     current::system::open_privacy_settings(what)
 }

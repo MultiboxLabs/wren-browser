@@ -26,6 +26,7 @@ use crate::import::data::{
 };
 use crate::import::engines::chromium::Chromium;
 use crate::import::source::{About, Engine, ReadError, Source, SourceProfile};
+#[cfg(target_os = "macos")]
 use crate::platform;
 
 /// What its UI calls the profile it starts with.
@@ -75,10 +76,16 @@ fn open_folders(windows: &Value) -> HashSet<String> {
 }
 
 // This Mac's ID, as the app `app` keeps it in its preferences.
+#[cfg(target_os = "macos")]
 fn this_mac(app: &str) -> Option<String> {
     platform::app_preferences(app)?["machineID"]
         .as_str()
         .map(str::to_owned)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn this_mac(_app: &str) -> Option<String> {
+    None
 }
 
 impl Source for Arc {

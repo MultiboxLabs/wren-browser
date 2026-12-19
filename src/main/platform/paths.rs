@@ -6,9 +6,17 @@ use super::current;
 
 /// The folder the platform keeps apps' data in, each in a folder of its
 /// own (`Channel::data_folder`); other browsers keep theirs there too
-/// (import/sources.rs).
+/// (import/sources.rs). On Windows this is `%LOCALAPPDATA%`.
 pub fn data_dir() -> PathBuf {
     current::paths::data_dir()
+}
+
+/// The folder the platform keeps apps' roaming data in, each in a folder of
+/// its own: on macOS the same `Application Support` folder as `data_dir()`,
+/// while on Windows `data_dir()` is `%LOCALAPPDATA%` and `roaming_data_dir()`
+/// is `%APPDATA%` (where Firefox, Zen and Opera keep their profiles).
+pub fn roaming_data_dir() -> PathBuf {
+    current::paths::roaming_data_dir()
 }
 
 /// The folder of the app's own files, which it ships with and never

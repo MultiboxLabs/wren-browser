@@ -42,7 +42,7 @@ fn sender(request: &OpenURLsRequest) -> Option<RunningApp> {
     }
     let id = request.app_id.clone()?;
     let name = request.app_name.clone().unwrap_or_else(|| id.clone());
-    Some(RunningApp { id, name })
+    RunningApp::from_sender(id, name)
 }
 
 #[cfg(test)]
@@ -71,13 +71,10 @@ mod tests {
             Some("Example"),
         ))
         .unwrap();
-        assert_eq!(
-            (app.id.as_str(), app.name.as_str()),
-            ("com.example.App", "Example")
-        );
+        assert_eq!(app.name(), "Example");
 
         let unnamed = sender(&request(OpenURLsSource::App, Some("com.example.App"), None)).unwrap();
-        assert_eq!(unnamed.name, "com.example.App");
+        assert_eq!(unnamed.name(), "com.example.App");
 
         assert!(sender(&request(OpenURLsSource::App, None, Some("tool"))).is_none());
         assert!(

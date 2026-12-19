@@ -2,6 +2,7 @@
 
 pub mod apps;
 pub mod files;
+pub mod installed_apps;
 pub mod keyboard;
 pub mod paths;
 pub mod property_list;

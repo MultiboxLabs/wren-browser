@@ -43,6 +43,9 @@ pub struct Context {
 /// (pages/migrate/source-icon.tsx).
 const SOURCE_ICON_SIZE: f64 = 112.0;
 
+/// Pixels per point a source's icon is drawn at, for Retina displays.
+const SOURCE_ICON_SCALE: f64 = 2.0;
+
 /// What the user must allow for Wren to read what macOS keeps from it.
 const FULL_DISK_ACCESS: &str = "fullDiskAccess";
 
@@ -142,7 +145,7 @@ pub fn sources(
     here: Option<String>,
     answer: impl FnOnce(Vec<ListedSource>) + 'static,
 ) {
-    let installed = super::installed_sources(SOURCE_ICON_SIZE);
+    let installed = super::installed_sources(SOURCE_ICON_SIZE, SOURCE_ICON_SCALE);
     let wren = mt.profile_list();
     let icons = state.pages.icons.clone();
     on_a_thread(

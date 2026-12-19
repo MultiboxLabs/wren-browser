@@ -3,11 +3,34 @@
 
 pub mod chromium;
 pub mod gecko;
+#[cfg(target_os = "macos")]
 pub mod safari;
 
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use wren::CookieSameSite;
+
+use crate::platform;
+
+/// Which platform data folder a browser keeps its files under:
+/// `platform::data_dir()` (`Local`, e.g. `%LOCALAPPDATA%` on Windows) or
+/// `platform::roaming_data_dir()` (`Roaming`, e.g. `%APPDATA%` on Windows).
+/// On macOS both resolve to `~/Library/Application Support`.
+#[derive(Clone, Copy)]
+pub enum DataDir {
+    Local,
+    Roaming,
+}
+
+impl DataDir {
+    pub fn path(self) -> PathBuf {
+        match self {
+            DataDir::Local => platform::data_dir(),
+            DataDir::Roaming => platform::roaming_data_dir(),
+        }
+    }
+}
 
 /// A cookie's `SameSite`, as Chromium and Gecko both number it: 0 none,
 /// 1 lax, 2 strict, and anything else (Chromium's -1) unspecified.

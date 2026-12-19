@@ -18,6 +18,9 @@ use crate::platform;
 /// How large it is drawn, in points: as the shelf shows it.
 const SIZE: f64 = 40.0;
 
+/// Pixels per point it is drawn at, for Retina displays.
+const SCALE: f64 = 2.0;
+
 // A file, by its path and when it was last changed.
 type FileAsIs = (String, Option<SystemTime>);
 
@@ -55,7 +58,7 @@ pub fn thumbnail(state: &State, download: Download, done: impl FnOnce(Option<Str
     }
     let icons = icons.clone();
     let cache = cache.clone();
-    platform::file_thumbnail(&path, SIZE, move |png| {
+    platform::file_thumbnail(&path, SIZE, SCALE, move |png| {
         let thumbnail = png.map(|png| icons.id(png));
         cache
             .0
@@ -77,6 +80,6 @@ fn type_icon(cache: &Thumbnails, icons: &Icons, name: &str) -> Option<String> {
         .type_icons
         .borrow_mut()
         .entry(extension)
-        .or_insert_with(|| platform::file_type_icon(name, SIZE).map(|png| icons.id(png)))
+        .or_insert_with(|| platform::file_type_icon(name, SIZE, SCALE).map(|png| icons.id(png)))
         .clone()
 }

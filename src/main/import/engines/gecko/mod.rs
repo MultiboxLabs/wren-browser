@@ -13,25 +13,31 @@ use std::path::PathBuf;
 
 use wren::{Cookie, HistoryEntry};
 
+use super::DataDir;
 use crate::import::data::{Bookmarks, Favicons};
 use crate::import::snapshot;
 use crate::import::source::{About, Engine, ReadError, Source, SourceProfile, Survey};
-use crate::platform;
 
 pub struct Gecko {
     about: About,
-    /// Its data folder, under the platform's (`platform::data_dir`), which
-    /// holds `profiles.ini`.
+    /// Its data folder, under `data_dir` (`DataDir::Roaming` by default, as
+    /// Firefox and Zen live in `%APPDATA%` on Windows and `Application
+    /// Support` on macOS), which holds `profiles.ini`.
     folder: &'static str,
+    data_dir: DataDir,
 }
 
 impl Gecko {
     pub const fn new(about: About, folder: &'static str) -> Gecko {
-        Gecko { about, folder }
+        Gecko {
+            about,
+            folder,
+            data_dir: DataDir::Roaming,
+        }
     }
 
     pub fn root(&self) -> PathBuf {
-        platform::data_dir().join(self.folder)
+        self.data_dir.path().join(self.folder)
     }
 }
 

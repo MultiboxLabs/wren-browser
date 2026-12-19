@@ -83,21 +83,46 @@ impl Drop for Snapshot {
 /// taken, so what the source is writing now may be left out of it.
 pub fn glance(path: &Path) -> Result<Connection, ReadError> {
     existing(path)?;
-    let encoded: String = path
-        .to_string_lossy()
-        .chars()
-        .map(|char| match char {
-            '%' => "%25".to_owned(),
-            '?' => "%3f".to_owned(),
-            '#' => "%23".to_owned(),
-            ' ' => "%20".to_owned(),
-            char => char.to_string(),
-        })
-        .collect();
     Ok(Connection::open_with_flags(
-        format!("file:{encoded}?immutable=1"),
+        immutable_uri(&path.to_string_lossy()),
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
     )?)
+}
+
+// A SQLite `file:` URI for `path` with `immutable=1`, stripping Windows
+// extended-length prefixes (`\\?\` and `\\?\UNC\`), normalizing backslashes,
+// percent-encoding characters significant in SQLite URIs, and emitting
+// `file:///` before a Windows drive prefix (`C:/...`).
+fn immutable_uri(path: &str) -> String {
+    let normalized = if let Some(rest) = path
+        .strip_prefix(r"\\?\UNC\")
+        .or_else(|| path.strip_prefix(r"\\?\unc\"))
+    {
+        format!("//{}", rest.replace('\\', "/"))
+    } else if let Some(rest) = path.strip_prefix(r"\\?\") {
+        rest.replace('\\', "/")
+    } else {
+        path.replace('\\', "/")
+    };
+    let has_drive_prefix = matches!(
+        normalized.as_bytes(),
+        [drive, b':', b'/', ..] if drive.is_ascii_alphabetic()
+    );
+    let mut encoded = String::with_capacity(normalized.len());
+    for ch in normalized.chars() {
+        match ch {
+            '%' => encoded.push_str("%25"),
+            '?' => encoded.push_str("%3f"),
+            '#' => encoded.push_str("%23"),
+            ' ' => encoded.push_str("%20"),
+            _ => encoded.push(ch),
+        }
+    }
+    if has_drive_prefix {
+        format!("file:///{encoded}?immutable=1")
+    } else {
+        format!("file:{encoded}?immutable=1")
+    }
 }
 
 /// The cookies and the sites `sql` counts, in its first two columns.
@@ -125,4 +150,83 @@ fn existing(path: &Path) -> Result<(), ReadError> {
     }
     fs::File::open(path)?;
     Err(ReadError::Missing)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encodes_unix_absolute_paths() {
+        assert_eq!(
+            immutable_uri("/Users/alice/Application Support/History"),
+            "file:/Users/alice/Application%20Support/History?immutable=1"
+        );
+        assert_eq!(
+            immutable_uri("/tmp/a #1 100%?b/History"),
+            "file:/tmp/a%20%231%20100%25%3fb/History?immutable=1"
+        );
+    }
+
+    #[test]
+    fn encodes_windows_drive_paths() {
+        assert_eq!(
+            immutable_uri(
+                r"C:\Users\Alice Smith\AppData\Local\Google\Chrome\User Data\Default\History"
+            ),
+            "file:///C:/Users/Alice%20Smith/AppData/Local/Google/Chrome/User%20Data/Default/History?immutable=1"
+        );
+        assert_eq!(
+            immutable_uri(r"d:\Work #1\100%?\History"),
+            "file:///d:/Work%20%231/100%25%3f/History?immutable=1"
+        );
+    }
+
+    #[test]
+    fn encodes_windows_unc_paths() {
+        assert_eq!(
+            immutable_uri(r"\\server\share\dir\History"),
+            "file://server/share/dir/History?immutable=1"
+        );
+        assert_eq!(
+            immutable_uri(r"\\server\my share\a #1 50%?\History"),
+            "file://server/my%20share/a%20%231%2050%25%3f/History?immutable=1"
+        );
+    }
+
+    #[test]
+    fn encodes_windows_extended_length_paths() {
+        assert_eq!(
+            immutable_uri(
+                r"\\?\C:\Users\Alice Smith\AppData\Local\Google\Chrome\User Data\Default\History"
+            ),
+            "file:///C:/Users/Alice%20Smith/AppData/Local/Google/Chrome/User%20Data/Default/History?immutable=1"
+        );
+        assert_eq!(
+            immutable_uri(r"\\?\UNC\server\my share\dir\History"),
+            "file://server/my%20share/dir/History?immutable=1"
+        );
+    }
+
+    #[test]
+    fn glances_sqlite_db_with_uri_special_characters_in_filename() {
+        let mut nonce = [0u8; 8];
+        getrandom::fill(&mut nonce).unwrap();
+        let hex: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let folder = std::env::temp_dir().join(format!("wren-snapshot-test-{hex}"));
+        fs::create_dir(&folder).unwrap();
+        let db_path = folder.join("history #1 100%?.sqlite");
+
+        {
+            let db = Connection::open(&db_path).unwrap();
+            db.execute("CREATE TABLE visits (id INTEGER PRIMARY KEY)", [])
+                .unwrap();
+            db.execute("INSERT INTO visits (id) VALUES (1), (2), (3)", [])
+                .unwrap();
+        }
+
+        let result = glance(&db_path).and_then(|db| count(&db, "SELECT COUNT(*) FROM visits", []));
+        let _ = fs::remove_dir_all(&folder);
+        assert_eq!(result.unwrap(), 3);
+    }
 }

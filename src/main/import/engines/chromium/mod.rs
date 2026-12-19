@@ -14,6 +14,7 @@ use std::time::SystemTime;
 
 use wren::{Cookie, HistoryEntry};
 
+use super::DataDir;
 use crate::import::data::{Bookmarks, Favicons};
 use crate::import::snapshot;
 use crate::import::source::{About, Engine, ReadError, Source, SourceProfile, Survey};
@@ -28,8 +29,9 @@ pub struct KeyItem {
 
 pub struct Chromium {
     about: About,
-    /// Its data folder, under the platform's (`platform::data_dir`).
+    /// Its data folder, under `data_dir`.
     folder: &'static str,
+    data_dir: DataDir,
     key: KeyItem,
     /// It keeps one profile, in its data folder itself.
     one_profile: bool,
@@ -40,6 +42,7 @@ impl Chromium {
         Chromium {
             about,
             folder,
+            data_dir: DataDir::Local,
             key,
             one_profile: false,
         }
@@ -53,9 +56,18 @@ impl Chromium {
         }
     }
 
+    /// One that keeps its data folder in the platform's roaming data folder
+    /// (`platform::roaming_data_dir`), such as Opera.
+    pub const fn in_roaming_data_dir(self) -> Chromium {
+        Chromium {
+            data_dir: DataDir::Roaming,
+            ..self
+        }
+    }
+
     /// Its data folder.
     pub fn root(&self) -> PathBuf {
-        platform::data_dir().join(self.folder)
+        self.data_dir.path().join(self.folder)
     }
 
     /// The key it locks its cookies with, which the platform asks the user

@@ -23,13 +23,16 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
 
+#[cfg(target_os = "macos")]
 use serde_json::Value;
 
 use crate::import::crypto::{self, Hash};
 use crate::import::data::Spaces;
 use crate::import::engines::chromium::Chromium;
 use crate::import::source::{About, Engine, ReadError, Source, SourceProfile, SpaceSurvey};
-use crate::platform::{self, BrowserKey};
+#[cfg(target_os = "macos")]
+use crate::platform;
+use crate::platform::BrowserKey;
 
 /// The database its sidebar is in, in each profile, as its label names it.
 const SIDEBAR: &str = "tabs";
@@ -64,6 +67,7 @@ fn database_key(key: &BrowserKey, profile: &SourceProfile, name: &str) -> Vec<u8
 
 // The folders open in any window of the app `app`, by ID, as its
 // preferences keep them; none if they say nothing of them.
+#[cfg(target_os = "macos")]
 fn open_folders(app: &str) -> HashSet<String> {
     let Some(windows) = platform::app_preferences(app).and_then(|preferences| {
         serde_json::from_str::<Value>(preferences["persistedWindowData"].as_str()?).ok()
@@ -78,6 +82,11 @@ fn open_folders(app: &str) -> HashSet<String> {
         .flatten()
         .filter_map(|id| id.as_str().map(str::to_owned))
         .collect()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn open_folders(_app: &str) -> HashSet<String> {
+    HashSet::new()
 }
 
 impl Source for Dia {

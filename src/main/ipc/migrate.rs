@@ -18,6 +18,7 @@ use crate::import::listing;
 use crate::import::run::{self, Plan, RunState};
 use crate::onboarding;
 use crate::pages::{MIGRATE, Page};
+#[cfg(target_os = "macos")]
 use crate::platform::{self, Privacy};
 
 #[derive(Deserialize)]
@@ -176,6 +177,7 @@ fn handle_calls(
     });
 
     link.on("migrate.openAccessSettings", |_, (), answer| {
+        #[cfg(target_os = "macos")]
         platform::open_privacy_settings(Privacy::FullDiskAccess);
         answer(Ok(()));
     });

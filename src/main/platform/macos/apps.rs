@@ -1,33 +1,33 @@
-// macOS's side of platform/apps.rs: NSWorkspace finds an installed app,
-// and its icon, by its bundle identifier, and NSRunningApplication a
-// running one. An app's defaults are a property list named for it in the
-// user's Preferences folder.
+// macOS's side of platform/apps.rs: NSWorkspace finds the frontmost running
+// app, and NSRunningApplication brings a running app back to the front by its
+// bundle identifier.
 
 use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication, NSWorkspace};
 use objc2_foundation::NSString;
 
-use super::files::image_png;
-use super::paths::home_dir;
-use super::property_list;
-use crate::platform::RunningApp;
-
-pub fn app_preferences(id: &str) -> Option<serde_json::Value> {
-    let file = home_dir().join(format!("Library/Preferences/{id}.plist"));
-    property_list::parse(&std::fs::read(file).ok()?)
+#[derive(Clone, Debug)]
+pub struct RunningApp {
+    id: String,
+    name: String,
 }
 
-pub fn is_app_installed(id: &str) -> bool {
-    NSWorkspace::sharedWorkspace()
-        .URLForApplicationWithBundleIdentifier(&NSString::from_str(id))
-        .is_some()
-}
+impl RunningApp {
+    pub fn activate(&self) -> bool {
+        let running = NSRunningApplication::runningApplicationsWithBundleIdentifier(
+            &NSString::from_str(&self.id),
+        );
+        running
+            .firstObject()
+            .is_some_and(|app| app.activateWithOptions(NSApplicationActivationOptions::empty()))
+    }
 
-pub fn activate_app(id: &str) -> bool {
-    let running =
-        NSRunningApplication::runningApplicationsWithBundleIdentifier(&NSString::from_str(id));
-    running
-        .firstObject()
-        .is_some_and(|app| app.activateWithOptions(NSApplicationActivationOptions::empty()))
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn from_sender(id: String, name: String) -> Option<RunningApp> {
+        Some(RunningApp { id, name })
+    }
 }
 
 pub fn frontmost_other_app() -> Option<RunningApp> {
@@ -41,11 +41,4 @@ pub fn frontmost_other_app() -> Option<RunningApp> {
         .localizedName()
         .map_or_else(|| id.clone(), |name| name.to_string());
     Some(RunningApp { id, name })
-}
-
-pub fn installed_app_icon(id: &str, size: f64) -> Option<Vec<u8>> {
-    let workspace = NSWorkspace::sharedWorkspace();
-    let app = workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(id))?;
-    let path = app.path()?;
-    image_png(&workspace.iconForFile(&path), size)
 }
