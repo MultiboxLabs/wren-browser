@@ -8,8 +8,8 @@
 
 use serde::Serialize;
 use wren::{
-    Browser, BrowserTab, Change, ChangeKind, TabAlerts, TabCrash, TabFields, TabInfo, TabState,
-    WebView,
+    Browser, BrowserTab, Change, ChangeKind, SignInWithApple, TabAlerts, TabCrash, TabFields,
+    TabInfo, TabState, WebView,
 };
 
 use super::groups::Group;
@@ -24,7 +24,7 @@ use crate::tabs::roles::{self, Role};
 use crate::tabs::{back, divider};
 use crate::windows::{BrowserWindow, Place};
 
-/// A tab as the sidebar draws it.
+/// A tab as the window draws it.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tab {
@@ -45,6 +45,8 @@ pub struct Tab {
     can_go_back: bool,
     can_go_forward: bool,
     crashed: bool,
+    /// A native Sign in with Apple request is in progress for this page.
+    signing_in_with_apple: bool,
     /// Its page captures a window or a screen.
     capturing_screen: bool,
     /// Something captures its page, such as a call it is shared to.
@@ -174,7 +176,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     });
 }
 
-/// The fields of a tab the list draws.
+/// The fields of a tab the window draws.
 fn drawn() -> TabFields {
     TabFields::TITLE
         | TabFields::URL
@@ -183,6 +185,7 @@ fn drawn() -> TabFields {
         | TabFields::LOAD_PROGRESS
         | TabFields::HISTORY
         | TabFields::CRASHED
+        | TabFields::SIGN_IN_WITH_APPLE
         | TabFields::ALERTS
         | TabFields::MUTED
         | structure()
@@ -203,7 +206,7 @@ pub struct TabChanges {
     listed: bool,
     // The list's structure changed, or the tab in full screen.
     whole: bool,
-    // The tabs whose fields the list draws changed.
+    // Tabs whose displayed state changed.
     changed: Vec<BrowserTab>,
 }
 
@@ -417,6 +420,7 @@ fn tab_of(app: &State, window: &BrowserWindow, info: TabInfo) -> Tab {
         can_go_back: back::can_go_back_in(window, &state),
         can_go_forward: state.can_go_forward,
         crashed: state.crash != TabCrash::None,
+        signing_in_with_apple: state.sign_in_with_apple == SignInWithApple::SigningIn,
         capturing_screen: alert(TabAlerts::CAPTURING_SCREEN),
         being_captured: alert(TabAlerts::BEING_CAPTURED),
         camera: alert(TabAlerts::CAMERA),
@@ -478,6 +482,7 @@ mod tests {
             can_go_back: true,
             can_go_forward: false,
             crashed: false,
+            signing_in_with_apple: true,
             capturing_screen: true,
             being_captured: false,
             camera: true,
@@ -506,6 +511,7 @@ mod tests {
                 "canGoBack": true,
                 "canGoForward": false,
                 "crashed": false,
+                "signingInWithApple": true,
                 "capturingScreen": true,
                 "beingCaptured": false,
                 "camera": true,

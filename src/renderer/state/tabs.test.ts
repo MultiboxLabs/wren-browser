@@ -14,6 +14,7 @@ function makeTab(id: number, overrides: Partial<BrowserTab> = {}): BrowserTab {
     canGoBack: false,
     canGoForward: false,
     crashed: false,
+    signingInWithApple: false,
     capturingScreen: false,
     beingCaptured: false,
     camera: false,
@@ -94,6 +95,33 @@ describe("TabsStore", () => {
       selected: 2,
       fullScreen: 2
     });
+  });
+
+  test("signing in with Apple follows the requesting tab even when another tab becomes active", () => {
+    const store = new TabsStore();
+    store.take([makeBrowserTabs({ tabs: [makeTab(1), makeTab(2)], active: 1 })]);
+    expect(store.signingInWithApple()).toBe(false);
+    const shape = store.window()!.shape;
+    store.change({ space: 10, tabs: [makeTab(1, { signingInWithApple: true })], links: [] });
+    expect(store.signingInWithApple()).toBe(true);
+    expect(store.window()!.shape).toBe(shape);
+    store.activate({ space: 10, active: 2 });
+    expect(store.signingInWithApple()).toBe(true);
+    store.change({ space: 10, tabs: [makeTab(1)], links: [] });
+    expect(store.signingInWithApple()).toBe(false);
+  });
+
+  test("the window keeps the aurora until the last request across its spaces ends or its tab closes", () => {
+    const store = new TabsStore();
+    store.take([
+      makeBrowserTabs({ space: 10, tabs: [makeTab(1, { signingInWithApple: true })], active: 1 }),
+      makeBrowserTabs({ space: 11, front: false, tabs: [makeTab(2, { signingInWithApple: true })], active: 2 })
+    ]);
+    expect(store.signingInWithApple()).toBe(true);
+    store.change({ space: 10, tabs: [makeTab(1)], links: [] });
+    expect(store.signingInWithApple()).toBe(true);
+    store.take([makeBrowserTabs({ space: 11, front: false, tabs: [] })]);
+    expect(store.signingInWithApple()).toBe(false);
   });
 
   test("hidden active tab yields null current, active, and selected", () => {

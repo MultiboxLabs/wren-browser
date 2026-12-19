@@ -6,6 +6,8 @@
 // where its spring has got to. Its corners are rounded, and its edge and
 // shadow drawn, in the card's own space, so they bend with it.
 
+import { linkProgram } from "@/utils/webgl";
+
 /** Where a point of the card is drawn, in points from the box's top left: `u` across it and `v` down it, each from 0 to 1. */
 export type Place = (u: number, v: number) => Point;
 
@@ -103,8 +105,8 @@ export class Genie {
 
   private constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.card = { program: link(gl, VERTEX, CARD), mesh: new Mesh(gl, COLUMNS, ROWS) };
-    this.shadow = { program: link(gl, VERTEX, SHADOW), mesh: new Mesh(gl, COLUMNS + 2, ROWS + 2) };
+    this.card = { program: linkProgram(gl, VERTEX, CARD), mesh: new Mesh(gl, COLUMNS, ROWS) };
+    this.shadow = { program: linkProgram(gl, VERTEX, SHADOW), mesh: new Mesh(gl, COLUMNS + 2, ROWS + 2) };
     // Each point's place in the card never changes; the shadow's depend on
     // how far it reaches, which each frame says.
     const { mesh } = this.card;
@@ -321,24 +323,6 @@ class Mesh {
 // `a` carried on past itself, away from `b`, by `by` of the way between them.
 function past(a: Point, b: Point, by: number): Point {
   return [a[0] + (a[0] - b[0]) * by, a[1] + (a[1] - b[1]) * by];
-}
-
-// The program of `vertex` and `fragment`, or why there is none.
-function link(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment]
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "");
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "");
-  return program;
 }
 
 // A buffer of `values`, two to a point, fed to the attribute at `location`

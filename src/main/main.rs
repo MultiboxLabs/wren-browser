@@ -82,6 +82,7 @@ fn main() {
     startup.channel = channel.chromium();
     startup.dialog_look = DialogLook::Platform;
     startup.picture_in_picture_look = PictureInPictureLook::Platform;
+    startup.sign_in_with_apple = true;
     channel.brand(&mut startup);
     startup.schemes = vec![Scheme::new(
         SCHEME,

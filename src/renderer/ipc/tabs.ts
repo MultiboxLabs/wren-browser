@@ -7,7 +7,7 @@
 import type { TabGroup } from "./groups";
 import type { TabSplit } from "./splits";
 
-/** A tab as the sidebar draws it. */
+/** A tab as the window draws it. */
 export type BrowserTab = {
   id: number;
   title: string;
@@ -26,6 +26,8 @@ export type BrowserTab = {
   canGoBack: boolean;
   canGoForward: boolean;
   crashed: boolean;
+  /** A native Sign in with Apple request is in progress for this page. */
+  signingInWithApple: boolean;
   /** Its page captures a window or a screen. */
   capturingScreen: boolean;
   /** Something captures its page, such as a call it is shared to. */

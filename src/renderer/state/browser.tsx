@@ -314,6 +314,13 @@ export function useWindowLinks() {
   return useSyncExternalStore(store.subscribe, store.links);
 }
 
+/** Whether any tab in this window is signing in with Apple. */
+export function useSigningInWithApple() {
+  const store = useContext(TabsContext);
+  if (!store) throw new Error("useSigningInWithApple is used outside a BrowserProvider");
+  return useSyncExternalStore(store.subscribe, store.signingInWithApple);
+}
+
 /**
  * Every open tab's ID across the window's Browsers, sorted by ID
  * (`TabsStore.tabIds`), drawn again only as tabs open or close.

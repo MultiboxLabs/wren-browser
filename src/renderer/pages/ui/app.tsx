@@ -1,6 +1,7 @@
 import { motion, MotionConfig } from "motion/react";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { hasApp, type SidebarState } from "@/ipc";
+import { AppleSignIn } from "@/components/apple-sign-in/apple-sign-in";
 import { HoldContext } from "@/components/ui/hold";
 import { TabInputLockContext } from "@/components/ui/tab-input-lock";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -70,6 +71,7 @@ export function App() {
             </TooltipProvider>
           </TabInputLockContext>
         </SpaceProvider>
+        <AppleSignIn />
       </BrowserProvider>
     </MotionConfig>
   );

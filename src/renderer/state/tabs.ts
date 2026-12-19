@@ -90,6 +90,8 @@ export type SpaceTabs = {
   current?: BrowserTab;
   /** The tab whose page has the whole window, if one has. */
   fullScreen?: BrowserTab;
+  /** A tab in this space is signing in with Apple. */
+  signingInWithApple: boolean;
   shape: BrowserShape;
 };
 
@@ -122,6 +124,7 @@ function spaceTabs(said: BrowserTabs, kept: SpaceTabs | undefined): SpaceTabs {
     listed,
     current,
     fullScreen,
+    signingInWithApple: said.tabs.some((tab) => tab.signingInWithApple),
     shape: kept && sameShape(kept.shape, shape) ? kept.shape : shape
   };
 }
@@ -231,6 +234,12 @@ export class TabsStore {
 
   /** Every peek across the window's Browsers; the same array until one changes. */
   peeks = () => this.everyPeek;
+
+  /** macOS presents the sheet over the whole window, whichever tab asked for it. */
+  signingInWithApple = () => {
+    for (const space of this.spaces.values()) if (space.signingInWithApple) return true;
+    return false;
+  };
 
   /** The window's tabs; undefined until the app has said them. */
   window = () => (this.front === undefined ? undefined : this.spaces.get(this.front));
