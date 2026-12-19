@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { cn } from "cn/vite";
 import { existsSync, readdirSync } from "fs";
+import { resolve } from "path";
 import { fileURLToPath } from "url";
 import { defineConfig, type Plugin } from "vite";
 import { cnTables } from "./scripts/cn-tables.ts";
@@ -28,7 +29,7 @@ function strings(): Plugin {
     configureServer(server) {
       server.watcher.add(catalogDir);
       server.watcher.on("all", (_, file) => {
-        if (!file.startsWith(catalogDir)) return;
+        if (!resolve(file).startsWith(catalogDir)) return;
         try {
           generateStrings({ unread: "warn" });
         } catch (error) {

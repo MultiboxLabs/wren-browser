@@ -23,4 +23,22 @@ export function addressesOf(data: DataTransfer) {
 }
 
 // The `file://` address of an absolute path, each part of it escaped.
-const fileAddress = (path: string) => `file://${path.split("/").map(encodeURIComponent).join("/")}`;
+export function fileAddress(path: string): string {
+  // Strip Windows extended-length prefixes before normalizing.
+  const unc = path.match(/^\\\\\?\\UNC\\(.*)$/i);
+  if (unc) {
+    const [host = "", ...rest] = unc[1]!.split(/[\\/]/);
+    return `file://${encodeURIComponent(host)}/${rest.map(encodeURIComponent).join("/")}`;
+  }
+  const stripped = path.replace(/^\\\\\?\\/, "");
+  if (stripped.startsWith("\\\\")) {
+    const [host = "", ...rest] = stripped.slice(2).split(/[\\/]/);
+    return `file://${encodeURIComponent(host)}/${rest.map(encodeURIComponent).join("/")}`;
+  }
+  if (/^[A-Za-z]:[\\/]/.test(stripped)) {
+    const drive = stripped.slice(0, 2);
+    const rest = stripped.slice(3).split(/[\\/]/).map(encodeURIComponent).join("/");
+    return `file:///${drive}/${rest}`;
+  }
+  return `file://${stripped.split("/").map(encodeURIComponent).join("/")}`;
+}

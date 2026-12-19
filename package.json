@@ -9,7 +9,7 @@
     "publish": "bun run scripts/publish.ts",
     "dmg": "bun run scripts/dmg.ts",
     "check": "bun run scripts/strings.ts && bun run scripts/cn-tables.ts && bun run scripts/check-chrome-pages.ts && bun run scripts/check-compiler.ts && bun run scripts/check-boundaries.ts && cargo check && cargo clippy --all-targets && tsc",
-    "test:cargo": "bun run scripts/strings.ts --allow-unread && cargo test",
+    "test:cargo": "bun run scripts/test-cargo.ts",
     "test:ts": "bun run scripts/strings.ts --allow-unread && bun run scripts/cn-tables.ts && bun test",
     "test:e2e": "bun run scripts/e2e.ts",
     "test:drags": "bun run scripts/e2e.ts --scenario sidebar-drags",

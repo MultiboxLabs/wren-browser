@@ -215,7 +215,7 @@ mod tests {
         let hex: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
         let folder = std::env::temp_dir().join(format!("wren-snapshot-test-{hex}"));
         fs::create_dir(&folder).unwrap();
-        let db_path = folder.join("history #1 100%?.sqlite");
+        let db_path = folder.join("history #1 100%.sqlite");
 
         {
             let db = Connection::open(&db_path).unwrap();

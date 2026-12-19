@@ -65,16 +65,32 @@ mod tests {
 
     #[test]
     fn takes_the_sending_app_only_from_an_app_with_an_id() {
-        let app = sender(&request(
-            OpenURLsSource::App,
-            Some("com.example.App"),
-            Some("Example"),
-        ))
-        .unwrap();
-        assert_eq!(app.name(), "Example");
+        #[cfg(target_os = "macos")]
+        {
+            let app = sender(&request(
+                OpenURLsSource::App,
+                Some("com.example.App"),
+                Some("Example"),
+            ))
+            .unwrap();
+            assert_eq!(app.name(), "Example");
 
-        let unnamed = sender(&request(OpenURLsSource::App, Some("com.example.App"), None)).unwrap();
-        assert_eq!(unnamed.name(), "com.example.App");
+            let unnamed =
+                sender(&request(OpenURLsSource::App, Some("com.example.App"), None)).unwrap();
+            assert_eq!(unnamed.name(), "com.example.App");
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            assert!(
+                sender(&request(
+                    OpenURLsSource::App,
+                    Some("com.example.App"),
+                    Some("Example"),
+                ))
+                .is_none()
+            );
+            assert!(sender(&request(OpenURLsSource::App, Some("com.example.App"), None)).is_none());
+        }
 
         assert!(sender(&request(OpenURLsSource::App, None, Some("tool"))).is_none());
         assert!(

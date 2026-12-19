@@ -12,13 +12,14 @@
 // in the main process, and the check fails on a key neither side reads.
 // `--allow-unread` only warns of those, for `bun run test:cargo`.
 import { readdirSync, readFileSync, writeFileSync } from "fs";
+import { join } from "path";
 import { fileURLToPath } from "url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 /** The catalog, which Vite watches. */
-export const catalogDir = `${root}src/strings/en`;
-const tsOut = `${root}src/renderer/strings.ts`;
-const rustOut = `${root}src/main/app/strings.rs`;
+export const catalogDir = join(root, "src", "strings", "en");
+const tsOut = join(root, "src", "renderer", "strings.ts");
+const rustOut = join(root, "src", "main", "app", "strings.rs");
 
 type Plural = { one: string; other: string };
 type Node = string | Plural | { [key: string]: Node };
@@ -100,7 +101,7 @@ function readCatalog() {
     if (!camelCase.test(name)) problems.push(`${file}: name isn't camelCase`);
     let node: Node;
     try {
-      node = JSON.parse(readFileSync(`${catalogDir}/${file}`, "utf8"));
+      node = JSON.parse(readFileSync(join(catalogDir, file), "utf8"));
     } catch (error) {
       problems.push(`${file}: ${(error as Error).message}`);
       continue;
@@ -224,7 +225,7 @@ function readPaths(): { ts: Set<string>; rust: Set<string> } {
   const skip = new Set([tsOut, rustOut]);
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = `${dir}/${entry.name}`;
+      const path = join(dir, entry.name);
       if (entry.isDirectory()) walk(path);
       else if (/\.(tsx?|rs)$/.test(entry.name) && !skip.has(path)) {
         const source = readFileSync(path, "utf8");
@@ -233,7 +234,7 @@ function readPaths(): { ts: Set<string>; rust: Set<string> } {
       }
     }
   };
-  walk(`${root}src`);
+  walk(join(root, "src"));
   return { ts, rust };
 }
 

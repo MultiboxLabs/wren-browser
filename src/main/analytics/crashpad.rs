@@ -11,7 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// When each minidump in `data`'s Crashpad folder was written.
 pub fn reports(data: &Path) -> Vec<SystemTime> {
     let crashpad = data.join("Crashpad");
-    ["pending", "completed"]
+    ["pending", "completed", "reports"]
         .iter()
         .filter_map(|folder| fs::read_dir(crashpad.join(folder)).ok())
         .flatten()
@@ -71,11 +71,15 @@ mod tests {
     #[test]
     fn reads_the_minidumps_alone() {
         let data = std::env::temp_dir().join(format!("wren-crashpad-{}", std::process::id()));
-        let pending = data.join("Crashpad/pending");
+        let pending = data.join("Crashpad").join("pending");
+        let windows_reports = data.join("Crashpad").join("reports");
         fs::create_dir_all(&pending).unwrap();
+        fs::create_dir_all(&windows_reports).unwrap();
         fs::write(pending.join("a.dmp"), b"").unwrap();
         fs::write(pending.join("a.meta"), b"").unwrap();
-        assert_eq!(reports(&data).len(), 1);
+        fs::write(windows_reports.join("b.dmp"), b"").unwrap();
+        fs::write(windows_reports.join("b.txt"), b"").unwrap();
+        assert_eq!(reports(&data).len(), 2);
         fs::remove_dir_all(&data).unwrap();
         assert!(reports(&data).is_empty());
     }

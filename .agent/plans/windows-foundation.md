@@ -2,13 +2,16 @@
 
 ## Progress and current state
 
-- **Status.** approved
-- **Completed commits.** none yet
+- **Status.** in progress (Stage 1 done, starting Stage 2)
+- **Completed commits.** Stage 1 (this commit)
 - **Settled decisions.**
   1. Spike Windows 11 `DWMWA_SYSTEMBACKDROP_TYPE` in Stage 3 with a solid theme-aware light/dark window background fallback. Keep real `WS_OVERLAPPEDWINDOW` frames (custom title bar via `WM_NCCALCSIZE`, not `WS_POPUP`) so native drop shadows, rounded corners, animations, and Aero Snap stay intact.
   2. Keep Mini Wren (`WindowKind::Panel`) as a normal top-level window (no `WS_EX_TOOLWINDOW`, no `WS_EX_NOACTIVATE`) so it appears on the taskbar and in Alt-Tab and keeps normal window shadows.
   3. Matrix `check` and `test` in `.github/workflows/ci.yml` across `[macos-latest, windows-latest]`.
-- **Next step.** Sync `main` with the Windows checkout and start Stage 1 on Windows x64
+- **Findings.**
+  - Windows host has Visual Studio Community 2026 (MSVC + bundled CMake), Bun 1.4.5, Rust `stable-x86_64-pc-windows-msvc` (added `rustfmt` and `clippy` components), and `wren 0.8.0`. `bun install` and `wren install` succeeded, linking `.wren/runtime` to `0.8.0/windows-x64`.
+  - All TypeScript scripts (`strings`, `cn-tables`, `check-chrome-pages`, `check-compiler`, `check-boundaries`, `notices`), `bun run test:ts` (95 tests passing including new `dropped-address.test.ts`), `tsc`, and `bun run format` pass on Windows.
+- **Next step.** Stage 2: add `windows` crate to `Cargo.toml`, wire `src/main/platform/windows/`, implement `paths.rs` and `system.rs`, and add temporary stubs.
 
 ## Goal and non-goals
 
