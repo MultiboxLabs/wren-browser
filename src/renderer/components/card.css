@@ -112,15 +112,26 @@
 }
 
 /* A tab's card draws no fill of its own: the page in it is drawn apart from
-   this page, and where its rounded corners are smoothed, a light card fill
-   under them shows through as a bright arc round the corner. Its colour,
-   until its page draws, is `.page-under`'s, under the page alone. */
+   this page, and a fill under the page's smoothed corners shows through them
+   as an arc. `.page-under` is the colour under the page alone. */
 .card[data-page] {
   background: transparent;
 }
+
+/* The colour under a tab's page (`--page-under`), until the page draws and
+   where a resize gets ahead of it. Its straight edges are the page's, but its
+   corners are rounder by `--page-under-rounder`, so none of it is under the
+   page's smoothed corners: the same shape showed as a dark ring round each
+   corner of every page. 8px clears the smoothing at 1x and 2x for corners up
+   to 24px. It is inset by that much and spread back out by a shadow of its
+   colour, which adds the inset to each corner it inherits (a square corner
+   stays square). A peek's (peek/peek.css) has a colour of its own. */
 .page-under {
+  --page-under: black;
+  --page-under-rounder: 8px;
   position: absolute;
-  inset: 0;
+  inset: var(--page-under-rounder);
   border-radius: inherit;
-  background: black;
+  background: var(--page-under);
+  box-shadow: 0 0 0 var(--page-under-rounder) var(--page-under);
 }
