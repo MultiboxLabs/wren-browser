@@ -4,7 +4,8 @@
 // before a key was reserved, falls back to the command's default, or to no
 // key if that has gone too. No two commands ever have one key.
 
-use super::commands::{COMMANDS, Command};
+use super::Platform;
+use super::commands::{self, Command};
 use super::keys;
 use crate::db::{ChosenKeys, Keys, Preference, ShortcutChange, ShortcutChanges};
 
@@ -16,6 +17,7 @@ pub struct Row {
     pub keys: Option<Keys>,
     /// Who gets its key when a site uses it too.
     pub preference: Preference,
+    platform: Platform,
 }
 
 impl Row {
@@ -23,7 +25,7 @@ impl Row {
     pub fn has_default_keys(&self) -> bool {
         self.keys
             .as_ref()
-            .is_some_and(|keys| keys::same(keys, &self.command.keys))
+            .is_some_and(|keys| keys::same(keys, &self.command.keys, self.platform))
     }
 
     /// Whether its key or its preference differs from its default.
@@ -32,14 +34,15 @@ impl Row {
     }
 }
 
-/// Every command, in the table's order, with `changes`. The commands whose
-/// keys are unchanged have theirs first. Then each changed one, in order,
-/// has the key chosen if it may and it is free, and last, each whose key
-/// was not, its default if that is free.
-pub fn resolve(changes: &ShortcutChanges) -> Vec<Row> {
+/// Every command on `platform`, in the table's order, with `changes`. The
+/// commands whose keys are unchanged have theirs first. Then each changed
+/// one, in order, has the key chosen if it may and it is free, and last,
+/// each whose key was not, its default if that is free.
+pub fn resolve(changes: &ShortcutChanges, platform: Platform) -> Vec<Row> {
+    let commands = commands::all(platform);
     let change = |command: &Command| -> Option<&ShortcutChange> { changes.get(command.id) };
     let chosen = |command: &Command| change(command).and_then(|change| change.keys.clone());
-    let mut rows: Vec<Row> = COMMANDS
+    let mut rows: Vec<Row> = commands
         .iter()
         .map(|command| Row {
             command,
@@ -48,12 +51,14 @@ pub fn resolve(changes: &ShortcutChanges) -> Vec<Row> {
                 .and_then(|change| change.preference)
                 .filter(|_| !command.in_every_app)
                 .unwrap_or(command.prefers),
+            platform,
         })
         .collect();
     let mut refused = Vec::new();
-    for (index, command) in COMMANDS.iter().enumerate() {
+    for (index, command) in commands.iter().enumerate() {
         if let Some(ChosenKeys::Keys(keys)) = chosen(command) {
-            if is_free(&rows, &keys) {
+            let keys = keys::normalize(&keys, platform);
+            if is_free(&rows, &keys, platform) {
                 rows[index].keys = Some(keys);
             } else {
                 refused.push(index);
@@ -61,29 +66,34 @@ pub fn resolve(changes: &ShortcutChanges) -> Vec<Row> {
         }
     }
     for index in refused {
-        let keys = &COMMANDS[index].keys;
-        if is_free(&rows, keys) {
+        let keys = &commands[index].keys;
+        if is_free(&rows, keys, platform) {
             rows[index].keys = Some(keys.clone());
         }
     }
     rows
 }
 
-/// The row in `rows` whose command has `keys`, if one does.
-pub fn holder<'a>(rows: &'a [Row], keys: &Keys) -> Option<&'a Row> {
-    rows.iter()
-        .find(|row| row.keys.as_ref().is_some_and(|its| keys::same(its, keys)))
+/// The row in `rows` whose command has `keys` on `platform`, if one does.
+pub fn holder<'a>(rows: &'a [Row], keys: &Keys, platform: Platform) -> Option<&'a Row> {
+    rows.iter().find(|row| {
+        row.keys
+            .as_ref()
+            .is_some_and(|its| keys::same(its, keys, platform))
+    })
 }
 
-// Whether a command may have `keys` while the others have what `rows`
-// gives them.
-fn is_free(rows: &[Row], keys: &Keys) -> bool {
-    keys::is_shortcut(keys) && !keys::is_reserved(keys) && holder(rows, keys).is_none()
+// Whether a command may have `keys` on `platform` while the others have what
+// `rows` gives them.
+fn is_free(rows: &[Row], keys: &Keys, platform: Platform) -> bool {
+    keys::is_shortcut(keys)
+        && !keys::is_reserved(keys, platform)
+        && holder(rows, keys, platform).is_none()
 }
 
-/// Every command with its default key and preference.
-pub fn defaults() -> Vec<Row> {
-    resolve(&ShortcutChanges::new())
+/// Every command on `platform` with its default key and preference.
+pub fn defaults(platform: Platform) -> Vec<Row> {
+    resolve(&ShortcutChanges::new(), platform)
 }
 
 #[cfg(test)]
@@ -103,99 +113,184 @@ mod tests {
 
     #[test]
     fn no_default_key_is_another_commands_or_reserved() {
-        let rows = defaults();
-        for (index, row) in rows.iter().enumerate() {
-            let keys = row.keys.as_ref().unwrap();
-            assert!(
-                keys::is_shortcut(keys),
-                "{} can't be listed",
-                row.command.id
-            );
-            assert!(!keys::is_reserved(keys), "{} is reserved", row.command.id);
-            assert!(row.has_default_keys() && !row.is_changed());
-            for other in &rows[index + 1..] {
+        for platform in Platform::ALL {
+            let rows = defaults(platform);
+            for (index, row) in rows.iter().enumerate() {
+                let keys = row.keys.as_ref().unwrap();
                 assert!(
-                    !keys::same(keys, other.keys.as_ref().unwrap()),
-                    "{} and {} have one key",
-                    row.command.id,
-                    other.command.id
+                    keys::is_shortcut(keys),
+                    "{platform:?}: {} can't be listed",
+                    row.command.id
                 );
+                assert!(
+                    !keys::is_reserved(keys, platform),
+                    "{platform:?}: {} is reserved",
+                    row.command.id
+                );
+                assert!(
+                    row.has_default_keys() && !row.is_changed(),
+                    "{platform:?}: {}",
+                    row.command.id
+                );
+                if let Some(also) = &row.command.also {
+                    assert!(
+                        keys::is_shortcut(also),
+                        "{platform:?}: {}'s also key can't be listed",
+                        row.command.id
+                    );
+                    assert!(
+                        !keys::is_reserved(also, platform),
+                        "{platform:?}: {}'s also key is reserved",
+                        row.command.id
+                    );
+                    assert!(
+                        !keys::same(keys, also, platform),
+                        "{platform:?}: {} duplicates its own also key",
+                        row.command.id
+                    );
+                }
+                for other in &rows[index + 1..] {
+                    let other_keys = other.keys.as_ref().unwrap();
+                    assert!(
+                        !keys::same(keys, other_keys, platform),
+                        "{platform:?}: {} and {} have one key",
+                        row.command.id,
+                        other.command.id
+                    );
+                    if let Some(also) = &row.command.also {
+                        assert!(
+                            !keys::same(also, other_keys, platform),
+                            "{platform:?}: {}'s also key and {} have one key",
+                            row.command.id,
+                            other.command.id
+                        );
+                    }
+                    if let Some(other_also) = &other.command.also {
+                        assert!(
+                            !keys::same(keys, other_also, platform),
+                            "{platform:?}: {} and {}'s also key have one key",
+                            row.command.id,
+                            other.command.id
+                        );
+                    }
+                    if let (Some(also), Some(other_also)) = (&row.command.also, &other.command.also)
+                    {
+                        assert!(
+                            !keys::same(also, other_also, platform),
+                            "{platform:?}: {}'s also key and {}'s also key have one key",
+                            row.command.id,
+                            other.command.id
+                        );
+                    }
+                }
             }
         }
     }
 
     #[test]
     fn a_changed_key_is_kept_if_free() {
-        let mut changes = ShortcutChanges::new();
-        changes.insert(
-            "find".into(),
-            change(ChosenKeys::Keys(Keys::new("k").primary())),
-        );
-        changes.insert("print".into(), change(ChosenKeys::None));
-        let rows = resolve(&changes);
-        assert!(keys::same(
-            row(&rows, "find").keys.as_ref().unwrap(),
-            &Keys::new("k").primary()
-        ));
-        assert!(row(&rows, "find").is_changed());
-        assert_eq!(row(&rows, "print").keys, None);
+        for platform in Platform::ALL {
+            let mut changes = ShortcutChanges::new();
+            changes.insert(
+                "find".into(),
+                change(ChosenKeys::Keys(Keys::new("k").primary())),
+            );
+            changes.insert("print".into(), change(ChosenKeys::None));
+            let rows = resolve(&changes, platform);
+            assert!(keys::same(
+                row(&rows, "find").keys.as_ref().unwrap(),
+                &Keys::new("k").primary(),
+                platform,
+            ));
+            assert!(row(&rows, "find").is_changed());
+            assert_eq!(row(&rows, "print").keys, None);
+        }
     }
 
     #[test]
     fn a_key_given_away_can_be_taken_by_another() {
-        let mut changes = ShortcutChanges::new();
-        changes.insert(
-            "find".into(),
-            change(ChosenKeys::Keys(Keys::new("k").primary())),
-        );
-        changes.insert(
-            "print".into(),
-            change(ChosenKeys::Keys(Keys::new("f").primary())),
-        );
-        let rows = resolve(&changes);
-        assert!(keys::same(
-            row(&rows, "print").keys.as_ref().unwrap(),
-            &Keys::new("f").primary()
-        ));
+        for platform in Platform::ALL {
+            let mut changes = ShortcutChanges::new();
+            changes.insert(
+                "find".into(),
+                change(ChosenKeys::Keys(Keys::new("k").primary())),
+            );
+            changes.insert(
+                "print".into(),
+                change(ChosenKeys::Keys(Keys::new("f").primary())),
+            );
+            let rows = resolve(&changes, platform);
+            assert!(keys::same(
+                row(&rows, "print").keys.as_ref().unwrap(),
+                &Keys::new("f").primary(),
+                platform,
+            ));
+        }
     }
 
     #[test]
     fn a_change_that_no_longer_holds_falls_back() {
-        let mut changes = ShortcutChanges::new();
-        // ⌘L is Open Command Bar's by default, and ⌘Q is reserved.
-        changes.insert(
-            "find".into(),
-            change(ChosenKeys::Keys(Keys::new("l").primary())),
-        );
-        changes.insert(
-            "print".into(),
-            change(ChosenKeys::Keys(Keys::new("q").primary())),
-        );
-        let rows = resolve(&changes);
-        assert!(row(&rows, "find").has_default_keys());
-        assert!(row(&rows, "print").has_default_keys());
-        // Its default taken too, it has none.
-        changes.insert(
-            "history".into(),
-            change(ChosenKeys::Keys(Keys::new("f").primary())),
-        );
-        let rows = resolve(&changes);
-        assert_eq!(row(&rows, "find").keys, None);
+        for platform in Platform::ALL {
+            let reserved = match platform {
+                Platform::Mac => Keys::new("q").primary(),
+                Platform::Windows => Keys::new("y").primary(),
+            };
+            let mut changes = ShortcutChanges::new();
+            // Primary+L is Open Command Bar's by default, and `reserved` is reserved.
+            changes.insert(
+                "find".into(),
+                change(ChosenKeys::Keys(Keys::new("l").primary())),
+            );
+            changes.insert("print".into(), change(ChosenKeys::Keys(reserved)));
+            let rows = resolve(&changes, platform);
+            assert!(row(&rows, "find").has_default_keys());
+            assert!(row(&rows, "print").has_default_keys());
+            // Its default taken too, it has none.
+            changes.insert(
+                "history".into(),
+                change(ChosenKeys::Keys(Keys::new("f").primary())),
+            );
+            let rows = resolve(&changes, platform);
+            assert_eq!(row(&rows, "find").keys, None);
+        }
     }
 
     #[test]
     fn a_key_in_every_app_has_no_preference() {
+        for platform in Platform::ALL {
+            let mut changes = ShortcutChanges::new();
+            changes.insert(
+                "new-mini-wren".into(),
+                ShortcutChange {
+                    keys: None,
+                    preference: Some(Preference::Site),
+                },
+            );
+            assert_eq!(
+                row(&resolve(&changes, platform), "new-mini-wren").preference,
+                Preference::Wren
+            );
+        }
+    }
+
+    #[test]
+    fn windows_normalizes_control_changes_and_holders() {
         let mut changes = ShortcutChanges::new();
         changes.insert(
-            "new-mini-wren".into(),
-            ShortcutChange {
-                keys: None,
-                preference: Some(Preference::Site),
-            },
+            "find".into(),
+            change(ChosenKeys::Keys(Keys::new("k").control())),
         );
+        // Ctrl+1 is reserved on Windows even when stored with `control: true`.
+        changes.insert(
+            "print".into(),
+            change(ChosenKeys::Keys(Keys::new("1").control())),
+        );
+        let rows = resolve(&changes, Platform::Windows);
+        assert_eq!(row(&rows, "find").keys, Some(Keys::new("k").primary()));
         assert_eq!(
-            row(&resolve(&changes), "new-mini-wren").preference,
-            Preference::Wren
+            holder(&rows, &Keys::new("k").control(), Platform::Windows).map(|r| r.command.id),
+            Some("find")
         );
+        assert!(row(&rows, "print").has_default_keys());
     }
 }

@@ -5,6 +5,7 @@
 
 use wren::ShortcutModifiers as Held;
 
+use super::Platform;
 use crate::db::Keys;
 
 /// The symbols a US layout types with ⇧, each with the key that types it,
@@ -47,8 +48,37 @@ const NAMED: [&str; 6] = [
     "Enter",
 ];
 
-/// The modifiers `keys` holds, as Wren Runtime's list has them.
-pub fn modifiers(keys: &Keys) -> Held {
+/// `keys` in `platform`'s canonical modifier form: on Windows, `control` and
+/// `primary` are both Ctrl, so `control` collapses into `primary`.
+pub fn normalize(keys: &Keys, platform: Platform) -> Keys {
+    match platform {
+        Platform::Mac => keys.clone(),
+        Platform::Windows => Keys {
+            key: keys.key.clone(),
+            primary: keys.primary || keys.control,
+            shift: keys.shift,
+            alt: keys.alt,
+            control: false,
+        },
+    }
+}
+
+fn canonical_modifiers(held: Held, platform: Platform) -> Held {
+    match platform {
+        Platform::Mac => held,
+        Platform::Windows => {
+            if held.contains(Held::CONTROL) {
+                Held::from_bits_retain(held.bits() & !Held::CONTROL.bits()) | Held::PRIMARY
+            } else {
+                held
+            }
+        }
+    }
+}
+
+/// The modifiers `keys` holds, as Wren Runtime's list has them on `platform`.
+pub fn modifiers(keys: &Keys, platform: Platform) -> Held {
+    let keys = normalize(keys, platform);
     [
         (keys.primary, Held::PRIMARY),
         (keys.shift, Held::SHIFT),
@@ -60,15 +90,18 @@ pub fn modifiers(keys: &Keys) -> Held {
     .fold(Held::empty(), |all, (_, modifier)| all | modifier)
 }
 
-/// Whether `a` and `b` are the same press.
-pub fn same(a: &Keys, b: &Keys) -> bool {
-    pressed(&a.key, modifiers(a)) == pressed(&b.key, modifiers(b))
+/// Whether `a` and `b` are the same press on `platform`.
+pub fn same(a: &Keys, b: &Keys, platform: Platform) -> bool {
+    pressed(&a.key, modifiers(a, platform), platform)
+        == pressed(&b.key, modifiers(b, platform), platform)
 }
 
-/// `key` held with `held` in one form: an upper-case letter is its letter
-/// with ⇧, and a symbol a US layout types with ⇧ is its key with ⇧, as
-/// Wren Runtime matches them. Two entries for one press have one form.
-pub fn pressed(key: &str, held: Held) -> (String, Held) {
+/// `key` held with `held` in one form on `platform`: an upper-case letter is
+/// its letter with ⇧, a symbol a US layout types with ⇧ is its key with ⇧,
+/// and on Windows `CONTROL` collapses into `PRIMARY`, as Wren Runtime matches
+/// them. Two entries for one press have one form.
+pub fn pressed(key: &str, held: Held, platform: Platform) -> (String, Held) {
+    let held = canonical_modifiers(held, platform);
     let Some(only) = one_character(key) else {
         return (key.to_owned(), held);
     };
@@ -106,13 +139,13 @@ fn is_typed(key: &str) -> bool {
     })
 }
 
-// F1 to F19, the function keys a Mac's keyboard has, written as a page's
-// `KeyboardEvent.key` writes them, with no 0 before the number.
+// F1 to F24, written as a page's `KeyboardEvent.key` writes them, with no
+// 0 before the number.
 fn is_function_key(key: &str) -> bool {
     key.strip_prefix('F')
         .filter(|number| !number.starts_with('0'))
         .and_then(|number| number.parse::<u8>().ok())
-        .is_some_and(|number| (1..=19).contains(&number))
+        .is_some_and(|number| (1..=24).contains(&number))
 }
 
 // `key`'s character, if it is one, as a letter, a digit or a symbol is.
@@ -124,35 +157,53 @@ fn one_character(key: &str) -> Option<char> {
     }
 }
 
-/// Whether Wren keeps `keys` for itself, so no command may take them:
-/// Quit's ⌘Q, which Wren Runtime refuses to list; ⌘1 to ⌘9, the
-/// favourites' (list.rs); and the keys of the system's own items in the
-/// main menu (menus/main_menu.rs), which an entry for the same key would
-/// take from them.
-pub fn is_reserved(keys: &Keys) -> bool {
-    reserved().any(|reserved| same(&reserved, keys))
+const MAC_RESERVED: &[Keys] = &[
+    // Quit.
+    Keys::new("q").primary(),
+    // Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Select All.
+    Keys::new("z").primary(),
+    Keys::new("z").shift().primary(),
+    Keys::new("x").primary(),
+    Keys::new("c").primary(),
+    Keys::new("v").primary(),
+    Keys::new("v").alt().shift().primary(),
+    Keys::new("a").primary(),
+    // Hide, Hide Others, Minimise, Enter Full Screen.
+    Keys::new("h").primary(),
+    Keys::new("h").alt().primary(),
+    Keys::new("m").primary(),
+    Keys::new("f").control().primary(),
+];
+
+const WINDOWS_RESERVED: &[Keys] = &[
+    // Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Select All.
+    Keys::new("z").primary(),
+    Keys::new("z").shift().primary(),
+    Keys::new("y").primary(),
+    Keys::new("x").primary(),
+    Keys::new("c").primary(),
+    Keys::new("v").primary(),
+    Keys::new("v").shift().primary(),
+    Keys::new("a").primary(),
+    // Close window.
+    Keys::new("F4").alt(),
+];
+
+/// Whether Wren keeps `keys` for itself on `platform`, so no command may
+/// take them: `Primary+1` to `Primary+9`, the favourites' (list.rs); and the
+/// platform's own system and editing keys, which an entry for the same key
+/// would take from them.
+pub fn is_reserved(keys: &Keys, platform: Platform) -> bool {
+    reserved(platform).any(|reserved| same(&reserved, keys, platform))
 }
 
-fn reserved() -> impl Iterator<Item = Keys> {
-    let system = [
-        // Quit.
-        Keys::new("q").primary(),
-        // Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Select All.
-        Keys::new("z").primary(),
-        Keys::new("z").shift().primary(),
-        Keys::new("x").primary(),
-        Keys::new("c").primary(),
-        Keys::new("v").primary(),
-        Keys::new("v").alt().shift().primary(),
-        Keys::new("a").primary(),
-        // Hide, Hide Others, Minimise, Enter Full Screen.
-        Keys::new("h").primary(),
-        Keys::new("h").alt().primary(),
-        Keys::new("m").primary(),
-        Keys::new("f").control().primary(),
-    ];
+fn reserved(platform: Platform) -> impl Iterator<Item = Keys> {
+    let system = match platform {
+        Platform::Mac => MAC_RESERVED,
+        Platform::Windows => WINDOWS_RESERVED,
+    };
     let favourites = DIGITS.map(|digit| Keys::new(digit).primary());
-    system.into_iter().chain(favourites)
+    system.iter().cloned().chain(favourites)
 }
 
 #[cfg(test)]
@@ -161,36 +212,129 @@ mod tests {
 
     #[test]
     fn a_shifted_symbol_is_its_key_with_shift() {
+        for platform in Platform::ALL {
+            assert!(same(
+                &Keys::new("+").primary(),
+                &Keys::new("=").shift().primary(),
+                platform,
+            ));
+            assert!(same(
+                &Keys::new("T").primary(),
+                &Keys::new("t").shift().primary(),
+                platform,
+            ));
+            assert!(!same(
+                &Keys::new("+").primary(),
+                &Keys::new("=").primary(),
+                platform,
+            ));
+        }
+    }
+
+    #[test]
+    fn windows_collapses_control_into_primary() {
+        assert_eq!(
+            normalize(&Keys::new("1").control(), Platform::Windows),
+            Keys::new("1").primary()
+        );
+        assert_eq!(
+            normalize(&Keys::new("1").control(), Platform::Mac),
+            Keys::new("1").control()
+        );
         assert!(same(
-            &Keys::new("+").primary(),
-            &Keys::new("=").shift().primary()
+            &Keys::new("1").control(),
+            &Keys::new("1").primary(),
+            Platform::Windows,
         ));
-        assert!(same(
-            &Keys::new("T").primary(),
-            &Keys::new("t").shift().primary()
+        assert!(!same(
+            &Keys::new("1").control(),
+            &Keys::new("1").primary(),
+            Platform::Mac,
         ));
-        assert!(!same(&Keys::new("+").primary(), &Keys::new("=").primary()));
+        assert_eq!(
+            modifiers(&Keys::new("1").control(), Platform::Windows),
+            Held::PRIMARY
+        );
+        assert_eq!(
+            modifiers(&Keys::new("1").control().primary(), Platform::Windows),
+            Held::PRIMARY
+        );
+        assert_eq!(
+            modifiers(&Keys::new("1").control(), Platform::Mac),
+            Held::CONTROL
+        );
+        assert_eq!(
+            pressed("1", Held::CONTROL, Platform::Windows),
+            pressed("1", Held::PRIMARY, Platform::Windows)
+        );
+        assert_ne!(
+            pressed("1", Held::CONTROL, Platform::Mac),
+            pressed("1", Held::PRIMARY, Platform::Mac)
+        );
+        assert!(is_reserved(&Keys::new("1").control(), Platform::Windows));
+        assert!(!is_reserved(&Keys::new("1").control(), Platform::Mac));
     }
 
     #[test]
     fn a_shortcut_needs_a_modifier_but_a_function_key() {
         assert!(is_shortcut(&Keys::new("k").primary()));
         assert!(is_shortcut(&Keys::new("ArrowUp").alt()));
+        assert!(is_shortcut(&Keys::new("F1")));
         assert!(is_shortcut(&Keys::new("F5")));
+        assert!(is_shortcut(&Keys::new("F12")));
         assert!(is_shortcut(&Keys::new("F19").shift()));
+        assert!(is_shortcut(&Keys::new("F20")));
+        assert!(is_shortcut(&Keys::new("F24")));
         assert!(!is_shortcut(&Keys::new("k")));
         assert!(!is_shortcut(&Keys::new("k").shift()));
-        assert!(!is_shortcut(&Keys::new("F20")));
+        assert!(!is_shortcut(&Keys::new("F0")));
         assert!(!is_shortcut(&Keys::new("F05")));
+        assert!(!is_shortcut(&Keys::new("F25")));
         assert!(!is_shortcut(&Keys::new("Escape").primary()));
         assert!(!is_shortcut(&Keys::new("é").primary()));
     }
 
     #[test]
     fn the_systems_keys_are_reserved() {
-        assert!(is_reserved(&Keys::new("q").primary()));
-        assert!(is_reserved(&Keys::new("V").alt().primary()));
-        assert!(is_reserved(&Keys::new("4").primary()));
-        assert!(!is_reserved(&Keys::new("0").primary()));
+        // macOS keeps Quit, editing, window and full-screen keys plus favourites.
+        assert!(is_reserved(&Keys::new("q").primary(), Platform::Mac));
+        assert!(is_reserved(&Keys::new("V").alt().primary(), Platform::Mac));
+        assert!(is_reserved(&Keys::new("h").primary(), Platform::Mac));
+        assert!(is_reserved(&Keys::new("h").alt().primary(), Platform::Mac));
+        assert!(is_reserved(&Keys::new("m").primary(), Platform::Mac));
+        assert!(is_reserved(
+            &Keys::new("f").control().primary(),
+            Platform::Mac
+        ));
+        assert!(is_reserved(&Keys::new("4").primary(), Platform::Mac));
+        assert!(!is_reserved(&Keys::new("y").primary(), Platform::Mac));
+        assert!(!is_reserved(&Keys::new("F4").alt(), Platform::Mac));
+        assert!(!is_reserved(&Keys::new("0").primary(), Platform::Mac));
+
+        // Windows keeps editing keys (including Ctrl+Y), Alt+F4 and favourites,
+        // without reserving Ctrl+Q, Ctrl+H, Ctrl+M or Ctrl+F.
+        assert!(is_reserved(&Keys::new("z").primary(), Platform::Windows));
+        assert!(is_reserved(
+            &Keys::new("z").shift().primary(),
+            Platform::Windows
+        ));
+        assert!(is_reserved(&Keys::new("y").primary(), Platform::Windows));
+        assert!(is_reserved(&Keys::new("x").primary(), Platform::Windows));
+        assert!(is_reserved(&Keys::new("c").primary(), Platform::Windows));
+        assert!(is_reserved(&Keys::new("v").primary(), Platform::Windows));
+        assert!(is_reserved(
+            &Keys::new("v").shift().primary(),
+            Platform::Windows
+        ));
+        assert!(is_reserved(&Keys::new("a").primary(), Platform::Windows));
+        assert!(is_reserved(&Keys::new("F4").alt(), Platform::Windows));
+        assert!(is_reserved(&Keys::new("4").primary(), Platform::Windows));
+        assert!(!is_reserved(&Keys::new("q").primary(), Platform::Windows));
+        assert!(!is_reserved(&Keys::new("h").primary(), Platform::Windows));
+        assert!(!is_reserved(&Keys::new("m").primary(), Platform::Windows));
+        assert!(!is_reserved(&Keys::new("f").primary(), Platform::Windows));
+        assert!(!is_reserved(&Keys::new("f").control(), Platform::Windows));
+        assert!(!is_reserved(&Keys::new("0").primary(), Platform::Windows));
+        assert!(!is_reserved(&Keys::new("1").alt(), Platform::Windows));
     }
 }

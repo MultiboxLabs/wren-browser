@@ -63,7 +63,7 @@ function modifierNames({ primary, shift, alt, control }: Modifiers, mac = onMac(
         [primary, "⌘"]
       ]
     : [
-        [primary, "Ctrl"],
+        [primary || control, "Ctrl"],
         [alt, "Alt"],
         [shift, "Shift"]
       ];
@@ -112,7 +112,7 @@ function keyOfCode(code: string) {
     return typed && /^[a-z]$/.test(typed) ? typed : code.slice(3).toLowerCase();
   }
   if (/^Digit[0-9]$/.test(code)) return code.slice(5);
-  if (/^F([1-9]|1[0-9])$/.test(code) || NAMED.has(code)) return code;
+  if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code) || NAMED.has(code)) return code;
   return SYMBOLS[code];
 }
 

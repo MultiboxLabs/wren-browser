@@ -52,15 +52,24 @@ describe("formatModifiers & formatKeys", () => {
 
   test("formats non-macOS modifiers with + separators and readable key names", () => {
     expect(formatModifiers({ primary: true, shift: true, alt: true, control: true }, false)).toBe("Ctrl+Alt+Shift");
+    expect(formatModifiers({ primary: false, shift: false, alt: false, control: true }, false)).toBe("Ctrl");
     expect(formatKeys({ key: "t", primary: true, shift: true, alt: false, control: false }, false)).toBe(
       "Ctrl+Shift+T"
     );
+    expect(formatKeys({ key: "1", primary: false, shift: false, alt: false, control: true }, false)).toBe("Ctrl+1");
+    expect(formatKeys({ key: "1", primary: false, shift: false, alt: true, control: false }, false)).toBe("Alt+1");
     expect(formatKeys({ key: "ArrowUp", primary: false, shift: false, alt: true, control: false }, false)).toBe(
       "Alt+Up"
     );
+    expect(formatKeys({ key: "ArrowLeft", primary: false, shift: false, alt: true, control: false }, false)).toBe(
+      "Alt+Left"
+    );
+    expect(formatKeys({ key: "n", primary: false, shift: true, alt: true, control: false }, false)).toBe("Alt+Shift+N");
     expect(formatKeys({ key: "Enter", primary: true, shift: false, alt: false, control: false }, false)).toBe(
       "Ctrl+Enter"
     );
+    expect(formatKeys({ key: "F12", primary: false, shift: false, alt: false, control: false }, false)).toBe("F12");
+    expect(formatKeys({ key: "F24", primary: true, shift: false, alt: false, control: false }, false)).toBe("Ctrl+F24");
   });
 
   test("withKeys appends formatted shortcut or returns plain label when nullish", () => {
@@ -107,9 +116,55 @@ describe("keysOfEvent", () => {
     });
   });
 
-  test("allows function keys without modifiers, rejects typing keys and unknown codes", () => {
-    expect(keysOfEvent({ code: "F12", ...mods() }, true)).toEqual({
+  test("records Windows shortcuts with Ctrl as primary and rejects bare Meta", () => {
+    expect(keysOfEvent({ code: "KeyH", ...mods({ ctrlKey: true }) }, false)).toEqual({
+      key: "h",
+      primary: true,
+      shift: false,
+      alt: false,
+      control: false
+    });
+    expect(keysOfEvent({ code: "Digit1", ...mods({ altKey: true }) }, false)).toEqual({
+      key: "1",
+      primary: false,
+      shift: false,
+      alt: true,
+      control: false
+    });
+    expect(keysOfEvent({ code: "KeyI", ...mods({ ctrlKey: true, shiftKey: true }) }, false)).toEqual({
+      key: "i",
+      primary: true,
+      shift: true,
+      alt: false,
+      control: false
+    });
+    expect(keysOfEvent({ code: "KeyS", ...mods({ metaKey: true }) }, false)).toBeUndefined();
+  });
+
+  test("allows F1 through F24 without modifiers, rejects typing keys and unknown codes", () => {
+    expect(keysOfEvent({ code: "F1", ...mods() }, true)).toEqual({
+      key: "F1",
+      primary: false,
+      shift: false,
+      alt: false,
+      control: false
+    });
+    expect(keysOfEvent({ code: "F12", ...mods() }, false)).toEqual({
       key: "F12",
+      primary: false,
+      shift: false,
+      alt: false,
+      control: false
+    });
+    expect(keysOfEvent({ code: "F20", ...mods() }, true)).toEqual({
+      key: "F20",
+      primary: false,
+      shift: false,
+      alt: false,
+      control: false
+    });
+    expect(keysOfEvent({ code: "F24", ...mods() }, false)).toEqual({
+      key: "F24",
       primary: false,
       shift: false,
       alt: false,
@@ -121,6 +176,7 @@ describe("keysOfEvent", () => {
     // Standalone modifier or unsupported key code.
     expect(keysOfEvent({ code: "MetaLeft", ...mods({ metaKey: true }) }, true)).toBeUndefined();
     expect(keysOfEvent({ code: "Space", ...mods({ metaKey: true }) }, true)).toBeUndefined();
-    expect(keysOfEvent({ code: "F20", ...mods() }, true)).toBeUndefined();
+    expect(keysOfEvent({ code: "F0", ...mods() }, true)).toBeUndefined();
+    expect(keysOfEvent({ code: "F25", ...mods() }, true)).toBeUndefined();
   });
 });

@@ -1,7 +1,7 @@
 // Wren Runtime's shortcut list (WrenKeyboard.h), set with each main menu
 // (menus/main_menu.rs), as the spaces' items come and go with the spaces.
-// It holds each command's key (rows.rs), ⌘1 to ⌘9 for the favourites,
-// and Chrome's keys for the other Chromium commands the menu shows. An item
+// It holds each command's key (rows.rs), Primary+1 to Primary+9 for the
+// favourites, and Chrome's keys for the other Chromium commands the menu shows. An item
 // shows the key of its action's first entry. A key runs its entry, which
 // `App::shortcut` hears (app/commands.rs), and a click on the item still
 // reaches `App::menu_command`.
@@ -10,6 +10,7 @@ use wren::{
     ChromiumCommand, MenuItem, Shortcut, ShortcutAction, ShortcutModifiers as Held, ShortcutMoment,
 };
 
+use super::Platform;
 use super::commands::Action;
 use super::keys;
 use super::rows::Row;
@@ -35,7 +36,13 @@ impl List {
 
     // `row`'s action for `keys`, at the moments its preference gives, with
     // `spaces` in the Spaces menu. None for a space that isn't there.
-    fn push_row(&mut self, row: &Row, keys: &Keys, spaces: &[(SpaceId, String)]) {
+    fn push_row(
+        &mut self,
+        row: &Row,
+        keys: &Keys,
+        spaces: &[(SpaceId, String)],
+        platform: Platform,
+    ) {
         let Some(action) = listed_action(row.command.action, spaces) else {
             return;
         };
@@ -50,49 +57,50 @@ impl List {
         // when a page has it first (`passes_on`). A text field's key stays
         // the field's in Wren's own pages.
         if row.preference == Preference::Wren {
-            let before = entry(keys, action.clone(), ShortcutMoment::BeforePage);
+            let before = entry(keys, action.clone(), ShortcutMoment::BeforePage, platform);
             self.push(before, text_editing);
         }
-        self.push(entry(keys, action, after), false);
+        self.push(entry(keys, action, after, platform), false);
     }
 
-    fn has(&self, key: &str, held: Held) -> bool {
-        let pressed = keys::pressed(key, held);
+    fn has(&self, key: &str, held: Held, platform: Platform) -> bool {
+        let pressed = keys::pressed(key, held, platform);
         self.entries
             .iter()
-            .any(|entry| keys::pressed(&entry.key, entry.modifiers) == pressed)
+            .any(|entry| keys::pressed(&entry.key, entry.modifiers, platform) == pressed)
     }
 }
 
-/// The list for `rows`, with the main menu `menu`, whose Spaces menu lists
-/// `spaces`, and `chrome`, Wren Runtime's default list. Of Chrome's keys,
-/// only those for the commands the menu shows and for Close Find run, as
-/// before Wren Runtime had a list, and none for a command `rows` has or for
-/// a key Wren uses.
+/// The list for `rows` on `platform`, with the main menu `menu`, whose Spaces
+/// menu lists `spaces`, and `chrome`, Wren Runtime's default list. Of Chrome's
+/// keys, only those for the commands the menu shows and for Close Find run, as
+/// before Wren Runtime had a list, and none for a command `rows` has or for a
+/// key Wren uses.
 pub fn build(
     rows: &[Row],
     menu: &[MenuItem],
     spaces: &[(SpaceId, String)],
     chrome: Vec<Shortcut>,
+    platform: Platform,
 ) -> List {
     let mut list = List::default();
     for row in rows {
         if let Some(keys) = &row.keys {
-            list.push_row(row, keys, spaces);
+            list.push_row(row, keys, spaces, platform);
         }
     }
     // A second key, while its command has its default one and no other
     // command has taken it.
     for row in rows.iter().filter(|row| row.has_default_keys()) {
         if let Some(also) = &row.command.also
-            && !list.has(&also.key, keys::modifiers(also))
+            && !list.has(&also.key, keys::modifiers(also, platform), platform)
         {
-            list.push_row(row, also, spaces);
+            list.push_row(row, also, spaces, platform);
         }
     }
-    // ⌘1 to ⌘9, which no item shows: they open the key window's favourites
-    // in their order, or select their tabs, in place of Chrome's, which
-    // select its tabs.
+    // Primary+1 to Primary+9, which no item shows: they open the key window's
+    // favourites in their order, or select their tabs, in place of Chrome's,
+    // which select its tabs.
     for number in 1..=9 {
         let key = Shortcut::new(
             number.to_string(),
@@ -113,7 +121,7 @@ pub fn build(
     for entry in chrome {
         let keep = matches!(entry.action, ShortcutAction::Chromium(command) if kept.contains(&command))
             && !ours.contains(&entry.action)
-            && !list.has(&entry.key, entry.modifiers);
+            && !list.has(&entry.key, entry.modifiers, platform);
         if keep {
             // Escape ends a find in a tab's page alone. Wren's own pages
             // use Escape themselves, as to close the command bar.
@@ -146,11 +154,16 @@ fn listed_action(action: Action, spaces: &[(SpaceId, String)]) -> Option<Shortcu
     })
 }
 
-// An entry for `keys` that runs `action` at `moment`.
-fn entry(keys: &Keys, action: ShortcutAction, moment: ShortcutMoment) -> Shortcut {
+// An entry for `keys` that runs `action` at `moment` on `platform`.
+fn entry(
+    keys: &Keys,
+    action: ShortcutAction,
+    moment: ShortcutMoment,
+    platform: Platform,
+) -> Shortcut {
     Shortcut {
         moment,
-        ..Shortcut::new(keys.key.clone(), keys::modifiers(keys), action)
+        ..Shortcut::new(keys.key.clone(), keys::modifiers(keys, platform), action)
     }
 }
 
@@ -168,16 +181,18 @@ fn chromium_commands(items: &[MenuItem], commands: &mut Vec<ChromiumCommand>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::db::{ChosenKeys, ShortcutChange, ShortcutChanges};
     use crate::shortcuts::rows;
 
     // Wren Runtime refuses a list with one key on two actions at one moment.
-    fn assert_no_key_twice_at_one_moment(list: &List) {
+    fn assert_no_key_twice_at_one_moment(list: &List, platform: Platform) {
         for (index, a) in list.entries.iter().enumerate() {
             for b in &list.entries[index + 1..] {
-                let same = keys::pressed(&a.key, a.modifiers) == keys::pressed(&b.key, b.modifiers);
+                let same = keys::pressed(&a.key, a.modifiers, platform)
+                    == keys::pressed(&b.key, b.modifiers, platform);
                 assert!(
                     !(same && a.moment == b.moment && a.action != b.action),
-                    "{a:?} and {b:?}"
+                    "{platform:?}: {a:?} and {b:?}"
                 );
             }
         }
@@ -189,111 +204,187 @@ mod tests {
 
     #[test]
     fn the_default_list_has_no_key_twice() {
-        let list = build(&rows::defaults(), &[], &spaces(), vec![]);
-        assert_no_key_twice_at_one_moment(&list);
-        // Every command, nine spaces' among them, ⌘= for Zoom In, nine
-        // favourites and Escape, with the seven that prefer Wren listed
-        // twice.
-        assert_eq!(list.entries.len(), 43 + 7 + 1 + 9 + 1);
+        for platform in Platform::ALL {
+            let list = build(&rows::defaults(platform), &[], &spaces(), vec![], platform);
+            assert_no_key_twice_at_one_moment(&list, platform);
+            // Every command, nine spaces' among them, the default `also`
+            // keys (Primary+= for Zoom In, plus F12 for Developer Tools on
+            // Windows), nine favourites and Escape, with the seven that
+            // prefer Wren listed twice.
+            let also_count = match platform {
+                Platform::Mac => 1,
+                Platform::Windows => 2,
+            };
+            assert_eq!(
+                list.entries.len(),
+                43 + 7 + also_count + 9 + 1,
+                "{platform:?}"
+            );
+        }
     }
 
     #[test]
     fn wren_keeps_the_keys_it_reserves() {
-        let list = build(&rows::defaults(), &[], &spaces(), vec![]);
-        for entry in list.entries.iter().filter(|entry| match &entry.action {
-            ShortcutAction::App(id) => id.starts_with(FAVORITE),
-            ShortcutAction::Chromium(_) => false,
-        }) {
-            let keys = Keys {
-                key: entry.key.clone().into(),
-                primary: entry.modifiers.contains(Held::PRIMARY),
-                shift: false,
-                alt: false,
-                control: entry.modifiers.contains(Held::CONTROL),
-            };
-            assert!(keys::is_reserved(&keys), "{entry:?}");
+        for platform in Platform::ALL {
+            let list = build(&rows::defaults(platform), &[], &spaces(), vec![], platform);
+            for entry in list.entries.iter().filter(|entry| match &entry.action {
+                ShortcutAction::App(id) => id.starts_with(FAVORITE),
+                ShortcutAction::Chromium(_) => false,
+            }) {
+                let keys = Keys {
+                    key: entry.key.clone().into(),
+                    primary: entry.modifiers.contains(Held::PRIMARY),
+                    shift: false,
+                    alt: false,
+                    control: entry.modifiers.contains(Held::CONTROL),
+                };
+                assert!(
+                    keys::is_reserved(&keys, platform),
+                    "{platform:?}: {entry:?}"
+                );
+            }
         }
     }
 
     #[test]
     fn chromes_keys_yield_to_the_commands() {
-        let menu = [
-            MenuItem::chromium(ChromiumCommand::Reload),
-            MenuItem::chromium(ChromiumCommand::Home),
-        ];
-        let chrome = vec![
-            // A command the table has: its key is the table's.
-            Shortcut::new(
-                "r",
-                Held::PRIMARY,
-                ShortcutAction::Chromium(ChromiumCommand::Reload),
-            ),
-            // A key a command has.
-            Shortcut::new(
-                "s",
-                Held::PRIMARY,
-                ShortcutAction::Chromium(ChromiumCommand::Home),
-            ),
-            // A command the menu doesn't show.
-            Shortcut::new(
-                "d",
-                Held::PRIMARY,
-                ShortcutAction::Chromium(ChromiumCommand::BookmarkThisTab),
-            ),
-            Shortcut::new(
-                "h",
-                Held::PRIMARY | Held::SHIFT,
-                ShortcutAction::Chromium(ChromiumCommand::Home),
-            ),
-        ];
-        let list = build(&rows::defaults(), &menu, &[], chrome);
-        // The commands' entries have their moments, and Chrome's the
-        // default one.
-        let chromes: Vec<_> = list
-            .entries
-            .iter()
-            .filter(|entry| {
-                matches!(entry.action, ShortcutAction::Chromium(_))
-                    && entry.moment == ShortcutMoment::Default
-            })
-            .collect();
-        assert_eq!(chromes.len(), 1);
-        assert_eq!(chromes[0].key, "h");
+        for platform in Platform::ALL {
+            let menu = [
+                MenuItem::chromium(ChromiumCommand::Reload),
+                MenuItem::chromium(ChromiumCommand::Home),
+            ];
+            let chrome = vec![
+                // A command the table has: its key is the table's.
+                Shortcut::new(
+                    "r",
+                    Held::PRIMARY,
+                    ShortcutAction::Chromium(ChromiumCommand::Reload),
+                ),
+                // A key a command has.
+                Shortcut::new(
+                    "s",
+                    Held::PRIMARY,
+                    ShortcutAction::Chromium(ChromiumCommand::Home),
+                ),
+                // A command the menu doesn't show.
+                Shortcut::new(
+                    "d",
+                    Held::PRIMARY,
+                    ShortcutAction::Chromium(ChromiumCommand::BookmarkThisTab),
+                ),
+                Shortcut::new(
+                    "h",
+                    Held::PRIMARY | Held::SHIFT,
+                    ShortcutAction::Chromium(ChromiumCommand::Home),
+                ),
+            ];
+            let list = build(&rows::defaults(platform), &menu, &[], chrome, platform);
+            // The commands' entries have their moments, and Chrome's the
+            // default one.
+            let chromes: Vec<_> = list
+                .entries
+                .iter()
+                .filter(|entry| {
+                    matches!(entry.action, ShortcutAction::Chromium(_))
+                        && entry.moment == ShortcutMoment::Default
+                })
+                .collect();
+            assert_eq!(chromes.len(), 1, "{platform:?}");
+            assert_eq!(chromes[0].key, "h", "{platform:?}");
+        }
     }
 
     #[test]
     fn a_spaces_key_runs_the_space_at_its_place() {
         let spaces = [(7, "Work".to_owned()), (3, "Home".to_owned())];
-        let list = build(&rows::defaults(), &[], &spaces, vec![]);
-        let of = |digit: &str| {
-            list.entries
-                .iter()
-                .find(|entry| entry.key == digit && entry.modifiers == Held::CONTROL)
-                .map(|entry| entry.action.clone())
-        };
-        assert_eq!(of("1"), Some(ShortcutAction::App(menus::space_item(7))));
-        assert_eq!(of("2"), Some(ShortcutAction::App(menus::space_item(3))));
-        // No third space, so ⌃3 runs nothing.
-        assert_eq!(of("3"), None);
+        for platform in Platform::ALL {
+            let space_modifier = match platform {
+                Platform::Mac => Held::CONTROL,
+                Platform::Windows => Held::ALT,
+            };
+            let list = build(&rows::defaults(platform), &[], &spaces, vec![], platform);
+            let of = |digit: &str, modifier: Held| {
+                list.entries
+                    .iter()
+                    .find(|entry| entry.key == digit && entry.modifiers == modifier)
+                    .map(|entry| entry.action.clone())
+            };
+            assert_eq!(
+                of("1", space_modifier),
+                Some(ShortcutAction::App(menus::space_item(7))),
+                "{platform:?}"
+            );
+            assert_eq!(
+                of("2", space_modifier),
+                Some(ShortcutAction::App(menus::space_item(3))),
+                "{platform:?}"
+            );
+            // No third space, so space-3 runs nothing.
+            assert_eq!(of("3", space_modifier), None, "{platform:?}");
+            // Primary+1..9 stay favourites without colliding with spaces.
+            assert_eq!(
+                of("1", Held::PRIMARY),
+                Some(ShortcutAction::App(format!("{FAVORITE}1"))),
+                "{platform:?}"
+            );
+        }
     }
 
     #[test]
     fn a_text_fields_key_that_prefers_wren_runs_before_a_tabs_page_alone() {
-        let mut rows = rows::defaults();
-        let back = rows
-            .iter_mut()
-            .find(|row| row.command.id == "back-alternate")
-            .unwrap();
-        back.preference = Preference::Wren;
-        let list = build(&rows, &[], &[], vec![]);
-        let before = list
-            .entries
-            .iter()
-            .position(|entry| {
-                entry.key == "ArrowLeft" && entry.moment == ShortcutMoment::BeforePage
-            })
-            .unwrap();
-        assert!(list.tab_only.contains(&before));
-        assert_no_key_twice_at_one_moment(&list);
+        for platform in Platform::ALL {
+            let mut rows = rows::defaults(platform);
+            let back = rows
+                .iter_mut()
+                .find(|row| row.command.id == "back-alternate")
+                .unwrap();
+            back.preference = Preference::Wren;
+            let list = build(&rows, &[], &[], vec![], platform);
+            let before = list
+                .entries
+                .iter()
+                .position(|entry| {
+                    entry.key == "ArrowLeft" && entry.moment == ShortcutMoment::BeforePage
+                })
+                .unwrap();
+            assert!(list.tab_only.contains(&before), "{platform:?}");
+            assert_no_key_twice_at_one_moment(&list, platform);
+        }
+    }
+
+    #[test]
+    fn windows_developer_tools_includes_f12_fallback() {
+        let list = build(
+            &rows::defaults(Platform::Windows),
+            &[],
+            &[],
+            vec![],
+            Platform::Windows,
+        );
+        assert!(list.entries.iter().any(|entry| {
+            entry.key == "F12"
+                && entry.modifiers.is_empty()
+                && entry.action == ShortcutAction::Chromium(ChromiumCommand::DeveloperTools)
+        }));
+
+        // If another command takes F12, Developer Tools does not emit a duplicate.
+        let mut changes = ShortcutChanges::new();
+        changes.insert(
+            "reload".into(),
+            ShortcutChange {
+                keys: Some(ChosenKeys::Keys(Keys::new("F12"))),
+                preference: None,
+            },
+        );
+        let rows = rows::resolve(&changes, Platform::Windows);
+        let list = build(&rows, &[], &[], vec![], Platform::Windows);
+        assert_no_key_twice_at_one_moment(&list, Platform::Windows);
+        assert_eq!(
+            list.entries
+                .iter()
+                .filter(|entry| entry.key == "F12" && entry.modifiers.is_empty())
+                .count(),
+            1
+        );
     }
 }
