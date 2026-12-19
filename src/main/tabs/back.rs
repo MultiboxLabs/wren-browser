@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use wren::BrowserTab;
+use wren::{BrowserTab, TabState};
 
 use crate::analytics::TabFrom;
 use crate::app::State;
@@ -16,7 +16,13 @@ use super::{closes, failed};
 /// Whether Go Back does anything in `window`'s `tab`: it can go back in its
 /// history, or else back to the tab that opened it (`opener_to_return_to`).
 pub fn can_go_back(window: &BrowserWindow, tab: BrowserTab) -> bool {
-    tab.state().is_ok_and(|state| state.can_go_back) || opener_to_return_to(window, tab).is_some()
+    tab.state()
+        .is_ok_and(|state| can_go_back_in(window, &state))
+}
+
+/// `can_go_back`, from a tab's state already read.
+pub fn can_go_back_in(window: &BrowserWindow, state: &TabState) -> bool {
+    state.can_go_back || opener_to_return_to(window, state).is_some()
 }
 
 /// Go Back in `window`'s active tab. With nothing to go back to in its
@@ -28,10 +34,13 @@ pub fn can_go_back(window: &BrowserWindow, tab: BrowserTab) -> bool {
 pub fn go_back(state: &Rc<State>, window: &BrowserWindow) -> Result<(), String> {
     let browser = window.browser().ok_or("The window has no Browser yet.")?;
     let tab = browser.active_tab().ok_or("There is no tab.")?;
-    if tab.state().is_ok_and(|state| state.can_go_back) {
+    let Ok(tab_state) = tab.state() else {
+        return Ok(());
+    };
+    if tab_state.can_go_back {
         return tab.go_back().map_err(failed);
     }
-    let Some(opener) = opener_to_return_to(window, tab) else {
+    let Some(opener) = opener_to_return_to(window, &tab_state) else {
         return Ok(());
     };
     // As its Close button takes it, and the tab behind it comes forward as
@@ -54,8 +63,7 @@ pub fn go_back(state: &Rc<State>, window: &BrowserWindow) -> Result<(), String> 
 
 // The tab whose page opened `tab`, while it is open in one of `window`'s
 // spaces and `tab` has nothing to go back to in its history.
-fn opener_to_return_to(window: &BrowserWindow, tab: BrowserTab) -> Option<BrowserTab> {
-    let state = tab.state().ok()?;
+fn opener_to_return_to(window: &BrowserWindow, state: &TabState) -> Option<BrowserTab> {
     if state.can_go_back {
         return None;
     }

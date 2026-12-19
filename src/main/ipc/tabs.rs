@@ -8,8 +8,8 @@
 
 use serde::Serialize;
 use wren::{
-    Browser, BrowserTab, Change, ChangeKind, TabAlerts, TabCrash, TabFields, TabGroup, TabSplit,
-    TabState, WebView,
+    Browser, BrowserTab, Change, ChangeKind, TabAlerts, TabCrash, TabFields, TabInfo, TabState,
+    WebView,
 };
 
 use super::groups::Group;
@@ -275,16 +275,19 @@ impl TabChanges {
             );
         }
         if !self.changed.is_empty() {
-            let changed = TabsChanged {
-                space,
-                tabs: self
-                    .changed
-                    .into_iter()
-                    .map(|tab| tab_of(state, window, tab, tab.state().ok()))
-                    .collect(),
-                links: links(state, browser),
-            };
-            send_counted(window, "browser.tabsChanged", &changed);
+            let tabs: Vec<Tab> = self
+                .changed
+                .into_iter()
+                .filter_map(|tab| tab.info().ok().map(|info| tab_of(state, window, info)))
+                .collect();
+            if !tabs.is_empty() {
+                let changed = TabsChanged {
+                    space,
+                    tabs,
+                    links: links(state, browser),
+                };
+                send_counted(window, "browser.tabsChanged", &changed);
+            }
         }
     }
 }
@@ -355,22 +358,18 @@ fn every_tab_list(state: &State, window: &BrowserWindow) -> Vec<Tabs> {
 // The Browser's tabs, whole, which the page is sent: their IDs are kept as
 // the order the page has (`PageTabs::listed`).
 fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Tabs {
-    let mut groups: Vec<TabGroup> = Vec::new();
-    let mut splits: Vec<TabSplit> = Vec::new();
-    let tabs: Vec<Tab> = crate::tabs::all(browser)
+    let (active_tab, tab_infos, group_infos, split_infos) = match browser.tabs() {
+        Ok(snapshot) => (
+            snapshot.active_tab,
+            snapshot.tabs,
+            snapshot.groups,
+            snapshot.splits,
+        ),
+        Err(_) => (None, Vec::new(), Vec::new(), Vec::new()),
+    };
+    let tabs: Vec<Tab> = tab_infos
         .into_iter()
-        .map(|tab| {
-            let tab_state = tab.state().ok();
-            let group = tab_state.and_then(|tab_state| tab_state.group);
-            if let Some(group) = group.filter(|group| !groups.contains(group)) {
-                groups.push(group);
-            }
-            let split = tab_state.and_then(|tab_state| tab_state.split);
-            if let Some(split) = split.filter(|split| !splits.contains(split)) {
-                splits.push(split);
-            }
-            tab_of(state, window, tab, tab_state)
-        })
+        .map(|info| tab_of(state, window, info))
         .collect();
     window
         .told
@@ -381,13 +380,16 @@ fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Tabs {
         space: page_space(window.place_of(browser)),
         front: window.is_front(browser),
         tabs,
-        active: browser.active_tab().map(BrowserTab::id),
+        active: active_tab.map(BrowserTab::id),
         full_screen: browser.fullscreen_tab().map(BrowserTab::id),
-        groups: groups
+        groups: group_infos
             .into_iter()
-            .map(|group| Group::new(state, group))
+            .map(|group| Group::from_info(state, group))
             .collect(),
-        splits: splits.into_iter().filter_map(Split::new).collect(),
+        splits: split_infos
+            .into_iter()
+            .filter_map(Split::from_info)
+            .collect(),
         links: links(state, browser),
         peeks: roles::peeks(state, browser)
             .into_iter()
@@ -400,32 +402,30 @@ fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Tabs {
     }
 }
 
-// A tab as the list draws it, with its state, read once by the caller.
-fn tab_of(app: &State, window: &BrowserWindow, tab: BrowserTab, state: Option<TabState>) -> Tab {
-    let alert = |alert| state.is_some_and(|state| state.alerts.contains(alert));
+// A tab as the list draws it, from a snapshot read once by the caller.
+fn tab_of(app: &State, window: &BrowserWindow, info: TabInfo) -> Tab {
+    let tab = info.id;
+    let state = info.state;
+    let alert = |alert| state.alerts.contains(alert);
     Tab {
         id: tab.id(),
-        title: window.told.tabs.title(tab),
-        url: window.told.tabs.url(tab),
+        title: info.title,
+        url: info.url,
         favicon: window.told.tabs.favicon(&app.pages.icons, tab),
-        loading: state.is_some_and(|state| state.shows_loading),
-        progress: state.map_or(0, |state| state.load_progress),
-        can_go_back: back::can_go_back(window, tab),
-        can_go_forward: state.is_some_and(|state| state.can_go_forward),
-        crashed: state.is_some_and(|state| state.crash != TabCrash::None),
+        loading: state.shows_loading,
+        progress: state.load_progress,
+        can_go_back: back::can_go_back_in(window, &state),
+        can_go_forward: state.can_go_forward,
+        crashed: state.crash != TabCrash::None,
         capturing_screen: alert(TabAlerts::CAPTURING_SCREEN),
         being_captured: alert(TabAlerts::BEING_CAPTURED),
         camera: alert(TabAlerts::CAMERA),
         microphone: alert(TabAlerts::MICROPHONE),
         audible: alert(TabAlerts::AUDIBLE),
-        muted: state.is_some_and(|state| state.muted),
-        group: state
-            .and_then(|state| state.group)
-            .map(|group| group.to_string()),
-        split: state
-            .and_then(|state| state.split)
-            .map(|split| split.to_string()),
-        role: role_for_page(app, tab, state),
+        muted: state.muted,
+        group: state.group.map(|group| group.to_string()),
+        split: state.split.map(|split| split.to_string()),
+        role: role_for_page(app, tab, &state),
         carry: carry::tab_token(app, tab),
     }
 }
@@ -434,13 +434,13 @@ fn tab_of(app: &State, window: &BrowserWindow, tab: BrowserTab, state: Option<Ta
 // pinning and the tab's role disagree, which the pins settle as they follow
 // each change (`pins::settle`): one that lasts is a mistake in
 // what gives the roles.
-fn role_for_page(app: &State, tab: BrowserTab, state: Option<TabState>) -> PageRole {
+fn role_for_page(app: &State, tab: BrowserTab, state: &TabState) -> PageRole {
     let role = PageRole::of(app, tab);
     let pinned = matches!(
         roles::of(app, tab),
         Role::Pin(_) | Role::Peek { .. } | Role::Leaving
     );
-    if cfg!(debug_assertions) && state.is_some_and(|state| state.pinned != pinned) {
+    if cfg!(debug_assertions) && state.pinned != pinned {
         eprintln!(
             "Wren has a tab whose role and pinning disagree: {:?}, pinned {}.",
             roles::of(app, tab),

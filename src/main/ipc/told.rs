@@ -1,13 +1,13 @@
 // What a window's page has been told, which its window keeps
 // (`BrowserWindow::told`), so the same is not sent again.
 //
-// Of its tabs, beyond what Chromium keeps: each tab's title, address and
+// Of its tabs, beyond what Chromium's tab snapshots carry: each tab's
 // favicon ID (pages/icons.rs), and the order of each Browser's tabs it was
 // last sent whole. The tabs' messages (tabs.rs) read it, so a list sent
-// again reads from Chromium only what a change said is new, and a switch of
-// tabs that leaves the order as it was says only which tab is active. The
-// window keeps it for every tab of its Browsers, and forgets a tab once it
-// is in none of them, and a Browser once it isn't the window's.
+// again copies a tab's favicon PNG only when Chromium says it changed, and
+// a switch of tabs that leaves the order as it was says only which tab is
+// active. The window keeps it for every tab of its Browsers, and forgets a
+// tab once it is in none of them, and a Browser once it isn't the window's.
 //
 // Of its downloads (downloads.rs): the shelf's list and the history, as
 // each was last sent.
@@ -83,71 +83,28 @@ impl Told {
 /// What a window's page has been told of its tabs.
 #[derive(Default)]
 pub struct PageTabs {
-    // By tab ID.
-    tabs: RefCell<HashMap<i32, Kept>>,
+    // Each tab's favicon icon ID (or None for no favicon), by tab ID.
+    favicons: RefCell<HashMap<i32, Option<String>>>,
     // Each Browser's tab IDs, in order, by the Browser's ID.
     orders: RefCell<HashMap<i32, Vec<i32>>>,
 }
 
-/// What is kept of a tab: each field once it has been read, until a change
-/// to it.
-#[derive(Default)]
-struct Kept {
-    title: Option<String>,
-    url: Option<String>,
-    // The icon ID, or none for a tab with no favicon.
-    favicon: Option<Option<String>>,
-}
-
 impl PageTabs {
-    /// `tab`'s title: read from Chromium the first time, and again after
-    /// `changed` says it changed.
-    pub fn title(&self, tab: BrowserTab) -> String {
-        self.read(tab, |kept| &mut kept.title, || tab.title())
-    }
-
-    /// `tab`'s address, read as its title is.
-    pub fn url(&self, tab: BrowserTab) -> String {
-        self.read(tab, |kept| &mut kept.url, || tab.url())
-    }
-
-    /// `tab`'s favicon's icon ID, or none, read as its title is.
+    /// `tab`'s favicon's icon ID, or none: read from Chromium the first time,
+    /// and again after `changed` says its favicon changed.
     pub fn favicon(&self, icons: &Icons, tab: BrowserTab) -> Option<String> {
-        self.read(
-            tab,
-            |kept| &mut kept.favicon,
-            || tab.favicon_png().map(|png| icons.id(png)),
-        )
-    }
-
-    // A field of `tab`, kept, or read with `read` and kept.
-    fn read<T: Clone>(
-        &self,
-        tab: BrowserTab,
-        field: impl FnOnce(&mut Kept) -> &mut Option<T>,
-        read: impl FnOnce() -> T,
-    ) -> T {
-        let mut tabs = self.tabs.borrow_mut();
-        field(tabs.entry(tab.id()).or_default())
-            .get_or_insert_with(read)
+        let mut favicons = self.favicons.borrow_mut();
+        favicons
+            .entry(tab.id())
+            .or_insert_with(|| tab.favicon_png().map(|png| icons.id(png)))
             .clone()
     }
 
-    /// Chromium says `fields` of `tab` changed: the ones kept are read again
-    /// when next asked for.
+    /// Chromium says `fields` of `tab` changed: its kept favicon is read
+    /// again when next asked for if it changed.
     pub fn changed(&self, tab: BrowserTab, fields: TabFields) {
-        let mut tabs = self.tabs.borrow_mut();
-        let Some(kept) = tabs.get_mut(&tab.id()) else {
-            return;
-        };
-        if fields.contains(TabFields::TITLE) {
-            kept.title = None;
-        }
-        if fields.contains(TabFields::URL) {
-            kept.url = None;
-        }
         if fields.contains(TabFields::FAVICON) {
-            kept.favicon = None;
+            self.favicons.borrow_mut().remove(&tab.id());
         }
     }
 
@@ -190,7 +147,7 @@ impl PageTabs {
             .flat_map(crate::tabs::all)
             .map(BrowserTab::id)
             .collect();
-        self.tabs.borrow_mut().retain(|id, _| open.contains(id));
+        self.favicons.borrow_mut().retain(|id, _| open.contains(id));
         let kept: HashSet<i32> = browsers.iter().map(Browser::id).collect();
         self.orders.borrow_mut().retain(|id, _| kept.contains(id));
     }

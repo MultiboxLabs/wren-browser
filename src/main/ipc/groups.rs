@@ -1,5 +1,5 @@
 use serde::Serialize;
-use wren::{Browser, MainThread, TabGroup, TabGroupColor, WebView};
+use wren::{Browser, MainThread, TabGroup, TabGroupInfo, WebView};
 
 use super::{WindowRef, failed, with_browser};
 use crate::app::State;
@@ -20,17 +20,13 @@ pub struct Group {
 }
 
 impl Group {
-    pub fn new(state: &State, group: TabGroup) -> Group {
-        let (title, color, collapsed) = match group.info() {
-            Ok(info) => (info.title, info.color, info.collapsed),
-            Err(_) => (String::new(), TabGroupColor::Grey, false),
-        };
+    pub fn from_info(state: &State, info: TabGroupInfo) -> Group {
         Group {
-            id: group.to_string(),
-            title,
-            color: tabs::groups::color_name(color),
-            collapsed,
-            carry: carry::group_token(state, group),
+            id: info.id.to_string(),
+            title: info.title,
+            color: tabs::groups::color_name(info.color),
+            collapsed: info.collapsed,
+            carry: carry::group_token(state, info.id),
         }
     }
 }

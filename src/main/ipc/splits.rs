@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use wren::{BrowserTab, MainThread, SplitLayout, TabSplit, WebView};
+use wren::{BrowserTab, MainThread, SplitLayout, TabSplit, TabSplitInfo, WebView};
 
 use super::{WindowRef, failed, with_browser};
 use crate::tabs::divider;
@@ -19,14 +19,13 @@ pub struct Split {
 
 impl Split {
     /// None while the split's tabs are not there to name.
-    pub fn new(split: TabSplit) -> Option<Split> {
-        let state = split.state().ok()?;
+    pub fn from_info(info: TabSplitInfo) -> Option<Split> {
         Some(Split {
-            id: split.to_string(),
-            first: state.first?.id(),
-            second: state.second?.id(),
-            ratio: state.ratio,
-            stacked: state.layout == SplitLayout::Stacked,
+            id: info.id.to_string(),
+            first: info.first?.id(),
+            second: info.second?.id(),
+            ratio: info.ratio,
+            stacked: info.layout == SplitLayout::Stacked,
         })
     }
 }
