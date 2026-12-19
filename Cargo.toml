@@ -4,6 +4,11 @@ version = "0.10.0"
 edition = "2024"
 publish = false
 
+[lib]
+name = "wren_browser"
+path = "src/main/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
 [[bin]]
 name = "wren-browser"
 path = "src/main/main.rs"
@@ -15,6 +20,12 @@ getrandom = "0.4"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.43.0", features = ["bundled", "serialize"] }
+aes = "0.9"
+cbc = "0.2"
+hmac = "0.13"
+pbkdf2 = "0.13"
+sha1 = { version = "0.11", default-features = false }
+sha2 = { version = "0.11", default-features = false }
 
 # Only platform/macos/ may use these (src/main/platform/mod.rs).
 [target.'cfg(target_os = "macos")'.dependencies]

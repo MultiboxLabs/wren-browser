@@ -25,10 +25,11 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
+use crate::import::crypto::{self, Hash};
 use crate::import::data::Spaces;
 use crate::import::engines::chromium::Chromium;
 use crate::import::source::{About, Engine, ReadError, Source, SourceProfile, SpaceSurvey};
-use crate::platform::{self, BrowserKey, Hash};
+use crate::platform::{self, BrowserKey};
 
 /// The database its sidebar is in, in each profile, as its label names it.
 const SIDEBAR: &str = "tabs";
@@ -57,8 +58,8 @@ fn sidebar_file(profile: &SourceProfile) -> PathBuf {
 // The key a profile's database `name` is locked with, made from `key`.
 fn database_key(key: &BrowserKey, profile: &SourceProfile, name: &str) -> Vec<u8> {
     let label = format!("profile/{}/{name}", profile.id);
-    let salt = platform::hmac(Hash::Sha256, &LABEL_KEY, &[label.as_bytes()]);
-    platform::hkdf(Hash::Sha256, key.bytes(), &salt, label.as_bytes(), 32)
+    let salt = crypto::hmac(Hash::Sha256, &LABEL_KEY, &[label.as_bytes()]);
+    crypto::hkdf(Hash::Sha256, key.bytes(), &salt, label.as_bytes(), 32)
 }
 
 // The folders open in any window of the app `app`, by ID, as its

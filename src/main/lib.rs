@@ -1,0 +1,116 @@
+mod analytics;
+mod app;
+mod clipboard;
+mod db;
+mod downloads;
+mod extensions;
+mod import;
+mod ipc;
+mod menus;
+mod onboarding;
+mod pages;
+mod peeks;
+mod perf;
+mod pins;
+mod platform;
+mod profiles;
+mod settings;
+mod shortcuts;
+mod sidebar;
+mod spaces;
+mod tabs;
+mod updates;
+mod windows;
+
+use std::rc::Rc;
+
+use wren::{DialogLook, ExitStatus, PictureInPictureLook, Scheme, SchemePrivileges, Startup};
+
+use crate::app::channel::{self, Channel};
+use crate::app::{State, Wren, strings};
+use crate::pages::{SCHEME, Source};
+use crate::perf::Perf;
+
+/// The name of the profile Chromium makes at the first launch, in place of
+/// the one Chromium would choose. The first space is named for it too
+/// (`default_space`).
+const STARTUP_PROFILE_NAME: &str = strings::sidebar::spaces::PERSONAL;
+
+/// Chromium switches every launch passes. Wren has no account to sync to, so
+/// Chromium's sync is off, and so are its Gemini and AI Mode features.
+const CHROMIUM_SWITCHES: &[&str] = &[
+    "--disable-sync",
+    "--disable-features=Glic,ApiGlicPrivate,AllowAiModeMatches",
+];
+
+/// Folds every `--disable-features=` switch into one, in the place of the
+/// first. Chromium reads only the last of them, so a second would turn the
+/// first's features back on.
+fn merge_disabled_features(switches: Vec<String>) -> Vec<String> {
+    const PREFIX: &str = "--disable-features=";
+    let features: Vec<&str> = switches
+        .iter()
+        .filter_map(|switch| switch.strip_prefix(PREFIX))
+        .collect();
+    let merged = format!("{PREFIX}{}", features.join(","));
+    let mut merged = Some(merged);
+    switches
+        .into_iter()
+        .filter_map(|switch| {
+            if switch.starts_with(PREFIX) {
+                merged.take()
+            } else {
+                Some(switch)
+            }
+        })
+        .collect()
+}
+
+pub fn run() -> ExitStatus {
+    let channel = Channel::current();
+    let perf = Perf::from_env(channel);
+    let folder = match perf {
+        Some(_) => Perf::DATA_FOLDER,
+        None => channel.data_folder(),
+    };
+    let data = platform::data_dir().join(folder);
+    analytics::catch_panics(data.clone(), channel, perf.is_some());
+    // A performance run is a Dev build's, so its key is in memory too.
+    let mut startup = Startup::new(data.to_string_lossy(), channel.keychain());
+    startup.keychain_name = Some(channel::KEYCHAIN_NAME.into());
+    startup.startup_profile_name = Some(STARTUP_PROFILE_NAME.into());
+    startup.channel = channel.chromium();
+    startup.dialog_look = DialogLook::Platform;
+    startup.picture_in_picture_look = PictureInPictureLook::Platform;
+    startup.sign_in_with_apple = true;
+    channel.brand(&mut startup);
+    startup.schemes = vec![Scheme::new(
+        SCHEME,
+        SchemePrivileges::STANDARD | SchemePrivileges::SECURE | SchemePrivileges::FETCH,
+    )];
+    let source = Source::from_env();
+    let mut switches: Vec<String> = CHROMIUM_SWITCHES.iter().map(|s| s.to_string()).collect();
+    switches.extend(source.chromium_switches());
+    if let Some(perf) = &perf {
+        switches.extend(perf.chromium_switches());
+    }
+    startup.chromium_switches = merge_disabled_features(switches);
+    extensions::components::ship(&mut startup);
+    // Not in a performance run, which measures the app alone.
+    let ad_block_at = perf
+        .is_none()
+        .then(|| extensions::ad_block::ship(&mut startup));
+    let state = Rc::new(State::new(data, channel, perf, source, ad_block_at));
+    let status = wren::run(
+        startup,
+        Wren {
+            state: state.clone(),
+        },
+    );
+    // Drops the pages and their windows before the process ends.
+    drop(state);
+    status
+}
+
+#[cfg(windows)]
+wren::app_main!(run);

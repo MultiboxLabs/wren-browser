@@ -9,8 +9,6 @@
 use serde::Serialize;
 use wren::{Keychain, Startup};
 
-use crate::platform;
-
 /// The name of the key's Keychain item, "Wren Safe Storage". Never change
 /// it: a new name is a new key, and the cookies and passwords already saved
 /// could no longer be read.
@@ -94,7 +92,7 @@ impl Channel {
         startup.company_name = Some("Multibox Labs".into());
         startup.copyright = Some("Copyright © 2026 Multibox Labs.".into());
         startup.help_url = Some("https://github.com/MultiboxLabs/wren-browser".into());
-        // The bundle's, from the manifest's `version`.
-        startup.app_version = platform::app_version();
+        // Matches `updates::VERSION`, kept in sync with the manifests.
+        startup.app_version = Some(env!("CARGO_PKG_VERSION").into());
     }
 }

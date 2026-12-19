@@ -10,12 +10,6 @@ pub fn os_version() -> String {
     current::system::os_version()
 }
 
-/// The app's own version, as people see it (`"1.2.0"`): the manifest's
-/// `version`.
-pub fn app_version() -> Option<String> {
-    current::system::app_version()
-}
-
 /// The colour the user chose for the system's controls, such as a switch
 /// that is on or a selected row, as `#rrggbb` in sRGB.
 pub fn accent_colour() -> String {

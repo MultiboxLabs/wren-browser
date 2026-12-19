@@ -2,7 +2,7 @@
 // bringing it over (import/): the key a Chromium-based browser encrypts its
 // cookies with, and decrypting with it. A browser that locks more with the
 // key, as Dia does its databases, makes its own keys from its bytes, with
-// the ciphers in crypto.rs. On macOS the key is a password in the user's
+// the ciphers in import/crypto.rs. On macOS the key is a password in the user's
 // Keychain, which macOS asks the user before handing over. A key the user
 // gave is kept while Wren runs, so they are asked once, not for each of the
 // browser's profiles.

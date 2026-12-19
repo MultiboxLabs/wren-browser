@@ -5,6 +5,7 @@
 // Wren on the main thread, one run at a time (run.rs, land/).
 
 mod browsers;
+mod crypto;
 mod data;
 mod engines;
 mod favicons;

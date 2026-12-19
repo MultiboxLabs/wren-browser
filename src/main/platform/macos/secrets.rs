@@ -2,14 +2,15 @@
 // password in the Keychain ("Chrome Safe Storage"), and encrypts each value
 // with a key made from it: PBKDF2 with HMAC-SHA1, salt "saltysalt", 1003
 // rounds, 16 bytes; then AES-128-CBC, its IV sixteen spaces, after a "v10".
-// The Keychain is the Security framework's, and the ciphers CommonCrypto's
-// (crypto.rs).
+// The Keychain is the Security framework's, and the key derivation and
+// AES-128-CBC decryption use RustCrypto.
 
 use std::ffi::c_void;
 use std::path::Path;
 
-use super::crypto;
-use crate::platform::Hash;
+use aes::Aes128;
+use cbc::cipher::{BlockModeDecrypt, KeyIvInit, block_padding::Pkcs7};
+use sha1::Sha1;
 
 #[derive(Clone)]
 pub struct Key([u8; 16]);
@@ -57,19 +58,24 @@ pub fn chromium_key(
     let Some(password) = keychain_password(service, account)? else {
         return Ok(None);
     };
-    derive(&password).map(Some)
+    Ok(Some(derive(&password)))
 }
 
 // The key Chromium makes from `password`.
-fn derive(password: &[u8]) -> Result<Key, String> {
-    crypto::pbkdf2(Hash::Sha1, password, SALT, ROUNDS, 16)
-        .and_then(|key| key.try_into().ok())
-        .map(Key)
-        .ok_or_else(|| "CommonCrypto could not make the key.".into())
+fn derive(password: &[u8]) -> Key {
+    Key(pbkdf2::pbkdf2_hmac_array::<Sha1, 16>(
+        password, SALT, ROUNDS,
+    ))
 }
 
 pub fn decrypt(key: &Key, value: &[u8]) -> Option<Vec<u8>> {
-    crypto::decrypt_aes_cbc(&key.0, &IV, value.strip_prefix(VERSION)?, true)
+    let mut buf = value.strip_prefix(VERSION)?.to_vec();
+    let len = cbc::Decryptor::<Aes128>::new(&key.0.into(), &IV.into())
+        .decrypt_padded::<Pkcs7>(&mut buf)
+        .ok()?
+        .len();
+    buf.truncate(len);
+    Some(buf)
 }
 
 // The password of the Keychain's generic password item `service` /
@@ -111,18 +117,24 @@ fn keychain_password(service: &str, account: &str) -> Result<Option<Vec<u8>>, St
 
 #[cfg(test)]
 mod tests {
+    use cbc::cipher::BlockModeEncrypt;
+
     use super::*;
 
-    // A value encrypted as Chromium does (CommonCrypto, with a key made
-    // from a password as Chromium makes it) decrypts; one of another
-    // version does not.
+    // A value encrypted as Chromium does (AES-128-CBC with PKCS #7 padding
+    // and a key made from a password as Chromium makes it) decrypts; one of
+    // another version does not.
     #[test]
     fn decrypts_what_chromium_encrypts() {
-        let key = derive(b"peanuts").unwrap();
+        let key = derive(b"peanuts");
         let plain = b"a cookie's value";
-        let sealed = crypto::encrypt_aes_cbc(&key.0, &IV, plain, true).unwrap();
+        let mut buf = vec![0u8; plain.len() + 16];
+        buf[..plain.len()].copy_from_slice(plain);
+        let sealed = cbc::Encryptor::<Aes128>::new(&key.0.into(), &IV.into())
+            .encrypt_padded::<Pkcs7>(&mut buf, plain.len())
+            .unwrap();
         let mut value = VERSION.to_vec();
-        value.extend(sealed);
+        value.extend_from_slice(sealed);
         assert_eq!(decrypt(&key, &value).as_deref(), Some(&plain[..]));
         assert_eq!(decrypt(&key, b"v11whatever"), None);
     }

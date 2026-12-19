@@ -14,8 +14,8 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, MAIN_DB};
 
+use crate::import::crypto::{self, Hash};
 use crate::import::source::ReadError;
-use crate::platform::{self, Hash};
 
 const PAGE: usize = 4096;
 /// What each page keeps after its ciphertext: its IV, then its HMAC.
@@ -87,7 +87,7 @@ fn decrypt(file: &[u8], log: &[u8], key: &[u8]) -> Result<Vec<u8>, ReadError> {
 
 fn hmac_key(key: &[u8], salt: &[u8]) -> Option<Vec<u8>> {
     let salt: Vec<u8> = salt.iter().map(|byte| byte ^ HMAC_SALT_MASK).collect();
-    platform::pbkdf2(Hash::Sha512, key, &salt, HMAC_KEY_ROUNDS, key.len())
+    crypto::pbkdf2(Hash::Sha512, key, &salt, HMAC_KEY_ROUNDS, key.len())
 }
 
 // Page `number` decrypted, if its HMAC says `key` opens it as it was
@@ -96,7 +96,7 @@ fn decrypt_page(page: &[u8], number: usize, key: &[u8], hmac_key: &[u8]) -> Opti
     let start = if number == 1 { SALT } else { 0 };
     let end = PAGE - RESERVED;
     let iv: &[u8; IV] = page[end..end + IV].try_into().ok()?;
-    let tag = platform::hmac(
+    let tag = crypto::hmac(
         Hash::Sha512,
         hmac_key,
         &[&page[start..end + IV], &(number as u32).to_le_bytes()],
@@ -104,7 +104,7 @@ fn decrypt_page(page: &[u8], number: usize, key: &[u8], hmac_key: &[u8]) -> Opti
     if tag != page[end + IV..] {
         return None;
     }
-    let decrypted = platform::decrypt_aes_cbc(key, iv, &page[start..end], false)?;
+    let decrypted = crypto::decrypt_aes_cbc(key, iv, &page[start..end], false)?;
     let mut plain = Vec::with_capacity(PAGE);
     if number == 1 {
         plain.extend(SQLITE_HEADER);
@@ -217,10 +217,10 @@ mod tests {
         } else {
             Vec::new()
         };
-        page.extend(platform::encrypt_aes_cbc(&KEY, &iv, &plain[start..end], false).unwrap());
+        page.extend(crypto::encrypt_aes_cbc(&KEY, &iv, &plain[start..end], false).unwrap());
         page.extend(iv);
         let hmac_key = hmac_key(&KEY, salt).unwrap();
-        let tag = platform::hmac(
+        let tag = crypto::hmac(
             Hash::Sha512,
             &hmac_key,
             &[&page[start..end + IV], &(number as u32).to_le_bytes()],
