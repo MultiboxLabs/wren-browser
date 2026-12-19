@@ -285,7 +285,13 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
     <SpaceColours space={drawn}>
       <BrowserOfSpace space={drawn.id}>
         <ListBelowContext value={page === 0 ? below : null}>
-          <SpaceContent omnibox={omnibox} address={page === 0 ? address : beside} settings={settings} shown={shown} />
+          <SpaceContent
+            omnibox={omnibox}
+            address={page === 0 ? address : beside}
+            settings={settings}
+            shown={shown}
+            marked={page === 0}
+          />
         </ListBelowContext>
       </BrowserOfSpace>
     </SpaceColours>
@@ -398,10 +404,16 @@ type SpaceContentProps = Pick<SidebarProps, "omnibox" | "address"> & {
   settings: SettingsState;
   /** Whether it shows, or is drawn ahead, out of sight. */
   shown: boolean;
+  /**
+   * It is the window's space, whose address field carries Chromium's marks
+   * and the permission prompt, which are the window's: a page beside or
+   * ahead has a copy of the field that marks nothing and shows no prompt.
+   */
+  marked: boolean;
 };
 
 /** What the sidebar shows of the space, below its toolbar: the address, the favourites, the pins and the tabs. */
-function SpaceContent({ omnibox, address, settings, shown }: SpaceContentProps) {
+function SpaceContent({ omnibox, address, settings, shown, marked }: SpaceContentProps) {
   const { profile } = useSpaceList();
   const space = useDrawnSpace();
   const { active, ready } = useTabShape();
@@ -429,7 +441,7 @@ function SpaceContent({ omnibox, address, settings, shown }: SpaceContentProps) 
           is pulled up, as far below the sidebar button's icon as favourites
           are apart. */}
       {addressBar === "sidebar" ? (
-        <AddressField tab={current} ref={address} onOpenCommandBar={() => omnibox.toggle("current")} />
+        <AddressField tab={current} ref={address} marked={marked} onOpenCommandBar={() => omnibox.toggle("current")} />
       ) : (
         <div aria-hidden className="-mt-2 shrink-0" />
       )}

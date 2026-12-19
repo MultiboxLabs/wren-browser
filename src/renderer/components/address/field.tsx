@@ -6,7 +6,8 @@
 // Chromium hangs its bubbles off (BrowserWindow::name_anchors): a shown
 // extension's popup opens below its own button, and the site's bubbles and
 // the rest below page info's. One thing hangs off the page info button at a
-// time: Chromium's bubble or the popover.
+// time: Chromium's bubble or the popover. The sidebar draws the spaces beside
+// the window's too (sidebar.tsx), and only the window's field is `marked`.
 
 import { Search } from "lucide-react";
 import type { Ref } from "react";
@@ -23,11 +24,17 @@ import type { Tab } from "@/state/space";
 export function AddressField({
   tab,
   ref,
+  marked,
   onOpenCommandBar
 }: {
   tab?: Tab;
   /** Its box, which the omnibox opens over. */
   ref: Ref<HTMLDivElement>;
+  /**
+   * It carries the marks and the permission prompt: false for the copy on a
+   * space beside the window's, or every copy would show the window's prompt.
+   */
+  marked: boolean;
   /** A click on the address: the omnibox, on it. */
   onOpenCommandBar: () => void;
 }) {
@@ -61,9 +68,14 @@ export function AddressField({
       {actions
         .filter((action) => action.pinned || action.poppedOut)
         .map((action) => (
-          <PinnedAction key={action.id} action={action} marked showing={showing.includes(`extension:${action.id}`)} />
+          <PinnedAction
+            key={action.id}
+            action={action}
+            marked={marked}
+            showing={marked && showing.includes(`extension:${action.id}`)}
+          />
         ))}
-      <PageInfoButton tab={tab} actions={actions} />
+      <PageInfoButton tab={tab} actions={actions} marked={marked} />
     </div>
   );
 }
