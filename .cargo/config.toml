@@ -5,3 +5,8 @@
 # Wren.app is opened from its bundle, and finds its own copy.
 [env]
 DYLD_FRAMEWORK_PATH = { value = ".wren/runtime", relative = true }
+
+# Links the Visual C++ runtime into the Windows DLL so the app does not depend
+# on vcruntime140.dll being present on the user's machine.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -4,12 +4,24 @@
 // inputs have changed.
 import { $ } from "bun";
 import { realpath, stat } from "node:fs/promises";
-import { app, executable, manifestOf } from "./channel";
+import { join, resolve } from "node:path";
+import { manifestOf } from "./channel";
 import { notices } from "./notices";
-import { sparkle } from "./sparkle";
+import {
+  app,
+  bundleArgs,
+  bundleSentinel,
+  cargoArtifact,
+  isMac,
+  launchApp,
+  type ManifestIcon,
+  manifestIcon,
+  preparePlatformDeps,
+  stopApp
+} from "./platform";
 
 const manifest = manifestOf("dev");
-const executablePath = "target/debug/wren-browser";
+const artifactPath = cargoArtifact("debug");
 const stampPath = "target/dev-bundle.json";
 
 const url = "http://localhost:5173";
@@ -24,12 +36,12 @@ async function statOf(path: string) {
 async function statsOf(path: string) {
   if (!(await stat(path)).isDirectory()) return [await statOf(path)];
   const files = await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd: path, onlyFiles: true }));
-  return Promise.all(files.sort().map((file) => statOf(`${path}/${file}`)));
+  return Promise.all(files.sort().map((file) => statOf(join(path, file))));
 }
 
 /**
  * What the bundle was made from: when this is the same as the last bundle's,
- * and Wren.app has not been replaced since (by `bun run build`, which makes
+ * and the bundle has not been replaced since (by `bun run build`, which makes
  * the same app), bundling again would only make the same app. The manifest
  * names the icon, the resources and the frameworks it copies in.
  */
@@ -39,19 +51,20 @@ async function bundleInputs() {
     resources = [],
     frameworks = []
   } = JSON.parse(await Bun.file(manifest).text()) as {
-    icon: string;
+    icon?: ManifestIcon;
     resources?: string[];
     frameworks?: string[];
   };
+  const iconPath = manifestIcon(icon);
   return JSON.stringify({
-    executable: await statOf(executablePath),
+    executable: await statOf(artifactPath),
     manifest: await Bun.file(manifest).text(),
-    branding: await statsOf(icon),
+    branding: iconPath ? await statsOf(iconPath) : null,
     resources: await Promise.all(resources.map(statsOf)),
-    frameworks: await Promise.all(frameworks.map(statsOf)),
+    frameworks: isMac ? await Promise.all(frameworks.map(statsOf)) : [],
     runtime: await realpath(".wren/runtime").catch(() => null),
     wren: (await $`wren --version`.text()).trim(),
-    app: await statOf(`${app}/Contents/Info.plist`).catch(() => null)
+    app: await statOf(bundleSentinel(app)).catch(() => null)
   });
 }
 
@@ -67,19 +80,25 @@ const vite = Bun.spawn(["bunx", "vite"], { stdout: "inherit", stderr: "inherit" 
 
 try {
   await $`wren install --manifest ${manifest}`;
-  await sparkle();
+  await preparePlatformDeps();
   await notices();
   await $`WREN_CHANNEL=dev cargo build`;
   // Nothing in the bundle changes with the pages, which are fetched from the
   // server: only with the executable, the manifest, the icon, the resources
-  // or the runtime. When only the executable or the resources have changed,
-  // --incremental keeps the bundle and signs only the app, instead of making
-  // it again, which takes seconds.
+  // or the runtime. On macOS, when only the executable or the resources have
+  // changed, --incremental keeps the bundle and signs only the app, instead of
+  // making it again, which takes seconds.
   if (!(await bundleIsCurrent())) {
     await Bun.file(stampPath)
       .delete()
       .catch(() => {});
-    await $`wren bundle --executable ${executablePath} --manifest ${manifest} --output ${app} --incremental`;
+    const bundle = bundleArgs({
+      artifact: artifactPath,
+      manifest,
+      output: app,
+      incremental: true
+    });
+    await $`wren ${bundle}`;
     await Bun.write(stampPath, await bundleInputs());
   }
 } catch (error) {
@@ -97,27 +116,20 @@ while (
   await Bun.sleep(100);
 }
 
-// Started with open, as Finder does, so macOS counts it as launched by the
-// user and gives it the focus; as a child of the terminal it is left behind.
-// open has the app write to this terminal, and Ctrl-C stops it by hand, as it
-// is not in the terminal's process group.
-const bundle = `${process.cwd()}/${app}`;
-const terminal = await new Response(Bun.spawn(["tty"], { stdin: "inherit", stdout: "pipe" }).stdout).text();
-const output = terminal.trim().startsWith("/dev/") ? terminal.trim() : "/dev/null";
+const bundle = resolve(app);
+let running: Awaited<ReturnType<typeof launchApp>> | undefined;
 const stop = async () => {
-  await $`pkill -INT -f ${bundle}/Contents/MacOS/${executable}`.nothrow().quiet();
+  await (running ? running.stop() : stopApp(bundle));
   vite.kill();
   process.exit();
 };
 process.on("SIGINT", stop);
 
-const running = Bun.spawn(
-  ["open", "-W", bundle, "--env", `WREN_DEV_URL=${url}`, "--stdout", output, "--stderr", output],
-  {
-    stdout: "inherit",
-    stderr: "inherit"
-  }
-);
+running = await launchApp({
+  bundle,
+  env: { WREN_DEV_URL: url },
+  attachTerminal: true
+});
 
 await running.exited;
 vite.kill();

@@ -3,8 +3,12 @@
   "displayName": "Wren (Dev)",
   "bundleId": "dev.multibox.wren",
   "version": "0.10.0",
-  "icon": "branding/dev.icon",
+  "icon": {
+    "mac": "branding/dev.icon",
+    "windows": "branding/dev.png"
+  },
   "copyright": "Copyright © 2026 Multibox Labs.",
+  "company": "Multibox Labs",
   "urlSchemes": [
     {
       "name": "Web site URL",

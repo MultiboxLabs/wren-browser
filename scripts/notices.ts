@@ -10,6 +10,8 @@
 import { $ } from "bun";
 import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
+import { inflateRawSync } from "node:zlib";
+import { hostTargetTriple, isMac } from "./platform";
 import { SPARKLE_LICENSE } from "./sparkle";
 
 const OUT = "dist/LICENSES";
@@ -54,7 +56,7 @@ async function licenceTexts(folder: string, extra: string[] = []) {
   return texts.map((text) => text.trim()).join("\n\n");
 }
 
-/** The Rust crates the release executable links: normal dependencies, for a Mac, from crates.io. */
+/** The Rust crates the release binary links: normal dependencies, for this host, from crates.io. */
 async function crates(): Promise<Notice[]> {
   type Metadata = {
     packages: {
@@ -69,9 +71,8 @@ async function crates(): Promise<Notice[]> {
     }[];
     resolve: { root: string; nodes: { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] }[] };
   };
-  const metadata = (await $`cargo metadata --format-version 1 --filter-platform aarch64-apple-darwin`
-    .quiet()
-    .json()) as Metadata;
+  const target = hostTargetTriple();
+  const metadata = (await $`cargo metadata --format-version 1 --filter-platform ${target}`.quiet().json()) as Metadata;
   const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
   const linked = new Set<string>();
   const queue = [metadata.resolve.root];
@@ -147,13 +148,79 @@ async function packages(): Promise<Notice[]> {
   return [...seen.values()];
 }
 
+/** Reads named entries from a CRX3 (or plain PKZIP) archive without shelling out to `unzip`. */
+function readCrxEntries(data: Buffer, wantedNames: string[]): Map<string, Buffer> {
+  // CRX3 prepends a 12-byte header ("Cr24", uint32 version, uint32 header_size)
+  // plus the protobuf header before the PKZIP stream; zip offsets are relative
+  // to the start of that PKZIP stream.
+  let zip = data;
+  if (data.length >= 12 && data.subarray(0, 4).toString("ascii") === "Cr24") {
+    const version = data.readUInt32LE(4);
+    if (version !== 3) throw new Error(`Unsupported CRX version ${version}`);
+    const headerSize = data.readUInt32LE(8);
+    const zipStart = 12 + headerSize;
+    if (zipStart > data.length) throw new Error("Truncated CRX3 header");
+    zip = data.subarray(zipStart);
+  }
+
+  // Locate the End of Central Directory record (signature 0x06054b50).
+  const minEocd = Math.max(0, zip.length - 22 - 0xffff);
+  let eocd = -1;
+  for (let pos = zip.length - 22; pos >= minEocd; pos--) {
+    if (zip.readUInt32LE(pos) === 0x06054b50 && zip.readUInt16LE(pos + 20) === zip.length - pos - 22) {
+      eocd = pos;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("ZIP end-of-central-directory record not found");
+
+  const entryCount = zip.readUInt16LE(eocd + 10);
+  const centralDirOffset = zip.readUInt32LE(eocd + 16);
+  const needed = new Set(wantedNames);
+  const found = new Map<string, Buffer>();
+
+  let offset = centralDirOffset;
+  for (let i = 0; i < entryCount && found.size < needed.size; i++) {
+    if (offset + 46 > zip.length || zip.readUInt32LE(offset) !== 0x02014b50) {
+      throw new Error("Invalid ZIP central directory entry");
+    }
+    const method = zip.readUInt16LE(offset + 10);
+    const compressedSize = zip.readUInt32LE(offset + 20);
+    const nameLen = zip.readUInt16LE(offset + 28);
+    const extraLen = zip.readUInt16LE(offset + 30);
+    const commentLen = zip.readUInt16LE(offset + 32);
+    const localHeaderOffset = zip.readUInt32LE(offset + 42);
+    const nextOffset = offset + 46 + nameLen + extraLen + commentLen;
+    if (nextOffset > zip.length) throw new Error("Truncated ZIP central directory entry");
+    const name = zip.subarray(offset + 46, offset + 46 + nameLen).toString("utf8");
+    offset = nextOffset;
+
+    if (!needed.has(name)) continue;
+    if (localHeaderOffset + 30 > zip.length || zip.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
+      throw new Error(`Invalid ZIP local header for ${name}`);
+    }
+    const localNameLen = zip.readUInt16LE(localHeaderOffset + 26);
+    const localExtraLen = zip.readUInt16LE(localHeaderOffset + 28);
+    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+    if (dataStart + compressedSize > zip.length) {
+      throw new Error(`Truncated ZIP entry data for ${name}`);
+    }
+    const compressed = zip.subarray(dataStart, dataStart + compressedSize);
+    if (method === 0) found.set(name, compressed);
+    else if (method === 8) found.set(name, inflateRawSync(compressed));
+    else throw new Error(`Unsupported ZIP compression method ${method} for ${name}`);
+  }
+
+  return found;
+}
+
 /** uBlock Origin, as the .crx in extensions/ carries it, with its own licence inside. */
 async function uBlock(): Promise<Notice> {
-  // unzip reads past the .crx's header, and warns about it with exit status 1.
-  const manifest = JSON.parse(await $`unzip -p ${UBLOCK} manifest.json`.quiet().nothrow().text()) as {
-    version: string;
-  };
-  const licence = (await $`unzip -p ${UBLOCK} LICENSE.txt`.quiet().nothrow().text()).trim();
+  const entries = readCrxEntries(await readFile(UBLOCK), ["manifest.json", "LICENSE.txt"]);
+  const manifestBytes = entries.get("manifest.json");
+  if (!manifestBytes) throw new Error(`${UBLOCK} has no manifest.json`);
+  const manifest = JSON.parse(manifestBytes.toString("utf8")) as { version: string };
+  const licence = entries.get("LICENSE.txt")?.toString("utf8").trim() ?? "";
   if (!licence) throw new Error(`${UBLOCK} has no LICENSE.txt`);
   return {
     name: `uBlock Origin ${manifest.version}`,
@@ -198,17 +265,21 @@ async function wanted() {
   const runtime = await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd: RUNTIME_LICENSES, followSymlinks: true }));
   if (!runtime.length) throw new Error(`${RUNTIME_LICENSES} is empty: run \`wren install\` first`);
   for (const file of runtime) {
-    files.set(join("Wren Runtime", file), await readFile(join(RUNTIME_LICENSES, file), "utf8"));
+    files.set(`Wren Runtime/${file.replaceAll("\\", "/")}`, await readFile(join(RUNTIME_LICENSES, file), "utf8"));
   }
 
-  const notices = [
+  const notices: Notice[] = [
     await uBlock(),
-    {
-      name: "Sparkle",
-      licence: "MIT",
-      source: "https://github.com/sparkle-project/Sparkle",
-      text: (await readFile(SPARKLE_LICENSE, "utf8")).trim()
-    },
+    ...(isMac
+      ? [
+          {
+            name: "Sparkle",
+            licence: "MIT",
+            source: "https://github.com/sparkle-project/Sparkle",
+            text: (await readFile(SPARKLE_LICENSE, "utf8")).trim()
+          }
+        ]
+      : []),
     {
       name: "Kagi bangs",
       licence: "MIT",
@@ -247,7 +318,7 @@ export async function notices() {
   const files = await wanted();
   const existing = await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd: OUT })).catch(() => [] as string[]);
   for (const file of existing) {
-    if (!files.has(file)) await rm(join(OUT, file));
+    if (!files.has(file.replaceAll("\\", "/"))) await rm(join(OUT, file));
   }
   let written = 0;
   for (const [file, text] of files) {

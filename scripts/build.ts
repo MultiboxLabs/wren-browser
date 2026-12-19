@@ -15,11 +15,11 @@
 //
 // Signed ad hoc, the app leaves out the profile and the passkey entitlement.
 import { $ } from "bun";
+import { resolve } from "node:path";
 import { parseArgs } from "util";
-import { app, channelOf, executable, manifestOf } from "./channel";
+import { channelOf, manifestOf } from "./channel";
 import { notices } from "./notices";
-import { withProvisioningProfile } from "./provisioning";
-import { sparkle } from "./sparkle";
+import { app, appBinary, bundleArgs, cargoArtifact, preparePlatformDeps, withSigningManifest } from "./platform";
 
 const args = process.argv.slice(2);
 const channel = channelOf(args);
@@ -35,17 +35,24 @@ const { identity, "provisioning-profile": provisioningProfile } = parseArgs({
 const signing = typeof identity === "string" ? ["--identity", identity] : [];
 
 await $`wren install --manifest ${manifest}`;
-await sparkle();
+await preparePlatformDeps();
 await $`WREN_CHANNEL=${channel} bunx vite build`;
 await notices();
 await $`WREN_CHANNEL=${channel} cargo build --profile ${profile === "debug" ? "dev" : profile}`;
-await withProvisioningProfile(
+await withSigningManifest(
   manifest,
   typeof provisioningProfile === "string" ? provisioningProfile : undefined,
-  (bundled) =>
-    $`wren bundle --executable target/${profile}/wren-browser --manifest ${bundled} --output ${app} ${signing}`
+  (bundled) => {
+    const bundle = bundleArgs({
+      artifact: cargoArtifact(profile),
+      manifest: bundled,
+      output: app,
+      signing
+    });
+    return $`wren ${bundle}`;
+  }
 );
 
 if (args.includes("--run")) {
-  await $`./${app}/Contents/MacOS/${executable}`;
+  await $`${resolve(appBinary())}`;
 }

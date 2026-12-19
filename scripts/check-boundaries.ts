@@ -1,7 +1,8 @@
 // Checks the architectural and IPC boundaries that TypeScript and Cargo don't
 // enforce on their own:
 //
-// - `objc2` stays in `src/main/platform/macos/`;
+// - `objc2` stays in `src/main/platform/macos/`, and the `windows` /
+//   `windows_sys` crates stay in `src/main/platform/windows/`;
 // - `src/main/db/`, `pages/` and `platform/` import no part and no other layer,
 //   and `menus/` never imports `ipc/`;
 // - `radix-ui` stays in `src/renderer/components/ui/`;
@@ -43,7 +44,18 @@ const rendererFiles = walk(
   new Set(["src/renderer/strings.ts", "src/renderer/utils/cn-tables.ts"])
 );
 
-// 1. Rust boundaries: objc2 isolation and main-process layer call direction.
+// 1. Rust boundaries: platform crate isolation and main-process layer call direction.
+// Matches imports and paths into the external `windows` / `windows_sys` crates
+// without matching Wren's own `crate::windows` module, local `mod windows;`
+// submodules (e.g. `src/main/db/mod.rs`), or local `windows` variables.
+const WINDOWS_CRATE =
+  /\b(?:use|extern\s+crate)\s+(?:::)?windows(?:_sys)?(?:::|;|\s+as\b)|(?<![a-zA-Z0-9_:])::windows(?:_sys)?::|(?<![a-zA-Z0-9_:])windows_sys::|(?<![a-zA-Z0-9_:])windows::(?:Win32|core|Wdk|UI)\b/g;
+// In a file declaring `mod windows;`, bare `use windows::...` resolves to that
+// local submodule in Rust; only `::windows`, `extern crate`, `windows_sys`, or
+// the crate's Win32/core/Wdk/UI namespaces reach the external crates.
+const WINDOWS_CRATE_SHADOWED =
+  /\bextern\s+crate\s+(?:::)?windows(?:_sys)?(?:::|;|\s+as\b)|\buse\s+(?:::windows(?:_sys)?|windows_sys)(?:::|;|\s+as\b)|(?<![a-zA-Z0-9_:])::windows(?:_sys)?::|(?<![a-zA-Z0-9_:])windows_sys::|(?<![a-zA-Z0-9_:])windows::(?:Win32|core|Wdk|UI)\b/g;
+
 const isolatedLayers = new Set(["db", "pages", "platform"]);
 const rustStrings = new Set<string>();
 const rustIpcNames: { name: string; file: string; line: number }[] = [];
@@ -54,6 +66,15 @@ for (const file of rustFiles) {
   if (!file.startsWith("src/main/platform/macos/")) {
     for (const match of code.matchAll(/\bobjc2\b/g)) {
       issues.push(`${file}:${lineOf(code, match.index)}: objc2 is allowed only in src/main/platform/macos/`);
+    }
+  }
+
+  if (!file.startsWith("src/main/platform/windows/")) {
+    const pattern = /\bmod\s+windows\s*;/.test(code) ? WINDOWS_CRATE_SHADOWED : WINDOWS_CRATE;
+    for (const match of code.matchAll(pattern)) {
+      issues.push(
+        `${file}:${lineOf(code, match.index)}: windows/windows_sys crates are allowed only in src/main/platform/windows/`
+      );
     }
   }
 

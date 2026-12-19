@@ -7,12 +7,12 @@
 import { $ } from "bun";
 import { mkdir, mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
-import { join } from "path";
+import { join, resolve } from "path";
 import type { PerfEntry, RunConfig } from "../src/renderer/ipc/perf";
-import { app, executable } from "./channel";
+import { app, launchApp, perfDataFolder, stopApp } from "./platform";
 
 // The app's data folder for a run (Perf::DATA_FOLDER in src/main/perf.rs).
-const dataFolder = `${process.env.HOME}/Library/Application Support/Wren Perf`;
+const dataFolder = perfDataFolder();
 
 // A tab's page (/tab/<n>): its title changes every few seconds, its favicon
 // with every third title, and it reloads now and then, so the sidebar hears
@@ -197,14 +197,14 @@ export async function pageRun(
     })
   );
 
-  // Started with open, as dev.ts does, so the window has the focus and its
-  // frames are not held back; -n, so a Wren already running is not the one
-  // that opens. A run in the background takes -g, which leaves the focus
-  // where it is. Either way the app draws its page though it is covered
-  // (Perf::chromium_switches in src/main/perf.rs).
-  const bundle = `${process.cwd()}/${app}`;
+  // On macOS, started with `open -W -n` so the window gets focus and doesn't
+  // reuse an existing Wren instance (or `-g` in the background). On Windows,
+  // spawns the executable directly. Either way the app draws its page though
+  // it is covered (Perf::chromium_switches in src/main/perf.rs).
+  const bundle = resolve(app);
+  let running: Awaited<ReturnType<typeof launchApp>> | undefined;
   const stop = async () => {
-    await $`pkill -INT -f ${bundle}/Contents/MacOS/${executable}`.nothrow().quiet();
+    await (running ? running.stop() : stopApp(bundle));
     server.stop();
     otherServer.stop();
     await rm(run, { recursive: true, force: true }).catch(() => {});
@@ -229,15 +229,12 @@ export async function pageRun(
   };
 
   try {
-    const running = Bun.spawn([
-      "open",
-      "-W",
-      "-n",
-      ...(background ? ["-g"] : []),
+    running = await launchApp({
       bundle,
-      "--env",
-      `WREN_PERF=${settings}`
-    ]);
+      env: { WREN_PERF: settings },
+      newInstance: true,
+      background
+    });
     // Often: a run reads what the app's processes use as each report of a
     // scene's start or end comes.
     const following = setInterval(follow, 50);

@@ -2,19 +2,20 @@
 // in the Chromium that Wren runs. Should Chromium rename a property or a
 // part of a component, the restyle does not break: that piece silently goes
 // back to Chromium's look. This names each such piece, from the pages' own
-// sources in the framework's resources.pak:
+// sources in the runtime's resources.pak:
 //
 // - every property of Chromium's it sets is still read (`var(--name`), and
 //   every one it reads is still set;
 // - every component it styles is still defined, and every part, class and
 //   attribute it reaches for still appears in Chromium's pages.
-import { readdirSync, readFileSync, realpathSync } from "fs";
+import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
 import { brotliDecompressSync, gunzipSync } from "zlib";
+import { runtimeResourcesPak } from "./platform";
 
 const folder = fileURLToPath(new URL("../extensions/wren-components/chrome-pages/", import.meta.url));
-const framework = fileURLToPath(new URL("../.wren/runtime/Wren Framework.framework/Versions/Current", import.meta.url));
+const runtime = fileURLToPath(new URL("../.wren/runtime", import.meta.url));
 
 /** Every text resource in a .pak (version 5), decompressed, joined. */
 function pakText(path: string) {
@@ -36,7 +37,7 @@ function pakText(path: string) {
 const matches = (text: string, pattern: RegExp) => new Set([...text.matchAll(pattern)].map((match) => match[1]));
 
 // What Chromium's pages have.
-const chromium = pakText(join(framework, "Resources/resources.pak"));
+const chromium = pakText(join(runtime, runtimeResourcesPak));
 const read = matches(chromium, /var\(\s*(--[\w-]+)/g);
 const set = matches(chromium, /(--[\w-]+)\s*:/g);
 const tags = matches(chromium, /(?:return|define\()\s*["']([a-z][a-z0-9]*-[a-z0-9-]+)["']/g);
@@ -68,7 +69,9 @@ for (const file of readdirSync(folder).sort()) {
   lack("attribute", matches(selectors, /\[([\w-]+)/g), attributes);
 }
 
-const version = realpathSync(framework).split("/").pop();
+const { chromium_version: version } = JSON.parse(readFileSync(join(runtime, "release.json"), "utf8")) as {
+  chromium_version: string;
+};
 if (missing.length) {
   console.error(`Chromium ${version}'s pages no longer have what chrome-pages/ restyles:`);
   for (const line of missing) console.error(`  ${line}`);

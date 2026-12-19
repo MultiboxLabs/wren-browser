@@ -1,26 +1,41 @@
 # Installs the release of Wren Runtime that wren-app.json names, as
 # `wren install` does for a contributor, and links it at .wren/runtime. The
-# release is over 400 MB, so it is kept between runs, by its version.
+# release is over 400 MB, so it is kept between runs, by runner OS and version.
 name: Install Wren Runtime
 description: Installs the Wren Runtime release that wren-app.json names.
 
 runs:
   using: composite
   steps:
-    - name: Read the Wren Runtime version
-      id: runtime
+    - name: Read the Wren Runtime version (macOS)
+      id: runtime-mac
+      if: runner.os != 'Windows'
       shell: bash
-      run: echo "version=$(jq -r .wren wren-app.json)" >> "$GITHUB_OUTPUT"
+      run: |
+        version=$(jq -r .wren wren-app.json)
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "cache-path=$HOME/.wren/runtimes/$version" >> "$GITHUB_OUTPUT"
+
+    - name: Read the Wren Runtime version (Windows)
+      id: runtime-win
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = "Stop"
+        $version = (Get-Content -Raw wren-app.json | ConvertFrom-Json).wren
+        Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$version"
+        Add-Content -Path $env:GITHUB_OUTPUT -Value "cache-path=$env:USERPROFILE\.wren\runtimes\$version"
 
     - name: Restore Wren Runtime
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ~/.wren/runtimes/${{ steps.runtime.outputs.version }}
-        key: wren-runtime-${{ steps.runtime.outputs.version }}
+        path: ${{ steps.runtime-mac.outputs.cache-path || steps.runtime-win.outputs.cache-path }}
+        key: wren-runtime-${{ runner.os }}-${{ runner.arch }}-${{ steps.runtime-mac.outputs.version || steps.runtime-win.outputs.version }}
 
     # `wren install` asks GitHub's API for the release. Without a token,
     # runners share an hourly limit by address that is often already spent.
-    - name: Install Wren Runtime
+    - name: Install Wren Runtime (macOS)
+      if: runner.os != 'Windows'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
@@ -28,3 +43,16 @@ runs:
         curl -fsSL https://wrenbrowser.com/runtime/cli/install.sh | sh
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
         "$HOME/.local/bin/wren" install --manifest wren-app.json
+
+    - name: Install Wren Runtime (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $ErrorActionPreference = "Stop"
+        irm https://wrenbrowser.com/runtime/cli/install.ps1 | iex
+        $wrenDir = "$env:LOCALAPPDATA\Programs\Wren"
+        Add-Content -Path $env:GITHUB_PATH -Value $wrenDir
+        & "$wrenDir\wren.exe" install --manifest wren-app.json
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
