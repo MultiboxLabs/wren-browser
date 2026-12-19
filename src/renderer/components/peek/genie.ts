@@ -1,34 +1,21 @@
-// Draws a peek's card bending on its way, as a genie does (motion.ts), in a
-// canvas over the box behind the peek. The page Chromium draws in a
-// <wren-view> follows a CSS transform only as a rectangle, and a genie bends,
-// so the card is drawn here, by a picture of its page, or its colour alone
-// while its page has drawn nothing, on a fine mesh of rows, each placed
-// where its spring has got to. Its corners are rounded, and its edge and
-// shadow drawn, in the card's own space, so they bend with it.
+// Draw a Peek in the canvas while its live <wren-view> cannot follow
+// the bend. The page, rounded corners, edge and shadow share one mesh.
+// Its texture coordinates stay fixed as the rows move (bend.ts).
 
+import type { Card, Frame, Size } from "./bend";
 import { linkProgram } from "@/utils/webgl";
 
-/** Where a point of the card is drawn, in points from the box's top left: `u` across it and `v` down it, each from 0 to 1. */
-export type Place = (u: number, v: number) => Point;
-
-/** Two numbers for a point: its place in the box, in points from its top left, or in the card, from 0 to 1 across it and down it. */
-export type Point = [x: number, y: number];
-
-/** A black shadow under the card, as CSS gives one: how far down it falls and how wide it blurs, in points of the card as it rests, and its opacity. */
+/** Drop and blur in points of the resting card, and the shadow's opacity. */
 export type Shadow = { drop: number; blur: number; alpha: number };
 
-/**
- * How the card looks in a frame: the radius of its top and bottom corners,
- * in points of the card as it rests, its opacity, its inner edge's opacity,
- * and its shadow, if it is drawn here.
- */
-export type Look = { corner: { top: number; bottom: number }; opacity: number; edge: number; shadow?: Shadow };
-
-// The card's mesh: rows down the card, which bend it smoothly, and a few
-// columns. Its shadow's is the same, with one more of each at every side,
-// reaching out as far as the shadow does.
+// Enough rows to follow the bend and columns to keep text from shearing
+// along the diagonals of the triangles. Only the shadow uses the outer ring.
 const ROWS = 48;
-const COLUMNS = 4;
+const COLUMNS = 16;
+// Each axis needs one more vertex than cells, plus two for the shadow.
+const VERTICES_PER_ROW = COLUMNS + 3;
+const ROW_STRIDE = VERTICES_PER_ROW * 2; // Two coordinates per vertex.
+const BUFFER_LENGTH = (ROWS + 3) * ROW_STRIDE;
 
 const VERTEX = `#version 300 es
 layout(location = 0) in vec2 place;
@@ -54,6 +41,7 @@ const CARD = `#version 300 es
 precision highp float;
 in vec2 at;
 uniform sampler2D picture;
+uniform vec4 cover;
 uniform float opacity;
 uniform float edge;
 out vec4 colour;
@@ -63,7 +51,8 @@ void main() {
   float pixel = max(fwidth(outside), 1e-4);
   float inside = clamp(0.5 - outside / pixel, 0.0, 1.0);
   float line = clamp(1.0 - abs(outside + 0.5 * pixel) / pixel, 0.0, 1.0) * edge;
-  vec3 drawn = mix(texture(picture, at).rgb, vec3(1.0), line);
+  vec3 page = mix(texture(picture, at).rgb, cover.rgb, cover.a);
+  vec3 drawn = mix(page, vec3(1.0), line);
   float alpha = inside * opacity;
   colour = vec4(drawn * alpha, alpha);
 }`;
@@ -87,9 +76,10 @@ void main() {
 /** A canvas a card can be drawn bending in. */
 export class Genie {
   private readonly gl: WebGL2RenderingContext;
-  private readonly card: { program: WebGLProgram; mesh: Mesh };
-  private readonly shadow: { program: WebGLProgram; mesh: Mesh };
-  private readonly picture: WebGLTexture;
+  private readonly card: WebGLProgram;
+  private readonly shadow: WebGLProgram;
+  private readonly mesh: Mesh;
+  private picture: WebGLTexture | null = null;
   private readonly uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
 
   /** The genie of `canvas`, or null where it can't draw one. */
@@ -105,29 +95,29 @@ export class Genie {
 
   private constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.card = { program: linkProgram(gl, VERTEX, CARD), mesh: new Mesh(gl, COLUMNS, ROWS) };
-    this.shadow = { program: linkProgram(gl, VERTEX, SHADOW), mesh: new Mesh(gl, COLUMNS + 2, ROWS + 2) };
-    // Each point's place in the card never changes; the shadow's depend on
-    // how far it reaches, which each frame says.
-    const { mesh } = this.card;
-    for (let row = 0; row <= ROWS; row++) {
-      for (let column = 0; column <= COLUMNS; column++) mesh.map(column, row, [column / COLUMNS, row / ROWS]);
-    }
-    mesh.upload("uvs");
-
-    this.picture = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, this.picture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    this.card = linkProgram(gl, VERTEX, CARD);
+    this.shadow = linkProgram(gl, VERTEX, SHADOW);
+    this.mesh = new Mesh(gl);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  /** Draws the card by `image`, a picture of its page, which it copies, or by `colour` alone, any colour CSS takes. */
-  show(image: ImageBitmap | null, colour: string) {
+  /** Copy the capture, retaining any background colour still covering it during the reveal. */
+  show(image: ImageBitmap | null, colour: string, cover = 0) {
     const gl = this.gl;
+    gl.useProgram(this.card);
+    const overlay = this.uniform(this.card, "cover");
+    if (image && cover > 0) {
+      const [r, g, b] = rgba(colour);
+      gl.uniform4f(overlay, r / 255, g / 255, b / 255, cover);
+    } else {
+      gl.uniform4f(overlay, 0, 0, 0, 0);
+    }
+    this.picture ??= gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.picture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     if (image) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -139,14 +129,10 @@ export class Genie {
     }
   }
 
-  /**
-   * Draws a frame: each point of the card where `place` puts it, in a box
-   * the size of `box`, the card the size of `card` as it rests, looking as
-   * `look` says.
-   */
-  draw(box: { width: number; height: number }, card: { width: number; height: number }, place: Place, look: Look) {
+  /** Draw a frame in the canvas, with corners and shadow measured in the resting card's space. */
+  draw(box: Size, card: Card, frame: Frame, edge: number, shadow?: Shadow) {
     const gl = this.gl;
-    const canvas = gl.canvas as HTMLCanvasElement;
+    const canvas = gl.canvas;
     const scale = window.devicePixelRatio || 1;
     const width = Math.round(box.width * scale);
     const height = Math.round(box.height * scale);
@@ -158,11 +144,8 @@ export class Genie {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    const { mesh } = this.card;
-    for (let row = 0; row <= ROWS; row++) {
-      for (let column = 0; column <= COLUMNS; column++) mesh.place(column, row, place(column / COLUMNS, row / ROWS));
-    }
-    mesh.upload("places");
+    const reach = shadow ? shadow.drop + shadow.blur + 1 : 0;
+    this.mesh.update(frame.row, reach / Math.max(1, card.width), reach / Math.max(1, card.height));
 
     const largest = Math.min(card.width, card.height) / 2;
     const shared = (program: WebGLProgram) => {
@@ -171,76 +154,32 @@ export class Genie {
       gl.uniform2f(this.uniform(program, "size"), card.width, card.height);
       gl.uniform2f(
         this.uniform(program, "corners"),
-        Math.min(look.corner.top, largest),
-        Math.min(look.corner.bottom, largest)
+        Math.min(frame.corner.top, largest),
+        Math.min(frame.corner.bottom, largest)
       );
-      gl.uniform1f(this.uniform(program, "opacity"), look.opacity);
+      gl.uniform1f(this.uniform(program, "opacity"), frame.opacity);
     };
 
-    if (look.shadow && look.shadow.alpha > 0) {
-      const { drop, blur, alpha } = look.shadow;
-      // As far out as the shadow shows: where it drops to, and its blur's
-      // fade past that (SHADOW).
-      this.placeShadow(card, drop + blur + 1);
-      shared(this.shadow.program);
-      gl.uniform3f(this.uniform(this.shadow.program, "shadow"), drop, blur, alpha);
-      this.shadow.mesh.draw();
+    if (shadow && shadow.alpha > 0) {
+      shared(this.shadow);
+      gl.uniform3f(this.uniform(this.shadow, "shadow"), shadow.drop, shadow.blur, shadow.alpha);
+      this.mesh.draw("shadow");
     }
 
-    shared(this.card.program);
-    gl.uniform1f(this.uniform(this.card.program, "edge"), look.edge);
-    mesh.draw();
+    shared(this.card);
+    gl.uniform1f(this.uniform(this.card, "edge"), edge);
+    this.mesh.draw("card");
   }
 
-  /**
-   * Draws nothing, and lets go of the picture and of the canvas's size, which
-   * would otherwise hold a page-sized picture and drawing in the GPU's memory
-   * until the window closes. `show` must come before the next `draw`.
-   */
+  /** Release the drawing surface, the full capture and all its mip levels. */
   clear() {
+    if (!this.picture) return;
     const gl = this.gl;
-    const canvas = gl.canvas as HTMLCanvasElement;
-    canvas.width = 1;
-    canvas.height = 1;
-    gl.clearColor(0, 0, 0, 0);
+    gl.deleteTexture(this.picture);
+    this.picture = null;
+    gl.canvas.width = 1;
+    gl.canvas.height = 1;
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.bindTexture(gl.TEXTURE_2D, this.picture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  }
-
-  // Places the shadow's mesh: the card's, as it is placed, with a ring round
-  // it `reach` points of the card further out, each edge's rows and columns
-  // carried straight on, so the ring is as wide, for how small the card is
-  // drawn there, as the shadow.
-  private placeShadow(card: { width: number; height: number }, reach: number) {
-    const from = this.card.mesh;
-    const to = this.shadow.mesh;
-    const across = reach / card.width;
-    const down = reach / card.height;
-    // A point of the card's row `row`, or one carried on past its ends.
-    const inRow = (column: number, row: number): Point => {
-      if (column < 0) return past(from.placeOf(0, row), from.placeOf(COLUMNS, row), across);
-      if (column > COLUMNS) return past(from.placeOf(COLUMNS, row), from.placeOf(0, row), across);
-      return from.placeOf(column, row);
-    };
-    // Past the top and bottom rows, carried on by as many of the gaps
-    // between the rows there as the reach is of the card's height.
-    const at = (column: number, row: number): Point => {
-      if (row < 0) return past(inRow(column, 0), inRow(column, 1), down * ROWS);
-      if (row > ROWS) return past(inRow(column, ROWS), inRow(column, ROWS - 1), down * ROWS);
-      return inRow(column, row);
-    };
-    const share = (index: number, count: number, beyond: number) =>
-      index < 0 ? -beyond : index > count ? 1 + beyond : index / count;
-    for (let row = -1; row <= ROWS + 1; row++) {
-      for (let column = -1; column <= COLUMNS + 1; column++) {
-        to.place(column + 1, row + 1, at(column, row));
-        to.map(column + 1, row + 1, [share(column, COLUMNS, across), share(row, ROWS, down)]);
-      }
-    }
-    to.upload("places");
-    to.upload("uvs");
   }
 
   // The uniform `name` of `program`, looked up once.
@@ -252,77 +191,94 @@ export class Genie {
   }
 }
 
-// A grid of points `columns` by `rows` cells, drawn as two triangles a
-// cell. Each point has a place in the box and a place in the card, which
-// reach the program once `upload`ed.
+// The first indices cover the card. Drawing the rest as well extends
+// the same surface past all four edges for the shadow.
 class Mesh {
   private readonly gl: WebGL2RenderingContext;
-  private readonly columns: number;
-  private readonly values: { places: Float32Array; uvs: Float32Array };
-  private readonly buffers: { places: WebGLBuffer; uvs: WebGLBuffer };
   private readonly vertices: WebGLVertexArrayObject;
-  private readonly count: number;
+  private readonly positions = new Float32Array(BUFFER_LENGTH);
+  private readonly uvs = new Float32Array(BUFFER_LENGTH);
+  private readonly positionBuffer: WebGLBuffer;
+  private readonly uvBuffer: WebGLBuffer;
+  private readonly count: { card: number; shadow: number };
+  private across = -1;
+  private down = -1;
 
-  constructor(gl: WebGL2RenderingContext, columns: number, rows: number) {
+  constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.columns = columns;
-    const size = (rows + 1) * (columns + 1) * 2;
-    this.values = { places: new Float32Array(size), uvs: new Float32Array(size) };
     this.vertices = gl.createVertexArray();
     gl.bindVertexArray(this.vertices);
-    // At the locations the vertex shader gives them.
-    this.buffers = { places: attribute(gl, 0, this.values.places), uvs: attribute(gl, 1, this.values.uvs) };
-    const triangles: number[] = [];
-    for (let row = 0; row < rows; row++) {
-      for (let column = 0; column < columns; column++) {
-        const a = row * (columns + 1) + column;
-        const b = a + columns + 1;
-        triangles.push(a, a + 1, b, a + 1, b + 1, b);
+    this.positionBuffer = attribute(gl, 0, this.positions);
+    this.uvBuffer = attribute(gl, 1, this.uvs);
+
+    const card: number[] = [];
+    const ring: number[] = [];
+    for (let row = 0; row < ROWS + 2; row++) {
+      for (let column = 0; column < COLUMNS + 2; column++) {
+        const outside = row === 0 || column === 0 || row > ROWS || column > COLUMNS;
+        const a = row * VERTICES_PER_ROW + column;
+        const b = a + VERTICES_PER_ROW;
+        (outside ? ring : card).push(a, a + 1, b, a + 1, b + 1, b);
       }
     }
+    this.count = { card: card.length, shadow: card.length + ring.length };
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.STATIC_DRAW);
-    this.count = triangles.length;
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([...card, ...ring]), gl.STATIC_DRAW);
     gl.bindVertexArray(null);
   }
 
-  /** Where the point at `column` and `row` is placed in the box. */
-  placeOf(column: number, row: number): Point {
-    const index = this.indexOf(column, row);
-    return [this.values.places[index], this.values.places[index + 1]];
-  }
+  /** Sample each horizontal row once. Only the positions change during travel. */
+  update(rowAt: Frame["row"], across: number, down: number) {
+    if (this.across !== across || this.down !== down) this.map(across, down);
+    const points = this.positions;
+    for (let row = 0; row <= ROWS; row++) {
+      const { left, width, y } = rowAt(row / ROWS);
+      let index = (row + 1) * ROW_STRIDE;
+      for (let column = 0; column < VERTICES_PER_ROW; column++) {
+        points[index] = left + width * this.uvs[index];
+        points[index + 1] = y;
+        index += 2;
+      }
+    }
 
-  /** Places the point at `column` and `row` at `point` in the box. */
-  place(column: number, row: number, point: Point) {
-    this.values.places.set(point, this.indexOf(column, row));
-  }
-
-  /** Maps the point at `column` and `row` to `uv` in the card, each from 0 to 1 across it and down it. */
-  map(column: number, row: number, uv: Point) {
-    this.values.uvs.set(uv, this.indexOf(column, row));
-  }
-
-  upload(values: "places" | "uvs") {
+    // Continue the slope of each end past the card by the shadow's reach.
+    const extra = down * ROWS;
+    for (let i = 0; i < ROW_STRIDE; i++) {
+      const top = ROW_STRIDE + i;
+      const bottom = (ROWS + 1) * ROW_STRIDE + i;
+      points[top - ROW_STRIDE] = points[top] + (points[top] - points[top + ROW_STRIDE]) * extra;
+      points[bottom + ROW_STRIDE] = points[bottom] + (points[bottom] - points[bottom - ROW_STRIDE]) * extra;
+    }
     const gl = this.gl;
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[values]);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.values[values]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, points);
   }
 
-  draw() {
+  draw(layer: "card" | "shadow") {
     const gl = this.gl;
     gl.bindVertexArray(this.vertices);
-    gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0);
+    gl.drawElements(gl.TRIANGLES, this.count[layer], gl.UNSIGNED_SHORT, 0);
     gl.bindVertexArray(null);
   }
 
-  private indexOf(column: number, row: number): number {
-    return (row * (this.columns + 1) + column) * 2;
+  // The entire page always maps to the inner grid. Only the shadow
+  // samples coordinates beyond it, measured in fractions of the card.
+  private map(across: number, down: number) {
+    this.across = across;
+    this.down = down;
+    const share = (index: number, count: number, beyond: number) =>
+      index < 0 ? -beyond : index > count ? 1 + beyond : index / count;
+    let index = 0;
+    for (let row = -1; row <= ROWS + 1; row++) {
+      for (let column = -1; column <= COLUMNS + 1; column++) {
+        this.uvs[index++] = share(column, COLUMNS, across);
+        this.uvs[index++] = share(row, ROWS, down);
+      }
+    }
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.uvs);
   }
-}
-
-// `a` carried on past itself, away from `b`, by `by` of the way between them.
-function past(a: Point, b: Point, by: number): Point {
-  return [a[0] + (a[0] - b[0]) * by, a[1] + (a[1] - b[1]) * by];
 }
 
 // A buffer of `values`, two to a point, fed to the attribute at `location`

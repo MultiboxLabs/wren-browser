@@ -1,35 +1,15 @@
-// How a peek comes and goes (peek.tsx).
-//
-// Its card grows out of where the pointer was as the peek came, most often
-// the link it was opened from, as a genie does, and goes back into it as it
-// closes, its sides bending in toward the link on the way (bend.ts). Its
-// corners shrink toward the link's and stay round, and it fades only over
-// the last of its way back. The buttons pop in beside the card once it
-// has landed. Expanding, the page takes the whole box's size at once, and
-// the card's frame grows round it to fill the box, taking on a tab's look.
-// With Reduced Motion, everything fades only. The tabs behind darken and
-// brighten by themselves as the peek comes and goes (peek.css).
-//
-// The card bends on its way, which the page in it can't, so it is drawn in a
-// canvas meanwhile (genie.ts), and its page is hidden until it has landed:
-// by its colour as it comes, as its page has drawn nothing yet, and by the
-// picture of its last frame as it goes, once its tab has closed. A card
-// going back stops once a tab behind it has gone, as it has nowhere to go
-// into. The card is the peek's slot in tab-view.tsx, which this page doesn't
-// render, so it is hidden and moved by hand, as are the buttons, so they
-// keep time with it.
+// Peek owns the buttons, but tab-view.tsx owns the live card and the
+// shared canvas. Hide the live page while the canvas bends towards or
+// away from the link. On entry the canvas shows the card's colour until
+// it lands. On close it keeps drawing the last capture after unmount.
+// During expansion a stationary capture covers the page as it resizes.
 
-import { Genie, type Place, type Shadow } from "./genie";
-import { type Bend, bendOf, type Rect } from "./bend";
+import { Genie, type Shadow } from "./genie";
+import { type Card, FADE_DURATION, flatFrame, linkAt, type Travel, travelOf } from "./bend";
 import { cssEase, EASE_DRAWER, prefersReducedMotion } from "@/utils/motion";
-import { clamp, mix, remaining, sample, settling, smoothstep } from "@/utils/spring";
+import { clamp, mix, remaining, sample, settling } from "@/utils/spring";
 
-/**
- * A peek's parts that move: its card (the slot), the canvas it is drawn in on
- * its way, which shares its box, the buttons, whether they are glass
- * (button-glass.css), and the tabs behind it, whose darkening lifts as it
- * expands.
- */
+/** The live slot, its shared canvas, the controls and the tabs behind it. */
 export type PeekParts = {
   card: HTMLElement;
   canvas: HTMLCanvasElement;
@@ -38,110 +18,92 @@ export type PeekParts = {
   behind: HTMLElement[];
 };
 
-/**
- * The pictures of its page a peek is drawn from, as it expands and as it
- * goes back: as large as the page, and taken where policy forbids pictures
- * of pages too, as they stay in Wren's own UI.
- */
+/** Full-size captures for closing and expanding stay inside Wren's UI, even on pages that forbid screenshots. */
 export const PICTURE: WrenViewCaptureOptions = { ignorePolicy: true };
 
-// What the card grows out of: a link's size round the pointer, and how
-// round its corners are there.
-const LINK = { width: 80, height: 20, corner: 4 };
-// The longest a frame of the card's way may take, in seconds, before the way
-// waits for it.
+// Cap elapsed time per frame so a busy page can't skip most of the bend.
 const LONGEST_FRAME = 1 / 30;
-// Closing, the card fades out over the last of its way back, once it is
-// nearly in the link, so it is seen going all the way into it.
-const FADE_AT = 0.25;
-// Opening, how long the card's colour takes to give way to its page once
-// it has landed.
+// Seconds to reveal the live page once the card lands.
 const REVEAL = 0.1;
-// Expanding: quick, most of the way made in its first few frames, so it
-// reads as fast, but less of it in the very first than a strong ease-out
-// makes, which reads as a jump. Its inner edge stays until the frame has
-// made `edgeFadesAt` of its way, and fades over the rest: on a dark page
-// over a dark tab, the edge alone shows the frame growing.
+// Keep the inner edge until the end of expansion. It can be the only
+// visible sign of the frame growing over a similarly dark page.
 const EXPAND = { duration: 0.17, ease: cssEase(EASE_DRAWER), edgeFadesAt: 0.85 };
-// The buttons: a pop from small with a little overshoot, one after another,
-// fading in. Glass drops under a transform or an opacity, so glass buttons
-// pop by --glass-scale and fade only their glyphs, by --glass-opacity
-// (button-glass.css).
+// A transform or opacity on a glass button drops its glass. Scale it
+// with --glass-scale and fade only its glyph (button-glass.css).
 const BUTTON = { from: 0.4, response: 0.32, damping: 0.7, stagger: 0.05, fade: 0.14 };
-// Reduced Motion's fades.
-const FADE = 0.15;
 
-// Each canvas's genie, made the first time it is asked for.
+// The renderer lives as long as the canvas's WebGL context.
 const genies = new WeakMap<HTMLCanvasElement, Genie | null>();
-// What stops the card each canvas is drawing on its way, and whether it is
-// going, which goes on after its peek has closed.
-const drawing = new WeakMap<HTMLCanvasElement, { stop: () => void; closing: boolean }>();
+// A dismissal can interrupt an entrance at the last frame drawn. The
+// canvas outlives both cards when one Peek replaces another.
+type Drawing = {
+  parts: PeekParts;
+  phase: "enter" | "reveal" | "close";
+  open: number;
+  stop: () => void;
+};
+const drawing = new WeakMap<HTMLCanvasElement, Drawing>();
 // What puts each expanding card and the tabs behind it back as they were.
 const restoring = new WeakMap<HTMLElement, () => void>();
 
-/**
- * Brings the peek in, out of `from` in the page (`Peek.from`), or out of
- * the card's middle without it, and answers once its card has landed and
- * its page shows.
- */
+/** Open from the pointer or the card's centre, then reveal the live page. */
 export async function enterPeek(parts: PeekParts, from: [number, number] | null) {
   stop(parts);
-  const genie = genieOf(parts.canvas);
-  if (prefersReducedMotion() || !genie) {
-    void fade(parts.card, 0, 1, FADE, false);
+  const genie = prefersReducedMotion() ? null : genieOf(parts.canvas);
+  if (!genie) {
+    fade(parts.card, 0, 1);
     for (const button of parts.buttons) {
       if (parts.glass) fadeGlyph(button);
-      else void fade(button, 0, 1, FADE, false);
+      else fade(button, 0, 1);
     }
     return;
   }
   for (const button of parts.buttons) button.style.opacity = "0";
   genie.show(null, colourOf(parts.card));
-  if (!(await travel(parts, genie, from, true))) return;
-  // Its page shows once it has landed, fading in through the card as it was
-  // drawn rather than taking its place at once, and the buttons then come.
+  if (!(await travel(parts, genie, from, "enter"))) return;
+
   const pop = parts.glass ? popInGlass : popIn;
   parts.buttons.forEach((button, index) => pop(button, index * BUTTON.stagger));
-  const reveal = parts.canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
+  const { canvas } = parts;
+  const reveal = canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
     duration: REVEAL * 1000,
     easing: "ease-out",
     fill: "forwards"
   });
-  // Held faded until the canvas is clear, so it never shows the card again.
-  // Stopped, `stop` clears it.
-  const revealed = await reveal.finished.then(
-    () => true,
-    () => false
-  );
-  if (revealed) {
+  // Clear the solid card before releasing the animation's final opacity.
+  const clear = () => {
+    drawing.delete(canvas);
     genie.clear();
     reveal.cancel();
-  }
+  };
+  const current: Drawing = { parts, phase: "reveal", open: 1, stop: clear };
+  drawing.set(canvas, current);
+  await finished(reveal);
+  if (drawing.get(canvas) === current) clear();
 }
 
-/**
- * Takes the closed peek back into `from` (as `enterPeek`), drawn by
- * `picture` of its last frame, or its colour without one, and answers once
- * it has gone. Its page and buttons are hidden at once, and the canvas draws
- * the card: the canvas isn't the peek's (tab-view.tsx), and goes on drawing
- * once the peek has left the page. It takes `picture`, and closes it
- * however it goes, as the genie copies it.
- */
+/** Close from the last visible frame. Release the capture as soon as WebGL has copied it. */
 export async function closePeek(parts: PeekParts, from: [number, number] | null, picture: ImageBitmap | null) {
+  const current = drawing.get(parts.canvas);
+  const entering = current?.parts.card === parts.card ? current : undefined;
+  const start = entering?.phase === "enter" ? entering.open : 1;
   let genie: Genie | null;
   try {
+    // Freeze the visible mix before cancelling the reveal. Otherwise the
+    // whole captured page flashes into view on the first closing frame.
+    const cover = entering?.phase === "reveal" ? Number(getComputedStyle(parts.canvas).opacity) : 0;
     stop(parts);
     for (const button of parts.buttons) button.style.opacity = "0";
     genie = genieOf(parts.canvas);
-    genie?.show(picture, colourOf(parts.card));
+    genie?.show(start < 1 ? null : picture, colourOf(parts.card), cover);
   } finally {
     picture?.close();
   }
   if (!genie) {
-    await fade(parts.card, 1, 0, FADE);
+    await finished(fade(parts.card, 1, 0));
     return;
   }
-  await travel(parts, genie, from, false, prefersReducedMotion());
+  await travel(parts, genie, from, prefersReducedMotion() ? "fade" : { closeFrom: start });
 }
 
 /**
@@ -179,7 +141,7 @@ export async function expandPeek(parts: PeekParts, join: string | undefined) {
   const face = faceOf(card);
   const page = face?.querySelector<HTMLElement>(":scope > [data-peek-page]");
   if (prefersReducedMotion() || !face || !page) {
-    const brightening = brighten(FADE, "ease-out");
+    const brightening = brighten(FADE_DURATION, "ease-out");
     restoring.set(card, () => {
       for (const animation of brightening) animation.cancel();
     });
@@ -259,148 +221,105 @@ export async function expandPeek(parts: PeekParts, join: string | undefined) {
   await Promise.all([...growing, ...brightening].map((animation) => animation.finished));
 }
 
-/**
- * Stops whatever of the peek is moving, leaving each part as it rests; but
- * with `keepClosing`, not a card on its way back, which goes on once its
- * peek has closed.
- */
+/** On unmount, let a closing card or a new Peek keep using the shared canvas. */
 export function stop(parts: PeekParts, { keepClosing = false } = {}) {
-  const drawn = drawing.get(parts.canvas);
-  const goingOn = drawn?.closing && keepClosing;
-  if (drawn && !goingOn) drawn.stop();
-  restoring.get(parts.card)?.();
-  restoring.delete(parts.card);
-  for (const animation of parts.canvas.getAnimations()) animation.cancel();
-  // Not while a card goes on back, as clearing lets go of its picture, and
-  // it would be drawn black from there on.
-  if (!goingOn) genies.get(parts.canvas)?.clear();
-  for (const part of [parts.card, ...parts.buttons]) {
+  const { canvas, card, buttons } = parts;
+  const current = drawing.get(canvas);
+  const keepDrawing = keepClosing && current && (current.phase === "close" || current.parts.card !== card);
+  if (!keepDrawing) {
+    if (current) current.stop();
+    else genies.get(canvas)?.clear();
+  }
+  restoring.get(card)?.();
+  restoring.delete(card);
+  for (const part of [card, ...buttons]) {
     for (const animation of part.getAnimations()) animation.cancel();
     part.style.opacity = "";
   }
 }
 
-// Draws the card's way out of the link and in, or back, in the canvas, its
-// page hidden meanwhile, and answers whether it got there. As it comes, its
-// page shows once it has landed; as it goes, it stays hidden, and it stops
-// once a tab behind it has left the page, closed with it. A card that is
-// `still`, as Reduced Motion has it, stays where it rests and fades.
-function travel(
-  parts: PeekParts,
-  genie: Genie,
-  from: [number, number] | null,
-  opening: boolean,
-  still = false
-): Promise<boolean> {
+// The canvas shares the card's box. A Peek opened without a pointer
+// starts at the card's centre.
+function travel(parts: PeekParts, genie: Genie, from: [number, number] | null, motion: Travel): Promise<boolean> {
   const { card, canvas, behind } = parts;
-  // The canvas shares the card's box, so the card's place in it is its own.
   const box = canvas.getBoundingClientRect();
-  const rest: Rect = { left: card.offsetLeft, top: card.offsetTop, width: card.offsetWidth, height: card.offsetHeight };
-  // The link round the pointer; round the card's middle without one.
+  const face = faceOf(card) ?? card;
+  const rest: Card = {
+    left: card.offsetLeft,
+    top: card.offsetTop,
+    width: card.offsetWidth,
+    height: card.offsetHeight,
+    corner: cornerOf(face)
+  };
   const x = from ? from[0] - box.left : rest.left + rest.width / 2;
   const y = from ? from[1] - box.top : rest.top + rest.height / 2;
-  const link: Rect = { left: x - LINK.width / 2, top: y - LINK.height / 2, width: LINK.width, height: LINK.height };
-
-  const bend = still ? standing(rest) : bendOf(rest, link, box.height, opening);
-  const { duration } = bend;
-  const fadeAt = still ? 1 : FADE_AT;
-  const face = faceOf(card) ?? card;
-  const corner = cornerOf(face);
+  const { duration, at } = travelOf(rest, linkAt(box, x, y), motion);
+  const closing = motion !== "enter";
   const edge = edgeOf();
   const shadow = shadowOf(face);
 
-  // A frame, its shadow drawn with it unless `shadowed` is false.
-  const frame = (t: number, shadowed = true) => {
-    const { place, scale, away, left } = bend.at(t);
-    // Each edge's corners turn into the link's as that edge nears it, and
-    // are drawn larger in the card as it is drawn smaller, so they look the
-    // same size on the way.
-    const cornerAt = (amount: number, small: number) => mix(corner, LINK.corner, amount) / small;
-    const opacity = opening ? 1 : smoothstep(clamp(left / fadeAt, 0, 1));
-    genie.draw(box, rest, place, {
-      corner: { top: cornerAt(away.top, scale.top), bottom: cornerAt(away.bottom, scale.bottom) },
-      opacity,
-      edge,
-      shadow: shadowed ? shadow : undefined
-    });
-  };
-
   card.style.opacity = "0";
-  frame(0);
+  if (duration === 0) {
+    genie.clear();
+    return Promise.resolve(true);
+  }
+
+  const first = at(0);
+  genie.draw(box, rest, first, edge, shadow);
   return new Promise((resolve) => {
     let last: number | null = null;
     let elapsed = 0;
     let request = 0;
-    const end = (landed: boolean) => {
+    const end = (completed: boolean) => {
       cancelAnimationFrame(request);
       drawing.delete(canvas);
-      // Landed, its page shows under the card as it rests, which then
-      // gives way to it (`enterPeek`); and its shadow, which the card's own
-      // then draws.
-      if (opening && landed) frame(duration, false);
+      // On landing the live card takes over the shadow immediately.
+      // The canvas stays above it until enterPeek fades it away.
+      if (completed && !closing) genie.draw(box, rest, at(duration), edge);
       else genie.clear();
-      if (opening || !landed) card.style.opacity = "";
-      resolve(landed);
+      if (!completed || !closing) card.style.opacity = "";
+      resolve(completed);
     };
-    drawing.set(canvas, { stop: () => end(false), closing: !opening });
-    // Timed from the first frame drawn, so none of the way is lost while the
-    // page is busy bringing the peek in; and a frame late, as Chromium makes
-    // the peek's page, moves it on by `LONGEST_FRAME` at most, so the card
-    // slows rather than jumps.
+    const current: Drawing = { parts, stop: () => end(false), phase: closing ? "close" : "enter", open: first.open };
+    drawing.set(canvas, current);
+
+    // Start the clock on the first animation frame. The initial position
+    // is already drawn, even if opening the page kept the renderer busy.
     const step = (now: number) => {
-      if (!opening && behind.some((tab) => !tab.isConnected)) return end(false);
-      elapsed += Math.min(now - (last ?? now), LONGEST_FRAME * 1000);
+      if (closing && behind.some((tab) => !tab.isConnected)) return end(false);
+      if (last !== null) {
+        elapsed += Math.min((now - last) / 1000, LONGEST_FRAME);
+        if (elapsed >= duration) return end(true);
+        const frame = at(elapsed);
+        current.open = frame.open;
+        genie.draw(box, rest, frame, edge, shadow);
+      }
       last = now;
-      const t = elapsed / 1000;
-      if (t >= duration) return end(true);
-      frame(t);
       request = requestAnimationFrame(step);
     };
     request = requestAnimationFrame(step);
   });
 }
 
-// Reduced Motion's way back: the card stays where it rests, all of it
-// leaving over `FADE`.
-function standing(rest: Rect): Bend {
-  const place = placeOf(rest);
-  return {
-    duration: FADE,
-    at: (t) => ({ place, scale: { top: 1, bottom: 1 }, away: { top: 0, bottom: 0 }, left: 1 - t / FADE })
-  };
-}
-
-// Draws `picture` of the peek's page over its page, still, in the canvas,
-// and answers the genie that draws it, to clear it; null without a picture
-// or a genie. It takes `picture`, and closes it however it goes, as the
-// genie copies it.
+// Hold the old page in place until the expanded one has drawn at its new size.
 function coverPage(parts: PeekParts, face: HTMLElement, page: HTMLElement, picture: ImageBitmap | null) {
   try {
     const genie = picture ? genieOf(parts.canvas) : null;
     if (!genie) return null;
     const { card, canvas } = parts;
-    const shown: Rect = {
+    const shown: Card = {
       left: card.offsetLeft,
       top: card.offsetTop + page.offsetTop,
       width: page.offsetWidth,
-      height: page.offsetHeight
+      height: page.offsetHeight,
+      corner: cornerOf(face)
     };
-    const corner = cornerOf(face);
     genie.show(picture, colourOf(card));
-    genie.draw(canvas.getBoundingClientRect(), shown, placeOf(shown), {
-      corner: { top: corner, bottom: corner },
-      opacity: 1,
-      edge: edgeOf()
-    });
+    genie.draw(canvas.getBoundingClientRect(), shown, flatFrame(shown), edgeOf());
     return genie;
   } finally {
     picture?.close();
   }
-}
-
-// Each point of a card drawn still at `rect`.
-function placeOf(rect: Rect): Place {
-  return (u, v) => [rect.left + u * rect.width, rect.top + v * rect.height];
 }
 
 // The card's frame in its slot (tab-view.tsx), which draws its corners.
@@ -469,11 +388,27 @@ function tabLook(box: HTMLElement, join: string | undefined): Keyframe {
   return look;
 }
 
-// The canvas's genie, made the first time it is asked for; null where it
-// can't draw one.
+// A lost context invalidates the mesh and programs. Restore the live UI
+// straight away and use the fade until the canvas can draw again.
 function genieOf(canvas: HTMLCanvasElement): Genie | null {
-  if (!genies.has(canvas)) genies.set(canvas, Genie.of(canvas));
-  return genies.get(canvas) ?? null;
+  const cached = genies.get(canvas);
+  if (cached !== undefined) return cached;
+  const genie = Genie.of(canvas);
+  genies.set(canvas, genie);
+  if (!genie) return null;
+
+  canvas.addEventListener(
+    "webglcontextlost",
+    (event) => {
+      event.preventDefault();
+      genies.set(canvas, null);
+      const current = drawing.get(canvas);
+      if (current) stop(current.parts);
+      canvas.addEventListener("webglcontextrestored", () => genies.delete(canvas), { once: true });
+    },
+    { once: true }
+  );
+  return genie;
 }
 
 // Pops `button` in after `delay` seconds, shown at its start until then.
@@ -516,17 +451,21 @@ function popInGlass(button: HTMLElement, delay: number) {
 function fadeGlyph(button: HTMLElement) {
   button.style.opacity = "";
   button.animate([{ "--glass-opacity": 0 }, { "--glass-opacity": 1 }], {
-    duration: FADE * 1000,
+    duration: FADE_DURATION * 1000,
     easing: "ease-out"
   });
 }
 
-// Fades `part` from `from` to `to` over `duration` seconds, and holds it
-// there, unless `hold` is false.
-function fade(part: HTMLElement, from: number, to: number, duration: number, hold = true) {
+// Leave the card hidden after a fallback exit until its slot is removed.
+function fade(part: HTMLElement, from: number, to: number) {
   return part.animate([{ opacity: from }, { opacity: to }], {
-    duration: duration * 1000,
+    duration: FADE_DURATION * 1000,
     easing: "ease-out",
-    fill: hold ? "forwards" : "none"
-  }).finished;
+    fill: to === 0 ? "forwards" : "none"
+  });
+}
+
+// Stopping a Peek cancels its animations and rejects their finished promises.
+function finished(animation: Animation) {
+  return animation.finished.catch(() => {});
 }

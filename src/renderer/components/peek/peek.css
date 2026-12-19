@@ -10,19 +10,21 @@
   --peek-edge: 0.22;
 }
 
-/* The tabs behind a peek, its tab and the other of its split, darkened
-   whole, page and frame together (tab-view.tsx), coming on as the peek
-   comes and lifting as it goes, after it has closed too. They stay darkened
-   while hidden, so switching back to the peek doesn't darken them again. An
-   overlay over them never quite matched the page's corners, which are drawn
-   apart from this page: of the same shape, their light showed through its
-   edge as an arc, and of a tighter one, its own corner showed. */
+/* Dim both tabs of a split with the card's sweep. Applying the filter
+   directly keeps the rounded corners aligned with the live page. Keep
+   hidden tabs dimmed so switching back doesn't replay the transition. */
 .tab-slot {
-  transition: filter 0.2s var(--ease-out-strong);
+  transition: filter 0.3s var(--ease-leave);
 }
 .tab-slot[data-behind-peek] {
   filter: brightness(0.55);
-  transition-duration: 0.25s;
+  transition-duration: 0.32s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-slot,
+  .tab-slot[data-behind-peek] {
+    transition-duration: 0.15s;
+  }
 }
 
 /* The peek's card, standing over the tabs behind: a deeper shadow, and no
