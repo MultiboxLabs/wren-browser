@@ -14,6 +14,7 @@ use self::windows as current;
 use macos as current;
 
 mod apps;
+mod context_menu;
 mod files;
 mod installed_apps;
 mod keyboard;
@@ -26,6 +27,11 @@ mod updater;
 mod window;
 
 pub use apps::{RunningApp, frontmost_other_app};
+#[cfg_attr(not(target_os = "windows"), allow(unused_imports))]
+pub use context_menu::{
+    ContextMenuAnchor, ContextMenuEntry, ContextMenuHandle, windows_close_context_menu,
+    windows_cursor_screen_pos, windows_show_context_menu, windows_update_context_menu,
+};
 pub use files::{file_kind, file_thumbnail, file_type_icon};
 pub use installed_apps::{installed_app_icon, is_app_installed, macos_app_preferences};
 pub use keyboard::{Key, KeyWatch};
