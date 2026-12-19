@@ -105,6 +105,7 @@
   "download": {
     "open": "Open",
     "showInFinder": "Show in Finder",
+    "showInExplorer": "Show in File Explorer",
     "copyDownloadLink": "Copy Download Link",
     "alwaysOpenFilesOfThisType": "Always Open Files of This Type",
     "removeFromList": "Remove from List"

@@ -22,6 +22,7 @@ import { browser, groups, items, pins } from "@/ipc";
 import type { ItemRef } from "@/ipc";
 import { type FolderItem, type GroupItem, type Item, itemKey, type TabItem } from "@/state/items";
 import { strings } from "@/strings";
+import { modifiersOf } from "@/utils/shortcut";
 import { refOf } from "./item-drag";
 import type { Marking } from "./marking";
 
@@ -36,11 +37,14 @@ function menuRef(item: Item, side: number): ItemRef | null {
   return tab == null ? null : { tab };
 }
 
-/** The keys held with a press that mark a row: Command, or Shift. */
+/** The keys held with a press that mark a row: Command (Ctrl on non-macOS), or Shift. */
 export type Held = { command: boolean; shift: boolean };
 
 /** The keys that mark a row, as they are held with a press or a click. */
-export const heldIn = (event: PointerEvent | MouseEvent): Held => ({ command: event.metaKey, shift: event.shiftKey });
+export const heldIn = (event: PointerEvent | MouseEvent): Held => ({
+  command: modifiersOf(event).primary ?? false,
+  shift: event.shiftKey
+});
 
 export type ItemActions = {
   /**

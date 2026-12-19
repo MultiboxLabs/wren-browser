@@ -114,12 +114,22 @@ describe("defaultIndex, fillOf, isOpenTab, switchesToTab", () => {
 });
 
 describe("openHowOf, dispositionFor, bangDisposition", () => {
-  test("openHowOf maps modifier keys cleanly", () => {
-    expect(openHowOf({ metaKey: false, altKey: false, shiftKey: false })).toBe("default");
-    expect(openHowOf({ metaKey: true, altKey: false, shiftKey: false })).toBe("background-tab");
-    expect(openHowOf({ metaKey: true, altKey: false, shiftKey: true })).toBe("new-tab");
-    expect(openHowOf({ metaKey: false, altKey: false, shiftKey: true })).toBe("new-window");
-    expect(openHowOf({ metaKey: false, altKey: true, shiftKey: false })).toBe("new-tab");
+  test("openHowOf maps modifier keys cleanly on macOS", () => {
+    expect(openHowOf({ metaKey: false, ctrlKey: false, altKey: false, shiftKey: false }, true)).toBe("default");
+    expect(openHowOf({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: false }, true)).toBe("background-tab");
+    expect(openHowOf({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: true }, true)).toBe("new-tab");
+    expect(openHowOf({ metaKey: false, ctrlKey: true, altKey: false, shiftKey: false }, true)).toBe("default");
+    expect(openHowOf({ metaKey: false, ctrlKey: false, altKey: false, shiftKey: true }, true)).toBe("new-window");
+    expect(openHowOf({ metaKey: false, ctrlKey: false, altKey: true, shiftKey: false }, true)).toBe("new-tab");
+  });
+
+  test("openHowOf maps modifier keys cleanly on non-macOS", () => {
+    expect(openHowOf({ metaKey: false, ctrlKey: false, altKey: false, shiftKey: false }, false)).toBe("default");
+    expect(openHowOf({ metaKey: false, ctrlKey: true, altKey: false, shiftKey: false }, false)).toBe("background-tab");
+    expect(openHowOf({ metaKey: false, ctrlKey: true, altKey: false, shiftKey: true }, false)).toBe("new-tab");
+    expect(openHowOf({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: false }, false)).toBe("default");
+    expect(openHowOf({ metaKey: false, ctrlKey: false, altKey: false, shiftKey: true }, false)).toBe("new-window");
+    expect(openHowOf({ metaKey: false, ctrlKey: false, altKey: true, shiftKey: false }, false)).toBe("new-tab");
   });
 
   test("dispositionFor respects explicit window/background modifiers, open-tab switch, and target", () => {

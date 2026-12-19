@@ -38,9 +38,11 @@ import { Button } from "@/components/ui/button";
 import { Keycap } from "@/components/ui/keycap";
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { useBrowser, useTabShape } from "@/state/browser";
+import { useShortcut } from "@/state/shortcuts";
 import { useSpace } from "@/state/space";
 import { useMiniWrenTheme, useShowWindow, useWindowBlocked, useWindowOnNewTabPage } from "@/state/window";
 import { cn } from "@/utils/cn";
+import { formatKeys } from "@/utils/shortcut";
 import { address, isNewTab } from "@/utils/url";
 import { strings } from "@/strings";
 
@@ -153,12 +155,13 @@ function Toolbar({
   );
 }
 
-// Open, which moves the page to a tab, with ⌘O after the space it names,
-// and beside it, joined to it, a menu of every space to move it to instead,
-// of any profile, in the user's order. A private page stays in its profile,
-// so it has no menu.
+// Open, which moves the page to a tab, with its shortcut after the space it
+// names, and beside it, joined to it, a menu of every space to move it to
+// instead, of any profile, in the user's order. A private page stays in its
+// profile, so it has no menu.
 function OpenButton({ disabled, target }: { disabled: boolean; target: string }) {
   const { spaces, profile } = useSpace();
+  const openKeys = useShortcut("open-as-tab")?.keys;
   const items: MenuItem<string>[] = spaces.map((space) => ({
     id: String(space.id),
     label: space.name,
@@ -175,7 +178,7 @@ function OpenButton({ disabled, target }: { disabled: boolean; target: string })
         className={cn("gap-1 rounded-mini-wren-bar px-2 text-fg-2", choosing && "rounded-r-none")}
       >
         {strings.miniWren.toolbar.openIn({ target: <span className="font-semibold text-fg">{target}</span> })}
-        <Keycap>⌘O</Keycap>
+        {openKeys && <Keycap>{formatKeys(openKeys)}</Keycap>}
       </Button>
       {choosing && (
         <Menu

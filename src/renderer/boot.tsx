@@ -4,6 +4,7 @@ import { type ComponentType, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { appWindow, hasApp } from "./ipc";
+import { drawsGlass } from "@/utils/glass";
 
 // What every page starts with: pages/<name>/main.tsx shows its page with
 // `boot`. Each page is an entry of its own (pages/<name>/index.html), so its
@@ -16,6 +17,7 @@ document.documentElement.dataset.platform = agent.includes("Mac")
   : agent.includes("Windows")
     ? "windows"
     : "linux";
+if (drawsGlass) document.documentElement.dataset.glass = "";
 
 // The system's appearance, light or dark, which what is over the window
 // takes, where the window takes its space's (index.css).

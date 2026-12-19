@@ -14,6 +14,7 @@ import {
 } from "@/ipc";
 import type { Tab } from "@/state/space";
 import type { BangMatch } from "@/utils/bangs";
+import { modifiersOf } from "@/utils/shortcut";
 
 /** A row of the list: the bang typed, one of the window's tabs, or one of Chromium's suggestions, by its index in them. */
 export type OmniboxItem =
@@ -75,8 +76,15 @@ export const switchesToTab = (item: OmniboxItem, target: OmniboxTarget) =>
 export type OpenHow = "default" | "new-tab" | "background-tab" | "new-window";
 
 /** The `OpenHow` of the modifiers held as a row is chosen, with Return or a click. */
-export function openHowOf(event: { metaKey: boolean; altKey: boolean; shiftKey: boolean }): OpenHow {
-  if (event.metaKey) return event.shiftKey ? "new-tab" : "background-tab";
+export function openHowOf(
+  event: { metaKey: boolean; ctrlKey?: boolean; altKey: boolean; shiftKey: boolean },
+  mac?: boolean
+): OpenHow {
+  const { primary } = modifiersOf(
+    { metaKey: event.metaKey, ctrlKey: event.ctrlKey ?? false, altKey: event.altKey, shiftKey: event.shiftKey },
+    mac
+  );
+  if (primary) return event.shiftKey ? "new-tab" : "background-tab";
   if (event.shiftKey) return "new-window";
   return event.altKey ? "new-tab" : "default";
 }

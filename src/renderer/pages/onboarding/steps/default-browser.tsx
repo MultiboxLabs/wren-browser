@@ -63,7 +63,11 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
           <Choice
             icon={<WrenTile size={44} />}
             title={strings.onboarding.defaultBrowser.make}
-            body={strings.onboarding.defaultBrowser.makeBody}
+            body={
+              document.documentElement.dataset.platform === "mac"
+                ? strings.onboarding.defaultBrowser.makeBody
+                : strings.onboarding.defaultBrowser.makeBodyWindows
+            }
             chosen={make}
             onChoose={() => setMake(true)}
           />

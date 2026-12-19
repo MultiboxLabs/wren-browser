@@ -6,12 +6,14 @@
 // it is drawn bare, with no box of its own, which would show it twice.
 //
 // `value` is where it starts: the picker keeps what it is editing, and tells
-// `onChange` of each change (a drag's too, as it goes). Undo and redo are ⌘Z
-// and ⇧⌘Z, a gesture being one step.
+// `onChange` of each change (a drag's too, as it goes). Undo and redo are
+// ⌘Z / ⇧⌘Z on macOS and Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y elsewhere, a gesture
+// being one step.
 
 import { useEffect, useRef, useState } from "react";
 import type { SpaceTheme } from "@/ipc";
 import { cn } from "@/utils/cn";
+import { modifiersOf } from "@/utils/shortcut";
 import { contentScheme } from "@/utils/theme";
 import { type Doc, editorFor } from "@/utils/theme-pad";
 import { pageOf } from "@/utils/theme-presets";
@@ -68,11 +70,17 @@ export function ThemePicker({
   latest.current = travel;
   useEffect(() => {
     const undo = (event: KeyboardEvent) => {
-      if (!event.metaKey || event.key.toLowerCase() !== "z") return;
+      const mac = document.documentElement.dataset.platform === "mac";
+      const { primary, alt, shift, control } = modifiersOf(event, mac);
+      if (!primary || alt || control) return;
+      const key = event.key.toLowerCase();
+      const redo = (key === "z" && shift) || (!mac && key === "y" && !shift);
+      const isUndo = key === "z" && !shift;
+      if (!isUndo && !redo) return;
       // Text being typed in the dialog has its own undo.
       if ((event.target as HTMLElement).closest("input, textarea")) return;
       event.preventDefault();
-      if (event.shiftKey) latest.current(future.current, past.current);
+      if (redo) latest.current(future.current, past.current);
       else latest.current(past.current, future.current);
     };
     addEventListener("keydown", undo);

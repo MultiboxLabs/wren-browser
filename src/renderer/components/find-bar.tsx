@@ -3,9 +3,9 @@
 // look for, how many matches it has and which is current, and the buttons
 // to step through them and to end the find. Chromium finds (ipc/find.ts)
 // and decides when one opens, by ⌘F or Find Next, and when it ends; Return
-// steps, Shift-Return steps back, Control-Return clicks the current match,
-// and Escape ends it. It slides down out of the page's top edge as a find
-// opens, and back up into it as it ends.
+// steps, Shift-Return steps back, Control-Return or Command-Return (Ctrl-Enter
+// elsewhere) clicks the current match, and Escape ends it. It slides down out
+// of the page's top edge as a find opens, and back up into it as it ends.
 
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
@@ -16,6 +16,7 @@ import { find } from "@/ipc";
 import { type FindState, useFind } from "@/state/find";
 import { cn } from "@/utils/cn";
 import { EASE_OUT_QUAD } from "@/utils/motion";
+import { modifiersOf } from "@/utils/shortcut";
 
 // It slides solid, never fading, in 120ms each way, as Chromium's own find
 // bar does. Hidden, it is wholly above the page's top edge, its shadow too.
@@ -59,7 +60,7 @@ function FindField({ find: { bar, request, claim } }: { find: FindState }) {
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter") {
       event.preventDefault();
-      if (event.ctrlKey) find.end(true);
+      if (event.ctrlKey || modifiersOf(event).primary) find.end(true);
       else if (matches) find.step(event.shiftKey);
     } else if (event.key === "Escape") {
       event.preventDefault();

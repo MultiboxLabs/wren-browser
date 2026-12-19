@@ -273,8 +273,9 @@ export function useOmniboxField(
     const element = event.currentTarget;
     const atStart = element.selectionStart === 0 && element.selectionEnd === 0;
     const key = event.key;
+    const mac = document.documentElement.dataset.platform === "mac";
     const ctrl = event.ctrlKey && !event.metaKey && !event.altKey;
-    if (key === "ArrowDown" || key === "ArrowUp" || (ctrl && (key === "n" || key === "p"))) {
+    if (key === "ArrowDown" || key === "ArrowUp" || (mac && ctrl && (key === "n" || key === "p"))) {
       event.preventDefault();
       move(key === "ArrowUp" || key === "p" ? -1 : 1);
     } else if (key === "Tab") {
@@ -285,12 +286,13 @@ export function useOmniboxField(
       event.preventDefault();
       // Ctrl-Return completes a bare word to "www.word.com", as Chrome's does.
       const { typed } = latest.current;
-      if (ctrl && !moved && !keyword && /^[^\s./:]+$/.test(typed.trim())) {
+      const completed = ctrl && !moved && !keyword && /^[^\s./:]+$/.test(typed.trim());
+      if (completed) {
         const address = `www.${typed.trim()}.com`;
         update((field) => ({ ...field, typed: address, inline: "" }));
         ask(address, { noInline: true });
       }
-      open(null, openHowOf(event));
+      open(null, completed && !event.shiftKey ? "default" : openHowOf(event));
     } else if (key === "Escape") {
       event.preventDefault();
       revert();

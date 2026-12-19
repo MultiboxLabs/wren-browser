@@ -27,10 +27,11 @@ pub fn show_download_menu(
         items.push(MenuItem::item(OPEN, strings::menus::download::OPEN));
     }
     if available.contains(DownloadActions::SHOW_IN_FINDER) {
-        items.push(MenuItem::item(
-            SHOW,
-            strings::menus::download::SHOW_IN_FINDER,
-        ));
+        #[cfg(target_os = "macos")]
+        let show_label = strings::menus::download::SHOW_IN_FINDER;
+        #[cfg(not(target_os = "macos"))]
+        let show_label = strings::menus::download::SHOW_IN_EXPLORER;
+        items.push(MenuItem::item(SHOW, show_label));
     }
     items.push(MenuItem::item(
         COPY_LINK,

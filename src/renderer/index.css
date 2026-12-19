@@ -337,8 +337,11 @@ body,
    where Wren cannot draw glass. It follows the element's color-scheme, and
    pales while the window is out of use. `glass` is the regular glass,
    `glass-clear` the clearer one, and `glass-tint-*` tints either toward a
-   colour (`glass-tint-blue-500`, `glass-tint-[#f00]`). Use a CSS blur in
-   tabs and in the browser preview, where the glass property is absent. */
+   colour (`glass-tint-blue-500`, `glass-tint-[#f00]`). Use a CSS blur
+   where `-wren-glass` is absent (tabs, browser preview) and where the
+   platform or macOS version cannot draw glass (`:root:not([data-glass])`,
+   set in boot.tsx from `drawsGlass` when `WebView::can_draw_glass()` is
+   true). */
 @utility glass {
   -wren-glass: regular;
   background: light-dark(rgb(255 255 255 / 0.48), rgb(255 255 255 / 0.13));
@@ -351,11 +354,17 @@ body,
   @supports not (-wren-glass: regular) {
     backdrop-filter: blur(20px) saturate(1.6);
   }
+  :root:not([data-glass]) & {
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
 }
 @utility glass-clear {
   -wren-glass: clear;
   background: light-dark(rgb(255 255 255 / 0.35), rgb(40 40 44 / 0.35));
   @supports not (-wren-glass: clear) {
+    backdrop-filter: blur(12px) saturate(1.4);
+  }
+  :root:not([data-glass]) & {
     backdrop-filter: blur(12px) saturate(1.4);
   }
 }

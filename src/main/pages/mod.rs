@@ -190,6 +190,11 @@ impl Page {
     /// (`platform::PageWindow`): the browser's UI, see-through where the
     /// page draws nothing, and dragging the window where the page lets it.
     pub fn web_view(&self, profile: &Profile) -> Option<WebView> {
+        let draws_glass = self.glass && WebView::can_draw_glass();
+        #[cfg(target_os = "macos")]
+        let glass = self.glass;
+        #[cfg(not(target_os = "macos"))]
+        let glass = draws_glass;
         let options = WebViewOptions {
             kind: WebViewKind::BrowserUi,
             // Only Toggle UI Devtools opens the UI's DevTools, not Inspect.
@@ -198,14 +203,14 @@ impl Page {
             embeds_views: self.embeds_views,
             anchors: self.anchors,
             wheel_phases: self.wheel_phases,
-            glass: self.glass,
+            glass,
             drags_window: true,
             drag_area_clicks: self.drag_area_clicks,
             transparent: true,
             ..Default::default()
         };
         let mut url = self.url();
-        if self.glass && WebView::can_draw_glass() {
+        if draws_glass {
             url.push_str(GLASS_DRAWS);
         }
         WebView::new(profile, &url, &options)

@@ -70,6 +70,7 @@
     "choices": "Default Browser",
     "make": "Make Wren my default",
     "makeBody": "Links from other apps will open in Wren. macOS will ask you to confirm this change.",
+    "makeBodyWindows": "Links from other apps will open in Wren. Windows Settings will open so you can confirm this change.",
     "later": "Not now",
     "laterBody": "Links will keep opening where they do now. You can change this later in Wren Settings."
   }
