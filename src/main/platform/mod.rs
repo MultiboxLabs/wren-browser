@@ -1,11 +1,15 @@
 // What the app asks of the platform itself, beyond Wren and the window: one
 // file here for each thing it asks for, its interface, and the same file in
 // each platform's folder, its implementation. The rest of the app calls only
-// what this module exports. macOS's is the only platform yet.
+// what this module exports.
 
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(target_os = "windows")]
+mod windows;
 
+#[cfg(target_os = "windows")]
+use self::windows as current;
 #[cfg(target_os = "macos")]
 use macos as current;
 
@@ -25,7 +29,12 @@ pub use apps::{RunningApp, frontmost_other_app};
 pub use files::{file_kind, file_thumbnail, file_type_icon};
 pub use installed_apps::{installed_app_icon, is_app_installed, macos_app_preferences};
 pub use keyboard::{Key, KeyWatch};
-pub use paths::{data_dir, home_dir, resources_dir, roaming_data_dir};
+pub use paths::{data_dir, resources_dir, roaming_data_dir};
+// Currently read only by macOS's Safari importer; kept cross-platform in the
+// platform interface so callers remain `#[cfg]`-free.
+#[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
+pub use paths::home_dir;
+#[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
 pub use property_list::macos_read_property_list;
 pub use secrets::{BrowserKey, chromium_key, decrypt};
 pub use shortcut::GlobalShortcut;

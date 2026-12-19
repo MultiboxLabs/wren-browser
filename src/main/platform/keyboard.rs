@@ -7,6 +7,7 @@
 use super::current;
 
 /// A key the tab switcher may take.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
     /// ⌃Tab, or ⌃⇧Tab: `back`. Held, it repeats.

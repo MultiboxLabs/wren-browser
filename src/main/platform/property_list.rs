@@ -8,6 +8,7 @@ use std::path::Path;
 /// The macOS property list at `path`, as JSON. A file the system keeps from
 /// Wren fails as `PermissionDenied`, one that is no property list as
 /// `InvalidData`, and other platforms as `Unsupported`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn macos_read_property_list(path: &Path) -> std::io::Result<serde_json::Value> {
     #[cfg(target_os = "macos")]
     {

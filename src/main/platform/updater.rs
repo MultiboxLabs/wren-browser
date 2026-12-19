@@ -8,6 +8,7 @@ use wren::MainThread;
 use super::current;
 
 /// What the updater is doing.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "phase", rename_all = "camelCase")]
 pub enum UpdaterState {
@@ -39,6 +40,7 @@ pub enum UpdaterState {
 }
 
 /// What the user chose in Settings.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Clone, Copy, Debug)]
 pub struct UpdaterOptions {
     /// Downloads what it finds, without asking.

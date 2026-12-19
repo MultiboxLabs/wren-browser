@@ -2,16 +2,20 @@
 
 ## Progress and current state
 
-- **Status.** in progress (Stage 1 done, starting Stage 2)
-- **Completed commits.** Stage 1 (this commit)
+- **Status.** in progress (Stages 1–3 done, starting Stage 4)
+- **Completed commits.**
+  - `517f564` `chore: fix windows tooling, line endings, and cross-platform tests`
+  - Stages 2–3 (this commit): Windows platform layer (`paths`, `system`, stubs, and `window/` Win32 host)
 - **Settled decisions.**
   1. Spike Windows 11 `DWMWA_SYSTEMBACKDROP_TYPE` in Stage 3 with a solid theme-aware light/dark window background fallback. Keep real `WS_OVERLAPPEDWINDOW` frames (custom title bar via `WM_NCCALCSIZE`, not `WS_POPUP`) so native drop shadows, rounded corners, animations, and Aero Snap stay intact.
   2. Keep Mini Wren (`WindowKind::Panel`) as a normal top-level window (no `WS_EX_TOOLWINDOW`, no `WS_EX_NOACTIVATE`) so it appears on the taskbar and in Alt-Tab and keeps normal window shadows.
   3. Matrix `check` and `test` in `.github/workflows/ci.yml` across `[macos-latest, windows-latest]`.
 - **Findings.**
-  - Windows host has Visual Studio Community 2026 (MSVC + bundled CMake), Bun 1.4.5, Rust `stable-x86_64-pc-windows-msvc` (added `rustfmt` and `clippy` components), and `wren 0.8.0`. `bun install` and `wren install` succeeded, linking `.wren/runtime` to `0.8.0/windows-x64`.
-  - All TypeScript scripts (`strings`, `cn-tables`, `check-chrome-pages`, `check-compiler`, `check-boundaries`, `notices`), `bun run test:ts` (95 tests passing including new `dropped-address.test.ts`), `tsc`, and `bun run format` pass on Windows.
-- **Next step.** Stage 2: add `windows` crate to `Cargo.toml`, wire `src/main/platform/windows/`, implement `paths.rs` and `system.rs`, and add temporary stubs.
+  - Windows host has Visual Studio Community 2026 (MSVC + bundled CMake), Bun 1.4.5, Rust `stable-x86_64-pc-windows-msvc` (with `rustfmt` and `clippy`), and `wren 0.8.0`. `bun install` and `wren install` succeeded, linking `.wren/runtime` to `0.8.0/windows-x64`.
+  - `aws-lc-sys 0.48.0` and bundled `rusqlite` (`libsqlite3-sys 0.41.0`) compile on Windows x64 with MSVC and bundled CMake without needing a separate NASM install.
+  - `sha1` is only used by `src/main/platform/macos/secrets.rs`, so moving it to `[target.'cfg(target_os = "macos")'.dependencies]` removes the unused-dependency warning on Windows.
+  - `bun run check` (0 warnings), `bun run test:ts` (95 tests), and `bun run test:cargo` (198 tests) all pass on Windows.
+- **Next step.** Stage 4: run `bun run build`, inspect `Wren\wren_browser.dll` imports (`+crt-static`) and `dist/LICENSES`, add `windows-latest` to `.github/workflows/ci.yml`, update docs & checklist, and present the smoke-test checklist for `Wren\Wren.exe`.
 
 ## Goal and non-goals
 
