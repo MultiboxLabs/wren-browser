@@ -24,7 +24,7 @@ mod windows;
 
 use std::rc::Rc;
 
-use wren::{ExitStatus, Scheme, SchemePrivileges, Startup};
+use wren::{DialogLook, ExitStatus, PictureInPictureLook, Scheme, SchemePrivileges, Startup};
 
 use crate::app::channel::{self, Channel};
 use crate::app::{State, Wren, strings};
@@ -80,6 +80,8 @@ fn main() {
     startup.keychain_name = Some(channel::KEYCHAIN_NAME.into());
     startup.startup_profile_name = Some(STARTUP_PROFILE_NAME.into());
     startup.channel = channel.chromium();
+    startup.dialog_look = DialogLook::Platform;
+    startup.picture_in_picture_look = PictureInPictureLook::Platform;
     channel.brand(&mut startup);
     startup.schemes = vec![Scheme::new(
         SCHEME,
