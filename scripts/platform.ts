@@ -44,6 +44,9 @@ export function cargoArtifact(profile: string): string {
   return join("target", profile, isWindows ? "wren_browser.dll" : "wren-browser");
 }
 
+/** Extra target flags for `cargo build` (Windows bundles only the `cdylib`, avoiding a `.pdb` collision with the macOS bin). */
+export const cargoBuildTarget = isWindows ? ["--lib"] : [];
+
 export type ManifestIcon = string | { mac?: string; windows?: string };
 
 /** Resolves a manifest's `icon` field for the active platform, if present. */

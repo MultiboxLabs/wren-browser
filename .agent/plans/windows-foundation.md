@@ -2,10 +2,11 @@
 
 ## Progress and current state
 
-- **Status.** in progress (Stages 1–3 done, starting Stage 4)
+- **Status.** awaiting user smoke test in `Wren\Wren.exe`
 - **Completed commits.**
   - `517f564` `chore: fix windows tooling, line endings, and cross-platform tests`
-  - Stages 2–3 (this commit): Windows platform layer (`paths`, `system`, stubs, and `window/` Win32 host)
+  - `1c3f8cc` `feat: implement windows platform core, stubs, and win32 window layer`
+  - Stage 4 (this commit): CI matrix (`windows-latest`), `--lib` build target on Windows, and docs/checklist updates
 - **Settled decisions.**
   1. Spike Windows 11 `DWMWA_SYSTEMBACKDROP_TYPE` in Stage 3 with a solid theme-aware light/dark window background fallback. Keep real `WS_OVERLAPPEDWINDOW` frames (custom title bar via `WM_NCCALCSIZE`, not `WS_POPUP`) so native drop shadows, rounded corners, animations, and Aero Snap stay intact.
   2. Keep Mini Wren (`WindowKind::Panel`) as a normal top-level window (no `WS_EX_TOOLWINDOW`, no `WS_EX_NOACTIVATE`) so it appears on the taskbar and in Alt-Tab and keeps normal window shadows.
@@ -14,8 +15,9 @@
   - Windows host has Visual Studio Community 2026 (MSVC + bundled CMake), Bun 1.4.5, Rust `stable-x86_64-pc-windows-msvc` (with `rustfmt` and `clippy`), and `wren 0.8.0`. `bun install` and `wren install` succeeded, linking `.wren/runtime` to `0.8.0/windows-x64`.
   - `aws-lc-sys 0.48.0` and bundled `rusqlite` (`libsqlite3-sys 0.41.0`) compile on Windows x64 with MSVC and bundled CMake without needing a separate NASM install.
   - `sha1` is only used by `src/main/platform/macos/secrets.rs`, so moving it to `[target.'cfg(target_os = "macos")'.dependencies]` removes the unused-dependency warning on Windows.
-  - `bun run check` (0 warnings), `bun run test:ts` (95 tests), and `bun run test:cargo` (198 tests) all pass on Windows.
-- **Next step.** Stage 4: run `bun run build`, inspect `Wren\wren_browser.dll` imports (`+crt-static`) and `dist/LICENSES`, add `windows-latest` to `.github/workflows/ci.yml`, update docs & checklist, and present the smoke-test checklist for `Wren\Wren.exe`.
+  - Passing `--lib` to `cargo build` on Windows in `scripts/build.ts` and `scripts/dev.ts` skips the unused macOS binary target and eliminates Cargo's `wren_browser.pdb` filename collision warning.
+  - Verified `bun run check` (0 warnings), `bun run test:ts` (95 tests), `bun run test:cargo` (198 tests), `bun run build` (`Wren\Wren.exe` bundled cleanly), `dumpbin /dependents target\release\wren_browser.dll` (no `vcruntime140.dll` import — only standard Windows system DLLs + `chrome.dll`), and `dist\LICENSES\third-party.txt` (all `windows*` crate licences collected).
+- **Next step.** User runs the smoke-test checklist in `Wren\Wren.exe` (in particular confirming whether Windows 11 `DWMWA_SYSTEMBACKDROP_TYPE` composes cleanly behind the `transparent: true` web view or should fall back to solid theme-aware backgrounds); once verified, archive this plan into `.agent/plans/completed/`.
 
 ## Goal and non-goals
 

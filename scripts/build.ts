@@ -19,7 +19,15 @@ import { resolve } from "node:path";
 import { parseArgs } from "util";
 import { channelOf, manifestOf } from "./channel";
 import { notices } from "./notices";
-import { app, appBinary, bundleArgs, cargoArtifact, preparePlatformDeps, withSigningManifest } from "./platform";
+import {
+  app,
+  appBinary,
+  bundleArgs,
+  cargoArtifact,
+  cargoBuildTarget,
+  preparePlatformDeps,
+  withSigningManifest
+} from "./platform";
 
 const args = process.argv.slice(2);
 const channel = channelOf(args);
@@ -38,7 +46,7 @@ await $`wren install --manifest ${manifest}`;
 await preparePlatformDeps();
 await $`WREN_CHANNEL=${channel} bunx vite build`;
 await notices();
-await $`WREN_CHANNEL=${channel} cargo build --profile ${profile === "debug" ? "dev" : profile}`;
+await $`WREN_CHANNEL=${channel} cargo build ${cargoBuildTarget} --profile ${profile === "debug" ? "dev" : profile}`;
 await withSigningManifest(
   manifest,
   typeof provisioningProfile === "string" ? provisioningProfile : undefined,

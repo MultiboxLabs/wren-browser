@@ -14,10 +14,18 @@ Wren Browser is built on Wren Runtime, a library that wraps a prebuilt Chromium.
 
 ## Run from source
 
-You need macOS on Apple silicon, Bun, Rust 1.85 or later, and Wren Runtime's `wren` command on your `PATH`. Install `wren` once:
+You need Bun, Rust 1.85 or later (with the `rustfmt` and `clippy` components), and Wren Runtime's `wren` command on your `PATH`:
+
+- **macOS (Apple silicon):** install `wren` once with:
 
 ```sh
 curl -fsSL https://wrenbrowser.com/runtime/cli/install.sh | sh
+```
+
+- **Windows (x64, Windows 10 or later):** install Visual Studio (or Build Tools for Visual Studio) with the C++ desktop workload and CMake (for bundled `rusqlite` and `aws-lc-sys`), then install `wren` once in PowerShell with:
+
+```powershell
+irm https://wrenbrowser.com/runtime/cli/install.ps1 | iex
 ```
 
 Then install the packages and start Wren:
@@ -27,9 +35,9 @@ bun install
 bun run dev
 ```
 
-`bun run dev` installs the version of Wren Runtime the app's manifest names, starts Vite on port 5173 and launches `Wren.app`, which loads its interface from Vite. Changes to the interface show at once. Restart it after changing Rust code. Ctrl-C stops both.
+`bun run dev` installs the version of Wren Runtime the app's manifest names, starts Vite on port 5173 and launches Wren (`Wren.app` on macOS, `Wren\Wren.exe` on Windows), which loads its interface from Vite. Changes to the interface show at once. Restart it after changing Rust code. Ctrl-C stops both.
 
-To build `Wren.app` with its interface inside, in the repository root:
+To build the app with its interface inside, in the repository root (`Wren.app` on macOS, `Wren\Wren.exe` on Windows):
 
 ```sh
 bun run build
@@ -63,7 +71,7 @@ To run the Rust unit tests:
 bun run test:cargo
 ```
 
-It runs `cargo test`. A test binary isn't in `Wren.app`, and the framework's install name points into a bundle, so `.cargo/config.toml` sets `DYLD_FRAMEWORK_PATH` to `.wren/runtime` for what cargo runs.
+It runs `scripts/test-cargo.ts`, which generates `src/main/app/strings.rs` and runs `cargo test`. A test binary sits outside the app bundle, so `.cargo/config.toml` sets `DYLD_FRAMEWORK_PATH` to `.wren/runtime` on macOS, and `scripts/test-cargo.ts` prepends `.wren/runtime/runtime` to `PATH` on Windows so the binary finds Wren Runtime's DLLs.
 
 The restyle check matters because a renamed Chromium property breaks nothing visibly. That piece of the page just goes back to Chromium's look, and the check is what names it.
 
@@ -78,11 +86,11 @@ bun run build --channel stable
 bun run start --channel beta --debug
 ```
 
-| Channel | Manifest             | Data folder in `~/Library/Application Support/` |
-| ------- | -------------------- | ----------------------------------------------- |
-| Stable  | `wren-app.json`      | `Wren`                                          |
-| Beta    | `wren-app.beta.json` | `Wren`                                          |
-| Dev     | `wren-app.dev.json`  | `Wren Dev`                                      |
+| Channel | Manifest             | Data folder (`~/Library/Application Support/` on macOS, `%LOCALAPPDATA%\` on Windows) |
+| ------- | -------------------- | ------------------------------------------------------------------------------------- |
+| Stable  | `wren-app.json`      | `Wren`                                                                                |
+| Beta    | `wren-app.beta.json` | `Wren`                                                                                |
+| Dev     | `wren-app.dev.json`  | `Wren Dev`                                                                            |
 
 Every channel builds `Wren.app` with the bundle ID `dev.multibox.wren`, so building one channel replaces the last. Stable and Beta share their browsing data, and Dev keeps its own.
 

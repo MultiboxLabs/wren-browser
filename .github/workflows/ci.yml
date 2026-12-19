@@ -55,11 +55,16 @@ jobs:
       - name: Run the TypeScript tests
         run: bun run test:ts
 
-  # On macOS on Apple silicon, the only platform Wren Runtime ships for, with
-  # the release of it that wren-app.json names, as `bun run build` does.
+  # On macOS (Apple silicon) and Windows (x64), the platforms Wren Runtime
+  # ships for, with the release of it that wren-app.json names, as
+  # `bun run build` does.
   check:
-    name: Check
-    runs-on: macos-latest
+    name: Check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,11 +90,16 @@ jobs:
       - name: Run the checks
         run: bun run check
 
-  # On macOS too, as the test binary loads Wren Runtime's framework from the
-  # release, which .cargo/config.toml points it at.
+  # On macOS and Windows too, as the test binary loads Wren Runtime from the
+  # installed release (.cargo/config.toml on macOS, scripts/test-cargo.ts on
+  # Windows).
   test:
-    name: Test
-    runs-on: macos-latest
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

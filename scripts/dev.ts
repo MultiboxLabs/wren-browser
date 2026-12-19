@@ -12,6 +12,7 @@ import {
   bundleArgs,
   bundleSentinel,
   cargoArtifact,
+  cargoBuildTarget,
   isMac,
   launchApp,
   type ManifestIcon,
@@ -82,7 +83,7 @@ try {
   await $`wren install --manifest ${manifest}`;
   await preparePlatformDeps();
   await notices();
-  await $`WREN_CHANNEL=dev cargo build`;
+  await $`WREN_CHANNEL=dev cargo build ${cargoBuildTarget}`;
   // Nothing in the bundle changes with the pages, which are fetched from the
   // server: only with the executable, the manifest, the icon, the resources
   // or the runtime. On macOS, when only the executable or the resources have

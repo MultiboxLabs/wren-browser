@@ -26,10 +26,10 @@ Agents often assume Wren is Electron, or that it uses Chrome's own toolbar, tab 
 
 These do not bend.
 
-- **Keep platform code in `src/main/platform/`.** Never use `objc2` or AppKit outside `src/main/platform/macos/`. The rest of the app calls only what `platform/` exports ([src/main/platform/README.md](src/main/platform/README.md)).
+- **Keep platform code in `src/main/platform/`.** Never use `objc2` or AppKit outside `src/main/platform/macos/`, or the `windows` / `windows_sys` crates outside `src/main/platform/windows/`. The rest of the app calls only what `platform/` exports ([src/main/platform/README.md](src/main/platform/README.md)).
 - **Keep Radix UI in `src/renderer/components/ui/`.** Never import `radix-ui` from anywhere else. Use or add a wrapper there.
 - **Never name a browser Wren takes its design from,** in code, comments, commits, plans or the UI. Describe the behaviour instead. Naming a browser Wren imports from, as `src/main/import/` does, is fine.
-- **User-only actions.** Never run `bun run publish` without `--dry-run`, and run `--dry-run` only when the user asks. Never push unless the user asks. Never launch `Wren.app` on screen (`bun run dev`, `bun run start`, `bun run test:perf`) without asking first, as the user tests UI changes themselves.
+- **User-only actions.** Never run `bun run publish` without `--dry-run`, and run `--dry-run` only when the user asks. Never push unless the user asks. Never launch `Wren.app` or `Wren\Wren.exe` on screen (`bun run dev`, `bun run start`, `bun run test:perf`) without asking first, as the user tests UI changes themselves.
 - **Public OSS git hygiene.** Check `git branch --show-current` and `git diff --stat` before committing, and commit only your own files. Never add a `Co-Authored-By` trailer. Never commit secrets, personal paths, signing identities, machine details or closed-source Wren Runtime internals.
 - **Honest proof.** Judge every command by its exit code. Keep proof levels distinct: written, checked (`bun run check`), unit-tested (`bun run test:ts`, `bun run test:cargo`), live-tested (`test:e2e`, `test:drags` or `test:perf`) or checked by the user in a window. Never claim a change was seen running if it wasn't.
 
@@ -68,13 +68,13 @@ Commit directly to `main` unless the user asks for a branch. Run `bun run check`
 bun run check      # strings, cn tables, chrome-pages, React Compiler, boundaries, cargo check, clippy, tsc
 bun run format     # Prettier and rustfmt
 bun run test:ts    # TypeScript unit tests (Bun, needs no Wren Runtime)
-bun run test:cargo # Rust unit tests (uses .cargo/config.toml for .wren/runtime)
+bun run test:cargo # Rust unit tests (.cargo/config.toml on macOS, scripts/test-cargo.ts on Windows)
 bun run test:e2e   # scenario-based E2E suite behind your windows (--scenario, --list, --no-build, --quick)
 bun run test:drags # alias for `bun run test:e2e --scenario sidebar-drags`
 bun run test:perf  # sidebar performance budget against 200 tabs (needs window in front)
-bun run build      # builds Wren.app (--channel stable|beta|dev, --debug, --quick)
-bun run dev        # Vite dev server + Wren.app (ask before launching; restart after Rust changes)
-bun run start      # builds and opens Wren.app (ask before launching)
+bun run build      # builds Wren.app (macOS) or Wren\Wren.exe (Windows) (--channel stable|beta|dev, --debug, --quick)
+bun run dev        # Vite dev server + Wren (ask before launching; restart after Rust changes)
+bun run start      # builds and opens Wren (ask before launching)
 ```
 
 ## Where to read next

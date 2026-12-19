@@ -12,26 +12,26 @@ Goal: bootstrap Windows development, fix Windows build/test blockers, implement 
 
 ### Environment, repo hygiene & tooling fixes on Windows
 
-- [ ] Add `.gitattributes` (enforcing LF line endings, e.g. `* text=auto eol=lf`) so `core.autocrlf=true` on Windows does not break `prettier --check .` and `bun run format`
-- [ ] Document and verify native Windows build prerequisites (MSVC Build Tools / C compiler for bundled `rusqlite`, CMake + NASM for `aws-lc-sys` via `ureq`/`rustls`) in `docs/development.md`
-- [ ] Run `bun install` and `wren install` to link `.wren/runtime` on Windows
-- [ ] Add `/Wren/` (anchored Windows `wren bundle` output folder from `scripts/platform.ts`) to `.gitignore`
-- [ ] Make `bun run test:cargo` prepend `.wren/runtime/runtime` to `PATH` via a small script/wrapper on Windows so test binaries find Wren Runtime's DLLs (Cargo `[env]` replaces rather than appends `PATH`)
-- [ ] Fix mixed path separators in `scripts/strings.ts` (`catalogDir`) so `vite.config.ts`'s `file.startsWith(catalogDir)` watcher hot-reloads string edits during `bun run dev` on Windows
-- [ ] Verify all Windows script branches on a Windows host (`bun run test:ts`, `scripts/strings.ts`, `scripts/cn-tables.ts`, `scripts/check-chrome-pages.ts`, `scripts/check-compiler.ts`, `scripts/check-boundaries.ts`, `scripts/notices.ts`, `scripts/build.ts`, `scripts/dev.ts`) and fix any host-specific issues
+- [x] Add `.gitattributes` (enforcing LF line endings, e.g. `* text=auto eol=lf`) so `core.autocrlf=true` on Windows does not break `prettier --check .` and `bun run format`
+- [x] Document and verify native Windows build prerequisites (MSVC Build Tools / C compiler for bundled `rusqlite`, CMake for `aws-lc-sys` via `ureq`/`rustls`) in `docs/development.md`
+- [x] Run `bun install` and `wren install` to link `.wren/runtime` on Windows
+- [x] Add `/Wren/` (anchored Windows `wren bundle` output folder from `scripts/platform.ts`) to `.gitignore`
+- [x] Make `bun run test:cargo` prepend `.wren/runtime/runtime` to `PATH` via a small script/wrapper on Windows so test binaries find Wren Runtime's DLLs (Cargo `[env]` replaces rather than appends `PATH`)
+- [x] Fix mixed path separators in `scripts/strings.ts` (`catalogDir`) so `vite.config.ts`'s `file.startsWith(catalogDir)` watcher hot-reloads string edits during `bun run dev` on Windows
+- [x] Verify all Windows script branches on a Windows host (`bun run test:ts`, `scripts/strings.ts`, `scripts/cn-tables.ts`, `scripts/check-chrome-pages.ts`, `scripts/check-compiler.ts`, `scripts/check-boundaries.ts`, `scripts/notices.ts`, `scripts/build.ts`, `scripts/dev.ts`) and fix any host-specific issues
 
 ### Cross-platform Rust & renderer bugs that block Plan 1
 
-- [ ] Fix `src/main/import/snapshot.rs` unit test (`glances_sqlite_db_with_uri_special_characters_in_filename`): `?` is illegal in Windows filenames; use a Windows-valid filename (`history #1 100%.sqlite`) for the live `glance()` test and keep `?` coverage in pure `immutable_uri()` tests
-- [ ] Fix `src/main/windows/open_urls.rs` unit test (`takes_the_sending_app_only_from_an_app_with_an_id`): `RunningApp::from_sender()` returns `None` on Windows (Wren Runtime reports `OpenURLsSource::Unknown`), so gate or split the test so `bun run test:cargo` passes on Windows
-- [ ] Fix `src/main/analytics/crashpad.rs` to also scan `Crashpad/reports` (where Crashpad writes `.dmp` files on Windows) alongside `pending` and `completed`
-- [ ] Fix `src/renderer/components/sidebar/dropped-address.ts` (`fileAddress`) to convert Windows drive paths (`C:\...`) and UNC paths (`\\server\share\...`) into valid `file:///` / `file://` URLs when dropping files from File Explorer
+- [x] Fix `src/main/import/snapshot.rs` unit test (`glances_sqlite_db_with_uri_special_characters_in_filename`): `?` is illegal in Windows filenames; use a Windows-valid filename (`history #1 100%.sqlite`) for the live `glance()` test and keep `?` coverage in pure `immutable_uri()` tests
+- [x] Fix `src/main/windows/open_urls.rs` unit test (`takes_the_sending_app_only_from_an_app_with_an_id`): `RunningApp::from_sender()` returns `None` on Windows (Wren Runtime reports `OpenURLsSource::Unknown`), so gate or split the test so `bun run test:cargo` passes on Windows
+- [x] Fix `src/main/analytics/crashpad.rs` to also scan `Crashpad/reports` (where Crashpad writes `.dmp` files on Windows) alongside `pending` and `completed`
+- [x] Fix `src/renderer/components/sidebar/dropped-address.ts` (`fileAddress`) to convert Windows drive paths (`C:\...`) and UNC paths (`\\server\share\...`) into valid `file:///` / `file://` URLs when dropping files from File Explorer
 
 ### Crate & platform wiring
 
-- [ ] Add `[target.'cfg(target_os = "windows")'.dependencies]` (`windows` crate with required Win32 features) in `Cargo.toml`
-- [ ] Wire `#[cfg(target_os = "windows")] mod windows;` and `use self::windows as current;` (avoiding ambiguity with the `windows` crate) in `src/main/platform/mod.rs`, confirming `scripts/check-boundaries.ts` passes
-- [ ] Add `src/main/platform/windows/mod.rs` exporting capability constants:
+- [x] Add `[target.'cfg(target_os = "windows")'.dependencies]` (`windows` crate with required Win32 features) in `Cargo.toml`
+- [x] Wire `#[cfg(target_os = "windows")] mod windows;` and `use self::windows as current;` (avoiding ambiguity with the `windows` crate) in `src/main/platform/mod.rs`, confirming `scripts/check-boundaries.ts` passes
+- [x] Add `src/main/platform/windows/mod.rs` exporting capability constants:
   - `QUITS_WITH_LAST_WINDOW = true`
   - `HAS_QUIT_WARNING = false`
   - `HAS_MAIN_MENU = false`
@@ -39,49 +39,49 @@ Goal: bootstrap Windows development, fix Windows build/test blockers, implement 
 
 ### Core platform modules (`paths`, `system`)
 
-- [ ] `src/main/platform/windows/paths.rs`:
+- [x] `src/main/platform/windows/paths.rs`:
   - `data_dir()` (`%LOCALAPPDATA%` / `FOLDERID_LocalAppData`)
   - `roaming_data_dir()` (`%APPDATA%` / `FOLDERID_RoamingAppData`)
   - `home_dir()` (`FOLDERID_Profile`)
   - `resources_dir()` (executable directory where `wren bundle` places `uBlock0.crx`, `wren-components`, and `LICENSES`)
-- [ ] `src/main/platform/windows/system.rs`:
+- [x] `src/main/platform/windows/system.rs`:
   - `OS_NAME = "windows"`
   - `os_version()` (accurate Windows build version via `RtlGetVersion`)
   - `accent_colour()` (Windows accent colour as `#rrggbb` in sRGB)
 
 ### Core window layer (`src/main/platform/windows/window/`)
 
-- [ ] Frameless top-level Win32 `PageWindow` hosting Wren's `WebView` child `HWND` (`SetParent` / `SetWindowPos`), bundled app icon (`IDR_MAINFRAME`), and lifecycle (`open`, `show` once, `shower`, `hide`, `close`, `set_title`, `bring_forward`, `should_close`):
+- [x] Frameless top-level Win32 `PageWindow` hosting Wren's `WebView` child `HWND` (`SetParent` / `SetWindowPos`), bundled app icon (`IDR_MAINFRAME`), and lifecycle (`open`, `show` once, `shower`, `hide`, `close`, `set_title`, `bring_forward`, `should_close`):
   - Detach/reparent Wren-owned child `HWND`s (e.g. to `HWND_MESSAGE`) before `DestroyWindow` so host destruction never prematurely destroys Runtime-owned views
   - Save and restore child keyboard focus (`GetFocus` / `SetFocus`) across `WM_ACTIVATE`
-- [ ] Sizing & per-monitor DPI (`WM_DPICHANGED`, `WM_GETMINMAXINFO`, `GetDpiForWindow`): `WindowSize::{Resizable, Fixed, FixedWidth}`, `content_size`, `cascade_from`, `place_as_asked`, `place_at_pointer`, `resize_from_top`, `restore_frame`, converting cleanly between logical DIPs and physical virtual-screen pixels (`RequestedBounds`, `PopupContent`)
-- [ ] Frameless client-area & resize edges:
+- [x] Sizing & per-monitor DPI (`WM_DPICHANGED`, `WM_GETMINMAXINFO`, `GetDpiForWindow`): `WindowSize::{Resizable, Fixed, FixedWidth}`, `content_size`, `cascade_from`, `place_as_asked`, `place_at_pointer`, `resize_from_top`, `restore_frame`, converting cleanly between logical DIPs and physical virtual-screen pixels (`RequestedBounds`, `PopupContent`)
+- [x] Frameless client-area & resize edges:
   - Inset `WM_NCCALCSIZE` by `SM_CYSIZEFRAME + SM_CXPADDEDBORDER` when `IsZoomed` so maximized frameless windows aren't clipped off-screen
   - Add a transparent layered child overlay `HWND` over the top resize edge (`HTTOP` / `HTTOPLEFT` / `HTTOPRIGHT`, hidden when maximized or fullscreen) since the child `WebView` intercepts hit-testing and only answers `HTCAPTION` for drag regions
-- [ ] Saved frame & window state (`SavedFrame`, `frame`, `restore_saved_frame`, `set_state(WindowState)`): use `GetWindowPlacement` / `SetWindowPlacement` so maximized windows persist `rcNormalPosition` and restore maximized cleanly without showing hidden windows before React paints
-- [ ] Full-screen support (`is_full_screen`, `allow_full_screen`, `set_full_screen`, `watch_full_screen`, `watch_full_screen_finished`) using borderless monitor bounds and saved style/placement restore
-- [ ] Window kinds & appearance:
-  - `WindowKind::{Window, Panel}`: Mini Wren `Panel` must take keyboard focus while leaving sibling Wren windows behind (do not use `WS_EX_NOACTIVATE`; focus the top-level window directly, optionally with `WS_EX_TOOLWINDOW`)
+- [x] Saved frame & window state (`SavedFrame`, `frame`, `restore_saved_frame`, `set_state(WindowState)`): use `GetWindowPlacement` / `SetWindowPlacement` so maximized windows persist `rcNormalPosition` and restore maximized cleanly without showing hidden windows before React paints
+- [x] Full-screen support (`is_full_screen`, `allow_full_screen`, `set_full_screen`, `watch_full_screen`, `watch_full_screen_finished`) using borderless monitor bounds and saved style/placement restore
+- [x] Window kinds & appearance:
+  - `WindowKind::{Window, Panel}`: Mini Wren `Panel` stays a normal top-level `WS_OVERLAPPEDWINDOW` (no `WS_EX_TOOLWINDOW` or `WS_EX_NOACTIVATE`) so it stays reachable on the taskbar and in Alt-Tab
   - `set_dark` (`DWMWA_USE_IMMERSIVE_DARK_MODE`) and Windows 11 rounded corners (`DWMWA_WINDOW_CORNER_PREFERENCE`)
-  - Spike DWM backdrop (`set_backdrop(Backdrop::{Window, Panel, Sidebar})`) behind Wren's `transparent: true` `WebView` (`src/main/pages/mod.rs` / `space-background.tsx`), and implement a clean opaque window background fallback if DWM backdrop does not compose reliably on Windows 10/11
+  - Spike DWM backdrop (`set_backdrop(Backdrop::{Window, Panel, Sidebar})`) behind Wren's `transparent: true` `WebView` (`src/main/pages/mod.rs` / `space-background.tsx`), with a clean opaque theme-aware window background fallback if DWM backdrop is unavailable
   - `set_active`
-- [ ] Window state queries & event watches:
+- [x] Window state queries & event watches:
   - `is_active` (synchronous) and `watch_active` (tracking `GetActiveWindow` + owned Chromium popups/bubbles via `GW_OWNER`)
   - `watch_resized`: compare window size between `WM_ENTERSIZEMOVE` and `WM_EXITSIZEMOVE` so moves do not trigger resize callbacks
   - `watch_accent_colour`: listen to both `WM_SETTINGCHANGE` (`"ImmersiveColorSet"`) and `WM_DWMCOLORIZATIONCOLORCHANGED`
-- [ ] Pointer & hover tracking (`pointer`, `pointer_place`, `pointer_pressed`, `owns_pointer`, `watch_pointer`) for floating sidebar hover reveal and tab dragging
-- [ ] `DevToolsWindow` (`new`, `show_active_tab`) and `close_other_key_window` (closing standalone non-page windows like undocked DevTools while leaving owned bubbles/dialogs alone)
+- [x] Pointer & hover tracking (`pointer`, `pointer_place`, `pointer_pressed`, `owns_pointer`, `watch_pointer`) for floating sidebar hover reveal and tab dragging
+- [x] `DevToolsWindow` (`new`, `show_active_tab`) and `close_other_key_window` (closing standalone non-page windows like undocked DevTools while leaving owned bubbles/dialogs alone)
 
 ### Temporary compiling stubs (replaced in Plan 3)
 
-- [ ] Add clean stubs for `src/main/platform/windows/{apps, files, installed_apps, keyboard, secrets, shortcut, updater}.rs` returning `None` / empty / no-op so Windows compiles and boots cleanly
+- [x] Add clean stubs for `src/main/platform/windows/{apps, files, installed_apps, keyboard, secrets, shortcut, updater}.rs` returning `None` / empty / no-op so Windows compiles and boots cleanly
 
 ### Verification, CI, and docs
 
-- [ ] Pass `bun run check`, `bun run test:ts`, `bun run test:cargo`, and `bun run build` on Windows (`x86_64-pc-windows-msvc`), confirming release DLL has no unexpected `vcruntime140.dll` dependency (`+crt-static`)
+- [x] Pass `bun run check`, `bun run test:ts`, `bun run test:cargo`, and `bun run build` on Windows (`x86_64-pc-windows-msvc`), confirming release DLL has no unexpected `vcruntime140.dll` dependency (`+crt-static`)
 - [ ] Smoke-test `Wren\Wren.exe` on Windows: window opens, renders UI, opens/switches tabs, handles second-launch URL delivery (`openURLs`), and quits cleanly on last window close
-- [ ] Add `windows-latest` `check` and `test` jobs to `.github/workflows/ci.yml` (and update macOS-only comments in `ci.yml`)
-- [ ] Update `src/main/platform/README.md` (and `AGENTS.md` / `docs/development.md` where needed) for Windows
+- [x] Add `windows-latest` `check` and `test` jobs to `.github/workflows/ci.yml` (and update macOS-only comments in `ci.yml`)
+- [x] Update `src/main/platform/README.md` (and `AGENTS.md` / `docs/development.md` where needed) for Windows
 
 ---
 
