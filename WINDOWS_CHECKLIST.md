@@ -91,36 +91,36 @@ Goal: build the Windows-specific UI surfaces (Window Control buttons and menu ba
 
 ### Window Control buttons & window-state IPC
 
-- [ ] Finalise Window Control button placement across all four window types:
+- [x] Finalise Window Control button placement across all four window types:
   - Main browser window (top address bar vs sidebar address bar, sidebar open vs collapsed)
   - Mini Wren (coordinating with top-right `OpenButton`)
   - Settings window (`WindowSize::FixedWidth` — non-maximizable variant, coordinating with top-right `PaneToolbar`)
   - Onboarding window (`WindowSize::Fixed` — non-maximizable variant)
-- [ ] Expose `window.close` IPC on Settings and Onboarding windows (`handle_page` / `PageRef` in `src/main/ipc/window.rs`), not only browser/Mini Wren windows
-- [ ] Add cross-platform maximized-state observation (`is_maximized` / `watch_maximized` on `PageWindow`, `false` / no-op on macOS) plus minimize, maximize/restore, and maximized-state IPC in `src/main/ipc/window.rs` and `src/renderer/ipc/window.ts`
-- [ ] Add Windows 11 Snap Layouts hover support for the maximize button (`windows_set_maximize_button_rect` + layered `HTMAXBUTTON` overlay `HWND` and hover state)
-- [ ] Optional: add `windows_show_system_menu` for title bar right-click / `Alt+Space` native Win32 system menu (`GetSystemMenu`)
-- [ ] Implement the Window Control buttons component (maximizable and non-maximizable variants) in `src/renderer/` and wire it into main window, Mini Wren, Settings, and Onboarding
+- [x] Expose `window.close` IPC on Settings and Onboarding windows (`handle_page` / `PageRef` in `src/main/ipc/window.rs`), not only browser/Mini Wren windows
+- [x] Add cross-platform maximized-state observation (`is_maximized` / `watch_maximized` on `PageWindow`, `false` / no-op on macOS) plus minimize, maximize/restore, and maximized-state IPC in `src/main/ipc/window.rs` and `src/renderer/ipc/window.ts`
+- [x] Add Windows 11 Snap Layouts hover support for the maximize button (`windows_set_maximize_button_rect` + layered `HTMAXBUTTON` overlay `HWND` and hover state)
+- [x] Optional: add `windows_show_system_menu` for title bar right-click / `Alt+Space` native Win32 system menu (`GetSystemMenu`)
+- [x] Implement the Window Control buttons component (maximizable and non-maximizable variants) in `src/renderer/` and wire it into main window, Mini Wren, Settings, and Onboarding
 
 ### Menu bar replacement, fullscreen/quit commands & Jump List (`HAS_MAIN_MENU = false`)
 
-- [ ] Add a Windows window-fullscreen toggle action (`F11` shortcut + command/IPC) and Quit action/shortcut (since macOS relies on `MenuRole::ToggleFullScreen` and `MenuRole::Quit` in `main_menu.rs`)
-- [ ] Design and implement the Windows app menu UI (keeping `main_menu.rs` building the logical menu as the source of truth for `shortcuts::set_list`)
-- [ ] Make an explicit disposition (in app menu, elsewhere in UI, or omitted) for every action in `src/main/menus/main_menu.rs` and preserve blocked-window / onboarding enabled-state rules:
+- [x] Add a Windows window-fullscreen toggle action (`F11` shortcut + command/IPC) and Quit action/shortcut (since macOS relies on `MenuRole::ToggleFullScreen` and `MenuRole::Quit` in `main_menu.rs`)
+- [x] Design and implement the Windows app menu UI (keeping `main_menu.rs` building the logical menu as the source of truth for `shortcuts::set_list`)
+- [x] Make an explicit disposition (in app menu, elsewhere in UI, or omitted) for every action in `src/main/menus/main_menu.rs` and preserve blocked-window / onboarding enabled-state rules:
   - App: About, Settings, Import (`wren://migrate`), Set as Default Browser, Check for Updates (disabled/hidden while updater is deferred), Quit
   - File: New Window, New Incognito Window, New Mini Wren, New Tab, Open Command Bar, Open as Tab, New Split Tab, Close Tab, Close Window, Reopen Closed Tab, Save Page, QR Code, Print, Print Using System Dialog
   - Edit: Copy URL, Find / Find Next / Find Previous
   - View: Toggle Sidebar, Toggle Address Bar, Reload, Force Reload, Stop, Page Zoom (Actual Size / Zoom In / Zoom Out), Cast, Developer Tools, JavaScript Console, Inspect Elements, View Source, Toggle Full Screen
   - Spaces, History (Back, Forward, Home, History, Clear Browsing Data), Tab (Select Next/Previous, Duplicate, Mute Site, Group Tab, Move Tab Up/Down, Close Other Tabs, Close Tabs Below), Window (Downloads, Extensions, Password Manager, Task Manager), and Debug-only Development menu (Toggle UI DevTools, Reload UI, Open Peek Tab, Reset Onboarding)
-- [ ] Handle Updates controls in Settings (`src/renderer/pages/settings/panes/updates.tsx`) while the Windows updater is deferred (`status === null`: decide whether to hide or disable Update Channel and Automatic Updates controls)
-- [ ] Fix cold-launch taskbar Jump List race (`Wren_SetDockMenu` firing `on_menu_command` right after `on_ready` before async `ui_profile` finishes in `src/main/app/callbacks.rs`), and verify Jump List works when running, during onboarding, and from a cold start
+- [x] Handle Updates controls in Settings (`src/renderer/pages/settings/panes/updates.tsx`) while the Windows updater is deferred (`status === null`: decide whether to hide or disable Update Channel and Automatic Updates controls)
+- [x] Fix cold-launch taskbar Jump List race (`Wren_SetDockMenu` firing `on_menu_command` right after `on_ready` before async `ui_profile` finishes in `src/main/app/callbacks.rs`), and verify Jump List works when running, during onboarding, and from a cold start
 - [ ] Decide default-browser UX before the Windows installer exists (`urlSchemes` / `documentTypes` are ignored on Windows, so Windows Settings needs registry registration before Wren appears as a default-browser choice; also verify `.html` file launch delivers a URL to `openURLs`)
 
 ### Windows shortcuts UI, visual & interaction polish
 
 - [ ] Widen `ShortcutField` (`src/renderer/components/settings/shortcut-field.tsx` hardcodes `w-18` / 72px, which clips `Ctrl+Shift+I` and `Alt+Shift+Down`)
 - [ ] Fix `keyOfCode` in `src/renderer/utils/shortcut.ts` so Windows shortcut recording matches Wren Runtime's US-layout physical key mapping (`WrenKeyboard.h`) rather than applying `getLayoutMap()` on non-US Windows layouts
-- [ ] Define `--window-corner` for Windows in `src/renderer/index.css` (rounded on Windows 11 when restored; generalize `[data-full-screen]` and add `[data-maximized]` -> `0px` outside macOS too)
+- [x] Define `--window-corner` for Windows in `src/renderer/index.css` (rounded on Windows 11 when restored; generalize `[data-full-screen]` and add `[data-maximized]` -> `0px` outside macOS too)
 - [ ] Replace or adapt hardcoded macOS traffic-light circles in `src/renderer/pages/settings/panes/window-preview.tsx` and audit unnecessary top-left traffic-light clearance in `src/renderer/components/library/library.tsx` and `src/renderer/components/settings/frame.tsx` when `hasNativeWindowButtons()` is false
 - [ ] Tune backdrop / space background and `:root:not([data-glass])` CSS fallback in light & dark mode, active & inactive windows (note from Plan 1 smoke test: verify whether `DWMWA_SYSTEMBACKDROP_TYPE` + `DwmExtendFrameIntoClientArea(-1)` composes transparency through Chromium's `WebView` or should use a solid fallback, and prevent DWM's unclickable ghost caption buttons from showing behind transparent top-right areas on Settings and Onboarding windows)
 - [ ] Audit Windows typography (`Segoe UI` weights/sizing/smoothing), scrollbars, `.drag` / `.no-drag` regions (including title bar double-click to maximize), and DPI scaling (`100%`, `125%`, `150%`, `200%`, mixed-DPI multi-monitor)

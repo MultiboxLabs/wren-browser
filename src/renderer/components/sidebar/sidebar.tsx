@@ -39,6 +39,7 @@ import { useItems } from "@/state/items";
 import { usePins } from "@/state/pins";
 import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/state/space";
 import { SLIDE, spacing } from "@/state/space-slide";
+import { hasNativeWindowButtons } from "@/state/window";
 
 export type SidebarProps = {
   /** Docked beside the page: its button hides it, rather than keeps it. */
@@ -303,21 +304,25 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
     drawnAhead
   );
 
+  const nativeButtons = hasNativeWindowButtons();
+
   return (
     <div ref={area} className="relative flex h-full flex-col">
-      <div className="flex h-10 shrink-0 items-center">
-        <div className="w-[max(0px,calc(var(--window-buttons)-8px))] shrink-0" />
-        <Button
-          icon={SidebarIcon}
-          label={withKeys(open ? strings.sidebar.buttons.hide : strings.sidebar.buttons.keep, toggleKeys)}
-          iconSize={19}
-          className="ml-1.75"
-          onClick={onToggle}
-        />
-        <div className="flex-1" />
-        {/* Atop the page with the address, as the setting may say (address/page-bar.tsx). */}
-        {addressBar === "sidebar" && <Navigation tab={active} className="gap-1.5" />}
-      </div>
+      {nativeButtons && (
+        <div className="flex h-10 shrink-0 items-center">
+          <div className="w-[max(0px,calc(var(--window-buttons)-8px))] shrink-0" />
+          <Button
+            icon={SidebarIcon}
+            label={withKeys(open ? strings.sidebar.buttons.hide : strings.sidebar.buttons.keep, toggleKeys)}
+            iconSize={19}
+            className="ml-1.75"
+            onClick={onToggle}
+          />
+          <div className="flex-1" />
+          {/* Atop the page with the address, as the setting may say (address/page-bar.tsx). */}
+          {addressBar === "sidebar" && <Navigation tab={active} className="gap-1.5" />}
+        </div>
+      )}
 
       {/* What slides with a swipe: the space's, below the toolbar. It is
           clipped at the sidebar's sides, with room for the rows' outlines.
@@ -443,7 +448,7 @@ function SpaceContent({ omnibox, address, settings, shown, marked }: SpaceConten
       {addressBar === "sidebar" ? (
         <AddressField tab={current} ref={address} marked={marked} onOpenCommandBar={() => omnibox.toggle("current")} />
       ) : (
-        <div aria-hidden className="-mt-2 shrink-0" />
+        hasNativeWindowButtons() && <div aria-hidden className="-mt-2 shrink-0" />
       )}
       <MarkingProvider value={marking}>
         <ArrivalScope key={read}>

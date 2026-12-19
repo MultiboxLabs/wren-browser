@@ -12,15 +12,8 @@ pub const COPY_LINK: &str = "copy-link";
 pub const OPEN_WHEN_DONE: &str = "open-when-done";
 pub const REMOVE: &str = "remove";
 
-/// Shows the menu of a download, as `state` has it, at `point` in the
-/// page's `view`, and hands what is chosen to `done`.
-pub fn show_download_menu(
-    mt: MainThread,
-    view: NativeView,
-    state: &DownloadState,
-    point: (f64, f64),
-    done: impl FnOnce(Option<String>) + 'static,
-) -> Result<(), Error> {
+/// Items for a download's context menu, as `state` has it.
+pub fn download_menu_items(state: &DownloadState) -> Vec<MenuItem> {
     let available = state.actions;
     let mut items = Vec::new();
     if available.contains(DownloadActions::OPEN) {
@@ -54,5 +47,19 @@ pub fn show_download_menu(
             MenuItem::item(REMOVE, strings::menus::download::REMOVE_FROM_LIST),
         ]);
     }
+    items
+}
+
+/// Shows the menu of a download, as `state` has it, at `point` in the
+/// page's `view`, and hands what is chosen to `done`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn show_download_menu(
+    mt: MainThread,
+    view: NativeView,
+    state: &DownloadState,
+    point: (f64, f64),
+    done: impl FnOnce(Option<String>) + 'static,
+) -> Result<(), Error> {
+    let items = download_menu_items(state);
     super::show_context_menu(mt, view, point, &items, done)
 }

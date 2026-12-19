@@ -96,6 +96,23 @@ export function useFullScreen() {
   return fullScreen;
 }
 
+/** Whether the window is maximised (Windows only; always false on macOS). */
+export function useMaximized() {
+  const [maximized, setMaximized] = useState(false);
+  useEffect(() => (hasApp ? follow(appWindow.maximized, appWindow.onMaximized, setMaximized) : undefined), []);
+  return maximized;
+}
+
+/** Whether the pointer is over Windows' layered Snap Layouts maximise button overlay. */
+export function useMaximizeHovered() {
+  const [hovered, setHovered] = useState(false);
+  useEffect(
+    () => (hasApp ? follow(appWindow.maximizeHovered, appWindow.onMaximizeHovered, setHovered) : undefined),
+    []
+  );
+  return hovered;
+}
+
 /**
  * A browser window's look, its space's: on the page (`useRootTheme`), and
  * on the window around it, whose blur and buttons the app draws in the
@@ -168,6 +185,7 @@ function useThemedWindow(space: Space, scheme: "light" | "dark", toward: Space |
 function useRootTheme(space: Space, scheme: "light" | "dark", toward: Space | null) {
   const active = useWindowActive();
   const fullScreen = useFullScreen();
+  const maximized = useMaximized();
   // The colour tweens (index.css), unless the user picks it: then its key
   // stays as it changes. Apart from the rest, which leave a tween as it is.
   const key = themeKey(space);
@@ -188,7 +206,8 @@ function useRootTheme(space: Space, scheme: "light" | "dark", toward: Space | nu
     root.dataset.scheme = scheme;
     root.dataset.active = String(active);
     root.toggleAttribute("data-full-screen", fullScreen);
-  }, [scheme, active, fullScreen]);
+    root.toggleAttribute("data-maximized", maximized);
+  }, [scheme, active, fullScreen, maximized]);
 }
 
 /** The system's appearance, light or dark, as it changes. */

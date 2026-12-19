@@ -37,6 +37,7 @@ import { BrowserToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Keycap } from "@/components/ui/keycap";
 import { Menu, type MenuItem } from "@/components/ui/menu";
+import { onTitleBarContextMenu, WindowControls } from "@/components/window-controls";
 import { useBrowser, useTabShape } from "@/state/browser";
 import { useShortcut } from "@/state/shortcuts";
 import { useSpace } from "@/state/space";
@@ -152,11 +153,19 @@ function Toolbar({
   /** A click on the address, in a Mini Wren that shows one: the omnibox for the page. */
   onOpenCommandBar?: () => void;
 }) {
+  const nativeButtons = hasNativeWindowButtons();
   return (
-    <header className="drag flex h-10 shrink-0 items-center gap-1.5 border-b border-separator pr-1.5 pl-[calc(var(--window-buttons)+12px)]">
+    <header
+      onContextMenu={onTitleBarContextMenu}
+      className={cn(
+        "drag flex h-10 shrink-0 items-center gap-1.5 border-b border-separator",
+        nativeButtons ? "pr-1.5 pl-[calc(var(--window-buttons)+12px)]" : "pr-0 pl-2"
+      )}
+    >
       {(tab?.canGoBack || tab?.canGoForward) && <History tab={tab} />}
       <AddressField tab={tab} onOpenCommandBar={onOpenCommandBar} />
       <OpenButton disabled={!tab} target={target} />
+      <WindowControls className="h-full" />
     </header>
   );
 }

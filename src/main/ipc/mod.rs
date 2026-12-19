@@ -12,6 +12,7 @@ mod analytics;
 mod anchors;
 mod browser;
 pub mod changes;
+mod context_menu;
 mod default_browser;
 mod downloads;
 mod extensions;
@@ -47,7 +48,7 @@ use std::rc::{Rc, Weak};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use wren::{Browser, MainThread, NativeView, PageCall, WebView};
+use wren::{Browser, MainThread, PageCall, WebView};
 
 use crate::app::State;
 use crate::tabs::input::give_keyboard;
@@ -57,6 +58,10 @@ use crate::windows::{BrowserWindow, WindowId};
 pub use ad_block::broadcast_ad_block;
 pub use anchors::send_anchors;
 pub use browser::send_status;
+pub use context_menu::{
+    OpenContextMenu, changed as context_menu_changed,
+    show_chromium_menu as show_chromium_context_menu,
+};
 pub use default_browser::broadcast_default_browser;
 pub use downloads::{
     DownloadsShelf, downloads_changed, send_download_changes, send_downloads, send_indicator,
@@ -88,8 +93,8 @@ pub use toast::{OwnToast, send_toast, show_requested_toast, show_toast, show_zoo
 pub use told::Told;
 pub use update::{broadcast_update, send_open_update};
 pub use window::{
-    send_accent_colour, send_blocked, send_choose_space, send_full_screen, send_new_tab_page,
-    show_active,
+    send_accent_colour, send_blocked, send_choose_space, send_full_screen, send_maximize_hovered,
+    send_maximized, send_new_tab_page, show_active,
 };
 use window::{send_profile, send_space};
 
@@ -117,6 +122,7 @@ impl WindowRef {
 
 pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     window::handle(web_view, window, mt);
+    menu::handle(web_view, window, mt);
     analytics::handle(web_view, window);
     sidebar::handle(web_view, window);
     settings::handle(web_view, window, mt);
@@ -200,7 +206,8 @@ fn menu_call<Id: DeserializeOwned>(
     window: &WindowRef,
     call: PageCall,
     show: impl FnOnce(
-        NativeView,
+        &Rc<State>,
+        &BrowserWindow,
         &Browser,
         MenuAt<Id>,
         Box<dyn FnOnce(Option<String>)>,
@@ -214,19 +221,23 @@ fn menu_call<Id: DeserializeOwned>(
         }
     };
     let found = with_browser(window, |found, browser| {
-        Ok((found.page.web_view.view(), browser.clone()))
+        Ok((window.state()?, found.id, browser.clone()))
     });
-    let (view, browser) = match found {
+    let (state, id, browser) = match found {
         Ok(found) => found,
         Err(error) => {
             let _ = call.fail(&error);
             return;
         }
     };
+    let Some(found) = state.windows.get(id) else {
+        let _ = call.fail("The window is closing.");
+        return;
+    };
     let done = Box::new(move |chosen: Option<String>| {
         let _ = call.answer(&chosen);
     });
-    if let Err(error) = show(view, &browser, at, done) {
+    if let Err(error) = show(&state, &found, &browser, at, done) {
         eprintln!("Wren showed no menu: {error}");
     }
 }

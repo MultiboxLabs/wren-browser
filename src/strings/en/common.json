@@ -11,6 +11,11 @@
     "save": "Save",
     "done": "Done"
   },
+  "windowControls": {
+    "minimise": "Minimise",
+    "maximise": "Maximise",
+    "restore": "Restore"
+  },
   "app": {
     "name": "Wren"
   },

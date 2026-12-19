@@ -137,22 +137,30 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         };
         let found = menu_of(&state, mt, weak.id, &at.of).and_then(|found| {
             let window = state.windows.get(weak.id).ok_or("The window is closing.")?;
-            Ok((window.page.web_view.view(), found))
+            Ok((window, found))
         });
-        let (view, (subject, items)) = match found {
+        let (window, (subject, items)) = match found {
             Ok(found) => found,
             Err(error) => {
                 let _ = call.fail(&error);
                 return;
             }
         };
-        let shown = menus::show_context_menu(mt, view, (at.x, at.y), &items, move |chosen| {
-            choose(&state, mt, subject, chosen, move |choice| {
-                let _ = call.answer(&choice);
-            });
-        });
+        let state_done = state.clone();
+        let shown = super::context_menu::show_app_items(
+            &state,
+            mt,
+            &window,
+            (at.x, at.y),
+            &items,
+            move |chosen| {
+                choose(&state_done, mt, subject, chosen, move |choice| {
+                    let _ = call.answer(&choice);
+                });
+            },
+        );
         if let Err(error) = shown {
-            eprintln!("Wren showed no menu: {error:?}");
+            eprintln!("Wren showed no menu: {error}");
         }
     });
 

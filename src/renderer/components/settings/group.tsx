@@ -119,9 +119,16 @@ export function ChoiceRow<Id extends string>({
   options,
   chosen,
   byDefault,
+  disabled,
   onChoose,
   ...text
-}: RowText & { options: SettingOption<Id>[]; chosen: Id; byDefault?: Id; onChoose: (id: Id) => void }) {
+}: RowText & {
+  options: SettingOption<Id>[];
+  chosen: Id;
+  byDefault?: Id;
+  disabled?: boolean;
+  onChoose: (id: Id) => void;
+}) {
   return (
     <Row
       {...text}
@@ -130,6 +137,7 @@ export function ChoiceRow<Id extends string>({
           options={options}
           chosen={chosen}
           byDefault={byDefault}
+          disabled={disabled}
           onChoose={onChoose}
           labelledBy={labelId}
           describedBy={descriptionId}

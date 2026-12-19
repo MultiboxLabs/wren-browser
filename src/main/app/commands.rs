@@ -47,8 +47,12 @@ pub(super) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent)
 // window, or else the tabbed window used last; Back acts on the key
 // window's alone. A Mini Wren has commands of its own
 // (windows/mini_wren/commands.rs).
-pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser: Option<Browser>) {
+pub(crate) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser: Option<Browser>) {
     let windows = &state.windows;
+    if id == menus::QUIT {
+        mt.quit();
+        return;
+    }
     // Needs no window; the menu follows the change.
     if id == menus::TOGGLE_QUIT_WARNING {
         if !platform::HAS_QUIT_WARNING {
@@ -160,6 +164,10 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     }
     if id == menus::CLOSE_WINDOW {
         return windows::close(state, mt, window.id);
+    }
+    if id == menus::TOGGLE_FULL_SCREEN {
+        window.page.set_full_screen(!window.page.is_full_screen());
+        return;
     }
     if id == menus::TOGGLE_SIDEBAR {
         return ipc::send_toggle_sidebar(&window);

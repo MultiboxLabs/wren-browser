@@ -17,6 +17,7 @@ import { strings } from "@/strings";
 import { LIBRARY_RAIL, type LibraryMotion, listShift, railShift, sidebarShift } from "./motion";
 import { useProfiles, useSpaces } from "@/state/library";
 import { useSpace } from "@/state/space";
+import { hasNativeWindowButtons } from "@/state/window";
 import { analytics } from "@/ipc/analytics";
 import { hasApp } from "@/ipc/app";
 import { settings } from "@/ipc/settings";
@@ -132,8 +133,8 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
         style={{ x: railX, visibility: railVisibility, width: LIBRARY_RAIL + 8 }}
         className="absolute inset-y-0 -left-2 flex flex-col bg-fill/45"
       >
-        {/* The window's buttons, beside the search field. */}
-        <div className="h-11 shrink-0" />
+        {/* Room for movable native window buttons on macOS. */}
+        {hasNativeWindowButtons() && <div className="h-11 shrink-0" />}
         <div className="flex flex-1 flex-col justify-center gap-2.5 px-1.5">
           {sections.map(({ id, name, icon: Icon }) => (
             <Button

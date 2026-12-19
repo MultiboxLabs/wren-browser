@@ -22,6 +22,7 @@ export function PopUpButton<Id extends string>({
   options,
   chosen,
   byDefault,
+  disabled,
   onChoose,
   labelledBy,
   describedBy
@@ -29,6 +30,7 @@ export function PopUpButton<Id extends string>({
   options: SettingOption<Id>[];
   chosen: Id;
   byDefault?: Id;
+  disabled?: boolean;
   onChoose: (id: Id) => void;
   /** The element that names it, by its ID: a row's. */
   labelledBy?: string;
@@ -47,10 +49,11 @@ export function PopUpButton<Id extends string>({
       trigger={
         <button
           type="button"
+          disabled={disabled}
           // Its row's name, then the choice, as VoiceOver says the platform's.
           aria-labelledby={labelledBy ? `${labelledBy} ${value}` : undefined}
           aria-describedby={describedBy}
-          className="settings-pop-up no-drag inline-flex h-(--settings-control-height) shrink-0 items-center gap-(--settings-control-gap) outline-none active:opacity-60 data-[state=open]:opacity-60"
+          className="settings-pop-up no-drag inline-flex h-(--settings-control-height) shrink-0 items-center gap-(--settings-control-gap) outline-none enabled:active:opacity-60 disabled:opacity-45 data-[state=open]:opacity-60"
         >
           <span id={value}>{options.find(({ id }) => id === chosen)?.label}</span>
           <span

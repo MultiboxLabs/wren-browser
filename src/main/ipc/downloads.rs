@@ -112,18 +112,22 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // chosen, once it has been done.
     let weak = window.clone();
     let _ = web_view.handle_call("downloads.menu", move |call| {
-        menu_call(&weak, call, |view, browser, at: MenuAt<String>, done| {
-            let download = downloads::find(browser, &at.id)?;
-            let info = download.info().map_err(failed)?;
-            let state = info.state;
-            let chose = move |chosen: Option<String>| {
-                if let Some(chosen) = &chosen {
-                    let _ = downloads::choose(&info, chosen);
-                }
-                done(chosen);
-            };
-            menus::show_download_menu(mt, view, &state, (at.x, at.y), chose).map_err(failed)
-        })
+        menu_call(
+            &weak,
+            call,
+            |state, found, browser, at: MenuAt<String>, done| {
+                let download = downloads::find(browser, &at.id)?;
+                let info = download.info().map_err(failed)?;
+                let items = menus::download_menu_items(&info.state);
+                let chose = move |chosen: Option<String>| {
+                    if let Some(chosen) = &chosen {
+                        let _ = downloads::choose(&info, chosen);
+                    }
+                    done(chosen);
+                };
+                super::context_menu::show_app_items(state, mt, found, (at.x, at.y), &items, chose)
+            },
+        )
     });
 
     // The shelf Chromium's bubble showed has gone, so the bubble's request

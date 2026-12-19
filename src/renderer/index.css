@@ -141,6 +141,10 @@ body,
      corners are. */
   --window-buttons: 0px;
   --window-corner: 0px;
+  /* Floor for rounded cards when Window Margins are on (Windows 11's 8px
+     window corner is smaller than the 10px margin, so concentric subtraction
+     would collapse card corners to 0px). */
+  --card-margin-corner: 0px;
 }
 
 :root[data-space-picked],
@@ -175,11 +179,19 @@ body,
   /* The window's own corners, as the system draws them. */
   --window-corner: 16px;
 }
-/* Full screen, the buttons are in a title bar of the system's, shown over
-   the page from the top of the screen; and the screen has no corners. */
+:root[data-platform="windows"] {
+  /* Windows 11 rounded window corners (WinUI 3). */
+  --window-corner: 8px;
+  --card-margin-corner: 8px;
+}
+/* Full screen or maximised, the screen has no rounded corners; on macOS full
+   screen moves the window buttons into the system's slide-down title bar. */
+:root[data-full-screen],
+:root[data-maximized] {
+  --window-corner: 0px;
+}
 :root[data-platform="mac"][data-full-screen] {
   --window-buttons: 0px;
-  --window-corner: 0px;
 }
 
 /* Text and fills (the named colours, and each space's title colour), in
@@ -388,6 +400,18 @@ body,
   user-select: none;
 }
 
+/* Segoe UI has taller vertical metrics and deeper descenders than San
+   Francisco; 1.2 clips descenders (g, j, p, q, y) inside `truncate` boxes. */
+:root[data-platform="windows"][data-scheme] body {
+  line-height: 1.38;
+}
+
+/* Keep press-scaled controls on a stable compositor layer on Windows so
+   fractional DPI (125% / 150%) doesn't snap icons 1px down/up on tap. */
+:root[data-platform="windows"] [data-press] {
+  will-change: transform;
+}
+
 /* Nor any rubber banding, or a swipe that would take a tab back or
    forward. Chromium reads it for the page's scrolling as a whole from the
    root alone, not from <body>. */
@@ -492,6 +516,7 @@ body,
 @import "./components/loading-line.css";
 @import "./components/ui/toast.css";
 @import "./components/updated.css";
+@import "./components/window-controls.css";
 
 /* Only colours and sizes, which nothing else sets. */
 @import "./components/sidebar/folder-icon.css";

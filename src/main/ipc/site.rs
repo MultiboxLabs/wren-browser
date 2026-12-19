@@ -51,48 +51,58 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // sets what is chosen.
     let weak = window.clone();
     let _ = web_view.handle_call("site.permissionMenu", move |call| {
-        menu_call(&weak, call, |view, browser, at: MenuAt<String>, done| {
-            let site = browser.site().map_err(failed)?;
-            let permission = site
-                .permissions
-                .iter()
-                .find(|permission| permission.id == at.id)
-                .ok_or_else(|| failed(Error::InvalidArgument))?;
-            // The page the menu is about: a choice made once the tab shows
-            // another does nothing.
-            let page = site.state.page;
-            let browser = browser.clone();
-            let id = at.id;
-            let chose = move |chosen: Option<String>| {
-                let setting = chosen.as_deref().and_then(menus::site::chosen_setting);
-                if let Some(setting) = setting
-                    && let Err(error) = browser.set_site_permission(page, &id, setting)
-                {
-                    eprintln!("Wren set no permission {id}: {error:?}");
-                }
-                done(chosen);
-            };
-            menus::show_permission_menu(mt, view, permission, (at.x, at.y), chose).map_err(failed)
-        })
+        menu_call(
+            &weak,
+            call,
+            |state, found, browser, at: MenuAt<String>, done| {
+                let site = browser.site().map_err(failed)?;
+                let permission = site
+                    .permissions
+                    .iter()
+                    .find(|permission| permission.id == at.id)
+                    .ok_or_else(|| failed(Error::InvalidArgument))?;
+                let items = menus::permission_menu_items(permission);
+                // The page the menu is about: a choice made once the tab shows
+                // another does nothing.
+                let page = site.state.page;
+                let browser = browser.clone();
+                let id = at.id;
+                let chose = move |chosen: Option<String>| {
+                    let setting = chosen.as_deref().and_then(menus::site::chosen_setting);
+                    if let Some(setting) = setting
+                        && let Err(error) = browser.set_site_permission(page, &id, setting)
+                    {
+                        eprintln!("Wren set no permission {id}: {error:?}");
+                    }
+                    done(chosen);
+                };
+                super::context_menu::show_app_items(state, mt, found, (at.x, at.y), &items, chose)
+            },
+        )
     });
 
     // The site's other settings: Chromium's pages and dialogs for it.
     let weak = window.clone();
     let _ = web_view.handle_call("site.menu", move |call| {
-        menu_call(&weak, call, |view, browser, at: MenuAt<()>, done| {
-            // The page the menu is about, as above.
-            let state = browser.site().ok().map(|site| site.state);
-            let web = state.is_some_and(|state| state.security != SiteSecurity::Internal);
-            let browser = browser.clone();
-            let chose = move |chosen: Option<String>| {
-                let action = chosen.as_deref().and_then(menus::site::chosen_action);
-                if let (Some(action), Some(state)) = (action, state) {
-                    let _ = browser.site_action(state.page, action);
-                }
-                done(chosen);
-            };
-            menus::show_site_menu(mt, view, web, (at.x, at.y), chose).map_err(failed)
-        })
+        menu_call(
+            &weak,
+            call,
+            |state, found, browser, at: MenuAt<()>, done| {
+                // The page the menu is about, as above.
+                let site_state = browser.site().ok().map(|site| site.state);
+                let web = site_state.is_some_and(|site| site.security != SiteSecurity::Internal);
+                let items = menus::site_menu_items(web);
+                let browser = browser.clone();
+                let chose = move |chosen: Option<String>| {
+                    let action = chosen.as_deref().and_then(menus::site::chosen_action);
+                    if let (Some(action), Some(site_state)) = (action, site_state) {
+                        let _ = browser.site_action(site_state.page, action);
+                    }
+                    done(chosen);
+                };
+                super::context_menu::show_app_items(state, mt, found, (at.x, at.y), &items, chose)
+            },
+        )
     });
 
     // Chromium's certificate viewer, for a connection with one.

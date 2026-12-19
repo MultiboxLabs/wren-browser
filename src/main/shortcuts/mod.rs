@@ -15,7 +15,10 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::Serialize;
-use wren::{BrowserType, MainThread, MenuItem, ShortcutEvent, ShortcutModifiers, ShortcutMoment};
+use wren::{
+    BrowserType, MainThread, MenuItem, Shortcut, ShortcutAction, ShortcutEvent, ShortcutModifiers,
+    ShortcutMoment,
+};
 
 pub use rows::Row;
 
@@ -58,6 +61,9 @@ pub struct Shortcuts {
     /// The places in the list set last of the entries that run in a tab's
     /// page alone (list.rs).
     tab_only: RefCell<Vec<usize>>,
+    /// The active shortcut list set last, for showing live key labels in the
+    /// Windows app menu.
+    active: RefCell<Vec<Shortcut>>,
     /// The Settings window records a key for a command.
     recording: Cell<bool>,
 }
@@ -221,6 +227,43 @@ pub fn set_list(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(Spa
         }
     };
     state.shortcuts.tab_only.replace(list.tab_only);
+    state.shortcuts.active.replace(list.entries);
+}
+
+/// Human-readable shortcut label for `action` on Windows (e.g. `"Ctrl+T"`),
+/// reading from the active shortcut list so user customisations stay in sync.
+pub fn label_for(state: &State, action: &ShortcutAction) -> Option<String> {
+    let entries = state.shortcuts.active.borrow();
+    let entry = entries.iter().find(|entry| &entry.action == action)?;
+    Some(format_windows_shortcut(&entry.key, entry.modifiers))
+}
+
+pub fn format_windows_shortcut(key: &str, modifiers: ShortcutModifiers) -> String {
+    let mut parts = Vec::with_capacity(4);
+    if modifiers.contains(ShortcutModifiers::PRIMARY)
+        || modifiers.contains(ShortcutModifiers::CONTROL)
+    {
+        parts.push("Ctrl");
+    }
+    if modifiers.contains(ShortcutModifiers::ALT) {
+        parts.push("Alt");
+    }
+    if modifiers.contains(ShortcutModifiers::SHIFT) {
+        parts.push("Shift");
+    }
+    let key_label: String = match key {
+        "ArrowUp" => "Up".into(),
+        "ArrowDown" => "Down".into(),
+        "ArrowLeft" => "Left".into(),
+        "ArrowRight" => "Right".into(),
+        "Tab" => "Tab".into(),
+        "Enter" => "Enter".into(),
+        "Escape" => "Esc".into(),
+        other if other.len() == 1 => other.to_uppercase(),
+        other => other.into(),
+    };
+    parts.push(&key_label);
+    parts.join("+")
 }
 
 /// Whether the key of `event`, an entry of the list's, goes on as if it had

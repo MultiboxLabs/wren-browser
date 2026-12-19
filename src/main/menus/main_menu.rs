@@ -33,6 +33,8 @@ pub const MOVE_TAB_DOWN: &str = "move-tab-down";
 pub const BACK: &str = "back";
 pub const TOGGLE_SIDEBAR: &str = "toggle-sidebar";
 pub const TOGGLE_ADDRESS_BAR: &str = "toggle-address-bar";
+pub const TOGGLE_FULL_SCREEN: &str = "toggle-full-screen";
+pub const QUIT: &str = "quit";
 pub const SHOW_DOWNLOADS: &str = "show-downloads";
 pub const SHOW_SETTINGS: &str = "show-settings";
 pub const SET_DEFAULT_BROWSER: &str = "set-default-browser";
@@ -113,7 +115,7 @@ pub fn update_front_menu(state: &State, mt: MainThread) {
 }
 
 // What the window in front allows of the main menu.
-fn front_menu(state: &State) -> Front {
+pub(super) fn front_menu(state: &State) -> Front {
     let window = state.windows.last_used(Kind::Tabbed);
     Front {
         switching: !window
@@ -462,7 +464,7 @@ pub fn set_default_browser_item(mt: MainThread, default: Option<DefaultBrowserSt
 // Asks macOS to make Wren the default browser, which asks the user. Checked
 // and greyed out once it is, with nothing left to do; greyed out where
 // policy keeps the user from it. Before macOS says, it may be chosen.
-fn default_browser_item(default: Option<DefaultBrowserState>) -> MenuItem {
+pub(super) fn default_browser_item(default: Option<DefaultBrowserState>) -> MenuItem {
     let is_default = default.is_some_and(|default| default.state == DefaultBrowser::Yes);
     MenuItem::Item {
         id: SET_DEFAULT_BROWSER.into(),

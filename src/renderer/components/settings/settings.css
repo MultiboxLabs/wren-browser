@@ -50,6 +50,11 @@
   --settings-page-duration: 240ms;
 }
 
+:root[data-platform="windows"] {
+  --settings-leading: 19px;
+  --settings-leading-small: 18px;
+}
+
 :root[data-scheme="light"] {
   --settings-label: rgb(0 0 0 / 0.87);
   --settings-label-2: rgb(0 0 0 / 0.6);

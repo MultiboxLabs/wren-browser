@@ -70,6 +70,7 @@
 [data-window-margins] .card {
   --card-edge-width: 0.5px;
   --card-lift: 0 1px 9px rgb(0 0 0 / 0.18);
+  border-radius: max(var(--card-margin-corner), calc(var(--radius-card) - var(--page-inset, 0px)));
 }
 
 :root[data-scheme="dark"] [data-window-margins] .card {

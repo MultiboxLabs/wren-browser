@@ -14,6 +14,7 @@ pub mod main_thread;
 pub mod strings;
 
 pub use callbacks::Wren;
+pub(crate) use commands::menu_command as run_menu_command;
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -92,6 +93,11 @@ pub struct State {
     /// Pending cross-profile tab move confirmations by window
     /// (ipc/profile_move.rs).
     pub profile_move: ProfileMove,
+    /// Active custom context menu overlay on Windows (ipc/context_menu.rs).
+    pub context_menu: ipc::OpenContextMenu,
+    /// Early Jump List / Dock menu commands fired before `ui_profile` finishes
+    /// loading on a cold launch (app/callbacks.rs).
+    pub(crate) pending_menu_commands: RefCell<Vec<String>>,
     /// The onboarding window, while the user goes through it, before the
     /// app starts (onboarding.rs).
     pub(crate) onboarding: RefCell<Option<Rc<PageWindow>>>,
@@ -156,6 +162,8 @@ impl State {
             tab_switcher: TabSwitcher::default(),
             downloads_shelf: DownloadsShelf::default(),
             profile_move: ProfileMove::default(),
+            context_menu: ipc::OpenContextMenu::default(),
+            pending_menu_commands: RefCell::default(),
             onboarding: RefCell::default(),
             settings_window: RefCell::default(),
             menu_front: Cell::new(menus::Front {
@@ -180,6 +188,7 @@ impl State {
     // once they have. A performance run has none.
     pub(crate) fn start(self: &Rc<Self>, mt: MainThread) {
         if self.perf.is_none() && !self.db.onboarded() {
+            self.pending_menu_commands.borrow_mut().clear();
             if !onboarding::open(self, mt) {
                 eprintln!("Wren could not open onboarding.");
                 mt.quit();
@@ -215,6 +224,11 @@ impl State {
                 menus::update_main_menu(&state, mt);
                 windows::restore_sessions(&state, mt, profile);
                 windows::restore_finished(&state, mt);
+                // Replay any Jump List / Dock menu commands received during cold start.
+                let pending = std::mem::take(&mut *state.pending_menu_commands.borrow_mut());
+                for id in pending {
+                    commands::menu_command(&state, mt, &id, None);
+                }
             }
             Err(error) => {
                 eprintln!("Wren opened no Profile: {error:?}");

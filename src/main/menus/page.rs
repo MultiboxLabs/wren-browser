@@ -30,6 +30,7 @@ const LINK_OPEN_ITEMS: &[&str] = &[
 /// the ID of any Wren item chosen to `done`. Returns `PopoverAnswer::Chromium`
 /// when Chromium's menu needs no change. Runs inside `App::context_menu`, so
 /// it answers at once and shows the menu from the event loop.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn show_page_menu(
     mt: MainThread,
     request: &ContextMenuRequest,

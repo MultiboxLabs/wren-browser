@@ -19,6 +19,9 @@ export type WindowMiniWren = {
 /** The profile a window shows, rather than spaces: its ID, or its off-the-record side. */
 export type WindowProfile = { id: string; offTheRecord: boolean };
 
+/** Client-relative logical DIP rectangle for Windows' layered Snap Layouts maximise overlay. */
+export type MaximizeButtonRect = { x: number; y: number; width: number; height: number };
+
 export const appWindow = {
   /**
    * Shows the window, once the page has drawn what it shows. Until then it is
@@ -45,6 +48,20 @@ export const appWindow = {
   onNewTabPage: (listener: (onNewTabPage: boolean) => void) => wren.on<boolean>("window.newTabPage", listener),
   /** Closes the window, as its close button does. */
   close: () => wren.invoke<null>("window.close"),
+  /** Minimises the window. */
+  minimize: () => wren.invoke<null>("window.minimize"),
+  /** Maximises the window, or restores it if already maximised. */
+  maximize: () => wren.invoke<null>("window.maximize"),
+  /** Whether the window is maximised (Windows only; false on macOS). */
+  maximized: () => wren.invoke<boolean>("window.maximized"),
+  onMaximized: (listener: (maximized: boolean) => void) => wren.on<boolean>("window.maximized", listener),
+  /** Positions Windows' layered HTMAXBUTTON overlay for Snap Layouts, or hides it for null. */
+  setMaximizeButton: (rect: MaximizeButtonRect | null) => wren.invoke<null>("window.setMaximizeButton", rect),
+  /** Whether the pointer is over Windows' layered maximise button overlay. */
+  maximizeHovered: () => wren.invoke<boolean>("window.maximizeHovered"),
+  onMaximizeHovered: (listener: (hovered: boolean) => void) => wren.on<boolean>("window.maximizeHovered", listener),
+  /** Shows the native Win32 window system menu at client coordinates. */
+  showSystemMenu: (x: number, y: number) => wren.invoke<null>("window.showSystemMenu", { x, y }),
   /** Takes the keyboard from the tab that has it, for a field the user did not press into. */
   takeKeyboard: () => wren.invoke<null>("window.takeKeyboard"),
   /** Gives the keyboard back to the active tab's page. */

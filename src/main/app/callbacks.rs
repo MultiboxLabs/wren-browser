@@ -106,6 +106,11 @@ impl App for Wren {
             changes::forget_changed(&window, changes);
         }
         for change in changes {
+            if change.kind == ChangeKind::ContextMenu
+                && let Some(menu) = change.context_menu
+            {
+                ipc::context_menu_changed(state, menu);
+            }
             tabs::record_crash(state, change);
             if let Some(profile) = &change.profile {
                 match change.kind {
@@ -158,8 +163,18 @@ impl App for Wren {
         }
     }
 
-    // A main menu command (commands.rs).
+    // A main menu command (commands.rs). On a cold launch from the Windows
+    // taskbar Jump List, Wren Runtime can deliver a command right after
+    // `ready` before the async `ui_profile` finishes loading; buffer it until
+    // `State::start` finishes opening the startup profile.
     fn menu_command(&self, mt: MainThread, id: &str, browser: Option<Browser>) {
+        if self.state.ui_profile.borrow().is_none() {
+            self.state
+                .pending_menu_commands
+                .borrow_mut()
+                .push(id.to_owned());
+            return;
+        }
         commands::menu_command(&self.state, mt, id, browser);
     }
 
@@ -199,19 +214,10 @@ impl App for Wren {
         peeks::answer_open_tab(&self.state, request)
     }
 
-    // A page's context menu (menus/page.rs): a link's replaces Open Link as
-    // with Open Link in Mini Wren, and every other stays Chromium's.
+    // A page's context menu: native NSMenu on macOS (menus/page.rs), or our
+    // unified WinUI 3 menu overlay on Windows (ipc/context_menu.rs).
     fn context_menu(&self, mt: MainThread, request: &ContextMenuRequest) -> PopoverAnswer {
-        let state = self.state.clone();
-        let link = request.link_url.clone();
-        let browser = request.browser.clone();
-        menus::show_page_menu(mt, request, move |chosen| {
-            if chosen == menus::page::OPEN_LINK_IN_MINI_WREN
-                && let Some(link) = link
-            {
-                windows::mini_wren::open_link(&state, mt, link, browser);
-            }
-        })
+        ipc::show_chromium_context_menu(&self.state, mt, request)
     }
 
     // Chromium wants the address field, as a New Tab page given the

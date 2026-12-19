@@ -11,27 +11,6 @@ import { updateChannels } from "@/state/settings";
 import { strings } from "@/strings";
 
 export function UpdateGroup({ settings: { values, ready, update } }: Pick<PaneProps, "settings">) {
-  const leavingBeta = values.channel === "beta" && !values.betaUpdates;
-  return (
-    <Group title={strings.settings.updates.title}>
-      <UpdateRow channel={values.channel} />
-      <ChoiceRow
-        label={strings.settings.updateChannel.name}
-        description={leavingBeta ? strings.settings.updateChannel.leavingBeta : undefined}
-        options={updateChannels}
-        chosen={values.betaUpdates ? "beta" : "stable"}
-        onChoose={(channel) => update({ betaUpdates: channel === "beta" })}
-      />
-      <SwitchRow
-        label={strings.settings.automaticUpdates.name}
-        checked={ready ? values.automaticUpdates : undefined}
-        onChange={(automaticUpdates) => update({ automaticUpdates })}
-      />
-    </Group>
-  );
-}
-
-function UpdateRow({ channel }: { channel: Channel }) {
   const [info, setInfo] = useState<UpdateInfo | null>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -45,7 +24,40 @@ function UpdateRow({ channel }: { channel: Channel }) {
       }
     );
   }, []);
+  const unavailable = info !== undefined && !info?.status;
+  const leavingBeta = values.channel === "beta" && !values.betaUpdates;
+  return (
+    <Group title={strings.settings.updates.title}>
+      <UpdateRow info={info} failed={failed} setFailed={setFailed} channel={values.channel} />
+      <ChoiceRow
+        label={strings.settings.updateChannel.name}
+        description={leavingBeta ? strings.settings.updateChannel.leavingBeta : undefined}
+        options={updateChannels}
+        chosen={values.betaUpdates ? "beta" : "stable"}
+        disabled={unavailable}
+        onChoose={(channel) => update({ betaUpdates: channel === "beta" })}
+      />
+      <SwitchRow
+        label={strings.settings.automaticUpdates.name}
+        checked={ready ? values.automaticUpdates : undefined}
+        disabled={unavailable}
+        onChange={(automaticUpdates) => update({ automaticUpdates })}
+      />
+    </Group>
+  );
+}
 
+function UpdateRow({
+  info,
+  failed,
+  setFailed,
+  channel
+}: {
+  info: UpdateInfo | null | undefined;
+  failed: boolean;
+  setFailed: (failed: boolean) => void;
+  channel: Channel;
+}) {
   const { label, button, action } = updateControl(info, channel);
   const run = () => {
     if (!action) return;

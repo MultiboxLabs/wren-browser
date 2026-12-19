@@ -15,7 +15,7 @@ use super::commands::Action;
 use super::keys;
 use super::rows::Row;
 use crate::db::{Keys, Preference, SpaceId};
-use crate::menus::{self, CLOSE_PEEK, FAVORITE};
+use crate::menus::{self, CLOSE_PEEK, FAVORITE, TOGGLE_FULL_SCREEN};
 
 /// The list, and which of its entries run in a tab's page alone, by their
 /// places in it. Those go on, as if they had no entry, for a key anywhere
@@ -129,6 +129,20 @@ pub fn build(
             list.push(entry, tab_only);
         }
     }
+    // On Windows, F11 toggles window full screen (macOS uses MenuRole::ToggleFullScreen).
+    if matches!(platform, Platform::Windows) && !list.has("F11", Held::empty(), platform) {
+        list.push(
+            Shortcut {
+                moment: ShortcutMoment::AfterPage,
+                ..Shortcut::new(
+                    "F11",
+                    Held::empty(),
+                    ShortcutAction::App(TOGGLE_FULL_SCREEN.into()),
+                )
+            },
+            false,
+        );
+    }
     // Escape closes the active peek, but only once the page and Close Find
     // have left it: Close Find takes it after the page while a find is open,
     // and an entry after the text editing runs after those.
@@ -209,17 +223,13 @@ mod tests {
             assert_no_key_twice_at_one_moment(&list, platform);
             // Every command, nine spaces' among them, the default `also`
             // keys (Primary+= for Zoom In, plus F12 for Developer Tools on
-            // Windows), nine favourites and Escape, with the seven that
-            // prefer Wren listed twice.
-            let also_count = match platform {
+            // Windows), nine favourites, Escape, and F11 for full screen on
+            // Windows, with the seven that prefer Wren listed twice.
+            let extra = match platform {
                 Platform::Mac => 1,
-                Platform::Windows => 2,
+                Platform::Windows => 3,
             };
-            assert_eq!(
-                list.entries.len(),
-                43 + 7 + also_count + 9 + 1,
-                "{platform:?}"
-            );
+            assert_eq!(list.entries.len(), 43 + 7 + extra + 9 + 1, "{platform:?}");
         }
     }
 

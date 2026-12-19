@@ -29,15 +29,13 @@ use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, REC
 use windows::Win32::Graphics::Dwm::{
     DWM_SYSTEMBACKDROP_TYPE, DWM_WINDOW_CORNER_PREFERENCE, DWMSBT_MAINWINDOW, DWMSBT_TABBEDWINDOW,
     DWMSBT_TRANSIENTWINDOW, DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE,
-    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DEFAULT, DwmExtendFrameIntoClientArea,
-    DwmSetWindowAttribute,
+    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DEFAULT, DwmSetWindowAttribute,
 };
 use windows::Win32::Graphics::Gdi::{
-    BLACK_BRUSH, BeginPaint, CreateSolidBrush, DeleteObject, EndPaint, FillRect, GetStockObject,
-    HBRUSH, HDC, InvalidateRect, PAINTSTRUCT,
+    BeginPaint, CreateSolidBrush, DeleteObject, EndPaint, FillRect, HDC, InvalidateRect,
+    PAINTSTRUCT,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetActiveWindow, GetFocus, SetFocus};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -45,7 +43,10 @@ use windows::core::{BOOL, HSTRING, PCWSTR, w};
 use wren::{MainThread, WebView};
 
 use crate::platform::{Backdrop, WindowKind, WindowSize};
-use caption::{CAPTION_CLASS, TOP_EDGE, arrange, caption_procedure, resize_border};
+use caption::{
+    CAPTION_CLASS, MAXIMISE, TOP_EDGE, arrange, caption_procedure, fixed_border_x, fixed_border_y,
+    resize_border_x, resize_border_y,
+};
 use full_screen::FullScreenRestore;
 use pointer::{POINTER_TIMER_ID, PointerWatch};
 
@@ -85,6 +86,11 @@ struct State {
     should_close: Rc<dyn Fn() -> bool>,
     content: Cell<HWND>,
     top_edge: Cell<HWND>,
+    maximise: Cell<HWND>,
+    maximise_area: Cell<RECT>,
+    maximise_hovered: Cell<bool>,
+    maximise_pressed: Cell<bool>,
+    maximized: Cell<bool>,
     shown: Cell<bool>,
     pending_maximize: Cell<bool>,
     pending_minimize: Cell<bool>,
@@ -101,6 +107,8 @@ struct State {
     on_accent_colour: RefCell<Option<UnitCallback>>,
     on_full_screen: RefCell<Vec<BoolCallback>>,
     on_full_screen_finished: RefCell<Vec<BoolCallback>>,
+    on_maximized: RefCell<Vec<BoolCallback>>,
+    on_maximize_hovered: RefCell<Vec<BoolCallback>>,
     pointer_watch: RefCell<Option<PointerWatch>>,
 }
 
@@ -276,28 +284,37 @@ fn notify_activation_changed() {
     }
 }
 
+fn supports_system_backdrop() -> bool {
+    super::system::os_version_numbers()
+        .is_some_and(|(major, _, build)| major > 10 || (major == 10 && build >= 22621))
+}
+
 fn paint_background(hwnd: HWND, hdc: HDC, state: &State) {
+    if state.dwm_backdrop.get() {
+        // With WS_EX_NOREDIRECTIONBITMAP on Windows 11, DWM renders Mica /
+        // Mica Alt / Acrylic directly behind Chromium's DirectComposition
+        // WebView without a GDI redirection bitmap or DwmExtendFrameIntoClientArea.
+        return;
+    }
     let rect = client_rect(hwnd);
     unsafe {
-        if state.dwm_backdrop.get() {
-            // Zero RGB + zero alpha lets the extended DWM system backdrop show
-            // through behind transparent DirectComposition web views.
-            let brush = HBRUSH(GetStockObject(BLACK_BRUSH).0);
-            let _ = FillRect(hdc, &rect, brush);
+        let color = if state.dark.get() {
+            DARK_FALLBACK
         } else {
-            let color = if state.dark.get() {
-                DARK_FALLBACK
-            } else {
-                LIGHT_FALLBACK
-            };
-            let brush = CreateSolidBrush(color);
-            let _ = FillRect(hdc, &rect, brush);
-            let _ = DeleteObject(brush.into());
-        }
+            LIGHT_FALLBACK
+        };
+        let brush = CreateSolidBrush(color);
+        let _ = FillRect(hdc, &rect, brush);
+        let _ = DeleteObject(brush.into());
     }
 }
 
 fn apply_backdrop(hwnd: HWND, state: &State) {
+    if !supports_system_backdrop() {
+        state.dwm_backdrop.set(false);
+        invalidate_surface(hwnd, state);
+        return;
+    }
     let kind: DWM_SYSTEMBACKDROP_TYPE = match state.backdrop.get() {
         Backdrop::Window => DWMSBT_MAINWINDOW,
         Backdrop::Panel => DWMSBT_TRANSIENTWINDOW,
@@ -313,15 +330,6 @@ fn apply_backdrop(hwnd: HWND, state: &State) {
     }
     .is_ok();
     state.dwm_backdrop.set(ok);
-    if ok {
-        let margins = MARGINS {
-            cxLeftWidth: -1,
-            cxRightWidth: -1,
-            cyTopHeight: -1,
-            cyBottomHeight: -1,
-        };
-        let _ = unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) };
-    }
     invalidate_surface(hwnd, state);
 }
 
@@ -365,8 +373,10 @@ unsafe extern "system" fn window_procedure(
         return unsafe { DefWindowProcW(hwnd, message, wparam, lparam) };
     };
     match message {
-        // Collapse only the top title bar so the page draws edge-to-edge while
-        // keeping side/bottom borders, shadows, rounded corners, and Snap.
+        // Collapse the top title bar without delegating to DefWindowProcW so
+        // DWM does not paint native caption buttons into the extended frame
+        // when Mica/Acrylic is active, while keeping side/bottom resize
+        // borders, drop shadows, rounded corners, and Aero Snap intact.
         WM_NCCALCSIZE => {
             if state.full_screen.get().is_some() {
                 return LRESULT(0);
@@ -376,17 +386,45 @@ unsafe extern "system" fn window_procedure(
             } else {
                 unsafe { &mut (*(lparam.0 as *mut NCCALCSIZE_PARAMS)).rgrc[0] }
             };
-            let top = rect.top;
-            let result = unsafe { DefWindowProcW(hwnd, message, wparam, lparam) };
-            rect.top = if is_zoomed(hwnd) {
-                top + resize_border(hwnd)
+            if is_zoomed(hwnd) {
+                let bx = resize_border_x(hwnd);
+                let by = resize_border_y(hwnd);
+                rect.left += bx;
+                rect.right -= bx;
+                rect.top += by;
+                rect.bottom -= by;
+            } else if matches!(state.size_kind, WindowSize::Fixed(_)) {
+                let bx = fixed_border_x(hwnd);
+                let by = fixed_border_y(hwnd);
+                rect.left += bx;
+                rect.right -= bx;
+                rect.bottom -= by;
             } else {
-                top
-            };
-            return result;
+                let bx = resize_border_x(hwnd);
+                let by = resize_border_y(hwnd);
+                rect.left += bx;
+                rect.right -= bx;
+                rect.bottom -= by;
+            }
+            return LRESULT(0);
+        }
+        // Prevent DefWindowProcW from repainting legacy non-client caption
+        // chrome on activation transitions while still letting Windows update
+        // activation state.
+        WM_NCACTIVATE => {
+            if !unsafe { IsIconic(hwnd) }.as_bool() {
+                return LRESULT(1);
+            }
         }
         WM_SIZE => {
             arrange(hwnd, &state);
+            let maximized = is_zoomed(hwnd);
+            if state.maximized.replace(maximized) != maximized {
+                let callbacks = state.on_maximized.borrow().clone();
+                for callback in callbacks {
+                    callback(maximized);
+                }
+            }
         }
         WM_GETMINMAXINFO => {
             let info = unsafe { &mut *(lparam.0 as *mut MINMAXINFO) };
@@ -577,7 +615,15 @@ impl PageWindow {
         // so Mini Wren stays reachable in the taskbar and Alt-Tab with native
         // shadows and rounded corners.
         let style = style_for(size);
-        let ex_style = WINDOW_EX_STYLE::default();
+        // On Windows 11 22H2+, WS_EX_NOREDIRECTIONBITMAP lets DWM render Mica /
+        // Mica Alt / Acrylic directly behind Chromium's DirectComposition views
+        // without DwmExtendFrameIntoClientArea(-1) (which causes DWM to paint
+        // unclickable native ghost caption buttons behind transparent corners).
+        let ex_style = if supports_system_backdrop() {
+            WS_EX_NOREDIRECTIONBITMAP
+        } else {
+            WINDOW_EX_STYLE::default()
+        };
         let initial_dips = match size {
             WindowSize::Resizable { size, .. }
             | WindowSize::FixedWidth { size, .. }
@@ -590,6 +636,11 @@ impl PageWindow {
             should_close: Rc::new(should_close),
             content: Cell::new(HWND::default()),
             top_edge: Cell::new(HWND::default()),
+            maximise: Cell::new(HWND::default()),
+            maximise_area: Cell::new(RECT::default()),
+            maximise_hovered: Cell::new(false),
+            maximise_pressed: Cell::new(false),
+            maximized: Cell::new(false),
             shown: Cell::new(false),
             pending_maximize: Cell::new(false),
             pending_minimize: Cell::new(false),
@@ -606,6 +657,8 @@ impl PageWindow {
             on_accent_colour: RefCell::new(None),
             on_full_screen: RefCell::new(Vec::new()),
             on_full_screen_finished: RefCell::new(Vec::new()),
+            on_maximized: RefCell::new(Vec::new()),
+            on_maximize_hovered: RefCell::new(Vec::new()),
             pointer_watch: RefCell::new(None),
         });
         let raw_state = Rc::into_raw(state_rc);
@@ -677,7 +730,31 @@ impl PageWindow {
             }
             state.top_edge.set(top_edge);
 
+            if matches!(size, WindowSize::Resizable { .. }) {
+                let maximise = child(
+                    CAPTION_CLASS,
+                    WS_EX_LAYERED | WS_EX_NOREDIRECTIONBITMAP,
+                    WINDOW_STYLE::default(),
+                );
+                unsafe {
+                    SetWindowLongPtrW(maximise, GWLP_USERDATA, MAXIMISE);
+                    let _ = SetLayeredWindowAttributes(maximise, COLORREF(0), 255, LWA_ALPHA);
+                }
+                state.maximise.set(maximise);
+            }
+
             apply_backdrop(hwnd, &state);
+            let _ = unsafe {
+                SetWindowPos(
+                    hwnd,
+                    None,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+                )
+            };
             arrange(hwnd, &state);
             fill(content, HWND(web_view.view().as_ptr()));
         }
@@ -702,6 +779,61 @@ impl PageWindow {
 
     pub fn close(&self) {
         tear_down(self.hwnd);
+    }
+
+    pub fn request_close(&self) {
+        if unsafe { IsWindow(Some(self.hwnd)) }.as_bool() {
+            let _ = unsafe { PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+        }
+    }
+
+    pub fn is_maximized(&self) -> bool {
+        is_zoomed(self.hwnd)
+    }
+
+    pub fn watch_maximized(&self, changed: impl Fn(bool) + 'static) {
+        if let Some(state) = state(self.hwnd) {
+            state.on_maximized.borrow_mut().push(Rc::new(changed));
+        }
+    }
+
+    pub fn set_maximize_button(&self, rect: Option<(f64, f64, f64, f64)>) {
+        let Some(state) = state(self.hwnd) else {
+            return;
+        };
+        let area = match rect {
+            Some((x, y, width, height)) if width > 0.0 && height > 0.0 => {
+                let scale = scale_of(self.hwnd);
+                RECT {
+                    left: (x * scale).round() as i32,
+                    top: (y * scale).round() as i32,
+                    right: ((x + width) * scale).round() as i32,
+                    bottom: ((y + height) * scale).round() as i32,
+                }
+            }
+            _ => RECT::default(),
+        };
+        state.maximise_area.set(area);
+        arrange(self.hwnd, &state);
+    }
+
+    pub fn is_maximize_hovered(&self) -> bool {
+        state(self.hwnd).is_some_and(|state| state.maximise_hovered.get())
+    }
+
+    pub fn watch_maximize_hovered(&self, changed: impl Fn(bool) + 'static) {
+        if let Some(state) = state(self.hwnd) {
+            state
+                .on_maximize_hovered
+                .borrow_mut()
+                .push(Rc::new(changed));
+        }
+    }
+
+    pub fn show_system_menu(&self, at: (f64, f64)) {
+        if let Some(state) = state(self.hwnd) {
+            caption::show_system_menu(self.hwnd, &state, at.0, at.1);
+        }
     }
 
     pub fn set_title(&self, title: &str) {

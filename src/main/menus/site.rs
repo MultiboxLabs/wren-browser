@@ -12,16 +12,8 @@ use crate::app::strings;
 const SETTINGS: &str = "settings";
 const DATA: &str = "data";
 
-/// Shows the menu of a site's permission below its row, as Chrome's page
-/// info offers it: the default, saying what it means now, and the settings
-/// other than that. `done` hears what is chosen (`chosen_setting`).
-pub fn show_permission_menu(
-    mt: MainThread,
-    view: NativeView,
-    permission: &SitePermission,
-    point: (f64, f64),
-    done: impl FnOnce(Option<String>) + 'static,
-) -> Result<(), Error> {
+/// Items for a site permission's menu.
+pub fn permission_menu_items(permission: &SitePermission) -> Vec<MenuItem> {
     let choice = |setting: PermissionSetting, label: String| MenuItem::Item {
         id: setting_name(setting).into(),
         label,
@@ -38,6 +30,21 @@ pub fn show_permission_menu(
             .filter(|&setting| setting != permission.default_setting)
             .map(|setting| choice(setting, setting_label(setting).into())),
     );
+    items
+}
+
+/// Shows the menu of a site's permission below its row, as Chrome's page
+/// info offers it: the default, saying what it means now, and the settings
+/// other than that. `done` hears what is chosen (`chosen_setting`).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn show_permission_menu(
+    mt: MainThread,
+    view: NativeView,
+    permission: &SitePermission,
+    point: (f64, f64),
+    done: impl FnOnce(Option<String>) + 'static,
+) -> Result<(), Error> {
+    let items = permission_menu_items(permission);
     super::show_context_menu(mt, view, point, &items, done)
 }
 
@@ -52,19 +59,9 @@ pub fn chosen_setting(chosen: &str) -> Option<PermissionSetting> {
     .find(|&setting| chosen == setting_name(setting))
 }
 
-/// Shows the site's other settings below the page info popover's More
-/// button: Chromium's page and dialog for the site, which a browser's own
-/// page has neither of (`web`). The certificate is the security button's,
-/// and the extensions page the Extensions section's. `done` hears what is
-/// chosen (`chosen_action`).
-pub fn show_site_menu(
-    mt: MainThread,
-    view: NativeView,
-    web: bool,
-    point: (f64, f64),
-    done: impl FnOnce(Option<String>) + 'static,
-) -> Result<(), Error> {
-    let items = [
+/// Items for a site's other settings menu.
+pub fn site_menu_items(web: bool) -> Vec<MenuItem> {
+    vec![
         enabled(
             MenuItem::item(SETTINGS, strings::menus::site::SITE_SETTINGS),
             web,
@@ -73,7 +70,23 @@ pub fn show_site_menu(
             MenuItem::item(DATA, strings::menus::site::COOKIES_AND_SITE_DATA),
             web,
         ),
-    ];
+    ]
+}
+
+/// Shows the site's other settings below the page info popover's More
+/// button: Chromium's page and dialog for the site, which a browser's own
+/// page has neither of (`web`). The certificate is the security button's,
+/// and the extensions page the Extensions section's. `done` hears what is
+/// chosen (`chosen_action`).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn show_site_menu(
+    mt: MainThread,
+    view: NativeView,
+    web: bool,
+    point: (f64, f64),
+    done: impl FnOnce(Option<String>) + 'static,
+) -> Result<(), Error> {
+    let items = site_menu_items(web);
     super::show_context_menu(mt, view, point, &items, done)
 }
 

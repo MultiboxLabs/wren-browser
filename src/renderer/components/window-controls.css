@@ -1,0 +1,48 @@
+/* WinUI 3 caption controls (window-controls.tsx): 46px wide rectangular hit
+   targets with 10px glyphs, system hover/press fills, and #c42b1c close hover.
+   When the window is inactive, glyphs dim to match Windows 11's title bar. */
+
+.window-controls {
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  height: 100%;
+}
+
+.window-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+  border-radius: 0;
+  color: var(--fg);
+  background: transparent;
+  transition:
+    background-color 80ms ease-out,
+    color 80ms ease-out,
+    opacity 120ms ease-out;
+}
+
+.window-control:hover,
+.window-control[data-hovered] {
+  background-color: var(--hover);
+}
+
+.window-control:active {
+  background-color: var(--pressed);
+}
+
+.window-control-close:hover {
+  background-color: #c42b1c;
+  color: #ffffff;
+}
+
+.window-control-close:active {
+  background-color: rgb(196 43 28 / 0.9);
+  color: rgb(255 255 255 / 0.7);
+}
+
+:root[data-active="false"] .window-control:not(:hover):not([data-hovered]) {
+  opacity: 0.4;
+}

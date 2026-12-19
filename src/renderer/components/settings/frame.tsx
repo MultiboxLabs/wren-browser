@@ -12,8 +12,10 @@
 import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { onTitleBarContextMenu, WindowControls } from "@/components/window-controls";
 import { appWindow, hasApp } from "@/ipc";
 import { hasNativeWindowButtons } from "@/state/window";
+import { cn } from "@/utils/cn";
 
 // The end of the title bar, where a pane's toolbar goes, once it is drawn.
 const ToolbarSlot = createContext<HTMLElement | null>(null);
@@ -54,6 +56,7 @@ export function SettingsFrame({
   children: ReactNode;
 }) {
   useWindowButtons();
+  const nativeButtons = hasNativeWindowButtons();
   const scroller = useRef<HTMLDivElement>(null);
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -63,12 +66,20 @@ export function SettingsFrame({
     <div
       data-settings
       className="flex h-full overflow-hidden"
+      onContextMenu={(event) => {
+        if (event.clientY <= 56) onTitleBarContextMenu(event);
+      }}
       onPointerDownCapture={(event) => event.currentTarget.toggleAttribute("data-pointer", true)}
       onKeyDownCapture={(event) => event.currentTarget.removeAttribute("data-pointer")}
     >
       <nav aria-label={label} className="flex w-(--settings-sidebar-width) shrink-0 flex-col">
-        {/* Leave room for the window buttons above the search field. */}
-        <div className="drag shrink-0 px-(--settings-sidebar-padding) pt-(--settings-header-height) pb-(--settings-sidebar-padding)">
+        {/* Leave room for movable native window buttons above the search field on macOS. */}
+        <div
+          className={cn(
+            "drag shrink-0 px-(--settings-sidebar-padding) pb-(--settings-sidebar-padding)",
+            nativeButtons ? "pt-(--settings-header-height)" : "pt-3"
+          )}
+        >
           {search}
         </div>
         <div data-bounces="" className="settings-scroll min-h-0 flex-1">
@@ -80,7 +91,12 @@ export function SettingsFrame({
         <PaneBlur />
         {/* Its 36px controls, the navigation's and a pane's toolbar's, sit as
             far from its sides as from its top: (52px - 36px) / 2. */}
-        <header className="drag pointer-events-none absolute inset-x-0 top-0 z-1 flex h-(--settings-header-height) items-center gap-2.5 px-2 pb-(--settings-pane-top)">
+        <header
+          className={cn(
+            "drag pointer-events-none absolute inset-x-0 top-0 z-1 flex h-(--settings-header-height) items-center gap-2.5 pb-(--settings-pane-top)",
+            nativeButtons ? "px-2" : "pr-0 pl-2"
+          )}
+        >
           {navigation && <div className="pointer-events-auto flex shrink-0">{navigation}</div>}
           <h1
             key={pane}
@@ -90,7 +106,13 @@ export function SettingsFrame({
           >
             {title}
           </h1>
-          <div ref={setToolbar} className="pointer-events-auto ml-auto flex shrink-0 items-center" />
+          <div
+            ref={setToolbar}
+            className={cn("pointer-events-auto ml-auto flex shrink-0 items-center", !nativeButtons && "pr-2")}
+          />
+          {!nativeButtons && (
+            <WindowControls maximizable={false} className="pointer-events-auto h-(--settings-title-bar) self-start" />
+          )}
         </header>
         {/* The rows scroll under the title bar, and their scrollbar starts
             below it and ends where the window's corner starts to curve. */}

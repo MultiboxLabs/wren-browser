@@ -162,6 +162,22 @@ impl PageWindow {
         self.native.close();
     }
 
+    /// Asks the window to close as its close button does, running
+    /// `should_close`.
+    pub fn request_close(&self) {
+        self.native.request_close();
+    }
+
+    /// Whether the window is maximised (Windows only; false on macOS).
+    pub fn is_maximized(&self) -> bool {
+        self.native.is_maximized()
+    }
+
+    /// Calls `changed` when the window maximises or restores (Windows only).
+    pub fn watch_maximized(&self, changed: impl Fn(bool) + 'static) {
+        self.native.watch_maximized(changed);
+    }
+
     /// Names the window, as the platform's window lists show it; the title
     /// bar does not, as it is the page's.
     pub fn set_title(&self, title: &str) {
@@ -379,6 +395,47 @@ impl PageWindow {
         #[cfg(target_os = "macos")]
         self.native.set_macos_buttons(at);
         #[cfg(not(target_os = "macos"))]
+        let _ = at;
+    }
+
+    /// Positions Windows' transparent layered `HTMAXBUTTON` overlay over the
+    /// page's maximise button (in client logical DIPs) so Windows 11 Snap
+    /// Layouts trigger on hover, or hides it for `None`. A no-op on macOS.
+    pub fn set_windows_maximize_button(&self, rect: Option<(f64, f64, f64, f64)>) {
+        #[cfg(target_os = "windows")]
+        self.native.set_maximize_button(rect);
+        #[cfg(not(target_os = "windows"))]
+        let _ = rect;
+    }
+
+    /// Whether the pointer is currently over Windows' layered maximise button
+    /// overlay. Always false on macOS.
+    pub fn is_windows_maximize_hovered(&self) -> bool {
+        #[cfg(target_os = "windows")]
+        {
+            self.native.is_maximize_hovered()
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            false
+        }
+    }
+
+    /// Calls `changed` when the pointer enters or leaves Windows' layered
+    /// maximise button overlay. A no-op on macOS.
+    pub fn watch_windows_maximize_hovered(&self, changed: impl Fn(bool) + 'static) {
+        #[cfg(target_os = "windows")]
+        self.native.watch_maximize_hovered(changed);
+        #[cfg(not(target_os = "windows"))]
+        let _ = changed;
+    }
+
+    /// Opens the native Win32 window system menu at client logical DIPs `at`.
+    /// A no-op on macOS.
+    pub fn show_windows_system_menu(&self, at: (f64, f64)) {
+        #[cfg(target_os = "windows")]
+        self.native.show_system_menu(at);
+        #[cfg(not(target_os = "windows"))]
         let _ = at;
     }
 }

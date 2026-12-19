@@ -15,6 +15,7 @@ import { hasApp, onboarding, onboardingMigrate, type SpaceTheme } from "@/ipc";
 import { SpaceBackground } from "@/components/space-background";
 import { DEFAULT_ICON } from "@/components/space-icon";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { onTitleBarContextMenu, WindowControls } from "@/components/window-controls";
 import { type MigrateState, useMigrate } from "@/state/migrate";
 import { NEW_SPACE, neutralSpace, personal, type Space } from "@/state/space";
 import { useShowWindow, useSystemScheme, useWindowTheme } from "@/state/window";
@@ -174,7 +175,12 @@ function Steps({
     // On the clean slate, a switch takes the slate's warm light (onboarding.css).
     // Clipped, not hidden: a field that takes focus while its step slides in,
     // partly past the window's edge, would scroll a hidden overflow to show it.
-    <div data-slate={!painted || undefined} className="drag relative h-full overflow-clip">
+    <div
+      data-slate={!painted || undefined}
+      onContextMenu={onTitleBarContextMenu}
+      className="drag relative h-full overflow-clip"
+    >
+      <WindowControls maximizable={false} className="fixed top-0 right-0 z-20 h-10" />
       <AnimatePresence mode="wait" initial={false} custom={at.direction}>
         <motion.div
           key={at.index}

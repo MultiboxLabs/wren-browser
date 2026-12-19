@@ -8,7 +8,7 @@ const spring: Transition = { type: "spring", stiffness: 700, damping: 40, mass: 
 
 /** `scale` suits the control's size: the larger it is, the less it should shrink. */
 export function press(scale: number) {
-  return { whileTap: { scale }, transition: spring };
+  return { "data-press": "", whileTap: { scale }, transition: spring };
 }
 
 /**

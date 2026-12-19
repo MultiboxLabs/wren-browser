@@ -1,7 +1,7 @@
 use std::rc::{Rc, Weak};
 
 use serde::{Deserialize, Serialize};
-use wren::{MainThread, WebView};
+use wren::{MainThread, WebView, WindowState};
 
 use super::{WindowRef, failed, give_back_keyboard, with_window};
 use crate::app::State;
@@ -64,8 +64,24 @@ struct LockTabInput {
     held: bool,
 }
 
+/// What `window.setMaximizeButton` takes (client logical DIPs).
+#[derive(Deserialize)]
+struct MaximizeButtonRect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+/// What `window.showSystemMenu` takes (client logical DIPs).
+#[derive(Deserialize)]
+struct WindowPoint {
+    x: f64,
+    y: f64,
+}
+
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    handle_page(web_view, window);
+    handle_page(web_view, window, mt);
 
     // A Mini Wren's page moves to a tab of a tabbed window, which comes
     // forward, and the Mini Wren closes: in the space the user chose, or
@@ -121,13 +137,6 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("window.newTabPage", move |()| {
         with_window(&weak, |window| Ok(window.is_on_new_tab_page()))
-    });
-
-    // Closes the window, as its close button does.
-    let weak = window.clone();
-    let _ = web_view.handle("window.close", move |()| {
-        windows::close(&weak.state()?, mt, weak.id);
-        Ok::<_, String>(())
     });
 
     // Whether one of Chromium's dialogs over the window blocks its page, as
@@ -200,6 +209,14 @@ pub trait PageRef: Clone + 'static {
             Ok(())
         })
     }
+
+    /// Closes the window, as its close button does.
+    fn close(&self, _mt: MainThread) -> Result<(), String> {
+        self.with_page(|page| {
+            page.request_close();
+            Ok(())
+        })
+    }
 }
 
 impl PageRef for WindowRef {
@@ -220,6 +237,11 @@ impl PageRef for WindowRef {
             window.show();
             Ok(())
         })
+    }
+
+    fn close(&self, mt: MainThread) -> Result<(), String> {
+        windows::close(&self.state()?, mt, self.id);
+        Ok(())
     }
 }
 
@@ -255,18 +277,30 @@ pub(super) fn handle_page_window(
         state: Rc::downgrade(state),
         window: Rc::downgrade(window),
     };
-    handle_page(&window.web_view, &page);
+    handle_page(&window.web_view, &page, mt);
     let weak = page.window.clone();
     window.watch_active(mt, move |active| {
         if let Some(window) = weak.upgrade() {
             show_active(&window, active);
         }
     });
+    let weak = page.window.clone();
+    window.watch_maximized(move |maximized| {
+        if let Some(window) = weak.upgrade() {
+            send_maximized(&window, maximized);
+        }
+    });
+    let weak = page.window.clone();
+    window.watch_windows_maximize_hovered(move |hovered| {
+        if let Some(window) = weak.upgrade() {
+            send_maximize_hovered(&window, hovered);
+        }
+    });
     page
 }
 
 /// The calls any page's window answers, of the window alone.
-fn handle_page(web_view: &WebView, page: &impl PageRef) {
+fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     // The page has drawn what it shows: the window is shown, the first time,
     // and the first of the app's says how long it took to open.
     let weak = page.clone();
@@ -274,6 +308,67 @@ fn handle_page(web_view: &WebView, page: &impl PageRef) {
         weak.show()?;
         weak.app()?.analytics.window_shown();
         Ok::<(), String>(())
+    });
+
+    // Closes the window, as its close button does.
+    let weak = page.clone();
+    let _ = web_view.handle("window.close", move |()| weak.close(mt));
+
+    // Minimises the window.
+    let weak = page.clone();
+    let _ = web_view.handle("window.minimize", move |()| {
+        weak.with_page(|page| {
+            page.set_state(WindowState::Minimized);
+            Ok(())
+        })
+    });
+
+    // Maximises the window, or restores it if already maximised.
+    let weak = page.clone();
+    let _ = web_view.handle("window.maximize", move |()| {
+        weak.with_page(|page| {
+            let next = if page.is_maximized() {
+                WindowState::Normal
+            } else {
+                WindowState::Zoomed
+            };
+            page.set_state(next);
+            Ok(())
+        })
+    });
+
+    // Whether the window is maximised; "window.maximized" says when it changes.
+    let weak = page.clone();
+    let _ = web_view.handle("window.maximized", move |()| {
+        weak.with_page(|page| Ok(page.is_maximized()))
+    });
+
+    // Positions Windows' layered HTMAXBUTTON overlay for Snap Layouts.
+    let weak = page.clone();
+    let _ = web_view.handle(
+        "window.setMaximizeButton",
+        move |rect: Option<MaximizeButtonRect>| {
+            weak.with_page(|page| {
+                page.set_windows_maximize_button(rect.map(|r| (r.x, r.y, r.width, r.height)));
+                Ok(())
+            })
+        },
+    );
+
+    // Whether the pointer is over Windows' layered maximise button overlay;
+    // "window.maximizeHovered" says when it changes.
+    let weak = page.clone();
+    let _ = web_view.handle("window.maximizeHovered", move |()| {
+        weak.with_page(|page| Ok(page.is_windows_maximize_hovered()))
+    });
+
+    // Shows the native Win32 window system menu at client coordinates.
+    let weak = page.clone();
+    let _ = web_view.handle("window.showSystemMenu", move |at: WindowPoint| {
+        weak.with_page(|page| {
+            page.show_windows_system_menu((at.x, at.y));
+            Ok(())
+        })
     });
 
     // Whether the window is in use; "window.active" says when it changes.
@@ -374,4 +469,14 @@ pub fn send_accent_colour(window: &PageWindow) {
 /// Tells the page the window is going full screen, or coming back.
 pub fn send_full_screen(window: &PageWindow, full_screen: bool) {
     let _ = window.web_view.send("window.fullScreen", &full_screen);
+}
+
+/// Tells the page whether the window is maximised (Windows).
+pub fn send_maximized(window: &PageWindow, maximized: bool) {
+    let _ = window.web_view.send("window.maximized", &maximized);
+}
+
+/// Tells the page whether the pointer is over Windows' layered maximise button overlay.
+pub fn send_maximize_hovered(window: &PageWindow, hovered: bool) {
+    let _ = window.web_view.send("window.maximizeHovered", &hovered);
 }
