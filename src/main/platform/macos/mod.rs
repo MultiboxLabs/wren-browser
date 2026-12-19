@@ -15,3 +15,9 @@ pub mod window;
 // A Mac app keeps running with no window, as Chrome does, until the user
 // quits it.
 pub const QUITS_WITH_LAST_WINDOW: bool = false;
+
+// Wren Runtime's Warn Before Quitting prompt is macOS-only.
+pub const HAS_QUIT_WARNING: bool = true;
+
+// macOS shows an application menu bar at the top of the screen.
+pub const HAS_MAIN_MENU: bool = true;

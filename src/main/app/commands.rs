@@ -14,7 +14,7 @@ use crate::onboarding;
 use crate::pages;
 use crate::peeks;
 use crate::pins;
-use crate::platform::{PageWindow, close_other_key_window};
+use crate::platform::{self, PageWindow, close_other_key_window};
 use crate::settings;
 use crate::shortcuts;
 use crate::tabs;
@@ -51,6 +51,9 @@ pub(super) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     let windows = &state.windows;
     // Needs no window; the menu follows the change.
     if id == menus::TOGGLE_QUIT_WARNING {
+        if !platform::HAS_QUIT_WARNING {
+            return;
+        }
         if let Err(error) = mt.set_quit_warning(!mt.quit_warning().on) {
             eprintln!("Wren could not change Warn Before Quitting: {error:?}");
         }

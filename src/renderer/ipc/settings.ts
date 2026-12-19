@@ -53,7 +53,7 @@ export type SettingsLink =
   | "sparkle"
   | "henrikRuscon"
   | "radianBrowser";
-export type QuitWarning = { on: boolean; managed: boolean };
+export type QuitWarning = { supported: boolean; on: boolean; managed: boolean };
 
 export const settings = {
   versions: () => wren.invoke<Versions>("settings.versions"),

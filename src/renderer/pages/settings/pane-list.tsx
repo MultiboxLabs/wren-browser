@@ -31,7 +31,7 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
           strings.settings.defaultBrowser,
           { name: strings.settings.defaultBrowser.makeDefault },
           { ...strings.settings.openUrlsIn, options: linksFromAppsOptions },
-          { name: strings.menus.app.warnBeforeQuitting },
+          { name: strings.menus.app.warnBeforeQuitting, quitWarningOnly: true },
           { name: strings.settings.updates.title },
           { name: strings.menus.app.checkForUpdates },
           { name: strings.settings.updateChannel.name, options: updateChannels },
@@ -131,13 +131,15 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
 ];
 
 /** Keep a whole section when its heading matches, and omit empty sections. */
-export function searchSettings(query: string, channel: Channel | undefined) {
+export function searchSettings(query: string, channel: Channel | undefined, hasQuitWarning = true) {
   const search = query.trim().toLowerCase();
   const sections = SECTIONS.map(({ label, panes }) => {
     const all = !search || label?.toLowerCase().includes(search);
     return {
       label,
-      panes: panes.filter((pane) => (!pane.devOnly || channel === "dev") && (all || finds(pane, search)))
+      panes: panes.filter(
+        (pane) => (!pane.devOnly || channel === "dev") && (all || finds(pane, search, hasQuitWarning))
+      )
     };
   }).filter(({ panes }) => panes.length > 0);
   const matchesMore = search.length > 0 && strings.settings.moreSettings.name.toLowerCase().includes(search);
@@ -145,13 +147,14 @@ export function searchSettings(query: string, channel: Channel | undefined) {
 }
 
 /** Searches a pane and its settings, including the choices hidden in menus. */
-function finds(pane: Pane, query: string) {
+function finds(pane: Pane, query: string, hasQuitWarning: boolean) {
   const matches = (text: string) => text.toLowerCase().includes(query);
   return (
     matches(pane.name) ||
     pane.settings.some(
-      ({ name, about, options }) =>
-        matches(name) || (about && matches(about)) || options?.some(({ label }) => matches(label))
+      ({ name, about, options, quitWarningOnly }) =>
+        (!quitWarningOnly || hasQuitWarning) &&
+        (matches(name) || (about && matches(about)) || options?.some(({ label }) => matches(label)))
     )
   );
 }

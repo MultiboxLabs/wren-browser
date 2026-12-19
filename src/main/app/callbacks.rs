@@ -20,6 +20,7 @@ use crate::menus;
 use crate::onboarding;
 use crate::pages::SCHEME;
 use crate::peeks;
+use crate::platform;
 use crate::profiles::{self, filling};
 use crate::settings;
 use crate::sidebar::items;
@@ -85,9 +86,10 @@ impl App for Wren {
             profiles::list_changed(state, mt);
         }
         // Keep the menu and General in sync when the warning changes.
-        if changes
-            .iter()
-            .any(|change| change.kind == ChangeKind::QuitWarning)
+        if platform::HAS_QUIT_WARNING
+            && changes
+                .iter()
+                .any(|change| change.kind == ChangeKind::QuitWarning)
         {
             menus::update_main_menu(state, mt);
             ipc::send_quit_warning(state, mt);

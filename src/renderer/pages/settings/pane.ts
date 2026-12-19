@@ -3,19 +3,20 @@
 // (panes/).
 
 import type { ComponentType } from "react";
-import type { SettingsState } from "@/state/settings";
+import type { QuitWarningState, SettingsState } from "@/state/settings";
 
 /**
  * What a pane's content is given: the settings, as the window reads and
- * changes them, and `open`, which shows a page of its own in its place.
+ * changes them, the quit warning state, and `open`, which shows a page of
+ * its own in its place.
  */
-export type PaneProps = { settings: SettingsState; open: (page: Page) => void };
+export type PaneProps = { settings: SettingsState; quitWarning: QuitWarningState; open: (page: Page) => void };
 
 /** A page that shows in place of the pane that opens it, under its own title, until Back. */
 export type Page = { id: string; name: string; Content: ComponentType<PaneProps> };
 
 /** A setting's text, as its row shows it, which the sidebar's search finds a pane by. */
-type PaneSetting = { name: string; about?: string; options?: { label: string }[] };
+type PaneSetting = { name: string; about?: string; options?: { label: string }[]; quitWarningOnly?: boolean };
 
 export type Pane = Page & {
   Icon: ComponentType<{ size?: number }>;

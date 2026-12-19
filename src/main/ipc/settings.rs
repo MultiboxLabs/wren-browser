@@ -16,7 +16,7 @@ use super::default_browser;
 use super::window::{PageRef, handle_page_window};
 use crate::app::State;
 use crate::db::{Settings, SettingsChange};
-use crate::platform::PageWindow;
+use crate::platform::{self, PageWindow};
 use crate::{settings, updates};
 
 #[derive(Serialize)]
@@ -26,18 +26,34 @@ struct Versions {
     chromium: String,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
 struct QuitWarning {
+    supported: bool,
     on: bool,
     managed: bool,
 }
 
-fn quit_warning(mt: MainThread) -> QuitWarning {
-    let warning = mt.quit_warning();
-    QuitWarning {
-        on: warning.on,
-        managed: warning.managed,
+fn quit_warning_for(supported: bool, on: bool, managed: bool) -> QuitWarning {
+    if !supported {
+        return QuitWarning {
+            supported: false,
+            on: false,
+            managed: false,
+        };
     }
+    QuitWarning {
+        supported: true,
+        on,
+        managed,
+    }
+}
+
+fn quit_warning(mt: MainThread) -> QuitWarning {
+    if !platform::HAS_QUIT_WARNING {
+        return quit_warning_for(false, false, false);
+    }
+    let warning = mt.quit_warning();
+    quit_warning_for(true, warning.on, warning.managed)
 }
 
 /// A browser window's page: it reads the settings, and opens the Settings
@@ -78,6 +94,9 @@ pub fn handle_settings_window(window: &Rc<PageWindow>, state: &Rc<State>, mt: Ma
         Ok::<_, String>(quit_warning(mt))
     });
     let _ = web_view.handle("settings.setQuitWarning", move |on: bool| {
+        if !platform::HAS_QUIT_WARNING {
+            return Ok(());
+        }
         mt.set_quit_warning(on).map_err(super::failed)
     });
 
@@ -112,4 +131,54 @@ fn handle_values(web_view: &WebView, page: &impl PageRef) {
 /// Tells every window the settings as they are now, the Settings window too.
 pub fn broadcast_settings(state: &State, settings: &Settings) {
     broadcast_with_settings_window(state, "settings.changed", settings);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn quit_warning_for_supported_preserves_state() {
+        let on = quit_warning_for(true, true, false);
+        assert_eq!(
+            on,
+            QuitWarning {
+                supported: true,
+                on: true,
+                managed: false,
+            }
+        );
+        assert_eq!(
+            serde_json::to_value(&on).unwrap(),
+            json!({ "supported": true, "on": true, "managed": false })
+        );
+
+        let managed = quit_warning_for(true, false, true);
+        assert_eq!(
+            managed,
+            QuitWarning {
+                supported: true,
+                on: false,
+                managed: true,
+            }
+        );
+    }
+
+    #[test]
+    fn quit_warning_for_unsupported_clears_state() {
+        let unsupported = quit_warning_for(false, true, true);
+        assert_eq!(
+            unsupported,
+            QuitWarning {
+                supported: false,
+                on: false,
+                managed: false,
+            }
+        );
+        assert_eq!(
+            serde_json::to_value(&unsupported).unwrap(),
+            json!({ "supported": false, "on": false, "managed": false })
+        );
+    }
 }

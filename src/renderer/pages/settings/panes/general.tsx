@@ -4,12 +4,11 @@
 import { PushButton } from "@/components/settings/controls";
 import { ChoiceRow, Group, Row, SwitchRow } from "@/components/settings/group";
 import type { PaneProps } from "@/pages/settings/pane";
-import { DEFAULT_LINKS_FROM_APPS, linksFromAppsOptions, useDefaultBrowser, useQuitWarning } from "@/state/settings";
+import { DEFAULT_LINKS_FROM_APPS, linksFromAppsOptions, useDefaultBrowser } from "@/state/settings";
 import { strings } from "@/strings";
 import { UpdateGroup } from "./updates";
 
-export function GeneralPane({ settings }: PaneProps) {
-  const warning = useQuitWarning();
+export function GeneralPane({ settings, quitWarning }: PaneProps) {
   return (
     <>
       <Group>
@@ -22,12 +21,14 @@ export function GeneralPane({ settings }: PaneProps) {
           byDefault={DEFAULT_LINKS_FROM_APPS}
           onChoose={(linksFromApps) => settings.update({ linksFromApps })}
         />
-        <SwitchRow
-          label={strings.menus.app.warnBeforeQuitting}
-          checked={warning.state?.on}
-          disabled={warning.state?.managed}
-          onChange={warning.set}
-        />
+        {quitWarning.state?.supported && (
+          <SwitchRow
+            label={strings.menus.app.warnBeforeQuitting}
+            checked={quitWarning.state.on}
+            disabled={quitWarning.state.managed}
+            onChange={quitWarning.set}
+          />
+        )}
       </Group>
       <UpdateGroup settings={settings} />
     </>

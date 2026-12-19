@@ -18,7 +18,7 @@ import {
 } from "@/components/settings/sidebar";
 import { HistoryButtons } from "@/components/ui/history-buttons";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useSettings } from "@/state/settings";
+import { useQuitWarning, useSettings } from "@/state/settings";
 import { useShowWindow, useSystemWindowTheme } from "@/state/window";
 import { strings } from "@/strings";
 import { openSettingsLink } from "./links";
@@ -45,16 +45,21 @@ function motionBetween(from: Visit, to: Visit): PageMotion | undefined {
 
 export function SettingsWindow() {
   const settings = useSettings();
+  const quitWarning = useQuitWarning();
   const theme = useSystemWindowTheme();
   const [{ visits, index, motion }, setHistory] = useState<History>({ visits: [{ pane: FIRST_PANE }], index: 0 });
   const { pane, page } = visits[index];
   const shown = page ?? pane;
   const [query, setQuery] = useState("");
-  // Once the settings and the accent colour are known, so it never opens on
-  // the defaults, nor in the wrong colour.
-  useShowWindow(settings.ready && theme.ready);
+  // Once the settings, quit warning support and the accent colour are known,
+  // so it never opens on the defaults, nor flickers or shows the wrong colour.
+  useShowWindow(settings.ready && theme.ready && quitWarning.state !== null);
 
-  const { sections, matchesMore } = searchSettings(query, settings.read ? settings.values.channel : undefined);
+  const { sections, matchesMore } = searchSettings(
+    query,
+    settings.read ? settings.values.channel : undefined,
+    quitWarning.state?.supported ?? false
+  );
   const first = sections[0]?.panes[0];
   const submit = () => {
     if (first) choose(first);
@@ -121,7 +126,7 @@ export function SettingsWindow() {
           )
         }
       >
-        <shown.Content settings={settings} open={open} />
+        <shown.Content settings={settings} quitWarning={quitWarning} open={open} />
       </SettingsFrame>
     </TooltipProvider>
   );

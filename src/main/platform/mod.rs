@@ -44,3 +44,9 @@ pub use window::{
 /// Whether closing the last window quits the app, as the platform's apps
 /// do; or it keeps running with none, until the user quits it.
 pub const QUITS_WITH_LAST_WINDOW: bool = current::QUITS_WITH_LAST_WINDOW;
+
+/// Whether the platform supports Wren Runtime's Warn Before Quitting prompt.
+pub const HAS_QUIT_WARNING: bool = current::HAS_QUIT_WARNING;
+
+/// Whether the platform shows an application menu bar.
+pub const HAS_MAIN_MENU: bool = current::HAS_MAIN_MENU;

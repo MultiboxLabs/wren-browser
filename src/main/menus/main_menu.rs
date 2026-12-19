@@ -4,13 +4,15 @@
 // its items for the window in front are greyed out as that window allows.
 
 use wren::{
-    ChromiumCommand as Command, DefaultBrowser, DefaultBrowserState, MainThread, MenuItem, MenuRole,
+    ChromiumCommand as Command, DefaultBrowser, DefaultBrowserState, MainThread, MenuItem,
+    MenuRole, QuitWarningState,
 };
 
 use super::{enabled, set_icon_menu};
 use crate::app::{State, strings};
 use crate::db::SpaceId;
 use crate::peeks;
+use crate::platform;
 use crate::shortcuts;
 use crate::spaces;
 use crate::tabs;
@@ -139,6 +141,22 @@ fn front_menu(state: &State) -> Front {
     }
 }
 
+// Reads the quit warning state only on platforms that support it.
+fn quit_warning_state(mt: MainThread, has_quit_warning: bool) -> Option<QuitWarningState> {
+    has_quit_warning.then(|| mt.quit_warning())
+}
+
+// Applies the main menu on platforms with a native menu bar, and always
+// registers the shortcuts derived from it.
+fn apply_main_menu(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(SpaceId, String)]) {
+    if platform::HAS_MAIN_MENU
+        && let Err(error) = mt.set_main_menu(menu)
+    {
+        eprintln!("Wren took no main menu: {error:?}");
+    }
+    shortcuts::set_list(state, mt, menu, spaces);
+}
+
 // Sets the main menu, whose Spaces menu lists `spaces`, each by its ID and
 // name, in the Library's order, with what `front` allows, Check for
 // Updates… if `updates`, and Set as Default Browser as `default` has it.
@@ -152,18 +170,19 @@ fn set_main_menu(
     updates: bool,
     default: Option<DefaultBrowserState>,
 ) {
-    let menu = main_menu(mt, spaces, front, updates, default);
-    if let Err(error) = mt.set_main_menu(&menu) {
-        eprintln!("Wren took no main menu: {error:?}");
-    }
-    shortcuts::set_list(state, mt, &menu, spaces);
+    let warning = quit_warning_state(mt, platform::HAS_QUIT_WARNING);
+    let menu = main_menu(spaces, front, updates, default, warning);
+    apply_main_menu(state, mt, &menu, spaces);
 }
 
 // Greys out the items the window in front does not allow, or brings them
 // back, in place, as it changes.
 fn enable_front(mt: MainThread, spaces: &[(SpaceId, String)], front: Front) {
+    if !platform::HAS_MAIN_MENU {
+        return;
+    }
     let mut items = Vec::new();
-    take_front_items(main_menu(mt, spaces, front, true, None), &mut items);
+    take_front_items(main_menu(spaces, front, true, None, None), &mut items);
     for item in items {
         if let Err(error) = mt.update_main_menu_item(&item) {
             eprintln!("Wren could not change a menu item: {error:?}");
@@ -175,10 +194,19 @@ fn enable_front(mt: MainThread, spaces: &[(SpaceId, String)], front: Front) {
 // and the window's, and nothing of the browser's, which is not the user's
 // until they are through it.
 fn set_onboarding_menu(state: &State, mt: MainThread, default: Option<DefaultBrowserState>) {
+    let warning = quit_warning_state(mt, platform::HAS_QUIT_WARNING);
+    let menu = onboarding_menu(default, warning);
+    apply_main_menu(state, mt, &menu, &[]);
+}
+
+fn onboarding_menu(
+    default: Option<DefaultBrowserState>,
+    warning: Option<QuitWarningState>,
+) -> Vec<MenuItem> {
     let mut menu = vec![
         // Check for Updates…, Settings… and Import are greyed out: no
         // window answers them yet.
-        app_menu(mt, false, false, default),
+        app_menu(false, false, default, warning),
         edit_menu(vec![], vec![]),
         window_menu(vec![]),
         help_menu(),
@@ -186,23 +214,20 @@ fn set_onboarding_menu(state: &State, mt: MainThread, default: Option<DefaultBro
     if cfg!(debug_assertions) {
         menu.push(development_menu());
     }
-    if let Err(error) = mt.set_main_menu(&menu) {
-        eprintln!("Wren took no main menu: {error:?}");
-    }
-    shortcuts::set_list(state, mt, &menu, &[]);
+    menu
 }
 
 // `updates`: the app has an updater (updates.rs); without one, Check for
 // Updates… is greyed out.
 fn main_menu(
-    mt: MainThread,
     spaces: &[(SpaceId, String)],
     front: Front,
     updates: bool,
     default: Option<DefaultBrowserState>,
+    warning: Option<QuitWarningState>,
 ) -> Vec<MenuItem> {
     let mut menu = vec![
-        app_menu(mt, updates, true, default),
+        app_menu(updates, true, default, warning),
         file_menu(),
         edit_menu(
             // The active tab's address, with a toast saying so.
@@ -380,53 +405,55 @@ fn tab_menu() -> MenuItem {
 // unless `updates`, and Settings… and Import unless `windows`, a window
 // answering them.
 fn app_menu(
-    mt: MainThread,
     updates: bool,
     windows: bool,
     default: Option<DefaultBrowserState>,
+    warning: Option<QuitWarningState>,
 ) -> MenuItem {
-    let warning = mt.quit_warning();
-    MenuItem::submenu(
-        strings::common::app::NAME,
-        vec![
-            MenuItem::role(MenuRole::About),
-            // Below About, as the platform's apps have it.
-            enabled(
-                MenuItem::item(CHECK_FOR_UPDATES, strings::menus::app::CHECK_FOR_UPDATES),
-                updates,
-            ),
-            MenuItem::Separator,
-            // The Settings window (settings/window.rs), not
-            // chrome://settings.
-            enabled(
-                MenuItem::item(SHOW_SETTINGS, strings::menus::app::SETTINGS),
-                windows,
-            ),
-            default_browser_item(default),
-            // wren://migrate, in a tab of the window the user browses in.
-            enabled(MenuItem::item(IMPORT, strings::menus::app::IMPORT), windows),
-            MenuItem::Separator,
-            system(MenuRole::Services, None, vec![]),
-            MenuItem::Separator,
-            MenuItem::role(MenuRole::Hide),
-            MenuItem::role(MenuRole::HideOthers),
-            MenuItem::role(MenuRole::ShowAll),
-            MenuItem::Separator,
-            // Chrome's, above Quit: whether ⌘Q asks first
-            // (ipc/quit.rs). Policy may set it.
-            MenuItem::Item {
-                id: TOGGLE_QUIT_WARNING.into(),
-                label: strings::menus::app::WARN_BEFORE_QUITTING.into(),
-                enabled: !warning.managed,
-                checked: warning.on,
-            },
-            MenuItem::role(MenuRole::Quit),
-        ],
-    )
+    let mut items = vec![
+        MenuItem::role(MenuRole::About),
+        // Below About, as the platform's apps have it.
+        enabled(
+            MenuItem::item(CHECK_FOR_UPDATES, strings::menus::app::CHECK_FOR_UPDATES),
+            updates,
+        ),
+        MenuItem::Separator,
+        // The Settings window (settings/window.rs), not
+        // chrome://settings.
+        enabled(
+            MenuItem::item(SHOW_SETTINGS, strings::menus::app::SETTINGS),
+            windows,
+        ),
+        default_browser_item(default),
+        // wren://migrate, in a tab of the window the user browses in.
+        enabled(MenuItem::item(IMPORT, strings::menus::app::IMPORT), windows),
+        MenuItem::Separator,
+        system(MenuRole::Services, None, vec![]),
+        MenuItem::Separator,
+        MenuItem::role(MenuRole::Hide),
+        MenuItem::role(MenuRole::HideOthers),
+        MenuItem::role(MenuRole::ShowAll),
+        MenuItem::Separator,
+    ];
+    if let Some(warning) = warning {
+        // Chrome's, above Quit: whether ⌘Q asks first
+        // (ipc/quit.rs). Policy may set it.
+        items.push(MenuItem::Item {
+            id: TOGGLE_QUIT_WARNING.into(),
+            label: strings::menus::app::WARN_BEFORE_QUITTING.into(),
+            enabled: !warning.managed,
+            checked: warning.on,
+        });
+    }
+    items.push(MenuItem::role(MenuRole::Quit));
+    MenuItem::submenu(strings::common::app::NAME, items)
 }
 
 /// Checks Set as Default Browser, or not, in place, as `default` has it.
 pub fn set_default_browser_item(mt: MainThread, default: Option<DefaultBrowserState>) {
+    if !platform::HAS_MAIN_MENU {
+        return;
+    }
     if let Err(error) = mt.update_main_menu_item(&default_browser_item(default)) {
         eprintln!("Wren could not change a menu item: {error:?}");
     }
@@ -570,5 +597,131 @@ fn system(role: MenuRole, label: Option<&str>, items: Vec<MenuItem>) -> MenuItem
         label: label.map(Into::into),
         role,
         items,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn find_item<'a>(items: &'a [MenuItem], target: &str) -> Option<&'a MenuItem> {
+        for item in items {
+            match item {
+                MenuItem::Item { id, .. } if id == target => return Some(item),
+                MenuItem::Submenu { items, .. } => {
+                    if let Some(found) = find_item(items, target) {
+                        return Some(found);
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
+    fn base_front() -> Front {
+        Front {
+            switching: true,
+            blocked: false,
+            mini_wren: false,
+            peek: false,
+            back: false,
+        }
+    }
+
+    #[test]
+    fn toggle_quit_warning_is_included_only_when_supported() {
+        let on = Some(QuitWarningState {
+            on: true,
+            managed: false,
+        });
+        let menu = main_menu(&[], base_front(), true, None, on);
+        assert_eq!(
+            find_item(&menu, TOGGLE_QUIT_WARNING),
+            Some(&MenuItem::Item {
+                id: TOGGLE_QUIT_WARNING.into(),
+                label: strings::menus::app::WARN_BEFORE_QUITTING.into(),
+                enabled: true,
+                checked: true,
+            })
+        );
+
+        let managed = Some(QuitWarningState {
+            on: false,
+            managed: true,
+        });
+        let managed_menu = onboarding_menu(None, managed);
+        assert_eq!(
+            find_item(&managed_menu, TOGGLE_QUIT_WARNING),
+            Some(&MenuItem::Item {
+                id: TOGGLE_QUIT_WARNING.into(),
+                label: strings::menus::app::WARN_BEFORE_QUITTING.into(),
+                enabled: false,
+                checked: false,
+            })
+        );
+
+        let unsupported_main = main_menu(&[], base_front(), true, None, None);
+        assert_eq!(find_item(&unsupported_main, TOGGLE_QUIT_WARNING), None);
+
+        let unsupported_onboarding = onboarding_menu(None, None);
+        assert_eq!(
+            find_item(&unsupported_onboarding, TOGGLE_QUIT_WARNING),
+            None
+        );
+    }
+
+    #[test]
+    fn is_allowed_gates_front_window_items() {
+        let normal = base_front();
+        assert!(!is_allowed(OPEN_AS_TAB, normal));
+        assert!(!is_allowed(CLOSE_PEEK, normal));
+        assert!(!is_allowed(BACK, normal));
+        assert!(is_allowed(&format!("{SPACE}1"), normal));
+        for id in BLOCKED {
+            assert!(is_allowed(id, normal), "{id} should be allowed");
+        }
+        assert!(is_allowed(NEW_WINDOW, normal));
+
+        let mini = Front {
+            mini_wren: true,
+            ..normal
+        };
+        assert!(is_allowed(OPEN_AS_TAB, mini));
+        assert!(!is_allowed(CLOSE_PEEK, mini));
+
+        let peek = Front {
+            peek: true,
+            back: true,
+            ..normal
+        };
+        assert!(is_allowed(OPEN_AS_TAB, peek));
+        assert!(is_allowed(CLOSE_PEEK, peek));
+        assert!(is_allowed(BACK, peek));
+
+        let profile_window = Front {
+            switching: false,
+            ..normal
+        };
+        assert!(!is_allowed(&format!("{SPACE}1"), profile_window));
+        for id in BLOCKED {
+            assert!(is_allowed(id, profile_window));
+        }
+
+        let blocked = Front {
+            blocked: true,
+            peek: true,
+            back: true,
+            mini_wren: false,
+            switching: true,
+        };
+        assert!(is_allowed(OPEN_AS_TAB, blocked));
+        assert!(!is_allowed(CLOSE_PEEK, blocked));
+        assert!(!is_allowed(BACK, blocked));
+        assert!(!is_allowed(&format!("{SPACE}1"), blocked));
+        for id in BLOCKED {
+            assert!(!is_allowed(id, blocked), "{id} should be blocked");
+        }
+        assert!(is_allowed(NEW_WINDOW, blocked));
     }
 }
