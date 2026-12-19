@@ -16,6 +16,7 @@ use wren::{Browser, MainThread, Profile, RequestedBounds};
 
 use crate::app::State;
 use crate::db::{SavedWindow, WindowFrame};
+use crate::platform::SavedFrame;
 use crate::spaces;
 use crate::tabs::placeholder;
 use crate::windows::{self, BrowserWindow, Place, Tag};
@@ -50,10 +51,13 @@ fn open_saved_window(state: &Rc<State>, mt: MainThread, saved: &SavedWindow) {
             })
             .map(Place::Space),
     };
-    let frame = saved.frame.map(|frame| RequestedBounds {
-        origin: Some((frame.x, frame.y)),
-        width: frame.width,
-        height: frame.height,
+    let frame = saved.frame.map(|frame| SavedFrame {
+        bounds: RequestedBounds {
+            origin: Some((frame.x, frame.y)),
+            width: frame.width,
+            height: frame.height,
+        },
+        maximized: frame.maximized,
     });
     let id = windows::open_keyed(state, mt, saved.key.clone(), place, frame);
     if id.is_none() {
@@ -190,12 +194,13 @@ pub fn save_frame(state: &State, window: &BrowserWindow) {
     let Some(frame) = window.page.frame() else {
         return;
     };
-    let (x, y) = frame.origin.unwrap_or_default();
+    let (x, y) = frame.bounds.origin.unwrap_or_default();
     let frame = WindowFrame {
         x,
         y,
-        width: frame.width,
-        height: frame.height,
+        width: frame.bounds.width,
+        height: frame.bounds.height,
+        maximized: frame.maximized,
     };
     if let Err(error) = state.db.save_window_frame(&window.key, frame) {
         eprintln!("Wren could not keep a window's frame: {error}");

@@ -29,7 +29,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use wren::{Browser, MainThread, Profile, RequestedBounds};
+use wren::{Browser, MainThread, Profile};
 
 use super::{MiniWrenPosition, PAGE_SIZE, TOOLBAR};
 use crate::app::State;
@@ -200,17 +200,12 @@ fn open_on(
     return_to: Option<RunningApp>,
 ) {
     // No page asks for a size, so it gets the one the user last gave.
-    let (width, height) = kept_page_size(state);
-    let size = RequestedBounds {
-        origin: None,
-        width,
-        height,
-    };
+    let page_size = kept_page_size(state);
     let state = state.clone();
-    profile.create_popup_browser(url, Some(size), move |browser| match browser {
+    profile.create_popup_browser(url, None, move |browser| match browser {
         Ok(browser) => {
-            let Some(window) = super::show(&state, mt, browser, space, MiniWrenPosition::AtPointer)
-            else {
+            let position = MiniWrenPosition::AtPointer { page_size };
+            let Some(window) = super::show(&state, mt, browser, space, position) else {
                 return;
             };
             keep_page_size(&state, window);

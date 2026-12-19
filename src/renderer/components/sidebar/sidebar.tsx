@@ -306,7 +306,7 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
   return (
     <div ref={area} className="relative flex h-full flex-col">
       <div className="flex h-10 shrink-0 items-center">
-        <div className="w-[calc(var(--window-buttons)-8px)] shrink-0" />
+        <div className="w-[max(0px,calc(var(--window-buttons)-8px))] shrink-0" />
         <Button
           icon={SidebarIcon}
           label={withKeys(open ? strings.sidebar.buttons.hide : strings.sidebar.buttons.keep, toggleKeys)}

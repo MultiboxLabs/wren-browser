@@ -12,6 +12,7 @@ import {
 import { useEffect, useLayoutEffect } from "react";
 import { appWindow, hasApp } from "@/ipc";
 import { useWindowMargins } from "@/state/margins";
+import { hasNativeWindowButtons } from "@/state/window";
 import { LIBRARY_RAIL, type LibraryMotion, windowButtonsShift } from "@/components/library/motion";
 import { EASE_SLIDE } from "@/utils/motion";
 
@@ -148,7 +149,7 @@ export function useWindowButtons(
   library: LibraryMotion
 ) {
   useEffect(() => {
-    if (!hasApp) return;
+    if (!hasApp || !hasNativeWindowButtons()) return;
     const half = (value: number) => Math.round(value * 2) / 2;
     const place = (): [number, number] | null => {
       const { inset, width } = WINDOW_BUTTONS;

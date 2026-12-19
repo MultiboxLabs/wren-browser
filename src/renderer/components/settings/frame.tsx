@@ -13,6 +13,7 @@ import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, 
 import { createPortal } from "react-dom";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { appWindow, hasApp } from "@/ipc";
+import { hasNativeWindowButtons } from "@/state/window";
 
 // The end of the title bar, where a pane's toolbar goes, once it is drawn.
 const ToolbarSlot = createContext<HTMLElement | null>(null);
@@ -131,7 +132,7 @@ function PaneBlur() {
 // platform's stylesheet says (--settings-buttons-*).
 function useWindowButtons() {
   useEffect(() => {
-    if (!hasApp) return;
+    if (!hasApp || !hasNativeWindowButtons()) return;
     const style = getComputedStyle(document.documentElement);
     const at = (name: string) => parseFloat(style.getPropertyValue(name));
     appWindow.setButtons([at("--settings-buttons-x"), at("--settings-buttons-y")]).catch(() => {});

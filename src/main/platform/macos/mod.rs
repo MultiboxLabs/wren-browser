@@ -21,3 +21,6 @@ pub const HAS_QUIT_WARNING: bool = true;
 
 // macOS shows an application menu bar at the top of the screen.
 pub const HAS_MAIN_MENU: bool = true;
+
+// macOS draws movable native window buttons inside the content area.
+pub const HAS_NATIVE_WINDOW_BUTTONS: bool = true;

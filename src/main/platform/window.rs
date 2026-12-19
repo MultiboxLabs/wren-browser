@@ -10,7 +10,8 @@ use wren::{Browser, MainThread, RequestedBounds, TabCrash, WebView, WindowState}
 
 use super::current;
 
-/// How large a window is, and whether the user can change it.
+/// How large a window is, in logical points/DIPs, and whether the user can
+/// change it.
 #[derive(Clone, Copy, Debug)]
 pub enum WindowSize {
     /// Its content starts at `size`, and the user can make it no smaller
@@ -50,6 +51,26 @@ pub enum WindowKind {
     /// windows where they are, as a window a key opens from any app does.
     /// Clicking it does not bring the app forward either.
     Panel,
+}
+
+/// A window's normal frame in the platform's screen coordinates (AppKit points
+/// on macOS, physical virtual-screen pixels on Windows) and whether it was
+/// maximised, to keep and restore across launches.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SavedFrame {
+    pub bounds: RequestedBounds,
+    pub maximized: bool,
+}
+
+/// A popup's content size before any toolbar chrome the page draws above it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PopupContent {
+    /// Logical points/DIPs (such as a saved Mini Wren size or default).
+    Logical((f64, f64)),
+    /// Screen bounds requested by Chromium (`Browser::requested_bounds`), in
+    /// platform screen coordinates (AppKit points on macOS, physical virtual-
+    /// screen pixels on Windows).
+    Requested(RequestedBounds),
 }
 
 type Watch = Rc<RefCell<Option<Box<dyn Fn()>>>>;
@@ -154,34 +175,37 @@ impl PageWindow {
         self.native.cascade_from(&other.native);
     }
 
-    /// Gives the window a content area of `size`, with its frame at
-    /// `origin` (the platform's screen coordinates, as a page asks for it)
-    /// if a screen shows it there; or else cascaded from `near`, or else
-    /// centred. A size less than the window's minimum gets the minimum.
+    /// Gives the window a content area of `content` plus `extra_height`
+    /// logical points/DIPs above it (such as a Mini Wren's toolbar), with its
+    /// frame at `content`'s requested screen origin if a screen shows it there;
+    /// or else cascaded from `near`, or else centred. A size less than the
+    /// window's minimum gets the minimum.
     pub fn place_as_asked(
         &self,
-        size: (f64, f64),
-        origin: Option<(f64, f64)>,
+        content: PopupContent,
+        extra_height: f64,
         near: Option<&PageWindow>,
     ) {
         self.native
-            .place_as_asked(size, origin, near.map(|near| &near.native));
+            .place_as_asked(content, extra_height, near.map(|near| &near.native));
     }
 
-    /// Gives the window a content area of `size`, centred on the pointer,
-    /// on the screen it is on, and kept `margin` points inside that
-    /// screen's usable area on each side, made smaller to fit there if it
-    /// must be. A size less than the window's minimum gets the minimum.
+    /// Gives the window a content area of `size` (logical points/DIPs),
+    /// centred on the pointer, on the screen it is on, and kept `margin`
+    /// logical points/DIPs inside that screen's usable area on each side, made
+    /// smaller to fit there if it must be. A size less than the window's
+    /// minimum gets the minimum.
     pub fn place_at_pointer(&self, size: (f64, f64), margin: f64) {
         self.native.place_at_pointer(size, margin);
     }
 
-    /// Gives the window a content area of `size`, its top edge and its
-    /// middle staying where they are, but kept `margin` points inside its
-    /// screen's usable area on each side, made smaller to fit there if it
-    /// must be. A size less than the window's minimum gets the minimum.
-    pub fn resize_from_top(&self, size: (f64, f64), margin: f64) {
-        self.native.resize_from_top(size, margin);
+    /// Gives the window a content area of `content` plus `extra_height`
+    /// logical points/DIPs above it, its top edge and its middle staying where
+    /// they are, but kept `margin` logical points/DIPs inside its screen's
+    /// usable area on each side, made smaller to fit there if it must be. A
+    /// size less than the window's minimum gets the minimum.
+    pub fn resize_from_top(&self, content: PopupContent, extra_height: f64, margin: f64) {
+        self.native.resize_from_top(content, extra_height, margin);
     }
 
     /// Puts the window where a restored Browser's window was, or where the
@@ -192,8 +216,14 @@ impl PageWindow {
         self.native.restore_frame(bounds);
     }
 
-    /// How large the window's content area is, in points, as the calls that
-    /// size the window take it.
+    /// Puts the window back at `saved`, restoring its normal bounds and
+    /// maximised state if it was kept maximised.
+    pub fn restore_saved_frame(&self, saved: SavedFrame) {
+        self.native.restore_saved_frame(saved);
+    }
+
+    /// How large the window's content area is, in logical points/DIPs, as the
+    /// calls that size the window take it.
     pub fn content_size(&self) -> (f64, f64) {
         self.native.content_size()
     }
@@ -204,9 +234,10 @@ impl PageWindow {
         self.native.watch_resized(resized);
     }
 
-    /// Where the window is and how large, as `restore_frame` takes it; none
-    /// in full screen, whose frame is the screen's.
-    pub fn frame(&self) -> Option<RequestedBounds> {
+    /// Where the window is and how large, in the platform's screen
+    /// coordinates, and whether it is maximised, as `restore_saved_frame`
+    /// takes it; none in full screen, whose frame is the screen's.
+    pub fn frame(&self) -> Option<SavedFrame> {
         self.native.frame()
     }
 

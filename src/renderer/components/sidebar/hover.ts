@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { hasApp, type HoverRegion, sidebar } from "@/ipc";
 import { useWindowMargins } from "@/state/margins";
+import { hasNativeWindowButtons } from "@/state/window";
 import { floatingRight, pageInset, WINDOW_BUTTONS } from "./motion";
 
 // How far beyond the window's left edge the pointer counts, while the
@@ -33,12 +34,7 @@ export function useSidebarHover({ out, width, enabled }: { out: boolean; width: 
   useEffect(() => (hasApp ? sidebar.onHovered(setOver) : undefined), []);
   useEffect(() => {
     if (!hasApp) return;
-    const reveal = [
-      // The window's left edge, up to the page.
-      box(-BEYOND, edge, 0, height),
-      // Above the page, where the window's buttons are while it is out.
-      box(0, WINDOW_BUTTONS.inset + WINDOW_BUTTONS.width, 0, edge)
-    ];
+    const reveal = revealRegions(edge, height);
     // The sidebar as it floats, and the edge beside it.
     const keep = [box(-BEYOND, floatingRight(width), 0, height)];
     let current = true;
@@ -59,6 +55,27 @@ export function useSidebarHover({ out, width, enabled }: { out: boolean; width: 
     /** It left them, by the page's own events (no app only). */
     leave: () => !hasApp && setOver(false)
   };
+}
+
+/**
+ * Regions that bring out the floating sidebar when the pointer enters them:
+ * the window's left edge (and beyond it), plus the top-left strip above the
+ * page on platforms with movable native window buttons there.
+ */
+export function revealRegions(
+  edge: number,
+  height: number,
+  nativeWindowButtons = hasNativeWindowButtons()
+): HoverRegion[] {
+  const regions = [
+    // The window's left edge, up to the page.
+    box(-BEYOND, edge, 0, height)
+  ];
+  if (nativeWindowButtons) {
+    // Above the page, where the window's buttons are while it is out.
+    regions.push(box(0, WINDOW_BUTTONS.inset + WINDOW_BUTTONS.width, 0, edge));
+  }
+  return regions;
 }
 
 function box(left: number, right: number, top: number, bottom: number): HoverRegion {

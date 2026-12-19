@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use wren::{MainThread, RequestedBounds};
+use wren::MainThread;
 
 use super::mini_wren::MINI_WREN_MIN_SIZE;
 use super::session::unkept_window_key;
@@ -15,7 +15,7 @@ use crate::ipc::{self, WindowRef};
 use crate::menus;
 use crate::pages::UI;
 use crate::perf::PageCounts;
-use crate::platform::{PageWindow, WindowKind, WindowSize};
+use crate::platform::{PageWindow, SavedFrame, WindowKind, WindowSize};
 use crate::spaces;
 use crate::tabs;
 use crate::windows::{self, BrowserWindow, Kind, MiniWren, Place, WindowId};
@@ -47,12 +47,12 @@ pub(super) fn open_keyed(
     mt: MainThread,
     key: String,
     place: Option<Place>,
-    frame: Option<RequestedBounds>,
+    frame: Option<SavedFrame>,
 ) -> Option<WindowId> {
     let last = state.windows.last_used(Kind::Tabbed);
     let window = open_page_window(state, mt, key, place, frame.is_some(), None)?;
     match (frame, last) {
-        (Some(frame), _) => window.page.restore_frame(frame),
+        (Some(frame), _) => window.page.restore_saved_frame(frame),
         (None, Some(last)) => window.page.cascade_from(&last.page),
         (None, None) => {}
     }

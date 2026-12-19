@@ -40,7 +40,13 @@ import { Menu, type MenuItem } from "@/components/ui/menu";
 import { useBrowser, useTabShape } from "@/state/browser";
 import { useShortcut } from "@/state/shortcuts";
 import { useSpace } from "@/state/space";
-import { useMiniWrenTheme, useShowWindow, useWindowBlocked, useWindowOnNewTabPage } from "@/state/window";
+import {
+  hasNativeWindowButtons,
+  useMiniWrenTheme,
+  useShowWindow,
+  useWindowBlocked,
+  useWindowOnNewTabPage
+} from "@/state/window";
 import { cn } from "@/utils/cn";
 import { formatKeys } from "@/utils/shortcut";
 import { address, isNewTab } from "@/utils/url";
@@ -125,7 +131,7 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
 // button that closes it.
 function useWindowButtons(onNewTabPage: boolean | undefined) {
   useEffect(() => {
-    if (!hasApp || onNewTabPage === undefined) return;
+    if (!hasApp || !hasNativeWindowButtons() || onNewTabPage === undefined) return;
     appWindow.setButtons(onNewTabPage ? null : [WINDOW_BUTTONS.inset, WINDOW_BUTTONS.inset]);
   }, [onNewTabPage]);
 }

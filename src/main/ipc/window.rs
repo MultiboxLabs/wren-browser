@@ -305,10 +305,13 @@ fn handle_page(web_view: &WebView, page: &impl PageRef) {
     });
 
     // Where the window's buttons are, or null while they are hidden.
+    // A no-op on platforms without movable native window buttons.
     let weak = page.clone();
     let _ = web_view.handle("window.setButtons", move |at: Option<(f64, f64)>| {
         weak.with_page(|page| {
-            page.set_buttons(at);
+            if platform::HAS_NATIVE_WINDOW_BUTTONS {
+                page.set_buttons(at);
+            }
             Ok(())
         })
     });

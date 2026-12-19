@@ -6,13 +6,14 @@ use rusqlite::{Row, params};
 
 use super::{Db, SpaceId, sql};
 
-/// A window's place on screen, in AppKit's screen coordinates.
+/// A window's place on screen, in the platform's screen coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WindowFrame {
     pub x: f64,
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    pub maximized: bool,
 }
 
 /// A window as it was kept.
@@ -36,6 +37,7 @@ fn frame(row: &Row, from: usize) -> rusqlite::Result<Option<WindowFrame>> {
             y,
             width,
             height,
+            maximized: row.get::<_, bool>(from + 4)?,
         }),
         _ => None,
     })
@@ -99,9 +101,17 @@ impl Db {
     pub fn save_window_frame(&self, key: &str, frame: WindowFrame) -> Result<(), String> {
         self.conn
             .execute(
-                "UPDATE windows SET frame_x = ?2, frame_y = ?3, frame_width = ?4, frame_height = ?5
+                "UPDATE windows SET frame_x = ?2, frame_y = ?3, frame_width = ?4, frame_height = ?5,
+                   frame_maximized = ?6
                  WHERE id = ?1",
-                params![key, frame.x, frame.y, frame.width, frame.height],
+                params![
+                    key,
+                    frame.x,
+                    frame.y,
+                    frame.width,
+                    frame.height,
+                    frame.maximized
+                ],
             )
             .map(drop)
             .map_err(sql)
@@ -120,7 +130,8 @@ impl Db {
         let mut windows = self
             .conn
             .prepare(
-                "SELECT id, current_space, profile_id, frame_x, frame_y, frame_width, frame_height
+                "SELECT id, current_space, profile_id, frame_x, frame_y, frame_width, frame_height,
+                   frame_maximized
                  FROM windows ORDER BY position",
             )
             .map_err(sql)?
@@ -198,6 +209,7 @@ mod tests {
             y: 20.0,
             width: 800.0,
             height: 600.0,
+            maximized: false,
         };
         db.save_window_frame(&second, frame).unwrap();
         let saved = db.saved_windows().unwrap();
@@ -249,5 +261,48 @@ mod tests {
         assert_eq!(db.saved_window_profiles().unwrap(), vec!["b"]);
         db.forget_profile("b").unwrap();
         assert!(db.saved_windows().unwrap().is_empty());
+    }
+
+    #[test]
+    fn window_frame_maximized_round_trips() {
+        let db = db();
+        let unframed = db.add_window().unwrap();
+        let normal = db.add_window().unwrap();
+        let maximized = db.add_window().unwrap();
+
+        let normal_frame = WindowFrame {
+            x: 100.0,
+            y: 50.0,
+            width: 1200.0,
+            height: 800.0,
+            maximized: false,
+        };
+        let maximized_frame = WindowFrame {
+            x: 120.0,
+            y: 60.0,
+            width: 1280.0,
+            height: 820.0,
+            maximized: true,
+        };
+        db.save_window_frame(&normal, normal_frame).unwrap();
+        db.save_window_frame(&maximized, maximized_frame).unwrap();
+
+        let saved = db.saved_windows().unwrap();
+        assert_eq!(saved.len(), 3);
+        assert_eq!(saved[0].key, unframed);
+        assert_eq!(saved[0].frame, None);
+        assert_eq!(saved[1].key, normal);
+        assert_eq!(saved[1].frame, Some(normal_frame));
+        assert_eq!(saved[2].key, maximized);
+        assert_eq!(saved[2].frame, Some(maximized_frame));
+
+        // Saving a non-maximised frame later clears the maximised flag.
+        let unmaximized = WindowFrame {
+            maximized: false,
+            ..maximized_frame
+        };
+        db.save_window_frame(&maximized, unmaximized).unwrap();
+        let saved = db.saved_windows().unwrap();
+        assert_eq!(saved[2].frame, Some(unmaximized));
     }
 }

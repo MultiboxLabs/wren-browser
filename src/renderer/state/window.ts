@@ -4,6 +4,16 @@ import { cssColor } from "@/utils/color";
 import { neutralSpace, type Space, themeKey } from "./space";
 
 /**
+ * Whether the platform draws movable native window buttons inside the content
+ * area that the page positions with `appWindow.setButtons`.
+ */
+export function hasNativeWindowButtons(
+  platform = typeof document !== "undefined" ? document.documentElement.dataset.platform : undefined
+): boolean {
+  return platform === "mac";
+}
+
+/**
  * Whether the window is in use, as the app says: it counts the window's
  * sheets and Chromium's bubbles over it, which take the keyboard from the
  * page without leaving the window. Outside the app (Vite in a browser), the

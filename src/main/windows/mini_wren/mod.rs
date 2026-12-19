@@ -29,14 +29,14 @@ pub(crate) use from_apps::{release_key, take_key};
 
 use std::rc::Rc;
 
-use wren::{Browser, MainThread, WindowFeatures};
+use wren::{Browser, MainThread, RequestedBounds, WindowFeatures};
 
 use super::session::unkept_window_key;
 use crate::app::State;
 use crate::db::SpaceId;
 use crate::ipc;
 use crate::menus;
-use crate::platform::Backdrop;
+use crate::platform::{Backdrop, PopupContent};
 use crate::tabs;
 use crate::windows::{self, BrowserWindow, Kind, MiniWren, Place, WindowId};
 
@@ -69,9 +69,9 @@ enum MiniWrenPosition {
     /// from `near`, or the tabbed window used last: one for a page or
     /// Chromium.
     AsAsked { near: Option<Rc<BrowserWindow>> },
-    /// Centred on the pointer, on its screen: one the user opened
-    /// (from_apps.rs).
-    AtPointer,
+    /// Centred on the pointer, on its screen, with the user's kept logical
+    /// page size: one the user opened (from_apps.rs).
+    AtPointer { page_size: (f64, f64) },
 }
 
 /// Shows `browser`, a popup Chromium opened, which `opener` opened if
@@ -103,11 +103,16 @@ fn show(
         browser.close(|_| {});
         return None;
     };
+    let page_size = match position {
+        MiniWrenPosition::AsAsked { .. } => None,
+        MiniWrenPosition::AtPointer { page_size } => Some(page_size),
+    };
     let mini_wren = MiniWren {
         space,
         address: browser
             .window_features()
             .contains(WindowFeatures::LOCATION_BAR),
+        page_size,
     };
     let place = Place::of_profile(&profile);
     let window = windows::open_page_window(
@@ -128,18 +133,23 @@ fn show(
     window.set_on_new_tab_page(on_new_tab_page);
     window.page.set_backdrop(backdrop(on_new_tab_page));
     window.page.allow_full_screen(!on_new_tab_page);
-    let size = window_size(on_new_tab_page, &browser);
-    let requested = browser.requested_bounds();
     match position {
         MiniWrenPosition::AsAsked { near } => {
             let near = near.or_else(|| state.windows.last_used(Kind::Tabbed));
-            window.page.place_as_asked(
-                size,
-                requested.and_then(|bounds| bounds.origin),
-                near.as_ref().map(|near| &near.page),
-            );
+            let (content, extra_height) =
+                window_content(on_new_tab_page, None, browser.requested_bounds());
+            window
+                .page
+                .place_as_asked(content, extra_height, near.as_ref().map(|near| &near.page));
         }
-        MiniWrenPosition::AtPointer => window.page.place_at_pointer(size, SCREEN_MARGIN),
+        MiniWrenPosition::AtPointer { page_size } => {
+            let size = if on_new_tab_page {
+                NEW_TAB_PAGE_SIZE
+            } else {
+                (page_size.0, page_size.1 + TOOLBAR)
+            };
+            window.page.place_at_pointer(size, SCREEN_MARGIN);
+        }
     }
     windows::host_as_requested(state, &window, place, &browser);
     Some(window.id)
@@ -166,7 +176,12 @@ pub fn follow_new_tab_page(state: &State, mt: MainThread, window: &BrowserWindow
     }
     window.page.set_backdrop(backdrop(on_new_tab_page));
     window.page.allow_full_screen(!on_new_tab_page);
-    window.resize_from_top(window_size(on_new_tab_page, &browser), SCREEN_MARGIN);
+    let (content, extra_height) = window_content(
+        on_new_tab_page,
+        mini_wren.page_size,
+        browser.requested_bounds(),
+    );
+    window.resize_from_top(content, extra_height, SCREEN_MARGIN);
     ipc::send_new_tab_page(window);
     menus::update_front_menu(state, mt);
     if !on_new_tab_page && let Some(tab) = browser.active_tab() {
@@ -202,14 +217,82 @@ fn backdrop(on_new_tab_page: bool) -> Backdrop {
     }
 }
 
-// The size of a Mini Wren's window on `browser`: the omnibox's on the New
-// Tab page; or else as large as its page asked, or a Mini Wren's own size,
-// and its toolbar.
-fn window_size(on_new_tab_page: bool, browser: &Browser) -> (f64, f64) {
+// The content size and extra toolbar height (logical points/DIPs) of a Mini
+// Wren's window: the omnibox's logical size on the New Tab page; else the
+// user's kept logical page size if Wren opened it, else the screen bounds
+// Chromium asked for, or a Mini Wren's own logical default, plus its toolbar.
+fn window_content(
+    on_new_tab_page: bool,
+    page_size: Option<(f64, f64)>,
+    requested: Option<RequestedBounds>,
+) -> (PopupContent, f64) {
     if on_new_tab_page {
-        return NEW_TAB_PAGE_SIZE;
+        return (PopupContent::Logical(NEW_TAB_PAGE_SIZE), 0.0);
     }
-    let requested = browser.requested_bounds();
-    let (width, height) = requested.map_or(PAGE_SIZE, |bounds| (bounds.width, bounds.height));
-    (width, height + TOOLBAR)
+    let content = match (page_size, requested) {
+        (Some(size), _) => PopupContent::Logical(size),
+        (None, Some(bounds)) => PopupContent::Requested(bounds),
+        (None, None) => PopupContent::Logical(PAGE_SIZE),
+    };
+    (content, TOOLBAR)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_tab_page_uses_omnibox_size_with_no_toolbar() {
+        let requested = RequestedBounds {
+            origin: Some((50.0, 60.0)),
+            width: 900.0,
+            height: 700.0,
+        };
+        assert_eq!(
+            window_content(true, None, None),
+            (PopupContent::Logical(NEW_TAB_PAGE_SIZE), 0.0)
+        );
+        assert_eq!(
+            window_content(true, Some((960.0, 720.0)), Some(requested)),
+            (PopupContent::Logical(NEW_TAB_PAGE_SIZE), 0.0)
+        );
+    }
+
+    #[test]
+    fn user_opened_page_size_takes_precedence_with_toolbar() {
+        let requested = RequestedBounds {
+            origin: Some((10.0, 20.0)),
+            width: 500.0,
+            height: 400.0,
+        };
+        assert_eq!(
+            window_content(false, Some((960.0, 720.0)), None),
+            (PopupContent::Logical((960.0, 720.0)), TOOLBAR)
+        );
+        assert_eq!(
+            window_content(false, Some((960.0, 720.0)), Some(requested)),
+            (PopupContent::Logical((960.0, 720.0)), TOOLBAR)
+        );
+    }
+
+    #[test]
+    fn chromium_requested_bounds_are_preserved_with_toolbar() {
+        let requested = RequestedBounds {
+            origin: Some((100.0, 200.0)),
+            width: 640.0,
+            height: 480.0,
+        };
+        assert_eq!(
+            window_content(false, None, Some(requested)),
+            (PopupContent::Requested(requested), TOOLBAR)
+        );
+    }
+
+    #[test]
+    fn defaults_to_logical_page_size_with_toolbar() {
+        assert_eq!(
+            window_content(false, None, None),
+            (PopupContent::Logical(PAGE_SIZE), TOOLBAR)
+        );
+    }
 }

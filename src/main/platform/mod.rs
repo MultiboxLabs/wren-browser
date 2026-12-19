@@ -38,7 +38,8 @@ pub use system::{OS_NAME, accent_colour, os_version};
 pub use system::{Privacy, open_privacy_settings};
 pub use updater::{Updater, UpdaterOptions, UpdaterState};
 pub use window::{
-    Backdrop, DevToolsWindow, PageWindow, WindowKind, WindowSize, close_other_key_window,
+    Backdrop, DevToolsWindow, PageWindow, PopupContent, SavedFrame, WindowKind, WindowSize,
+    close_other_key_window,
 };
 
 /// Whether closing the last window quits the app, as the platform's apps
@@ -50,3 +51,7 @@ pub const HAS_QUIT_WARNING: bool = current::HAS_QUIT_WARNING;
 
 /// Whether the platform shows an application menu bar.
 pub const HAS_MAIN_MENU: bool = current::HAS_MAIN_MENU;
+
+/// Whether the platform draws movable native window buttons inside the
+/// content area that the page positions with `PageWindow::set_buttons`.
+pub const HAS_NATIVE_WINDOW_BUTTONS: bool = current::HAS_NATIVE_WINDOW_BUTTONS;

@@ -14,17 +14,23 @@ use crate::tabs;
 use crate::windows::{self, BrowserWindow, WindowId};
 
 /// The close button of window `id`. Where the last window quits the app
-/// (not on a Mac), it is kept with its session for the next run. Any
-/// other is forgotten, and leaves by closing its Browsers, as Chrome's
-/// does, and goes once they have. A page's "Leave site?" may keep them
-/// all open, and the window with them, still kept.
+/// (not on a Mac), a sole tabbed window is kept with its session for the
+/// next run. A Mini Wren is never kept and closes cleanly first (returning
+/// focus to its previous app) before quitting if it was the last window.
+/// Any other window is forgotten, and leaves by closing its Browsers, as
+/// Chrome's does, and goes once they have. A page's "Leave site?" may keep
+/// them all open, and the window with them, still kept.
 pub fn close(state: &Rc<State>, mt: MainThread, id: WindowId) {
-    if QUITS_WITH_LAST_WINDOW && state.windows.len() <= 1 {
-        return mt.quit();
-    }
     let Some(window) = state.windows.get(id) else {
         return;
     };
+    if should_quit_on_close(
+        QUITS_WITH_LAST_WINDOW,
+        state.windows.len(),
+        window.is_mini_wren(),
+    ) {
+        return mt.quit();
+    }
     ipc::quit_window_closing(state, id);
     // A move its page asks about waits for an answer that can't come now.
     ipc::forget_move_question(state, id);
@@ -32,18 +38,30 @@ pub fn close(state: &Rc<State>, mt: MainThread, id: WindowId) {
         let state = Rc::downgrade(state);
         let closed = window.clone();
         return window.close_browsers(move || {
-            if let Some(state) = state.upgrade() {
+            if let Some(state) = state.upgrade()
+                && !closed.is_mini_wren()
+            {
                 windows::forget(&state, &closed);
             }
         });
     }
-    windows::forget(state, &window);
+    if !window.is_mini_wren() {
+        windows::forget(state, &window);
+    }
     // It has no Browser to close, and is not dropped inside its own
     // delegate's call.
     let state = Rc::downgrade(state);
-    mt.later(move |_| {
+    mt.later(move |mt| {
         if let Some(state) = state.upgrade() {
+            if let Some(window) = state.windows.get(id)
+                && window.is_mini_wren()
+            {
+                windows::mini_wren::closed(&state, &window);
+            }
             state.windows.remove(id);
+            if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
+                mt.quit();
+            }
         }
     });
 }
@@ -94,12 +112,15 @@ pub fn browser_closed(state: &Rc<State>, mt: MainThread, browser: &Browser) {
         ipc::quit_window_closing(state, window.id);
         ipc::forget_move_question(state, window.id);
         state.windows.remove(window.id);
+        if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
+            mt.quit();
+        }
         return;
     }
     if window.is_closing() {
         if !window.has_browsers() {
             state.windows.remove(window.id);
-            if QUITS_WITH_LAST_WINDOW && state.windows.len() == 0 {
+            if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
                 mt.quit();
             }
         }
@@ -110,5 +131,52 @@ pub fn browser_closed(state: &Rc<State>, mt: MainThread, browser: &Browser) {
         windows::update_title(state, &window);
     } else if let Some(place) = place {
         ipc::send_no_tabs_for(&window, &place);
+    }
+}
+
+/// Whether closing a window should quit the app immediately, before forgetting
+/// the window, so Chromium preserves its session for next launch. A Mini Wren
+/// is never kept and must run `mini_wren::closed` first.
+fn should_quit_on_close(
+    quits_with_last_window: bool,
+    window_count: usize,
+    is_mini_wren: bool,
+) -> bool {
+    quits_with_last_window && !is_mini_wren && window_count <= 1
+}
+
+/// Whether removing a closed window should quit the app because none remain.
+fn should_quit_after_remove(quits_with_last_window: bool, remaining_windows: usize) -> bool {
+    quits_with_last_window && remaining_windows == 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn macos_never_quits_when_last_window_closes() {
+        for count in [0, 1, 2] {
+            assert!(!should_quit_on_close(false, count, false));
+            assert!(!should_quit_on_close(false, count, true));
+            assert!(!should_quit_after_remove(false, count));
+        }
+    }
+
+    #[test]
+    fn windows_quits_immediately_only_for_sole_tabbed_window() {
+        assert!(should_quit_on_close(true, 1, false));
+        assert!(should_quit_on_close(true, 0, false));
+        assert!(!should_quit_on_close(true, 2, false));
+        // A sole Mini Wren closes cleanly first instead of short-circuiting.
+        assert!(!should_quit_on_close(true, 1, true));
+        assert!(!should_quit_on_close(true, 2, true));
+    }
+
+    #[test]
+    fn windows_quits_after_removing_last_window() {
+        assert!(should_quit_after_remove(true, 0));
+        assert!(!should_quit_after_remove(true, 1));
+        assert!(!should_quit_after_remove(true, 2));
     }
 }

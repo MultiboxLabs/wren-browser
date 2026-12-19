@@ -4,9 +4,10 @@
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSEvent, NSScreen, NSWindowDidEndLiveResizeNotification};
 use objc2_foundation::{NSIntersectsRect, NSPoint, NSPointInRect, NSRect, NSSize};
-use wren::RequestedBounds;
+use wren::{RequestedBounds, WindowState};
 
 use super::{PageWindow, observe};
+use crate::platform::{PopupContent, SavedFrame};
 
 impl PageWindow {
     // AppKit keeps the window on a screen.
@@ -18,10 +19,11 @@ impl PageWindow {
 
     pub fn place_as_asked(
         &self,
-        size: (f64, f64),
-        origin: Option<(f64, f64)>,
+        content: PopupContent,
+        extra_height: f64,
         near: Option<&PageWindow>,
     ) {
+        let (size, origin) = popup_size_and_origin(content, extra_height);
         let window = &self.window;
         let size = self.set_content_size(size);
         let asked = origin
@@ -53,7 +55,8 @@ impl PageWindow {
         self.window.setFrame_display(frame, false);
     }
 
-    pub fn resize_from_top(&self, size: (f64, f64), margin: f64) {
+    pub fn resize_from_top(&self, content: PopupContent, extra_height: f64, margin: f64) {
+        let (size, _) = popup_size_and_origin(content, extra_height);
         let old = self.window.frame();
         let mtm = MainThreadMarker::new().unwrap();
         let screen = self.window.screen().or_else(|| NSScreen::mainScreen(mtm));
@@ -145,16 +148,39 @@ impl PageWindow {
         self.window.setFrame_display(frame, false);
     }
 
-    pub fn frame(&self) -> Option<RequestedBounds> {
+    pub fn restore_saved_frame(&self, saved: SavedFrame) {
+        self.restore_frame(saved.bounds);
+        if saved.maximized {
+            self.set_state(WindowState::Zoomed);
+        }
+    }
+
+    pub fn frame(&self) -> Option<SavedFrame> {
         if self.is_full_screen() {
             return None;
         }
         let frame = self.window.frame();
-        Some(RequestedBounds {
-            origin: Some((frame.origin.x, frame.origin.y)),
-            width: frame.size.width,
-            height: frame.size.height,
+        Some(SavedFrame {
+            bounds: RequestedBounds {
+                origin: Some((frame.origin.x, frame.origin.y)),
+                width: frame.size.width,
+                height: frame.size.height,
+            },
+            maximized: false,
         })
+    }
+}
+
+// On macOS, AppKit screen coordinates and logical points are both 1:1 points.
+fn popup_size_and_origin(
+    content: PopupContent,
+    extra_height: f64,
+) -> ((f64, f64), Option<(f64, f64)>) {
+    match content {
+        PopupContent::Logical((width, height)) => ((width, height + extra_height), None),
+        PopupContent::Requested(bounds) => {
+            ((bounds.width, bounds.height + extra_height), bounds.origin)
+        }
     }
 }
 

@@ -88,7 +88,8 @@ export const appWindow = {
   setDark: (dark: boolean) => wren.invoke<null>("window.setDark", dark),
   /**
    * Puts the close, minimise and zoom buttons with the close button's top
-   * left at (x, y), in points, or hides them for null.
+   * left at (x, y), in points, or hides them for null. A no-op on platforms
+   * without movable native window buttons.
    */
   setButtons: (at: [x: number, y: number] | null) => wren.invoke<null>("window.setButtons", at),
   /** The colour the user chose for the system's controls, as #rrggbb. */

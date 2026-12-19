@@ -27,7 +27,7 @@ use wren::{Browser, BrowserTab, BubbleAnchor, Error, RequestedBounds, WindowStat
 use crate::db::SpaceId;
 use crate::ipc::Told;
 use crate::perf::PageCounts;
-use crate::platform::PageWindow;
+use crate::platform::{PageWindow, PopupContent};
 use crate::sidebar::hover::SidebarHover;
 use crate::tabs::input::{self, InputLock, WindowInputLocks};
 use crate::tabs::placeholder;
@@ -62,6 +62,11 @@ pub struct MiniWren {
     /// omnibox for it, with page info: Chrome gives a page's popup a
     /// location bar, and the rest only a title.
     pub address: bool,
+    /// The logical page size (points/DIPs) for a Mini Wren Wren opened itself,
+    /// kept so leaving the New Tab page restores it without round-tripping
+    /// through Chromium's platform-coordinate bounds.
+    #[serde(skip)]
+    pub page_size: Option<(f64, f64)>,
 }
 
 /// What a window has in front.
@@ -329,10 +334,15 @@ impl BrowserWindow {
         self.set_frame(Frame::Requested(frame));
     }
 
-    /// Grows or shrinks the window to `size` from its top, kept `margin`
-    /// points inside its screen; in full screen, once it has left it.
-    pub fn resize_from_top(&self, size: (f64, f64), margin: f64) {
-        self.set_frame(Frame::FromTop { size, margin });
+    /// Grows or shrinks the window to `content` plus `extra_height` logical
+    /// points/DIPs from its top, kept `margin` logical points/DIPs inside its
+    /// screen; in full screen, once it has left it.
+    pub fn resize_from_top(&self, content: PopupContent, extra_height: f64, margin: f64) {
+        self.set_frame(Frame::FromTop {
+            content,
+            extra_height,
+            margin,
+        });
     }
 
     // Puts the window at `frame`, or leaves full screen to put it there
@@ -585,14 +595,22 @@ enum Frame {
     // As Chromium asked (`BrowserWindow::move_to`).
     Requested(RequestedBounds),
     // Grown or shrunk from its top (`BrowserWindow::resize_from_top`).
-    FromTop { size: (f64, f64), margin: f64 },
+    FromTop {
+        content: PopupContent,
+        extra_height: f64,
+        margin: f64,
+    },
 }
 
 impl Frame {
     fn apply(self, page: &PageWindow) {
         match self {
             Frame::Requested(bounds) => page.restore_frame(bounds),
-            Frame::FromTop { size, margin } => page.resize_from_top(size, margin),
+            Frame::FromTop {
+                content,
+                extra_height,
+                margin,
+            } => page.resize_from_top(content, extra_height, margin),
         }
     }
 }

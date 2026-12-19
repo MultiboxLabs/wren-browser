@@ -109,4 +109,9 @@ pub const MIGRATIONS: &[&str] = &[
     ALTER TABLE pins ADD COLUMN last_active INTEGER NOT NULL DEFAULT 0;
     UPDATE pins SET last_active = created_at;
     ",
+    // Whether a window was maximised when its frame was kept, so it comes
+    // back maximised on platforms where that is a window state of its own.
+    "
+    ALTER TABLE windows ADD COLUMN frame_maximized INTEGER NOT NULL DEFAULT 0;
+    ",
 ];
