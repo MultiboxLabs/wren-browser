@@ -110,8 +110,9 @@ float stars(vec2 p) {
 void main() {
   float depth = 1.0 - uv.y;
   float spread = clamp(size.x / size.y, 2.4, 5.8);
-  float x = (uv.x - axis) * (0.69 + 0.51*depth) * spread / extent.x;
-  vec3 aurora = texture(light, vec2(x + axis, depth)).rgb;
+  // Spread the folds sideways and lift them without cropping the canvas.
+  float x = (uv.x - axis) * (0.64 + 0.48*depth) * spread / extent.x;
+  vec3 aurora = texture(light, vec2(x + axis, 0.08 + 1.05*depth)).rgb;
   vec3 sky = vec3(0.002, 0.012, 0.036);
   // The brightest folds emerge first and linger while the fainter rays fade.
   float power = mix(0.08 + 0.65*aurora.g, 1.0, intensity);
@@ -119,7 +120,7 @@ void main() {
   rgb += stars(gl_FragCoord.xy) + 0.032 * (hash12(gl_FragCoord.xy) - 0.5);
 
   // Keep the toolbar visible and dissolve into the page below the folds.
-  float mask = (0.43 + 0.57*smoothstep(0.0, 0.25, depth)) * (1.0 - smoothstep(0.42, 1.0, depth));
+  float mask = (0.43 + 0.45*smoothstep(0.0, 0.21, depth)) * (1.0 - smoothstep(0.30, 0.91, depth));
   // Premultiplied alpha must cover even the brightest star.
   float alpha = max(0.80, max(max(rgb.r, rgb.g), rgb.b));
   colour = min(vec4(rgb, alpha), vec4(1.0)) * mask;
