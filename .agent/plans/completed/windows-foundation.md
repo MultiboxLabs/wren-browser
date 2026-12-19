@@ -2,11 +2,12 @@
 
 ## Progress and current state
 
-- **Status.** awaiting user smoke test in `Wren\Wren.exe`
+- **Status.** completed
 - **Completed commits.**
   - `517f564` `chore: fix windows tooling, line endings, and cross-platform tests`
   - `1c3f8cc` `feat: implement windows platform core, stubs, and win32 window layer`
-  - Stage 4 (this commit): CI matrix (`windows-latest`), `--lib` build target on Windows, and docs/checklist updates
+  - `166b24a` `chore: add windows ci matrix, lib build target, and update docs`
+  - Close-out commit: archived plan to `.agent/plans/completed/windows-foundation.md`, checked off Plan 1 in `WINDOWS_CHECKLIST.md`, and recorded DWM ghost-button findings in `.agent/traps.md`
 - **Settled decisions.**
   1. Spike Windows 11 `DWMWA_SYSTEMBACKDROP_TYPE` in Stage 3 with a solid theme-aware light/dark window background fallback. Keep real `WS_OVERLAPPEDWINDOW` frames (custom title bar via `WM_NCCALCSIZE`, not `WS_POPUP`) so native drop shadows, rounded corners, animations, and Aero Snap stay intact.
   2. Keep Mini Wren (`WindowKind::Panel`) as a normal top-level window (no `WS_EX_TOOLWINDOW`, no `WS_EX_NOACTIVATE`) so it appears on the taskbar and in Alt-Tab and keeps normal window shadows.
@@ -17,7 +18,8 @@
   - `sha1` is only used by `src/main/platform/macos/secrets.rs`, so moving it to `[target.'cfg(target_os = "macos")'.dependencies]` removes the unused-dependency warning on Windows.
   - Passing `--lib` to `cargo build` on Windows in `scripts/build.ts` and `scripts/dev.ts` skips the unused macOS binary target and eliminates Cargo's `wren_browser.pdb` filename collision warning.
   - Verified `bun run check` (0 warnings), `bun run test:ts` (95 tests), `bun run test:cargo` (198 tests), `bun run build` (`Wren\Wren.exe` bundled cleanly), `dumpbin /dependents target\release\wren_browser.dll` (no `vcruntime140.dll` import — only standard Windows system DLLs + `chrome.dll`), and `dist\LICENSES\third-party.txt` (all `windows*` crate licences collected).
-- **Next step.** User runs the smoke-test checklist in `Wren\Wren.exe` (in particular confirming whether Windows 11 `DWMWA_SYSTEMBACKDROP_TYPE` composes cleanly behind the `transparent: true` web view or should fall back to solid theme-aware backgrounds); once verified, archive this plan into `.agent/plans/completed/`.
+  - User smoke-tested `Wren\Wren.exe` on Windows and confirmed it boots and works. Live observations carried into Plan 2 (`windows-chrome`): (1) verify whether `DWMWA_SYSTEMBACKDROP_TYPE` + `DwmExtendFrameIntoClientArea(-1)` actually shows through `transparent: true` web views or should use a solid fallback, and (2) `DwmExtendFrameIntoClientArea(-1)` exposes unclickable DWM ghost caption buttons behind transparent top-right areas on Settings and Onboarding windows; Plan 2 will draw React window control buttons with a native layered `HTMAXBUTTON` overlay (mirroring `wren-web-sample`).
+- **Next step.** Plan 2 (`windows-chrome`, Iterative mode).
 
 ## Goal and non-goals
 

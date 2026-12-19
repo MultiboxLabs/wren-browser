@@ -79,7 +79,7 @@ Goal: bootstrap Windows development, fix Windows build/test blockers, implement 
 ### Verification, CI, and docs
 
 - [x] Pass `bun run check`, `bun run test:ts`, `bun run test:cargo`, and `bun run build` on Windows (`x86_64-pc-windows-msvc`), confirming release DLL has no unexpected `vcruntime140.dll` dependency (`+crt-static`)
-- [ ] Smoke-test `Wren\Wren.exe` on Windows: window opens, renders UI, opens/switches tabs, handles second-launch URL delivery (`openURLs`), and quits cleanly on last window close
+- [x] Smoke-test `Wren\Wren.exe` on Windows: window opens, renders UI, opens/switches tabs, handles second-launch URL delivery (`openURLs`), and quits cleanly on last window close
 - [x] Add `windows-latest` `check` and `test` jobs to `.github/workflows/ci.yml` (and update macOS-only comments in `ci.yml`)
 - [x] Update `src/main/platform/README.md` (and `AGENTS.md` / `docs/development.md` where needed) for Windows
 
@@ -122,7 +122,7 @@ Goal: build the Windows-specific UI surfaces (Window Control buttons and menu ba
 - [ ] Fix `keyOfCode` in `src/renderer/utils/shortcut.ts` so Windows shortcut recording matches Wren Runtime's US-layout physical key mapping (`WrenKeyboard.h`) rather than applying `getLayoutMap()` on non-US Windows layouts
 - [ ] Define `--window-corner` for Windows in `src/renderer/index.css` (rounded on Windows 11 when restored; generalize `[data-full-screen]` and add `[data-maximized]` -> `0px` outside macOS too)
 - [ ] Replace or adapt hardcoded macOS traffic-light circles in `src/renderer/pages/settings/panes/window-preview.tsx` and audit unnecessary top-left traffic-light clearance in `src/renderer/components/library/library.tsx` and `src/renderer/components/settings/frame.tsx` when `hasNativeWindowButtons()` is false
-- [ ] Tune backdrop / space background and `:root:not([data-glass])` CSS fallback in light & dark mode, active & inactive windows
+- [ ] Tune backdrop / space background and `:root:not([data-glass])` CSS fallback in light & dark mode, active & inactive windows (note from Plan 1 smoke test: verify whether `DWMWA_SYSTEMBACKDROP_TYPE` + `DwmExtendFrameIntoClientArea(-1)` composes transparency through Chromium's `WebView` or should use a solid fallback, and prevent DWM's unclickable ghost caption buttons from showing behind transparent top-right areas on Settings and Onboarding windows)
 - [ ] Audit Windows typography (`Segoe UI` weights/sizing/smoothing), scrollbars, `.drag` / `.no-drag` regions (including title bar double-click to maximize), and DPI scaling (`100%`, `125%`, `150%`, `200%`, mixed-DPI multi-monitor)
 - [ ] Review macOS-only acknowledgements and copy (`src/renderer/pages/settings/links.ts` Sparkle entry, `src/strings/en/settings.json` such as Sign in with Apple, and any remaining macOS keycaps/wording)
 
