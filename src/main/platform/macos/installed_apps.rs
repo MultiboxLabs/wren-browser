@@ -22,7 +22,7 @@ pub fn installed_app_icon(id: &str, size: f64, scale: f64) -> Option<Vec<u8>> {
     image_png(&workspace.iconForFile(&path), size, scale)
 }
 
-pub fn app_preferences(id: &str) -> Option<serde_json::Value> {
+pub fn macos_app_preferences(id: &str) -> Option<serde_json::Value> {
     let file = home_dir().join(format!("Library/Preferences/{id}.plist"));
-    property_list::parse(&std::fs::read(file).ok()?)
+    property_list::macos_read_property_list(&file).ok()
 }

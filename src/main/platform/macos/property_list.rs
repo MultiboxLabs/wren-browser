@@ -1,6 +1,8 @@
 // macOS's side of platform/property_list.rs: Foundation's own reader, then
 // each object it made as JSON.
 
+use std::path::Path;
+
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_foundation::{
@@ -9,7 +11,13 @@ use objc2_foundation::{
 };
 use serde_json::{Map, Value};
 
-pub fn parse(bytes: &[u8]) -> Option<Value> {
+pub fn macos_read_property_list(path: &Path) -> std::io::Result<Value> {
+    let bytes = std::fs::read(path)?;
+    parse(&bytes)
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "not a property list"))
+}
+
+fn parse(bytes: &[u8]) -> Option<Value> {
     let data = NSData::with_bytes(bytes);
     let object = unsafe {
         NSPropertyListSerialization::propertyListWithData_options_format_error(

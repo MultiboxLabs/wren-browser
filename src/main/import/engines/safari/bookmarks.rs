@@ -13,7 +13,7 @@ use crate::import::source::ReadError;
 use crate::platform;
 
 pub fn read(folder: &Path) -> Result<Bookmarks, ReadError> {
-    let plist = platform::read_property_list(&folder.join("Bookmarks.plist"))?;
+    let plist = platform::macos_read_property_list(&folder.join("Bookmarks.plist"))?;
     Ok(from_plist(&plist))
 }
 

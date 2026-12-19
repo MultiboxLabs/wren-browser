@@ -89,7 +89,7 @@ impl PageWindow {
     /// A window of `web_view` (`Page::web_view`), of `kind`, not shown yet.
     /// Its content is as `size` says, and fills the window: the title bar is
     /// the page's to draw, and it places the window's buttons
-    /// (`set_buttons`). `should_close` answers the window's close button.
+    /// (`set_macos_buttons`). `should_close` answers the window's close button.
     pub fn open(
         web_view: WebView,
         title: &str,
@@ -370,12 +370,16 @@ impl PageWindow {
         self.native.set_backdrop(backdrop);
     }
 
-    /// Puts the close, minimise and zoom buttons with the close button's top
-    /// left at (x, y), in points from the window's top left, and keeps them
-    /// there; or, with no place, hides them (full screen, once the window is
-    /// back). One call for both, so they change in the same frame.
-    pub fn set_buttons(&self, at: Option<(f64, f64)>) {
-        self.native.set_buttons(at);
+    /// Puts macOS's close, minimise and zoom buttons with the close button's
+    /// top left at (x, y), in points from the window's top left, and keeps
+    /// them there; or, with no place, hides them (full screen, once the window
+    /// is back). One call for both, so they change in the same frame. A no-op
+    /// on other platforms.
+    pub fn set_macos_buttons(&self, at: Option<(f64, f64)>) {
+        #[cfg(target_os = "macos")]
+        self.native.set_macos_buttons(at);
+        #[cfg(not(target_os = "macos"))]
+        let _ = at;
     }
 }
 

@@ -17,5 +17,6 @@ A layer. It is what Wren asks the operating system for without Wren Runtime. [Th
 - **The rest of the app calls only what this module exports.** Windows and Linux will add their folders beside `macos/`.
 - **`objc2` and AppKit stay in `macos/`.**
 - **An interface is named for what it does,** not in a platform's terms, such as `secrets`, not `keychain`.
-- **An interface with no file in `macos/` is in the wrong folder.** It is not platform code.
+- **Single-platform hooks use a platform prefix** (such as `macos_app_preferences`, `macos_open_full_disk_access`, `macos_read_property_list`, `set_macos_buttons`, and future `windows_*`), under the same name in both `platform/` and that platform's folder. `platform/` handles the non-matching-OS fallback (`None`, `ErrorKind::Unsupported`, or a no-op) once so callers stay `#[cfg]`-free and other platforms need no stubs.
+- **An interface with no implementation in any platform's folder is in the wrong folder.** It is not platform code.
 - **It calls no part and no other layer.**

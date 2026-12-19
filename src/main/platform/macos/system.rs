@@ -3,8 +3,6 @@
 use objc2_app_kit::{NSColor, NSColorSpace, NSWorkspace};
 use objc2_foundation::{NSProcessInfo, NSString, NSURL};
 
-use crate::platform::Privacy;
-
 pub const OS_NAME: &str = "macos";
 
 // The system's blue, should the accent colour have no sRGB form.
@@ -33,13 +31,9 @@ pub fn accent_colour() -> String {
     )
 }
 
-pub fn open_privacy_settings(what: Privacy) {
-    let pane = match what {
-        Privacy::FullDiskAccess => {
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
-        }
-    };
-    if let Some(url) = NSURL::URLWithString(&NSString::from_str(pane)) {
+pub fn macos_open_full_disk_access() {
+    const PANE: &str = "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles";
+    if let Some(url) = NSURL::URLWithString(&NSString::from_str(PANE)) {
         NSWorkspace::sharedWorkspace().openURL(&url);
     }
 }

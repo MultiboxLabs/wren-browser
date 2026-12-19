@@ -123,7 +123,7 @@ impl PageWindow {
         }
         window.setTitle(&NSString::from_str(title));
         // An empty compact toolbar makes the title bar tall enough for the
-        // buttons wherever the page puts them (set_buttons).
+        // buttons wherever the page puts them (set_macos_buttons).
         window.setTitleVisibility(NSWindowTitleVisibility::Hidden);
         window.setTitlebarAppearsTransparent(true);
         let toolbar = NSToolbar::initWithIdentifier(NSToolbar::alloc(mtm), ns_string!("main"));
@@ -318,7 +318,7 @@ impl PageWindow {
         self.backdrop.setMaterial(material(backdrop));
     }
 
-    pub fn set_buttons(&self, at: Option<(f64, f64)>) {
+    pub fn set_macos_buttons(&self, at: Option<(f64, f64)>) {
         self.title_bar.buttons_hidden.set(at.is_none());
         if at.is_some() {
             self.title_bar.buttons_at.set(at);

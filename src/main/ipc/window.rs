@@ -310,7 +310,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef) {
     let _ = web_view.handle("window.setButtons", move |at: Option<(f64, f64)>| {
         weak.with_page(|page| {
             if platform::HAS_NATIVE_WINDOW_BUTTONS {
-                page.set_buttons(at);
+                page.set_macos_buttons(at);
             }
             Ok(())
         })

@@ -16,15 +16,10 @@ pub fn accent_colour() -> String {
     current::system::accent_colour()
 }
 
-/// What the user may let the app do in the system's privacy settings.
-#[cfg(target_os = "macos")]
-pub enum Privacy {
-    /// Read what other apps keep (Safari's, on macOS).
-    FullDiskAccess,
-}
-
-/// Opens the system's settings where the user allows `what`.
-#[cfg(target_os = "macos")]
-pub fn open_privacy_settings(what: Privacy) {
-    current::system::open_privacy_settings(what)
+/// Opens System Settings to macOS's Full Disk Access pane, where the user
+/// lets Wren read protected browser data (such as Safari's). A no-op on
+/// other platforms.
+pub fn macos_open_full_disk_access() {
+    #[cfg(target_os = "macos")]
+    super::macos::system::macos_open_full_disk_access();
 }

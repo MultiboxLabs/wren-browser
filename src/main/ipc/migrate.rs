@@ -18,8 +18,7 @@ use crate::import::listing;
 use crate::import::run::{self, Plan, RunState};
 use crate::onboarding;
 use crate::pages::{MIGRATE, Page};
-#[cfg(target_os = "macos")]
-use crate::platform::{self, Privacy};
+use crate::platform;
 
 #[derive(Deserialize)]
 struct SurveyArgs {
@@ -177,8 +176,7 @@ fn handle_calls(
     });
 
     link.on("migrate.openAccessSettings", |_, (), answer| {
-        #[cfg(target_os = "macos")]
-        platform::open_privacy_settings(Privacy::FullDiskAccess);
+        platform::macos_open_full_disk_access();
         answer(Ok(()));
     });
 }
