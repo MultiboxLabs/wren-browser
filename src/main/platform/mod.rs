@@ -46,5 +46,5 @@ pub use updater::{Updater, UpdaterOptions, UpdaterState};
 pub use window::{
     Backdrop, DevToolsWindow, HAS_NATIVE_WINDOW_BUTTONS, PageWindow, PopupContent,
     QUITS_WITH_LAST_WINDOW, SETTINGS_WINDOW_SIZE, SavedFrame, WindowKind, WindowSize,
-    close_other_key_window,
+    close_other_key_window, stay_behind,
 };

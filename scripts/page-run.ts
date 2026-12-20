@@ -177,7 +177,10 @@ export async function pageRun(
     ...config,
     url: server.url.origin,
     ...(config.run === "e2e" ? { otherOrigin: otherServer.url.origin } : {}),
-    output
+    // The app's own to read (src/main/perf.rs): where its reports go, and
+    // that it is to stay behind the user's windows.
+    output,
+    ...(background ? { background: true } : {})
   };
   await mkdir(downloadsDir, { recursive: true });
   await Bun.write(settings, JSON.stringify(fullConfig));
@@ -198,9 +201,11 @@ export async function pageRun(
   );
 
   // On macOS, started with `open -W -n` so the window gets focus and doesn't
-  // reuse an existing Wren instance (or `-g` in the background). On Windows,
-  // spawns the executable directly. Either way the app draws its page though
-  // it is covered (Perf::chromium_switches in src/main/perf.rs).
+  // reuse an existing Wren instance (or `-g` in the background, where the app
+  // keeps itself too, as showing a window would otherwise bring it in front:
+  // Perf::stays_behind). On Windows, spawns the executable directly. Either
+  // way the app draws its page though it is covered (Perf::chromium_switches
+  // in src/main/perf.rs).
   const bundle = resolve(app);
   let running: Awaited<ReturnType<typeof launchApp>> | undefined;
   const stop = async () => {

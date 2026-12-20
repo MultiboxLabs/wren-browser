@@ -26,6 +26,7 @@ mod title_bar;
 use std::cell::{Cell, RefCell};
 use std::ptr::NonNull;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use block2::RcBlock;
 use objc2::rc::Retained;
@@ -393,6 +394,18 @@ fn show(window: &NSWindow) {
     bring_in_front(window);
 }
 
+// Whether the app stays behind the other apps' windows (`stay_behind`). Set
+// once, as a run starts, before any window is shown.
+static STAYS_BEHIND: AtomicBool = AtomicBool::new(false);
+
+pub fn stay_behind() {
+    STAYS_BEHIND.store(true, Ordering::Relaxed);
+}
+
+fn stays_behind() -> bool {
+    STAYS_BEHIND.load(Ordering::Relaxed)
+}
+
 // Makes `window` key and brings it in front, and the app with it alone: the
 // app's other windows stay where they were. NSApplication's `activate`
 // would bring every one of them forward, as a click on the Dock's icon
@@ -401,6 +414,19 @@ fn show(window: &NSWindow) {
 // app forward comes in front of the other apps' windows, and takes the
 // keyboard, with the app left as it is.
 fn bring_in_front(window: &NSWindow) {
+    // An app that stays behind is not brought forward, and a panel of its
+    // own neither comes in front of the other apps' windows nor takes the
+    // keyboard from them. The window is ordered in all the same: AppKit
+    // keeps a window of an app that is not in front under the window that
+    // has the keyboard.
+    if stays_behind() {
+        if takes_keyboard_alone(window) {
+            window.orderFront(None);
+        } else {
+            window.makeKeyAndOrderFront(None);
+        }
+        return;
+    }
     if takes_keyboard_alone(window) {
         window.orderFrontRegardless();
         window.makeKeyWindow();

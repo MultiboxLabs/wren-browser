@@ -19,7 +19,7 @@ use objc2_app_kit::{
 use objc2_foundation::{NSDate, NSNotificationCenter, NSTimer};
 use wren::WebView;
 
-use super::{Observer, observe};
+use super::{Observer, observe, stays_behind};
 
 /// How long a closed window's page is kept at most, in seconds, should
 /// AppKit never say the window has gone. Its closing animation takes about
@@ -28,9 +28,12 @@ const LONGEST_KEPT: f64 = 1.0;
 
 /// Closes `window`, which shows `page`, and lets the page go once the window
 /// has left the screen. A window already off the screen, as a second call
-/// finds it, closes with no animation, and its page goes at once.
+/// finds it, closes with no animation, and its page goes at once. So does
+/// one of an app that stays behind the others' windows.
 pub(super) fn close(window: &Retained<NSWindow>, page: Option<Rc<WebView>>) {
-    if !window.isVisible() || !is_on_screen(window) {
+    // An app that stays behind the others' windows (`stay_behind`) closes
+    // its own there too: one raised to show its animation would cover them.
+    if !window.isVisible() || !is_on_screen(window) || stays_behind() {
         window.close();
         return;
     }

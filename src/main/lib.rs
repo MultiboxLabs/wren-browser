@@ -93,6 +93,9 @@ pub fn run() -> ExitStatus {
     switches.extend(source.chromium_switches());
     if let Some(perf) = &perf {
         switches.extend(perf.chromium_switches());
+        if perf.stays_behind() {
+            platform::stay_behind();
+        }
     }
     startup.chromium_switches = merge_disabled_features(switches);
     extensions::components::ship(&mut startup);

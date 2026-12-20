@@ -436,6 +436,14 @@ impl PageWindow {
     }
 }
 
+/// From now on, a window that is shown or brought forward leaves the app
+/// where it is, behind the other apps' windows and without the keyboard. For
+/// a run started behind the user's windows (perf.rs), which a window coming
+/// in front would interrupt. Windows starts no run behind, and does nothing.
+pub fn stay_behind() {
+    current::window::stay_behind();
+}
+
 /// Closes the key window, as its close button does, if it is a window of
 /// its own that shows none of `pages`: the About panel, or a DevTools
 /// window, which ⌘W closes in place of a tab. A sheet or a bubble over a

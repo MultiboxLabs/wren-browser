@@ -63,6 +63,14 @@ impl Perf {
         switches
     }
 
+    /// Whether the script started the run behind the user's windows
+    /// (`background` in its settings), where the app is to stay: showing a
+    /// window would otherwise bring the app in front of what the user is
+    /// doing.
+    pub fn stays_behind(&self) -> bool {
+        self.config.get("background").and_then(Value::as_bool) == Some(true)
+    }
+
     /// Adds one of the page's reports to the output, on a line of its own.
     pub fn record(&self, entry: &Value) -> io::Result<()> {
         let mut file = OpenOptions::new()
@@ -109,5 +117,26 @@ impl PageCounts {
     /// The counts so far, starting again from none.
     pub fn take(&self) -> Counts {
         self.0.take()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn run(config: Value) -> Perf {
+        Perf {
+            config,
+            output: PathBuf::new(),
+        }
+    }
+
+    #[test]
+    fn a_run_stays_behind_only_when_its_settings_say_so() {
+        assert!(run(json!({ "background": true })).stays_behind());
+        assert!(!run(json!({ "background": false })).stays_behind());
+        assert!(!run(json!({})).stays_behind());
     }
 }
