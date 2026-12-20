@@ -3,7 +3,7 @@
 // where it came from ("PDF document from example.com").
 
 import type { Download } from "@/ipc";
-import { isRunning, lastChanged } from "@/state/downloads";
+import { isRunning } from "@/state/downloads";
 import { strings } from "@/strings";
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });

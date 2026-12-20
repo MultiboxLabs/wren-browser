@@ -514,10 +514,6 @@ const under = ({ x, y }: Point) => {
   return found;
 };
 
-/** An element as a failure names it: its tag and classes. */
-const describe = (element: Element | null) =>
-  element ? `<${element.tagName.toLowerCase()} class="${element.getAttribute("class") ?? ""}">` : "nothing";
-
 const dragEvent = (type: string, data: DataTransfer, { x, y }: Point) =>
   new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientX: x, clientY: y });
 
