@@ -1,6 +1,7 @@
 // macOS's side of each part of platform/, under the same names.
 
 pub mod apps;
+pub mod context_menu;
 pub mod files;
 pub mod installed_apps;
 pub mod keyboard;

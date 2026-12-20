@@ -147,12 +147,13 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             }
         };
         let state_done = state.clone();
-        let shown = super::context_menu::show_app_items(
+        let shown = super::show_menu(
             &state,
             mt,
             &window,
             (at.x, at.y),
             &items,
+            None,
             move |chosen| {
                 choose(&state_done, mt, subject, chosen, move |choice| {
                     let _ = call.answer(&choice);

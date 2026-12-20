@@ -1,32 +1,44 @@
-// Native Win32 WinUI 3 Fluent context menu (`WS_POPUP | WS_EX_NOACTIVATE` with
-// live Acrylic blur via `ACCENT_ENABLE_ACRYLICBLURBEHIND`, `DWMWCP_ROUND` 8px
-// corners, Direct2D + DirectWrite rendering, cascading child popup HWNDs, full
-// keyboard navigation, per-monitor DPI scaling, and monitor edge clamping).
+// Context menus on Windows, drawn in place of Wren Runtime's: a WinUI 3
+// Fluent popup (`WS_POPUP | WS_EX_NOACTIVATE` with live Acrylic blur via
+// `ACCENT_ENABLE_ACRYLICBLURBEHIND`, `DWMWCP_ROUND` 8px corners, Direct2D and
+// DirectWrite rendering, cascading child popup HWNDs, full keyboard
+// navigation, per-monitor DPI scaling, and monitor edge clamping). One menu
+// is open at a time, as a session, and showing another ends it with nothing
+// chosen. A page menu's session keeps the request, to list again when
+// Chromium changes it.
 //
 // Files:
-// - mod.rs: session lifecycle, public API, cascading submenu stack, selection;
+// - mod.rs: the interface, the session, the cascading submenu stack, selection;
+// - entries.rs: what a menu draws, from Wren's items and Chromium's;
+// - keys.rs: the keys beside items, as Windows writes them;
 // - popup.rs: Win32 popup HWND creation, DWM Acrylic/corners/cloak, teardown;
 // - input.rs: popup WndProc, hover/click/scroll/open animation, thread hooks;
 // - layout.rs: WinUI 3 metrics, DirectWrite sizing, work-area edge clamping;
 // - render.rs: Direct2D/DirectWrite/WIC premultiplied BGRA painting;
 // - theme.rs: WinUI 3 Fluent 2 light/dark palettes and OS theme queries.
 
+mod entries;
 mod input;
+mod keys;
 mod layout;
 mod popup;
 mod render;
 mod theme;
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::time::Instant;
 
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::Gdi::{ClientToScreen, InvalidateRect};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use wren::{MainThread, NativeView};
+use wren::{
+    Browser, ContextMenu, ContextMenuRequest, ContextMenuTrigger, MainThread, MenuItem, NativeView,
+    PopoverAnswer, Shortcut,
+};
 
-use crate::platform::{ContextMenuAnchor, ContextMenuEntry, ContextMenuHandle};
+use crate::platform::{MenuIcon, MenuLook, PageMenuList};
+use entries::{Choice, ContextMenuEntry, entries, page_entries};
 use input::{Hooks, install_hooks, uninstall_hooks};
 use layout::{
     CONTAINER_PAD_Y, MonitorMetrics, PanelLayout, SUBMENU_OVERLAP_X, compute_panel_layout,
@@ -46,11 +58,38 @@ const SUBMENU_OPEN_DELAY_MS: u32 = 160;
 const SUBMENU_CLOSE_DELAY_MS: u32 = 240;
 const OPEN_ANIM_DURATION_MS: f32 = 150.0;
 
-type DoneCallback = Box<dyn FnOnce(Option<String>)>;
+type DoneCallback = Box<dyn FnOnce(Option<Choice>)>;
 
 thread_local! {
-    static NEXT_HANDLE: Cell<u64> = const { Cell::new(0) };
     static ACTIVE: RefCell<Option<Session>> = const { RefCell::new(None) };
+}
+
+// What the engine draws beside a menu's items: its look, the keys of the
+// shortcut list, and the icons of Wren's items.
+#[derive(Clone)]
+pub struct MenuStyle {
+    look: MenuLook,
+    keys: Vec<Shortcut>,
+    icon: fn(&str) -> Option<MenuIcon>,
+}
+
+impl MenuStyle {
+    pub fn new(
+        look: MenuLook,
+        keys: Vec<Shortcut>,
+        icon: fn(&str) -> Option<MenuIcon>,
+    ) -> MenuStyle {
+        MenuStyle { look, keys, icon }
+    }
+}
+
+// Where a menu opens.
+#[derive(Clone, Copy, Debug)]
+enum Anchor {
+    // Logical DIPs from the top left of the owner view's client area.
+    Client(f64, f64),
+    // Physical screen pixels.
+    Screen(i32, i32),
 }
 
 struct Panel {
@@ -72,8 +111,14 @@ struct Panel {
     open_progress: f32,
 }
 
+// A page menu's request, and what lists it again when Chromium changes it.
+struct PageMenu {
+    menu: ContextMenu,
+    style: MenuStyle,
+    list: PageMenuList,
+}
+
 struct Session {
-    handle: ContextMenuHandle,
     mt: MainThread,
     owner: HWND,
     palette: Palette,
@@ -84,31 +129,135 @@ struct Session {
     keyboard_focus: bool,
     last_mouse_screen: Option<POINT>,
     done: Option<DoneCallback>,
+    page: Option<PageMenu>,
 }
 
-/// Current physical screen cursor position, for anchoring mouse/touch menus.
-pub fn cursor_screen_pos() -> Option<(i32, i32)> {
+pub fn show_context_menu(
+    mt: MainThread,
+    owner: NativeView,
+    point: (f64, f64),
+    items: &[MenuItem],
+    browser: Option<Browser>,
+    style: MenuStyle,
+    done: impl FnOnce(Option<String>) + 'static,
+) -> Result<(), String> {
+    let entries = entries(items, &style, None);
+    let anchor = Anchor::Client(point.0, point.1);
+    let done = Box::new(move |choice| match choice {
+        Some(Choice::App(id)) => done(Some(id)),
+        Some(Choice::Chromium(command)) => {
+            if let Some(browser) = browser {
+                let _ = browser.run_chromium_command(command);
+            }
+            done(None);
+        }
+        Some(Choice::Page(_)) | None => done(None),
+    });
+    open(mt, owner, anchor, style.look, entries, None, done)
+}
+
+pub fn show_page_menu(
+    mt: MainThread,
+    request: &ContextMenuRequest,
+    owner: Option<NativeView>,
+    style: MenuStyle,
+    list: PageMenuList,
+    done: impl FnOnce(String) + 'static,
+) -> PopoverAnswer {
+    let Some(owner) = owner else {
+        return PopoverAnswer::Chromium;
+    };
+    // A tab's or side panel's view is drawn inside the window's page by
+    // `<wren-view>`, not placed as a window of its own, so the point Chromium
+    // gives is off by where the view sits. The pointer is where it was
+    // clicked, read now, before it moves.
+    let cursor = match request.trigger {
+        ContextMenuTrigger::Mouse | ContextMenuTrigger::Touch => cursor_screen_pos(),
+        _ => None,
+    };
+    let menu = request.menu;
+    mt.later(move |_| {
+        let Ok(request) = menu.read() else {
+            let _ = menu.close();
+            return;
+        };
+        let anchor = cursor.map_or(
+            Anchor::Client(request.point.0, request.point.1),
+            |(x, y)| Anchor::Screen(x, y),
+        );
+        let entries = list_page(&request, &style, list);
+        let look = style.look;
+        let page = PageMenu { menu, style, list };
+        let done = Box::new(move |choice| match choice {
+            Some(Choice::Page(name)) => {
+                let _ = menu.run(&name);
+            }
+            Some(Choice::App(id)) => {
+                let _ = menu.close();
+                done(id);
+            }
+            Some(Choice::Chromium(_)) | None => {
+                let _ = menu.close();
+            }
+        });
+        if let Err(error) = open(mt, owner, anchor, look, entries, Some(page), done) {
+            eprintln!("Wren showed no page menu: {error}");
+            let _ = menu.close();
+        }
+    });
+    PopoverAnswer::App
+}
+
+pub fn page_menu_changed(menu: ContextMenu) {
+    let page = ACTIVE.with(|cell| {
+        let guard = cell.borrow();
+        let page = guard.as_ref()?.page.as_ref()?;
+        (page.menu == menu).then(|| (page.style.clone(), page.list))
+    });
+    let Some((style, list)) = page else {
+        return;
+    };
+    match menu.read() {
+        Ok(request) => update(list_page(&request, &style, list)),
+        Err(_) => finish_session(None),
+    }
+}
+
+// What a page menu draws: Wren's list for it, or Chromium's own.
+fn list_page(
+    request: &ContextMenuRequest,
+    style: &MenuStyle,
+    list: PageMenuList,
+) -> Vec<ContextMenuEntry> {
+    match list(request) {
+        Some(items) => entries(&items, style, Some((request.menu, &request.items))),
+        None => page_entries(request.menu, &request.items),
+    }
+}
+
+// The pointer, in physical screen pixels.
+fn cursor_screen_pos() -> Option<(i32, i32)> {
     let mut pt = POINT::default();
     unsafe { GetCursorPos(&mut pt) }.ok().map(|()| (pt.x, pt.y))
 }
 
-/// Shows a native WinUI 3 Fluent context menu owned by `owner_view`'s top-level
-/// window and anchored at `anchor`.
-pub fn show(
+// Shows `entries`, owned by `owner_view`'s top-level window, as the one
+// menu open. `done` runs once, from the event loop, after it closes.
+fn open(
     mt: MainThread,
     owner_view: NativeView,
-    anchor: ContextMenuAnchor,
-    force_dark: bool,
+    anchor: Anchor,
+    look: MenuLook,
     entries: Vec<ContextMenuEntry>,
-    done: impl FnOnce(Option<String>) + 'static,
-) -> Result<ContextMenuHandle, String> {
+    page: Option<PageMenu>,
+    done: DoneCallback,
+) -> Result<(), String> {
+    // Ends the menu open now, if any, which hears that nothing was chosen.
+    finish_session(None);
     if entries.is_empty() {
         mt.later(move |_| done(None));
-        return Ok(next_handle());
+        return Ok(());
     }
-
-    // Dismiss any previously open native context menu cleanly first.
-    finish_session(None, true);
 
     register_class();
 
@@ -120,8 +269,8 @@ pub fn show(
     let owner = if owner.is_invalid() { view_hwnd } else { owner };
 
     let anchor = match anchor {
-        ContextMenuAnchor::Screen(x, y) => POINT { x, y },
-        ContextMenuAnchor::Client(x, y) => {
+        Anchor::Screen(x, y) => POINT { x, y },
+        Anchor::Client(x, y) => {
             let view_dpi = unsafe { GetDpiForWindow(view_hwnd) }.max(96);
             let view_scale = f64::from(view_dpi) / 96.0;
             let mut pt = POINT {
@@ -134,7 +283,7 @@ pub fn show(
     };
 
     let renderer = Renderer::new()?;
-    let dark = is_dark_for_menu(force_dark);
+    let dark = is_dark_for_menu(look == MenuLook::Dark);
     let palette = Palette::for_mode(dark);
     let monitor = MonitorMetrics::for_point(anchor);
     let layout = compute_panel_layout(
@@ -160,7 +309,6 @@ pub fn show(
 
     let (hwnd, acrylic) = create_popup_hwnd(owner, pos.x, start_y, width_px, start_h, palette)?;
     let hooks = install_hooks();
-    let handle = next_handle();
 
     let root_panel = Panel {
         hwnd,
@@ -183,7 +331,6 @@ pub fn show(
 
     ACTIVE.with(|cell| {
         *cell.borrow_mut() = Some(Session {
-            handle,
             mt,
             owner,
             palette,
@@ -193,27 +340,25 @@ pub fn show(
             hooks,
             keyboard_focus: false,
             last_mouse_screen: None,
-            done: Some(Box::new(done)),
+            done: Some(done),
+            page,
         });
     });
 
     show_popup_hwnd(hwnd, pos.x, start_y, width_px, start_h, animate);
-    Ok(handle)
+    Ok(())
 }
 
-/// Updates an open native context menu in place (for dynamic Chromium updates).
-pub fn update(handle: ContextMenuHandle, entries: Vec<ContextMenuEntry>) {
+// Lays out the open menu again with `entries`, in place.
+fn update(entries: Vec<ContextMenuEntry>) {
     if entries.is_empty() {
-        close(handle);
+        finish_session(None);
         return;
     }
 
     let resized = ACTIVE.with(|cell| {
         let mut guard = cell.borrow_mut();
         let session = guard.as_mut()?;
-        if session.handle != handle {
-            return None;
-        }
         // Close any open submenus when root entries change so indices stay valid.
         let to_destroy: Vec<HWND> = session.panels.drain(1..).map(|p| p.hwnd).collect();
         let monitor = MonitorMetrics::for_point(session.anchor);
@@ -267,34 +412,16 @@ pub fn update(handle: ContextMenuHandle, entries: Vec<ContextMenuEntry>) {
     }
 }
 
-/// Closes an open native context menu without invoking its `done` callback.
-pub fn close(handle: ContextMenuHandle) {
-    let matches = ACTIVE.with(|cell| {
-        cell.borrow()
-            .as_ref()
-            .is_some_and(|session| session.handle == handle)
-    });
-    if matches {
-        finish_session(None, false);
-    }
-}
-
-fn next_handle() -> ContextMenuHandle {
-    NEXT_HANDLE.with(|cell| {
-        let next = cell.get().wrapping_add(1).max(1);
-        cell.set(next);
-        ContextMenuHandle(next)
-    })
-}
-
-fn finish_session(choice: Option<String>, notify: bool) {
+// Ends the open menu, if any, and runs its `done` with `choice` from the
+// event loop.
+fn finish_session(choice: Option<Choice>) {
     let Some(mut session) = ACTIVE.with(|cell| cell.borrow_mut().take()) else {
         return;
     };
     uninstall_hooks(&session.hooks);
     let hwnds: Vec<HWND> = session.panels.iter().map(|p| p.hwnd).collect();
     destroy_hwnds(&hwnds);
-    if notify && let Some(done) = session.done.take() {
+    if let Some(done) = session.done.take() {
         session.mt.later(move |_| done(choice));
     }
 }

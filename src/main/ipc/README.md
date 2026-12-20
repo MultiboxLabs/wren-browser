@@ -15,5 +15,5 @@ A layer. It is how the main process talks to Wren's own pages. [The main process
 ## Rules
 
 - **A handler reads the call, calls one action of a part, and answers.** A handler that does more holds code a menu or a key can't reach.
-- **Each file pairs with one in `src/renderer/ipc/`.** They are one call, so change both in the same commit. A file is named as its pair is, which is not always its part's name.
+- **Each file pairs with one in `src/renderer/ipc/`.** They are one call, so change both in the same commit. A file is named as its pair is, in snake case, which is not always its part's name. `bun run check` fails on a file with no pair.
 - **Never count in a handler.** The action counts, so a menu that asks for the same thing is counted too.

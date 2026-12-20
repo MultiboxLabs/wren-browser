@@ -2,13 +2,14 @@
 
 ## Progress and current state
 
-- **Status.** in progress (Stages 1 and 2 done)
+- **Status.** in progress (Stages 1 to 3 done)
 - **Completed commits.**
   - `715e18cd` `fix: gate windows-only context menu code and drop dead macos menu helpers` (macOS warnings gone; dead `show_download_menu`, `show_permission_menu` and `show_site_menu` removed)
   - `eb05cc20` `chore: split context menus into a file per platform` (`ipc/context_menu/{mod,macos,windows}.rs`, `shortcuts/labels.rs`). This was an interim step. Stage 3 moves the code into `platform/` and deletes `ipc/context_menu/` and `shortcuts/labels.rs`.
   - Stage 1, `chore: make clippy warnings fail bun run check`. Proof: `bun run check`, `bun run test:cargo` and `bun run format` exit 0 on macOS; `bun run check` and `bun run test:cargo` exit 0 on Windows, with no Windows-only warnings to fix.
   - Stage 2, `chore: say how rules change and where code for one platform goes`. Docs only. Proof: `bun run check` and `bun run format` exit 0.
-- **Rules the tree still breaks, until their stage lands.** Stage 2 wrote the rules first, so these are known and planned, not silent: `ipc/menu.rs` calls `app::run_menu_command` (layers never call the core; Stage 4). `menus/` shows menus and has `#[cfg]` (Stage 3, and `menus/download.rs` in Stage 5). `platform/context_menu.rs` has fallbacks and `allow(dead_code)` for a one-platform interface (Stage 3). The older `allow`s and `cfg`s in function bodies (Stage 5). `not(target_os = "macos")` for Windows-only code (Stages 3 to 5, wherever each is touched). Renderer platform checks, swallowed rejections and platform overrides in shared CSS (Stages 7 and 8).
+  - Stage 3, `chore: show context menus through a platform interface`. Proof: `bun run check`, `bun run test:cargo` and `bun run format` exit 0 on macOS; `bun run check` and `bun run test:cargo` exit 0 on Windows. Not yet seen running on either platform (user checks in Verification).
+- **Rules the tree still breaks, until their stage lands.** Stage 2 wrote the rules first, so these are known and planned, not silent: `ipc/menu.rs` calls `app::run_menu_command` (layers never call the core; Stage 4). `menus/download.rs` has a `#[cfg]` in a function body (Stage 5). The older `allow`s and `cfg`s in function bodies (Stage 5). `not(target_os = "macos")` for Windows-only code (Stages 3 to 5, wherever each is touched). Renderer platform checks, swallowed rejections and platform overrides in shared CSS (Stages 7 and 8).
 - **Settled decisions.**
   1. **Context menus are a `platform/` interface.** It is implemented with Wren Runtime's context menus on every platform except Windows, which uses our own Fluent engine. Whatever needs `State` (owner window, look, keys, Mini Wren item, what a choice does) stays outside `platform/` and is passed in. This fits the purpose of the rule that `platform/` never uses Wren Runtime, though not its current wording. Stage 2 rewords the rule to say what it means: `platform/` holds what differs by platform; parts call Wren Runtime directly where it does the same on every platform; where a platform replaces Wren Runtime's version, the interface goes in `platform/` and the other platforms' implementations call Wren Runtime.
   2. **The CSS split is in this plan** (Stage 8). It changes no look: both platforms must render as before.
@@ -20,7 +21,7 @@
   8. **Naming: one main menu, shown two ways.** `menus/main_menu.rs` becomes the folder `menus/main_menu/` (`mod.rs`, `submenus.rs`, `front.rs`, `popup.rs`). "App menu" means only macOS's app menu, the menu bar's first menu (Apple's term, `strings.menus.app`). The Windows one is "the main menu's popup" in code. Its button keeps its on-screen label, "Wren Menu".
   9. **Decision 4: A.** "Exit" on Windows.
   10. **Decision 5: A.** The Fluent engine stays in this repo: it is Wren Browser's own.
-- **Next step.** Stage 3, context menus as a `platform/` interface.
+- **Next step.** Stage 4, one main menu shown two ways.
 - **Windows checks.** `.agent/local/notes.md` (gitignored) says how to reach the Windows laptop, and `.agent/local/win.sh` syncs this Mac's commits there as git bundles (`sync`, or `sync --wip` to check before committing) and runs checks there (`run`). Use your own Rex session on the laptop, as the notes say.
 - **Resuming after compaction.**
   - Read `AGENTS.md`, `.agent/workflow.md` and this plan in full first. Then `.agent/local/notes.md`, if present.
@@ -203,6 +204,13 @@ Write these first, so the stages after them follow them.
 7. **Delete** `ipc/context_menu/`, its re-exports, `OpenContextMenu`, `State::context_menu` and `shortcuts/labels.rs`.
 8. **The new check**: add the IPC pairing rule to `check-boundaries.ts`. Every `src/main/ipc/<name>.rs`, apart from `mod`, `changes` and `told`, has `src/renderer/ipc/<kebab-name>.ts`.
 9. **Docs**: fix the paths in `.agent/traps.md` (the `<wren-view>` cursor trap) and the comments in `app/callbacks.rs` and `app/mod.rs`. Update `platform/README.md`'s list if it names interfaces.
+10. **Done, as built.** What differs from the steps above, settled while editing:
+    - **`MenuStyle`** carries the look, the shortcut list (`shortcuts::active`) and an icon function, built by `menus::style(state, look)`. Each platform keeps its own style behind `MenuStyle::new`, as `KeyWatch` does: Windows keeps all of it, macOS nothing, since Wren Runtime draws keys and icons there and has no look option. That leaves no field unread on macOS, with no `allow`.
+    - **Icons.** The engine's old `app_glyph` named `menus/` IDs, which `platform/` may not. Now `menus/mod.rs` maps an item's ID to a platform-neutral `platform::MenuIcon`, and the engine maps that to a Segoe glyph. Chromium's items and commands keep their glyph tables in the engine (`entries.rs`).
+    - **Page menus** take the list function (`menus::page::page_menu`) instead of a list, so the Windows session lists again when Chromium changes the menu. `page_menu_changed(menu)` needs nothing else. On Windows the engine resolves each `MenuItem::Page` by name against Chromium's items, so both platforms now use the one Mini Wren rule.
+    - **Owner and look** come from `windows/menus.rs` (`menu_look`, `page_menu_owner`), and the four `ipc/` callers share `ipc::show_menu`.
+    - **Brought forward from Stage 4:** `menus/app_menu.rs` now lists Chromium's commands as `MenuItem::Chromium` with our labels, and the engine runs them on the window's Browser. Its `"chromium:"` ID table and `chromium_command` are gone, so the engine needed no stopgap for them. `ipc/menu.rs` still hands app items to `app::run_menu_command` until Stage 4.
+    - **Behaviour change, as planned:** a menu replaced by another answers `done(None)`, so a page's call for it is answered with nothing chosen instead of left hanging. A page menu emptied by Chromium now closes with `done(None)` too.
 
 ### Stage 4: One main menu, shown two ways
 

@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use wren::{MainThread, WebView};
 
-use super::{WindowRef, context_menu, with_window};
+use super::{WindowRef, show_menu, with_window};
 use crate::menus;
 use crate::windows::BrowserWindow;
 
@@ -21,21 +21,17 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             let items = menus::app_menu(&state, browser.as_ref());
             let state_done = state.clone();
             let browser_done = browser.clone();
-            if let Err(error) = context_menu::show_app_items(
+            if let Err(error) = show_menu(
                 &state,
                 mt,
                 found,
                 (at.x, at.y),
                 &items,
+                browser,
                 move |chosen| {
-                    let Some(id) = chosen else { return };
-                    if let Some(cmd) = menus::chromium_command(&id) {
-                        if let Some(browser) = &browser_done {
-                            let _ = browser.run_chromium_command(cmd);
-                        }
-                        return;
+                    if let Some(id) = chosen {
+                        crate::app::run_menu_command(&state_done, mt, &id, browser_done);
                     }
-                    crate::app::run_menu_command(&state_done, mt, &id, browser_done);
                 },
             ) {
                 eprintln!("Wren showed no app menu: {error}");

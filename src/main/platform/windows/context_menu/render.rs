@@ -38,13 +38,13 @@ use windows::Win32::UI::Shell::SHCreateMemStream;
 use windows::core::{BOOL, HSTRING, PCWSTR, w};
 use windows_numerics::Vector2;
 
+use super::entries::ContextMenuEntry;
 use super::layout::{
     CHECK_COL_WIDTH, CHEVRON_WIDTH, ICON_FONT_SIZE, ICON_SIZE, LABEL_FONT_SIZE, MENU_RADIUS,
     PILL_MARGIN_X, PILL_MARGIN_Y, PILL_RADIUS, PanelLayout, SCROLL_STRIP_HEIGHT,
     SHORTCUT_FONT_SIZE,
 };
 use super::theme::Palette;
-use crate::platform::ContextMenuEntry;
 
 /// Shared Direct2D / DirectWrite / WIC factories held for the lifetime of an
 /// active menu session (reused across the root menu and any cascading submenus).

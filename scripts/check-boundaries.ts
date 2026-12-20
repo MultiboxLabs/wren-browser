@@ -8,7 +8,9 @@
 // - `radix-ui` stays in `src/renderer/components/ui/`;
 // - `src/renderer/` imports across folders with `@/`, never `../`;
 // - every IPC call/event name in `src/renderer/ipc/` exists on the Rust side,
-//   and every handler/send name in `src/main/ipc/` exists in `src/renderer/ipc/`.
+//   and every handler/send name in `src/main/ipc/` exists in `src/renderer/ipc/`;
+// - every file in `src/main/ipc/` but the layer's own pairs with one in
+//   `src/renderer/ipc/`, named in kebab case.
 import { readdirSync, readFileSync } from "fs";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
@@ -146,6 +148,25 @@ for (const { name, file, line } of tsIpcNames) {
 for (const { name, file, line } of rustIpcNames) {
   if (!tsIpcStrings.has(name)) {
     issues.push(`${file}:${line}: IPC message "${name}" has no matching string in src/renderer/ipc/`);
+  }
+}
+
+// 4. Each file of `src/main/ipc/` is one side of a page's calls, so it pairs
+// with a file of `src/renderer/ipc/` (src/main/ipc/README.md). Beside them,
+// the layer has its own `mod.rs`, `changes.rs` and `told.rs`.
+const ipcOwnFiles = new Set(["mod", "changes", "told"]);
+const rendererIpcFiles = new Set(
+  rendererFiles
+    .filter((file) => file.startsWith("src/renderer/ipc/"))
+    .map((file) => file.slice("src/renderer/ipc/".length))
+);
+for (const file of rustFiles) {
+  if (!file.startsWith("src/main/ipc/")) continue;
+  const name = file.slice("src/main/ipc/".length).replace(/\.rs$/, "");
+  if (ipcOwnFiles.has(name)) continue;
+  const pair = `${name.replaceAll("_", "-")}.ts`;
+  if (name.includes("/") || !rendererIpcFiles.has(pair)) {
+    issues.push(`${file}: pairs with no src/renderer/ipc/${pair}; src/main/ipc/ holds only a page's calls`);
   }
 }
 

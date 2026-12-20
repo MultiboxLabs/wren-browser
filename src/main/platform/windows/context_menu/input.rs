@@ -15,6 +15,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use super::entries::{Choice, ContextMenuEntry};
 use super::layout::{ROW_HEIGHT, moving_toward_submenu};
 use super::popup::initial_open_bounds;
 use super::render::PaintState;
@@ -24,7 +25,6 @@ use super::{
     first_selectable, is_enabled_submenu, is_menu_hwnd, is_selectable, last_selectable,
     next_matching_letter, open_submenu_at, panel_index_of, step_selectable,
 };
-use crate::platform::ContextMenuEntry;
 
 pub(super) struct Hooks {
     mouse: HHOOK,
@@ -369,16 +369,18 @@ fn handle_left_up(hwnd: HWND, client_y: i32) {
         if hit.is_some() && hit == pressed {
             match panel.entries.get(hit?) {
                 Some(ContextMenuEntry::Item {
-                    id, enabled: true, ..
-                }) => return Some(id.clone()),
+                    choice,
+                    enabled: true,
+                    ..
+                }) => return Some(choice.clone()),
                 _ => return None,
             }
         }
         None
     });
 
-    if let Some(id) = chosen {
-        finish_session(Some(id), true);
+    if let Some(choice) = chosen {
+        finish_session(Some(choice));
     } else {
         unsafe {
             let _ = InvalidateRect(Some(hwnd), None, false);
@@ -531,12 +533,12 @@ unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: WPARAM, lparam: LPA
         if !is_menu_hwnd(info.hwnd) {
             match msg {
                 WM_LBUTTONDOWN | WM_MBUTTONDOWN => {
-                    finish_session(None, true);
+                    finish_session(None);
                     return LRESULT(1);
                 }
                 WM_RBUTTONDOWN | WM_NCLBUTTONDOWN | WM_NCRBUTTONDOWN | WM_NCMBUTTONDOWN
                 | WM_MOUSEWHEEL | WM_MOUSEHWHEEL => {
-                    finish_session(None, true);
+                    finish_session(None);
                 }
                 _ => {}
             }
@@ -562,7 +564,7 @@ fn handle_key_down(vk: u16) -> bool {
         DismissAll,
         CloseDeepestSubmenu(usize),
         OpenSubmenu(usize, usize),
-        Activate(String),
+        Activate(Choice),
     }
 
     let ctrl_down = unsafe { GetKeyState(i32::from(VK_CONTROL.0)) } < 0;
@@ -625,8 +627,10 @@ fn handle_key_down(vk: u16) -> bool {
                 };
                 match panel.entries.get(idx) {
                     Some(ContextMenuEntry::Item {
-                        id, enabled: true, ..
-                    }) => KeyAction::Activate(id.clone()),
+                        choice,
+                        enabled: true,
+                        ..
+                    }) => KeyAction::Activate(choice.clone()),
                     Some(ContextMenuEntry::Submenu {
                         enabled: true,
                         items,
@@ -648,7 +652,7 @@ fn handle_key_down(vk: u16) -> bool {
         KeyAction::Unhandled => false,
         KeyAction::Handled => true,
         KeyAction::DismissAll => {
-            finish_session(None, true);
+            finish_session(None);
             true
         }
         KeyAction::CloseDeepestSubmenu(parent_depth) => {
@@ -669,8 +673,8 @@ fn handle_key_down(vk: u16) -> bool {
             open_submenu_at(depth, row, true);
             true
         }
-        KeyAction::Activate(id) => {
-            finish_session(Some(id), true);
+        KeyAction::Activate(choice) => {
+            finish_session(Some(choice));
             true
         }
     }
@@ -700,7 +704,7 @@ unsafe extern "system" fn call_wnd_proc_hook(code: i32, wparam: WPARAM, lparam: 
             false
         });
         if should_dismiss {
-            finish_session(None, true);
+            finish_session(None);
         }
     }
     unsafe { CallNextHookEx(None, code, wparam, lparam) }

@@ -20,7 +20,7 @@ use crate::menus;
 use crate::onboarding;
 use crate::pages::SCHEME;
 use crate::peeks;
-use crate::platform;
+use crate::platform::{self, MenuLook};
 use crate::profiles::{self, filling};
 use crate::settings;
 use crate::sidebar::items;
@@ -109,7 +109,7 @@ impl App for Wren {
             if change.kind == ChangeKind::ContextMenu
                 && let Some(menu) = change.context_menu
             {
-                ipc::context_menu_changed(state, menu);
+                platform::page_menu_changed(menu);
             }
             tabs::record_crash(state, change);
             if let Some(profile) = &change.profile {
@@ -214,10 +214,28 @@ impl App for Wren {
         peeks::answer_open_tab(&self.state, request)
     }
 
-    // A page's context menu: native NSMenu on macOS (menus/page.rs), or our
-    // unified WinUI 3 menu overlay on Windows (ipc/context_menu/).
+    // A page's context menu (menus/page.rs): a link's replaces Open Link as
+    // with Open Link in Mini Wren, and every other stays Chromium's.
     fn context_menu(&self, mt: MainThread, request: &ContextMenuRequest) -> PopoverAnswer {
-        ipc::show_chromium_context_menu(&self.state, mt, request)
+        let state = self.state.clone();
+        let (owner, look) = windows::page_menu_owner(&state, request).unzip();
+        let style = menus::style(&state, look.unwrap_or(MenuLook::System));
+        let link = request.link_url.clone();
+        let browser = request.browser.clone();
+        platform::show_page_menu(
+            mt,
+            request,
+            owner,
+            style,
+            menus::page::page_menu,
+            move |chosen| {
+                if chosen == menus::page::OPEN_LINK_IN_MINI_WREN
+                    && let Some(link) = link
+                {
+                    windows::mini_wren::open_link(&state, mt, link, browser);
+                }
+            },
+        )
     }
 
     // Chromium wants the address field, as a New Tab page given the

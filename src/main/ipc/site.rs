@@ -76,7 +76,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     }
                     done(chosen);
                 };
-                super::context_menu::show_app_items(state, mt, found, (at.x, at.y), &items, chose)
+                super::show_menu(state, mt, found, (at.x, at.y), &items, None, chose)
             },
         )
     });
@@ -100,7 +100,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     }
                     done(chosen);
                 };
-                super::context_menu::show_app_items(state, mt, found, (at.x, at.y), &items, chose)
+                super::show_menu(state, mt, found, (at.x, at.y), &items, None, chose)
             },
         )
     });

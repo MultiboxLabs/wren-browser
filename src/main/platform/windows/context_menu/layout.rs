@@ -7,7 +7,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 
-use crate::platform::ContextMenuEntry;
+use super::entries::ContextMenuEntry;
 
 // --- WinUI 3 MenuFlyout metrics (logical DIPs) ------------------------------
 
@@ -410,6 +410,7 @@ fn point_in_triangle(p: POINT, a: POINT, b: POINT, c: POINT) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::entries::Choice;
     use super::*;
 
     fn item(
@@ -419,7 +420,7 @@ mod tests {
         shortcut: Option<&str>,
     ) -> ContextMenuEntry {
         ContextMenuEntry::Item {
-            id: label.into(),
+            choice: Choice::App(label.into()),
             label: label.into(),
             enabled: true,
             checked,

@@ -1,12 +1,11 @@
 // A page's context menu, which Chromium asks about before showing its own
 // (`App::context_menu`). For a link, Open Link in Mini Wren takes the place
 // of Chromium's Open Link as, or follows the last link-opening item when
-// Open Link as is absent. What is chosen is handed back to the caller
-// (`app/callbacks.rs`).
+// Open Link as is absent. `platform::show_page_menu` shows it, and what is
+// chosen is handed back to the caller (`app/callbacks.rs`).
 
 use wren::{
-    ContextMenuHost, ContextMenuItem, ContextMenuRequest, Error, MainThread, MenuItem, MenuItems,
-    PopoverAnswer, context_menu_item,
+    ContextMenuHost, ContextMenuItem, ContextMenuRequest, MenuItem, MenuItems, context_menu_item,
 };
 
 use super::enabled;
@@ -26,38 +25,9 @@ const LINK_OPEN_ITEMS: &[&str] = &[
     context_menu_item::OPEN_LINK_ISOLATED,
 ];
 
-/// Shows Chromium's page context menu with Wren's link changes, and hands
-/// the ID of any Wren item chosen to `done`. Returns `PopoverAnswer::Chromium`
-/// when Chromium's menu needs no change. Runs inside `App::context_menu`, so
-/// it answers at once and shows the menu from the event loop.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn show_page_menu(
-    mt: MainThread,
-    request: &ContextMenuRequest,
-    done: impl FnOnce(String) + 'static,
-) -> PopoverAnswer {
-    let Some(items) = page_menu(request) else {
-        return PopoverAnswer::Chromium;
-    };
-    let menu = request.menu;
-    mt.later(move |_| {
-        let shown = menu.show(&items, move |choice| {
-            if let Some(item) = choice.app_item {
-                done(item);
-            }
-        });
-        if let Err(error) = shown {
-            if error != Error::ContextMenuClosed {
-                eprintln!("Wren showed no page menu: {error:?}");
-            }
-            let _ = menu.close();
-        }
-    });
-    PopoverAnswer::App
-}
-
-// Chromium's menu edited for a link, or None when it needs no change.
-fn page_menu(request: &ContextMenuRequest) -> Option<Vec<MenuItem>> {
+/// Chromium's menu edited for a link, with Chromium's items as
+/// `MenuItem::Page`, or None when it needs no change.
+pub fn page_menu(request: &ContextMenuRequest) -> Option<Vec<MenuItem>> {
     if request.host == ContextMenuHost::WebView {
         return None;
     }

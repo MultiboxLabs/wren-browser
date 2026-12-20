@@ -8,8 +8,6 @@
 
 mod commands;
 mod keys;
-#[cfg(not(target_os = "macos"))]
-pub mod labels;
 mod list;
 mod rows;
 
@@ -62,8 +60,8 @@ pub struct Shortcuts {
     /// The places in the list set last of the entries that run in a tab's
     /// page alone (list.rs).
     tab_only: RefCell<Vec<usize>>,
-    /// The active shortcut list set last, for showing live key labels in the
-    /// Windows app menu.
+    /// The shortcut list set last, for the keys a context menu shows
+    /// beside its items where the platform draws its own.
     active: RefCell<Vec<Shortcut>>,
     /// The Settings window records a key for a command.
     recording: Cell<bool>,
@@ -91,6 +89,11 @@ pub enum Owner {
     Wren,
     /// Nothing: any command may have them.
     Nobody,
+}
+
+/// The shortcut list set last, with the keys the user gave.
+pub fn active(state: &State) -> Vec<Shortcut> {
+    state.shortcuts.active.borrow().clone()
 }
 
 /// Every command as it is now, in the table's order (commands.rs).

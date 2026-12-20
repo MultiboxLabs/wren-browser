@@ -19,7 +19,8 @@
 // - request.rs: what Chromium asks of a window, done;
 // - close.rs: the close button, ⌘W, and a window as one of its Browsers
 //   closes;
-// - devtools.rs: the window of Chromium's undocked DevTools.
+// - devtools.rs: the window of Chromium's undocked DevTools;
+// - menus.rs: what a context menu needs from the window it opens over.
 //
 // What a window is, and holds, is window/'s: `BrowserWindow`, the places it
 // shows Browsers for and the tag each Browser carries. list.rs is the list
@@ -31,6 +32,7 @@ mod close;
 mod devtools;
 mod held_tabs;
 mod list;
+mod menus;
 pub mod mini_wren;
 mod move_tabs;
 mod open;
@@ -47,6 +49,7 @@ pub use close::{browser_closed, close, close_tab};
 pub use devtools::DevTools;
 pub(crate) use held_tabs::hold as open_in_tabs;
 pub use list::{Kind, Windows};
+pub use menus::{menu_look, page_menu_owner};
 pub use move_tabs::{may_bring, move_to_place, profile_shown, remakes_for, show_brought};
 pub(crate) use open::count_crashes;
 pub use open::{new_incognito_window, new_window, open, open_for_profile, open_recent};

@@ -59,7 +59,7 @@ Code that fits no folder's README is a new part. Don't stretch a part to hold it
 3. `db/`, `pages/` and `platform/` call no part and no other layer. They may use the core's `app::channel`, which says which build this is, `app::strings`, the UI's text, and `app::main_thread`, which carries main-thread values across worker threads.
 4. No layer calls the core. Layers use only its `State`, `strings`, `channel` and `main_thread`. The one call in is the main menu's popup in `menus/`, which hands a chosen command to `app::commands::menu_command`, as the core's rule 4 says. A layer that calls the core makes the core and the layer need each other.
 
-`scripts/check-boundaries.ts` (run by `bun run check`) enforces rule 3 and checks that `menus/` never calls `ipc/`. Read any new `use crate::` line against the rest in review.
+`scripts/check-boundaries.ts` (run by `bun run check`) enforces rule 3, checks that `menus/` never calls `ipc/`, and checks that each file of `ipc/` but its own has its pair in `src/renderer/ipc/`. Read any new `use crate::` line against the rest in review.
 
 ## Code for one platform
 

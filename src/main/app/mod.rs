@@ -93,9 +93,6 @@ pub struct State {
     /// Pending cross-profile tab move confirmations by window
     /// (ipc/profile_move.rs).
     pub profile_move: ProfileMove,
-    /// Active custom context menu overlay on Windows (ipc/context_menu/windows.rs).
-    #[cfg(not(target_os = "macos"))]
-    pub context_menu: ipc::OpenContextMenu,
     /// Early Jump List / Dock menu commands fired before `ui_profile` finishes
     /// loading on a cold launch (app/callbacks.rs).
     pub(crate) pending_menu_commands: RefCell<Vec<String>>,
@@ -163,8 +160,6 @@ impl State {
             tab_switcher: TabSwitcher::default(),
             downloads_shelf: DownloadsShelf::default(),
             profile_move: ProfileMove::default(),
-            #[cfg(not(target_os = "macos"))]
-            context_menu: ipc::OpenContextMenu::default(),
             pending_menu_commands: RefCell::default(),
             onboarding: RefCell::default(),
             settings_window: RefCell::default(),

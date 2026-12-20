@@ -7,7 +7,7 @@ use wren::{MenuItem, PermissionSetting, SiteAction, SitePermission};
 use super::enabled;
 use crate::app::strings;
 
-const SETTINGS: &str = "settings";
+pub const SETTINGS: &str = "settings";
 const DATA: &str = "data";
 
 /// Items for a site permission's menu.

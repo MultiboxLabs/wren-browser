@@ -2,8 +2,9 @@
 // keys are shortcuts/'s, the app icon's (icon.rs), Chromium's page context menu
 // (page.rs), and the menus Wren's own pages ask for, an item's of the sidebar
 // (item.rs), the page info popover's (site.rs) and a download's
-// (download.rs). Each lists its menu. What is chosen is done by the part the
-// menu is about, or by app/ for the main menu and a page's context menu.
+// (download.rs). Each lists its menu, which `platform::show_context_menu`
+// shows, with the style and icons below. What is chosen is done by the part
+// the menu is about, or by app/ for the main menu and a page's context menu.
 
 mod app_menu;
 pub mod download;
@@ -13,33 +14,50 @@ mod main_menu;
 pub mod page;
 pub mod site;
 
-use wren::{Error, MainThread, MenuItem, NativeView};
+use wren::MenuItem;
 
-pub use app_menu::{app_menu, chromium_command};
+use crate::app::State;
+use crate::platform::{MenuIcon, MenuLook, MenuStyle};
+use crate::shortcuts;
+
+pub use app_menu::app_menu;
 pub use download::download_menu_items;
 pub use icon::set_icon_menu;
 pub use item::item_menu;
 pub use main_menu::*;
-#[cfg(target_os = "macos")]
-pub use page::show_page_menu;
 pub use site::{permission_menu_items, site_menu_items};
 
-/// Shows `items` as a context menu at `point` in `view`, and hands the ID
-/// of the item chosen, if any, to `done`.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn show_context_menu(
-    mt: MainThread,
-    view: NativeView,
-    point: (f64, f64),
-    items: &[MenuItem],
-    done: impl FnOnce(Option<String>) + 'static,
-) -> Result<(), Error> {
-    let menu = mt.create_context_menu(view, point)?;
-    let shown = menu.show(items, move |choice| done(choice.app_item));
-    if shown.is_err() {
-        let _ = menu.close();
-    }
-    shown
+/// How a context menu shows its items: `look`, the keys of the shortcut
+/// list, and the icons below.
+pub fn style(state: &State, look: MenuLook) -> MenuStyle {
+    MenuStyle::new(look, shortcuts::active(state), icon)
+}
+
+// The icon beside an item of Wren's, where the platform draws one.
+fn icon(id: &str) -> Option<MenuIcon> {
+    Some(match id {
+        NEW_TAB | item::NEW_TAB_IN_GROUP => MenuIcon::Add,
+        NEW_WINDOW | NEW_INCOGNITO_WINDOW | NEW_MINI_WREN | page::OPEN_LINK_IN_MINI_WREN => {
+            MenuIcon::OpenNew
+        }
+        OPEN_COMMAND_BAR => MenuIcon::Search,
+        COPY_URL | item::COPY_LINK => MenuIcon::Copy,
+        SHOW_DOWNLOADS => MenuIcon::Downloads,
+        SHOW_SETTINGS | site::SETTINGS => MenuIcon::Settings,
+        TOGGLE_FULL_SCREEN => MenuIcon::FullScreen,
+        BACK | item::GO_BACK => MenuIcon::Back,
+        item::RELOAD => MenuIcon::Reload,
+        item::MUTE => MenuIcon::Mute,
+        item::PIN_TAB => MenuIcon::Pin,
+        item::ADD_FAVORITE | item::TO_FAVORITES => MenuIcon::Favourite,
+        item::RENAME => MenuIcon::Rename,
+        item::NEW_FOLDER => MenuIcon::NewFolder,
+        item::DELETE_FOLDER | download::REMOVE => MenuIcon::Delete,
+        item::CLOSE | CLOSE_TAB => MenuIcon::Close,
+        download::SHOW => MenuIcon::ShowInFolder,
+        download::OPEN => MenuIcon::Open,
+        _ => return None,
+    })
 }
 
 // `item`, greyed out unless `on`.

@@ -12,7 +12,6 @@ mod analytics;
 mod anchors;
 mod browser;
 pub mod changes;
-mod context_menu;
 mod default_browser;
 mod downloads;
 mod extensions;
@@ -48,21 +47,18 @@ use std::rc::{Rc, Weak};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use wren::{Browser, MainThread, PageCall, WebView};
+use wren::{Browser, MainThread, MenuItem, PageCall, WebView};
 
 use crate::app::State;
+use crate::menus;
+use crate::platform;
 use crate::tabs::input::give_keyboard;
 use crate::tabs::is_new_tab;
-use crate::windows::{BrowserWindow, WindowId};
+use crate::windows::{self, BrowserWindow, WindowId};
 
 pub use ad_block::broadcast_ad_block;
 pub use anchors::send_anchors;
 pub use browser::send_status;
-#[cfg(not(target_os = "macos"))]
-pub use context_menu::OpenContextMenu;
-pub use context_menu::{
-    changed as context_menu_changed, show_chromium_menu as show_chromium_context_menu,
-};
 pub use default_browser::broadcast_default_browser;
 pub use downloads::{
     DownloadsShelf, downloads_changed, send_download_changes, send_downloads, send_indicator,
@@ -198,6 +194,23 @@ struct MenuAt<Id> {
     id: Id,
     x: f64,
     y: f64,
+}
+
+// Shows `items` as a context menu at `point` in `window`'s page, and hands
+// the ID chosen, if any, to `done`. A Chromium command among them runs on
+// `browser`.
+fn show_menu(
+    state: &State,
+    mt: MainThread,
+    window: &BrowserWindow,
+    point: (f64, f64),
+    items: &[MenuItem],
+    browser: Option<Browser>,
+    done: impl FnOnce(Option<String>) + 'static,
+) -> Result<(), String> {
+    let style = menus::style(state, windows::menu_look(window));
+    let owner = window.page.web_view.view();
+    platform::show_context_menu(mt, owner, point, items, browser, style, done)
 }
 
 // Answers a call for a context menu: `show` finds what the menu is for and
