@@ -540,11 +540,11 @@ impl PageWindow {
     // macOS's alone: Windows draws the window's buttons in the page.
     pub fn macos_set_buttons(&self, _at: Option<(f64, f64)>) {}
 
-    pub fn windows_is_maximized(&self) -> bool {
+    pub fn is_maximized(&self) -> bool {
         is_zoomed(self.hwnd)
     }
 
-    pub fn windows_watch_maximized(&self, changed: impl Fn(bool) + 'static) {
+    pub fn watch_maximized(&self, changed: impl Fn(bool) + 'static) {
         if let Some(state) = state(self.hwnd) {
             state.on_maximized.borrow_mut().push(Rc::new(changed));
         }

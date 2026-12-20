@@ -22,6 +22,10 @@ export const SCENARIOS = [
   {
     name: "downloads",
     description: "Real downloads, progress indicator, shelf and download history"
+  },
+  {
+    name: "window",
+    description: "Maximising and restoring the window, and what the app says of it"
   }
 ] as const;
 

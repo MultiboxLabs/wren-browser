@@ -52,7 +52,7 @@ export const appWindow = {
   minimize: () => wren.invoke<null>("window.minimize"),
   /** Maximises the window, or restores it if already maximised. */
   maximize: () => wren.invoke<null>("window.maximize"),
-  /** Whether the window is maximised (Windows only; false on macOS). */
+  /** Whether the window is maximised, which on macOS is zoomed. */
   maximized: () => wren.invoke<boolean>("window.maximized"),
   onMaximized: (listener: (maximized: boolean) => void) => wren.on<boolean>("window.maximized", listener),
   /** Positions Windows' layered HTMAXBUTTON overlay for Snap Layouts, or hides it for null. */

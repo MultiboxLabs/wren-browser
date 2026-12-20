@@ -398,16 +398,15 @@ impl PageWindow {
         self.native.macos_set_buttons(at);
     }
 
-    /// Whether the window is maximised. Always false on macOS, which zooms
-    /// a window instead.
-    pub fn windows_is_maximized(&self) -> bool {
-        self.native.windows_is_maximized()
+    /// Whether the window is maximised: at the size its maximise button
+    /// gives it, which on macOS is its zoom button's.
+    pub fn is_maximized(&self) -> bool {
+        self.native.is_maximized()
     }
 
-    /// Calls `changed` when the window maximises or restores. Never on
-    /// macOS.
-    pub fn windows_watch_maximized(&self, changed: impl Fn(bool) + 'static) {
-        self.native.windows_watch_maximized(changed);
+    /// Calls `changed` when the window maximises or restores.
+    pub fn watch_maximized(&self, changed: impl Fn(bool) + 'static) {
+        self.native.watch_maximized(changed);
     }
 
     /// Positions Windows' transparent layered `HTMAXBUTTON` overlay over the

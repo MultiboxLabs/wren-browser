@@ -299,7 +299,7 @@ pub(super) fn handle_page_window(
 /// is one.
 pub fn watch_maximize(window: &PageWindow, page: impl Fn(&dyn Fn(&PageWindow)) + Clone + 'static) {
     let maximized_page = page.clone();
-    window.windows_watch_maximized(move |maximized| {
+    window.watch_maximized(move |maximized| {
         maximized_page(&|page| send_maximized(page, maximized));
     });
     window.windows_watch_maximize_hovered(move |hovered| {
@@ -335,7 +335,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     let weak = page.clone();
     let _ = web_view.handle("window.maximize", move |()| {
         weak.with_page(|page| {
-            let next = if page.windows_is_maximized() {
+            let next = if page.is_maximized() {
                 WindowState::Normal
             } else {
                 WindowState::Zoomed
@@ -348,7 +348,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     // Whether the window is maximised; "window.maximized" says when it changes.
     let weak = page.clone();
     let _ = web_view.handle("window.maximized", move |()| {
-        weak.with_page(|page| Ok(page.windows_is_maximized()))
+        weak.with_page(|page| Ok(page.is_maximized()))
     });
 
     // Positions Windows' layered HTMAXBUTTON overlay for Snap Layouts.
@@ -479,7 +479,7 @@ pub fn send_full_screen(window: &PageWindow, full_screen: bool) {
     let _ = window.web_view.send("window.fullScreen", &full_screen);
 }
 
-/// Tells the page whether the window is maximised (Windows).
+/// Tells the page whether the window is maximised.
 fn send_maximized(window: &PageWindow, maximized: bool) {
     let _ = window.web_view.send("window.maximized", &maximized);
 }

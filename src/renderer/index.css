@@ -184,10 +184,11 @@ body,
   --window-corner: 8px;
   --card-margin-corner: 8px;
 }
-/* Full screen or maximised, the screen has no rounded corners; on macOS full
+/* Full screen, the screen has no rounded corners, and nor has a maximised
+   window on Windows; a zoomed one on macOS keeps its own. On macOS full
    screen moves the window buttons into the system's slide-down title bar. */
 :root[data-full-screen],
-:root[data-maximized] {
+:root[data-platform="windows"][data-maximized] {
   --window-corner: 0px;
 }
 :root[data-platform="mac"][data-full-screen] {

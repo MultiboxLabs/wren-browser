@@ -87,7 +87,7 @@ export function useFullScreen() {
   return fullScreen;
 }
 
-/** Whether the window is maximised (Windows only; always false on macOS). */
+/** Whether the window is maximised, which on macOS is zoomed. */
 export function useMaximized() {
   const [maximized, setMaximized] = useState(false);
   useEffect(() => (hasApp ? follow(appWindow.maximized, appWindow.onMaximized, setMaximized) : undefined), []);

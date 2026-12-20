@@ -41,7 +41,7 @@ Run the narrowest check that covers the change while working, and these before a
 | Code one platform alone compiles           | The same checks on that platform. `.agent/local/notes.md` says how to reach it |
 | `extensions/wren-components/chrome-pages/` | `bun run check && bun run format`                                              |
 
-`bun run test:e2e` (or `--scenario <name>`) drives tabs, pins, peeks, spaces, the omnibox, find, downloads and sidebar drops in a real app. Ask before running it or `bun run test:perf`, and run each at most once per change: it builds the app, takes minutes, and can bring its window to the front of the user's screen. For performance work, measure before and after, so a gain is a number.
+`bun run test:e2e` (or `--scenario <name>`) drives tabs, pins, peeks, spaces, the omnibox, find, downloads, sidebar drops and maximising the window in a real app. Ask before running it or `bun run test:perf`, and run each at most once per change: it builds the app, takes minutes, and can bring its window to the front of the user's screen. For performance work, measure before and after, so a gain is a number.
 
 ## Handing off
 

@@ -15,6 +15,7 @@ import { omniboxFindScenario } from "./scenarios/omnibox-find";
 import { peeksScenario } from "./scenarios/peeks";
 import { sidebarDragsScenario } from "./scenarios/sidebar-drags";
 import { spacesScenario } from "./scenarios/spaces";
+import { windowScenario } from "./scenarios/window";
 
 /** How long a single E2E step may take before it fails. */
 const STEP_TIMEOUT_MS = 20_000;
@@ -24,7 +25,8 @@ const REGISTRY: Record<ScenarioName, E2EScenario> = {
   peeks: peeksScenario,
   spaces: spacesScenario,
   "omnibox-find": omniboxFindScenario,
-  downloads: downloadsScenario
+  downloads: downloadsScenario,
+  window: windowScenario
 };
 
 /** Inside the BrowserProvider, whose tabs the run reads. */
