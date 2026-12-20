@@ -7,7 +7,7 @@ fn main() {
 }
 
 // On Windows the app is the package's DLL (lib.rs).
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
 fn main() {
     eprintln!("wren-browser: on Windows the app is wren_browser.dll");
     std::process::exit(2);

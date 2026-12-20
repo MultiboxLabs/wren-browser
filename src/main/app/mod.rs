@@ -92,8 +92,10 @@ pub struct State {
     /// Pending cross-profile tab move confirmations by window
     /// (ipc/profile_move.rs).
     pub profile_move: ProfileMove,
-    /// Early Jump List / Dock menu commands fired before `ui_profile` finishes
-    /// loading on a cold launch (app/callbacks.rs).
+    /// Main menu commands that came before the startup profile opened, as
+    /// one from the Windows taskbar's Jump List on a cold launch can. The
+    /// `menu_command` callback holds them, `start` runs them once the profile
+    /// is open, and onboarding drops them.
     pub(crate) pending_menu_commands: RefCell<Vec<String>>,
     /// The onboarding window, while the user goes through it, before the
     /// app starts (onboarding.rs).
