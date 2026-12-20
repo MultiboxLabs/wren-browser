@@ -14,6 +14,7 @@ use wren::{Cookie, HistoryEntry};
 
 use super::data::{Bookmarks, Favicons, SpaceCount, Spaces, StoreExtension};
 use crate::app::strings;
+use crate::platform;
 
 /// How many history entries a reader hands over at once: one of Wren's
 /// `add_history` calls.
@@ -36,7 +37,9 @@ pub struct About {
     /// As the page names it, and `SOURCES` is kept in order of.
     pub id: &'static str,
     pub name: &'static str,
-    /// Its app's ID on this platform: on macOS, its bundle identifier.
+    /// Its platform app locator (`platform/installed_apps.rs`): on macOS a
+    /// bundle identifier; on Windows `;`-separated executable / `local:` /
+    /// `package:` locators.
     pub app: &'static str,
 }
 
@@ -64,6 +67,9 @@ pub enum ReadError {
     /// The system keeps it from Wren until the user allows it (on macOS,
     /// Full Disk Access).
     NoAccess,
+    /// Another process (usually the source browser itself) holds the file
+    /// exclusively locked, as Chromium does on Windows while running.
+    InUse,
     /// The user would not let Wren read the key it is locked with.
     Refused,
     /// It is there, but not as Wren knows it.
@@ -76,16 +82,18 @@ impl ReadError {
         match self {
             ReadError::Missing => strings::import::read::missing(source),
             ReadError::NoAccess => strings::import::read::NO_ACCESS.into(),
+            ReadError::InUse => strings::import::read::in_use(source),
             ReadError::Refused => strings::import::read::refused(source),
             ReadError::Unreadable(why) => strings::import::read::unreadable(why),
         }
     }
 }
 
-fn from_io_error(error: io::Error, has_full_disk_access: bool) -> ReadError {
+fn from_io_error(error: io::Error, has_full_disk_access: bool, in_use: bool) -> ReadError {
     match error.kind() {
         io::ErrorKind::NotFound => ReadError::Missing,
         io::ErrorKind::PermissionDenied if has_full_disk_access => ReadError::NoAccess,
+        _ if in_use => ReadError::InUse,
         _ => ReadError::Unreadable(error.to_string()),
     }
 }
@@ -98,13 +106,22 @@ fn from_sqlite_error(error: rusqlite::Error, has_full_disk_access: bool) -> Read
         {
             ReadError::NoAccess
         }
+        rusqlite::Error::SqliteFailure(failure, _)
+            if matches!(
+                failure.code,
+                rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked
+            ) =>
+        {
+            ReadError::InUse
+        }
         _ => ReadError::Unreadable(error.to_string()),
     }
 }
 
 impl From<io::Error> for ReadError {
     fn from(error: io::Error) -> ReadError {
-        from_io_error(error, cfg!(target_os = "macos"))
+        let in_use = platform::is_file_in_use(&error);
+        from_io_error(error, cfg!(target_os = "macos"), in_use)
     }
 }
 
@@ -137,6 +154,8 @@ pub struct Survey {
     pub extensions: Vec<StoreExtension>,
     /// Some of it could not be read until the user allows it.
     pub no_access: bool,
+    /// Some of it is held exclusively open by the source browser.
+    pub in_use: bool,
 }
 
 impl Survey {
@@ -147,6 +166,10 @@ impl Survey {
             Ok(count) => count,
             Err(ReadError::NoAccess) => {
                 self.no_access = true;
+                T::default()
+            }
+            Err(ReadError::InUse) => {
+                self.in_use = true;
                 T::default()
             }
             Err(_) => T::default(),
@@ -280,33 +303,49 @@ mod tests {
     use super::*;
 
     #[test]
-    fn maps_io_errors_according_to_full_disk_access() {
+    fn maps_io_errors_according_to_platform_rules() {
         assert!(matches!(
-            from_io_error(io::Error::from(io::ErrorKind::NotFound), true),
+            from_io_error(io::Error::from(io::ErrorKind::NotFound), true, false),
             ReadError::Missing
         ));
         assert!(matches!(
-            from_io_error(io::Error::from(io::ErrorKind::NotFound), false),
+            from_io_error(io::Error::from(io::ErrorKind::NotFound), false, false),
             ReadError::Missing
         ));
         assert!(matches!(
-            from_io_error(io::Error::from(io::ErrorKind::PermissionDenied), true),
+            from_io_error(
+                io::Error::from(io::ErrorKind::PermissionDenied),
+                true,
+                false
+            ),
             ReadError::NoAccess
         ));
         assert!(matches!(
-            from_io_error(io::Error::from(io::ErrorKind::PermissionDenied), false),
+            from_io_error(
+                io::Error::from(io::ErrorKind::PermissionDenied),
+                false,
+                false
+            ),
             ReadError::Unreadable(_)
+        ));
+        assert!(matches!(
+            from_io_error(io::Error::other("locked"), false, true),
+            ReadError::InUse
         ));
     }
 
     #[test]
-    fn maps_sqlite_cannot_open_according_to_full_disk_access() {
+    fn maps_sqlite_errors_according_to_full_disk_access_and_locks() {
         let cannot_open = || {
             rusqlite::Error::SqliteFailure(
                 rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CANTOPEN),
                 None,
             )
         };
+        let busy = rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+            None,
+        );
         assert!(matches!(
             from_sqlite_error(cannot_open(), true),
             ReadError::NoAccess
@@ -315,5 +354,6 @@ mod tests {
             from_sqlite_error(cannot_open(), false),
             ReadError::Unreadable(_)
         ));
+        assert!(matches!(from_sqlite_error(busy, false), ReadError::InUse));
     }
 }

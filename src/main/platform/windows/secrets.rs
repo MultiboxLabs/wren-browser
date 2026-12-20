@@ -50,22 +50,24 @@ pub fn chromium_key(
     }
     let text = match fs::read_to_string(data_folder.join("Local State")) {
         Ok(text) => text,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Err("Local State is missing.".into());
+        }
         Err(error) => return Err(error.to_string()),
     };
     let state: serde_json::Value =
         serde_json::from_str(&text).map_err(|error| error.to_string())?;
     let Some(encoded) = state["os_crypt"]["encrypted_key"].as_str() else {
-        return Ok(None);
+        return Err("its cookie key is missing from Local State.".into());
     };
     let Some(decoded) = decode_base64(encoded) else {
-        return Ok(None);
+        return Err("its cookie key is malformed.".into());
     };
     let Some(protected) = decoded.strip_prefix(DPAPI_PREFIX) else {
-        return Ok(None);
+        return Err("its cookie key uses an unsupported format.".into());
     };
     let Some(plain) = dpapi_unprotect(protected) else {
-        return Ok(None);
+        return Err("its cookie key could not be unwrapped.".into());
     };
     let key = BrowserKey(plain);
     given.insert(folder, key.clone());
@@ -253,5 +255,11 @@ mod tests {
         let key = chromium_key("", "", &dir).unwrap().unwrap();
         let _ = fs::remove_dir_all(&dir);
         assert_eq!(key.bytes(), &raw_key);
+    }
+
+    #[test]
+    fn reports_missing_local_state_as_error_not_refusal() {
+        let missing = std::env::temp_dir().join("wren-secrets-missing-dir-9999");
+        assert!(chromium_key("", "", &missing).is_err());
     }
 }

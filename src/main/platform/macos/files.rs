@@ -76,6 +76,12 @@ pub fn file_kind(name: &str) -> Option<String> {
     Some(kind.localizedDescription()?.to_string())
 }
 
+// macOS file locks are advisory, so opening a file never fails with a
+// mandatory sharing violation.
+pub fn is_file_in_use(_error: &std::io::Error) -> bool {
+    false
+}
+
 // The type of a file named `name`, by its extension, as the Finder has it.
 fn type_of(name: &str) -> Option<Retained<UTType>> {
     let extension = Path::new(name).extension()?.to_str()?;

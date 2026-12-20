@@ -44,23 +44,50 @@ pub fn macos_app_preferences(_id: &str) -> Option<serde_json::Value> {
     None
 }
 
-// `id` may hold one or more `;`-separated locators tried in order:
-// - `package:<prefix>`: MSIX package full-name prefix in AppModel repository
-// - `local:<relpath>`: executable relative to `%LOCALAPPDATA%`
-// - `<name>.exe`: Win32 executable via App Paths, StartMenuInternet, Uninstall
+#[derive(Debug, PartialEq, Eq)]
+enum Locator<'a> {
+    Package(&'a str),
+    Local(&'a str),
+    Executable(&'a str),
+}
+
+// Parses one or more `;`-separated locators as documented in
+// `platform/installed_apps.rs`.
+fn parse_locators(id: &str) -> Vec<Locator<'_>> {
+    id.split(';')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            if let Some(prefix) = part.strip_prefix("package:") {
+                Locator::Package(prefix)
+            } else if let Some(rel) = part.strip_prefix("local:") {
+                Locator::Local(rel)
+            } else {
+                Locator::Executable(part)
+            }
+        })
+        .collect()
+}
+
 fn find_app(id: &str) -> Option<Installed> {
-    for locator in id.split(';').map(str::trim).filter(|part| !part.is_empty()) {
-        if let Some(prefix) = locator.strip_prefix("package:") {
-            if let Some(root) = find_msix_package(prefix) {
-                return Some(Installed::Package(root));
+    for locator in parse_locators(id) {
+        match locator {
+            Locator::Package(prefix) => {
+                if let Some(root) = find_msix_package(prefix) {
+                    return Some(Installed::Package(root));
+                }
             }
-        } else if let Some(rel) = locator.strip_prefix("local:") {
-            let path = data_dir().join(rel);
-            if path.is_file() {
-                return Some(Installed::Executable(path));
+            Locator::Local(rel) => {
+                let path = data_dir().join(rel);
+                if path.is_file() {
+                    return Some(Installed::Executable(path));
+                }
             }
-        } else if let Some(exe) = find_win32_executable(locator) {
-            return Some(Installed::Executable(exe));
+            Locator::Executable(exe) => {
+                if let Some(path) = find_win32_executable(exe) {
+                    return Some(Installed::Executable(path));
+                }
+            }
         }
     }
     None
@@ -405,6 +432,18 @@ mod tests {
         let chosen = resolve_msix_asset(&root, r"Assets\Logo.png").unwrap();
         let _ = fs::remove_dir_all(&root);
         assert_eq!(chosen.file_name().unwrap(), "Logo.scale-200.png");
+    }
+
+    #[test]
+    fn parses_locator_lists() {
+        assert_eq!(
+            parse_locators("package:Vendor.App_; app.exe ; local:Vendor/App/app.exe"),
+            vec![
+                Locator::Package("Vendor.App_"),
+                Locator::Executable("app.exe"),
+                Locator::Local("Vendor/App/app.exe"),
+            ]
+        );
     }
 
     #[test]

@@ -6,7 +6,10 @@ use std::ffi::c_void;
 use std::path::Path;
 use std::sync::Mutex;
 
-use windows::Win32::Foundation::{GENERIC_READ, RPC_E_CHANGED_MODE, S_FALSE, S_OK, SIZE};
+use windows::Win32::Foundation::{
+    ERROR_LOCK_VIOLATION, ERROR_SHARING_VIOLATION, GENERIC_READ, RPC_E_CHANGED_MODE, S_FALSE, S_OK,
+    SIZE,
+};
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, DIB_RGB_COLORS, DeleteDC,
     DeleteObject, GetDIBits, GetObjectW, HBITMAP,
@@ -134,6 +137,14 @@ pub fn file_kind(name: &str) -> Option<String> {
         .unwrap_or(info.szTypeName.len());
     let kind = String::from_utf16_lossy(&info.szTypeName[..len]);
     (!kind.is_empty()).then_some(kind)
+}
+
+pub fn is_file_in_use(error: &std::io::Error) -> bool {
+    matches!(
+        error.raw_os_error(),
+        Some(code)
+            if code == ERROR_SHARING_VIOLATION.0 as i32 || code == ERROR_LOCK_VIOLATION.0 as i32
+    )
 }
 
 // High-resolution icon of an existing file (such as an installed app's
@@ -474,6 +485,19 @@ mod tests {
         assert!(file_kind("notes.txt").is_some_and(|kind| !kind.is_empty()));
         assert!(file_kind("photo.png").is_some_and(|kind| !kind.is_empty()));
         assert_eq!(file_kind("README"), None);
+    }
+
+    #[test]
+    fn detects_windows_sharing_and_lock_violations() {
+        assert!(is_file_in_use(&std::io::Error::from_raw_os_error(
+            ERROR_SHARING_VIOLATION.0 as i32
+        )));
+        assert!(is_file_in_use(&std::io::Error::from_raw_os_error(
+            ERROR_LOCK_VIOLATION.0 as i32
+        )));
+        assert!(!is_file_in_use(&std::io::Error::from(
+            std::io::ErrorKind::NotFound
+        )));
     }
 
     #[test]

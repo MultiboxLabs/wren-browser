@@ -8,7 +8,7 @@ import { motion, MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { iconUrl, migrate } from "@/ipc";
+import { type AccessNeeded, iconUrl, migrate } from "@/ipc";
 import { type MigrateState, useMigrate } from "@/state/migrate";
 import { useSystemScheme } from "@/state/window";
 import { ExtensionsDialog } from "@/components/migrate/extensions-dialog";
@@ -192,7 +192,7 @@ function Choose({ state }: { state: MigrateState }) {
         {source && source.profiles.length > 1 && (
           <Profiles profiles={source.profiles} choices={state.profiles} context={context} onChange={state.setProfile} />
         )}
-        {state.needsAccess && <AccessNotice />}
+        {state.access && <AccessNotice access={state.access} browser={source?.name ?? ""} onRetry={state.retry} />}
         {state.summaries.length > 0 && (
           <ChooseThings
             summaries={state.summaries}
@@ -213,7 +213,7 @@ function Choose({ state }: { state: MigrateState }) {
             onChange={state.setProfile}
           />
         )}
-        {state.surveyed && !state.needsAccess && state.summaries.length === 0 && (
+        {state.surveyed && !state.access && state.summaries.length === 0 && (
           <p className="py-3 text-center text-[13px] text-(--fg-faint)">
             {strings.import.page.nothing({ browser: source?.name ?? "" })}
           </p>
@@ -241,8 +241,18 @@ function Choose({ state }: { state: MigrateState }) {
   );
 }
 
-// macOS keeps some of what the source has from Wren until the user allows it.
-function AccessNotice() {
+// macOS Full Disk Access prompt, or a Windows prompt to close a running source browser.
+function AccessNotice({ access, browser, onRetry }: { access: AccessNeeded; browser: string; onRetry: () => void }) {
+  if (access === "browserOpen") {
+    return (
+      <div className="flex items-center gap-3 rounded-[12px] bg-(--group) px-3.5 py-3 text-[13px]">
+        <span className="flex-1 text-(--fg-quiet)">{strings.import.page.browserOpen({ browser })}</span>
+        <Button variant="filled" onClick={onRetry}>
+          {strings.import.things.tryAgain}
+        </Button>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center gap-3 rounded-[12px] bg-(--group) px-3.5 py-3 text-[13px]">
       <span className="flex-1 text-(--fg-quiet)">{strings.import.page.needsAccess}</span>

@@ -14,7 +14,8 @@ impl RunningApp {
         self.0.activate()
     }
 
-    /// Its name, as people see it.
+    /// Its name, for diagnostics (on macOS, its localised name; on Windows,
+    /// its executable name or window title).
     pub fn name(&self) -> &str {
         self.0.name()
     }

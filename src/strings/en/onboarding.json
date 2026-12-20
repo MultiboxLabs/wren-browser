@@ -22,6 +22,7 @@
     "body": "Select the things you want to bring over from {browser}.",
     "go": "Import",
     "needsAccess": "Wren needs Full Disk Access to read {browser}’s things. Grant this permission, then come back here.",
+    "browserOpen": "Close {browser} to read all of its things, then try again.",
     "profiles": "Profiles",
     "things": "Things",
     "nothing": "{browser} has nothing to bring over."

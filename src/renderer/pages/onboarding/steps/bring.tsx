@@ -39,13 +39,23 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
       finishing={finishing}
     >
       <div className="-mx-2 flex max-h-full flex-col gap-4 overflow-y-auto px-2 py-6 scrollbar-none">
-        {migrate.needsAccess && (
+        {migrate.access && (
           <Group>
             <div className="flex items-center gap-3 px-3.5 py-2.5 text-onboarding-option-body">
-              <span className="flex-1 text-fg-2">{strings.onboarding.bring.needsAccess({ browser: name })}</span>
-              <Button variant="raised" onClick={() => void onboardingMigrate.openAccessSettings()}>
-                {strings.import.things.openSettings}
-              </Button>
+              <span className="flex-1 text-fg-2">
+                {migrate.access === "browserOpen"
+                  ? strings.onboarding.bring.browserOpen({ browser: name })
+                  : strings.onboarding.bring.needsAccess({ browser: name })}
+              </span>
+              {migrate.access === "browserOpen" ? (
+                <Button variant="raised" onClick={migrate.retry}>
+                  {strings.import.things.tryAgain}
+                </Button>
+              ) : (
+                <Button variant="raised" onClick={() => void onboardingMigrate.openAccessSettings()}>
+                  {strings.import.things.openSettings}
+                </Button>
+              )}
             </div>
           </Group>
         )}
@@ -106,8 +116,8 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
             ))}
           </Group>
         )}
-        {!migrate.surveyed && !migrate.needsAccess && <Loading />}
-        {migrate.surveyed && !migrate.needsAccess && migrate.summaries.length === 0 && (
+        {!migrate.surveyed && !migrate.access && <Loading />}
+        {migrate.surveyed && !migrate.access && migrate.summaries.length === 0 && (
           <p className="py-3 text-center text-subtitle text-fg-3">
             {strings.onboarding.bring.nothing({ browser: name })}
           </p>

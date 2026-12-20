@@ -31,7 +31,7 @@ pub use context_menu::{
     MenuIcon, MenuLook, MenuStyle, PageMenuList, page_menu_changed, show_context_menu,
     show_page_menu,
 };
-pub use files::{SHOW_IN_FILE_MANAGER, file_kind, file_thumbnail, file_type_icon};
+pub use files::{SHOW_IN_FILE_MANAGER, file_kind, file_thumbnail, file_type_icon, is_file_in_use};
 pub use installed_apps::{installed_app_icon, is_app_installed, macos_app_preferences};
 pub use keyboard::{Key, KeyWatch};
 pub use paths::{data_dir, home_dir, resources_dir, roaming_data_dir};

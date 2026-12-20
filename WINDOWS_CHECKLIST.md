@@ -134,26 +134,26 @@ Goal: replace every Plan 1 stub (except `updater.rs`) with full native Windows i
 
 ### Window, input, and file integrations
 
-- [ ] `src/main/platform/windows/apps.rs`: implement `RunningApp` holding foreground `HWND` (`frontmost_other_app` via `GetForegroundWindow`, process/window display name, `activate()` restoring and focusing the window, `from_sender()` returning `None`)
-- [ ] `src/main/platform/windows/shortcut.rs`: implement `GlobalShortcut` via `RegisterHotKey` / `UnregisterHotKey` + `WM_HOTKEY` dispatch for global Mini Wren (`Alt+Shift+N` default), respecting the active keyboard layout and returning `None` when already taken
-- [ ] `src/main/platform/windows/keyboard.rs`: implement `KeyWatch` to intercept `Ctrl+Tab`, `Ctrl+Shift+Tab` (with repeat), `Escape`, and `Ctrl` release before Chromium or pages see them
-- [ ] `src/main/platform/windows/files.rs` (including a Windows PNG encoder via WIC or a lightweight crate):
+- [x] `src/main/platform/windows/apps.rs`: implement `RunningApp` holding foreground `HWND` (`frontmost_other_app` via `GetForegroundWindow`, process/window display name, `activate()` restoring and focusing the window, `from_sender()` returning `None`)
+- [x] `src/main/platform/windows/shortcut.rs`: implement `GlobalShortcut` via `RegisterHotKey` / `UnregisterHotKey` + `WM_HOTKEY` dispatch for global Mini Wren (`Alt+Shift+N` default), respecting the active keyboard layout and returning `None` when already taken
+- [x] `src/main/platform/windows/keyboard.rs`: implement `KeyWatch` to intercept `Ctrl+Tab`, `Ctrl+Shift+Tab` (with repeat), `Escape`, and `Ctrl` release before Chromium or pages see them
+- [x] `src/main/platform/windows/files.rs` (including a Windows PNG encoder via WIC or a lightweight crate):
   - `file_thumbnail(path, size, scale, done)` via `IShellItemImageFactory::GetImage` on a worker thread, posting PNG bytes back to the main thread
   - `file_type_icon(name, size, scale)` at full requested pixel size (`40pt × 2 = 80px`, `112pt × 2 = 224px` — use `SHGetImageList(SHIL_JUMBO)` or `IShellItemImageFactory`, not 32px-capped `SHGFI_ICON`)
   - `file_kind(name)` via `SHGetFileInfoW` (`SHGFI_USEFILEATTRIBUTES | SHGFI_TYPENAME`)
 
 ### Browser import on Windows
 
-- [ ] Fix `Snapshot::drop` in `src/main/import/snapshot.rs`: drop `db: Connection` _before_ `fs::remove_dir_all(&self.folder)` so Windows does not fail with `ERROR_SHARING_VIOLATION` and leak `%TEMP%\wren-import-*` copies
-- [ ] Design locked-database and unreadable-profile handling for Windows in `src/main/import/source.rs`, `src/main/import/listing.rs`, and `src/strings/en/import.json` (open Chromium browsers lock `Cookies`/`History` on Windows; surface a clear "close the browser and retry" message instead of silently dropping browsers or showing raw OS errors / macOS Full Disk Access prompts)
-- [ ] Gate macOS `1024 / 824` squircle icon padding compensation in `src/renderer/components/migrate/source-icon.tsx` to macOS so Windows browser icons are not scaled up ~1.24x
-- [ ] Add `aes-gcm` dependency in `Cargo.toml` matching the existing `aes 0.9` / `cipher 0.5` versions in `Cargo.lock`
-- [ ] `src/main/platform/windows/installed_apps.rs`: implement `is_app_installed(id)` and `installed_app_icon(id, size, scale)` (App Paths registry / known install paths / MSIX package lookup + high-res icon extraction to PNG)
-- [ ] `src/main/platform/windows/secrets.rs`: read Chromium `Local State` `os_crypt.encrypted_key`, unwrap via DPAPI (`CryptUnprotectData`), and decrypt `v10` AES-256-GCM cookies (returning `None` cleanly for undecryptable / `v20` App-Bound Encrypted cookies so left-out counts report accurately)
-- [ ] Refactor `src/main/import/sources.rs` into per-OS source definitions with Windows app IDs and Local/Roaming data paths:
+- [x] Fix `Snapshot::drop` in `src/main/import/snapshot.rs`: drop `db: Connection` _before_ `fs::remove_dir_all(&self.folder)` so Windows does not fail with `ERROR_SHARING_VIOLATION` and leak `%TEMP%\wren-import-*` copies
+- [x] Design locked-database and unreadable-profile handling for Windows in `src/main/import/source.rs`, `src/main/import/listing.rs`, and `src/strings/en/import.json` (open Chromium browsers lock `Cookies`/`History` on Windows; surface a clear "close the browser and retry" message instead of silently dropping browsers or showing raw OS errors / macOS Full Disk Access prompts)
+- [x] Gate macOS `1024 / 824` squircle icon padding compensation in `src/renderer/components/migrate/source-icon.tsx` to macOS so Windows browser icons are not scaled up ~1.24x
+- [x] Add `aes-gcm` dependency in `Cargo.toml` matching the existing `aes 0.9` / `cipher 0.5` versions in `Cargo.lock`
+- [x] `src/main/platform/windows/installed_apps.rs`: implement `is_app_installed(id)` and `installed_app_icon(id, size, scale)` (App Paths registry / known install paths / MSIX package lookup + high-res icon extraction to PNG)
+- [x] `src/main/platform/windows/secrets.rs`: read Chromium `Local State` `os_crypt.encrypted_key`, unwrap via DPAPI (`CryptUnprotectData`), and decrypt `v10` AES-256-GCM cookies (returning `None` cleanly for undecryptable / `v20` App-Bound Encrypted cookies so left-out counts report accurately)
+- [x] Refactor `src/main/import/sources.rs` into per-OS source definitions with Windows app IDs and Local/Roaming data paths:
   - Local (`%LOCALAPPDATA%`): Chrome (`Google/Chrome/User Data`), Edge (`Microsoft/Edge/User Data`), Brave (`BraveSoftware/Brave-Browser/User Data`), Vivaldi (`Vivaldi/User Data`), Helium, Arc (MSIX package path), Dia (if available on Windows)
   - Roaming (`%APPDATA%`): Firefox (`Mozilla/Firefox`), Zen (`zen`), Opera (`Opera Software/Opera Stable`)
-- [ ] Audit browser-specific import adapters for Windows (`src/main/import/browsers/arc.rs` machine-ID fallback when `macos_app_preferences` is `None`, and `src/main/import/browsers/dia/mod.rs` open-folder state) against real Windows data layouts
+- [ ] Audit browser-specific import adapters for Windows (`src/main/import/browsers/arc.rs` machine-ID fallback updated for Windows; `src/main/import/browsers/dia/mod.rs` open-folder state safely returns empty, but Windows `tabs.db` key derivation and live Windows Arc/Dia layouts are still unverified against real installs)
 - [ ] Verify live browser import on Windows (both closed and running source browsers)
 
 ---

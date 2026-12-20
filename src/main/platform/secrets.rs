@@ -23,9 +23,10 @@ impl BrowserKey {
 }
 
 /// The key a Chromium-based browser keeps its cookies under: on macOS, its
-/// Keychain item `service` / `account` ("Chrome Safe Storage" / "Chrome").
-/// `data_folder` is the browser's own, where another platform keeps it.
-/// None if the user would not let Wren have it, or there is none.
+/// Keychain item `service` / `account` ("Chrome Safe Storage" / "Chrome");
+/// on Windows, `os_crypt.encrypted_key` from `Local State` in `data_folder`.
+/// `Ok(None)` means the user refused access (or the platform has no key
+/// store); `Err(why)` means the key was missing or could not be read.
 pub fn chromium_key(
     service: &str,
     account: &str,

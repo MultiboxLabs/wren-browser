@@ -44,12 +44,15 @@ impl Arc {
     }
 
     fn sidebar(&self) -> Result<Sidebar, ReadError> {
-        let file = self.chromium.root().with_file_name("StorableSidebar.json");
+        let root = self.chromium.root();
+        let file = root.with_file_name("StorableSidebar.json");
         let json: Value = serde_json::from_str(&fs::read_to_string(file)?)?;
-        let this_mac = this_mac(self.about().app);
-        let mut sidebar = Sidebar::from_json(&json, this_mac.as_deref());
+        let this_machine = this_machine(self.about().app);
+        let mut sidebar = Sidebar::from_json(&json, this_machine.as_deref(), |folder| {
+            root.join(folder).is_dir()
+        });
         // Without its windows, every folder comes over closed.
-        let windows = self.chromium.root().with_file_name("StorableWindows.json");
+        let windows = root.with_file_name("StorableWindows.json");
         if let Ok(windows) = fs::read_to_string(windows)
             && let Ok(windows) = serde_json::from_str(&windows)
         {
@@ -74,8 +77,8 @@ fn open_folders(windows: &Value) -> HashSet<String> {
         .collect()
 }
 
-// This Mac's ID, as the app `app` keeps it in its macOS preferences.
-fn this_mac(app: &str) -> Option<String> {
+// This computer's machine ID, when macOS preferences keep it.
+fn this_machine(app: &str) -> Option<String> {
     platform::macos_app_preferences(app)?["machineID"]
         .as_str()
         .map(str::to_owned)
@@ -121,7 +124,7 @@ impl Source for Arc {
 
 /// The sidebar, as far as bringing it over goes.
 pub struct Sidebar {
-    /// The profiles this Mac's spaces point at, by folder.
+    /// The profiles this computer's spaces point at, by folder.
     pub profiles: HashSet<String>,
     // Each space with its profile's folder, in order.
     spaces: Vec<(String, Value)>,
@@ -133,7 +136,11 @@ pub struct Sidebar {
 }
 
 impl Sidebar {
-    pub fn from_json(json: &Value, this_mac: Option<&str>) -> Sidebar {
+    pub fn from_json(
+        json: &Value,
+        this_machine: Option<&str>,
+        local_folder: impl Fn(&str) -> bool,
+    ) -> Sidebar {
         let containers = json["sidebar"]["containers"]
             .as_array()
             .cloned()
@@ -156,8 +163,8 @@ impl Sidebar {
             .into_iter()
             .filter_map(|item| Some((item["id"].as_str()?.to_owned(), item)))
             .collect();
-        // Every space's profile, and the favourites' owners: which Mac each
-        // is of, to take this one's where none says.
+        // Every space's profile, and the favourites' owners: which machine each
+        // is of, to infer this one's where preferences don't name it (Windows).
         let owners: Vec<(Value, Option<String>)> = container["topAppsContainerIDs"]
             .as_array()
             .map(|list| {
@@ -171,27 +178,40 @@ impl Sidebar {
                     .collect()
             })
             .unwrap_or_default();
-        let this_mac = this_mac.map(str::to_owned).or_else(|| {
-            let mut counts: HashMap<String, usize> = HashMap::new();
-            for (owner, _) in &owners {
-                if let Some((_, Some(machine))) = profile_of(owner) {
-                    *counts.entry(machine).or_default() += 1;
+        let space_objects = objects("spaces");
+        let this_machine = this_machine.map(str::to_owned).or_else(|| {
+            // Prefer machines whose custom profile folders actually exist on
+            // this computer, breaking ties deterministically by count then ID.
+            let mut scores: HashMap<String, (usize, usize)> = HashMap::new();
+            for reference in owners
+                .iter()
+                .map(|(owner, _)| owner)
+                .chain(space_objects.iter().map(|space| &space["profile"]))
+            {
+                if let Some((folder, Some(machine))) = profile_of(reference) {
+                    let entry = scores.entry(machine).or_default();
+                    if local_folder(&folder) {
+                        entry.0 += 1;
+                    }
+                    entry.1 += 1;
                 }
             }
-            counts
+            scores
                 .into_iter()
-                .max_by_key(|(_, count)| *count)
+                .max_by(|(a_id, a_score), (b_id, b_score)| {
+                    a_score.cmp(b_score).then_with(|| b_id.cmp(a_id))
+                })
                 .map(|(machine, _)| machine)
         });
-        // A profile counts if it is this Mac's.
+        // A profile counts if it is this machine's.
         let ours = |reference: &Value| -> Option<String> {
             let (folder, machine) = profile_of(reference)?;
-            match (machine, &this_mac) {
-                (Some(machine), Some(this_mac)) if machine != *this_mac => None,
+            match (machine, &this_machine) {
+                (Some(machine), Some(this_machine)) if machine != *this_machine => None,
                 _ => Some(folder),
             }
         };
-        let spaces: Vec<(String, Value)> = objects("spaces")
+        let spaces: Vec<(String, Value)> = space_objects
             .into_iter()
             .filter_map(|space| Some((ours(&space["profile"])?, space)))
             .collect();
@@ -405,17 +425,27 @@ mod tests {
     }
 
     #[test]
-    fn only_this_macs_profiles_with_spaces_are_real() {
-        let sidebar = Sidebar::from_json(&sidebar(), Some("this"));
+    fn only_this_machines_profiles_with_spaces_are_real() {
+        let sidebar = Sidebar::from_json(&sidebar(), Some("this"), |_| true);
         let mut profiles: Vec<_> = sidebar.profiles.iter().cloned().collect();
         profiles.sort();
-        // Profile 2 is another Mac's; Profile 4 has favourites but no space.
+        // Profile 2 is another computer's; Profile 4 has favourites but no space.
         assert_eq!(profiles, ["Default", "Profile 1"]);
     }
 
     #[test]
+    fn infers_machine_id_from_local_profile_folders_without_preferences() {
+        // Without macOS preferences (Windows), prefer the machine whose custom
+        // profile folder exists locally over a synced machine with more entries.
+        let sidebar = Sidebar::from_json(&sidebar(), None, |folder| folder == "Profile 2");
+        let mut profiles: Vec<_> = sidebar.profiles.iter().cloned().collect();
+        profiles.sort();
+        assert_eq!(profiles, ["Default", "Profile 2"]);
+    }
+
+    #[test]
     fn brings_spaces_with_their_pins() {
-        let mut sidebar = Sidebar::from_json(&sidebar(), Some("this"));
+        let mut sidebar = Sidebar::from_json(&sidebar(), Some("this"), |_| true);
         sidebar.open_folders = open_folders(&json!({ "windows": [
             { "expandedItems": ["l1", { "expanded": {} }, "l9", { "peeked": { "_0": ["t1"] } }] },
         ] }));

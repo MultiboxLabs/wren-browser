@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { iconUrl } from "@/ipc";
+import { isMac } from "@/utils/platform";
 
 const BODY = 824 / 1024;
 
@@ -22,7 +23,7 @@ export function SourceIcon({
 }) {
   const [failed, setFailed] = useState(false);
   if (source.icon && !failed) {
-    const image = body ? size / BODY : size;
+    const image = body && isMac() ? size / BODY : size;
     return (
       <span className="relative shrink-0" style={{ width: size, height: size }}>
         <img

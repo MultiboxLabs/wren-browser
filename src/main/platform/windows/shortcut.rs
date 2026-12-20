@@ -200,11 +200,13 @@ mod tests {
     #[test]
     fn registers_rejects_duplicate_and_unregisters_on_drop() {
         let mods = ShortcutModifiers::CONTROL | ShortcutModifiers::ALT | ShortcutModifiers::SHIFT;
-        let first = GlobalShortcut::new("q", mods, || {})
-            .expect("unclaimed chord registers as global hotkey");
-        assert!(GlobalShortcut::new("q", mods, || {}).is_none());
+        let (letter, first) = ["q", "j", "z", "x"]
+            .into_iter()
+            .find_map(|letter| GlobalShortcut::new(letter, mods, || {}).map(|hk| (letter, hk)))
+            .expect("at least one rare chord is unclaimed on this machine");
+        assert!(GlobalShortcut::new(letter, mods, || {}).is_none());
         drop(first);
-        let second = GlobalShortcut::new("q", mods, || {})
+        let second = GlobalShortcut::new(letter, mods, || {})
             .expect("dropping the first shortcut gives the key back");
         drop(second);
     }

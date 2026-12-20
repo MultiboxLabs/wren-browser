@@ -29,5 +29,11 @@ pub fn file_kind(name: &str) -> Option<String> {
     current::files::file_kind(name)
 }
 
+/// Whether `error` failed because another process holds the file exclusively
+/// open (such as Windows' `ERROR_SHARING_VIOLATION` or `ERROR_LOCK_VIOLATION`).
+pub fn is_file_in_use(error: &std::io::Error) -> bool {
+    current::files::is_file_in_use(error)
+}
+
 /// "Show in Finder", as the platform names its file manager.
 pub const SHOW_IN_FILE_MANAGER: &str = current::files::SHOW_IN_FILE_MANAGER;

@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  type AccessNeeded,
   type Landing,
   migrate,
   type MigrateCalls,
@@ -81,25 +82,33 @@ export function useMigrate(calls: MigrateCalls = migrate) {
     setExtensions(undefined);
     survey();
   }, [source, survey]);
-  // Back from System Settings, where the user may have let Wren read more:
-  // a source's profiles, if it had none to show, or else what they have.
   const sourceHidden = !!source?.access;
+  const retry = useCallback(() => {
+    if (sourceHidden) loadSources();
+    else survey();
+  }, [survey, loadSources, sourceHidden]);
+  // Back from System Settings or after closing the other browser: re-read
+  // the source's profiles if hidden, or else what they have.
   useEffect(() => {
     const shown = () => {
       if (document.visibilityState !== "visible") return;
-      if (sourceHidden) loadSources();
-      else survey();
+      retry();
     };
     document.addEventListener("visibilitychange", shown);
     return () => document.removeEventListener("visibilitychange", shown);
-  }, [survey, loadSources, sourceHidden]);
+  }, [retry]);
 
   const chosen = (source?.profiles ?? []).filter(({ id }) => profiles[id]?.on);
   const chosenSurveys = source
     ? chosen.map(({ id }) => surveys[surveyKey(source.id, id)]).filter((each): each is Survey => !!each)
     : [];
   const surveyed = !!source && chosenSurveys.length === chosen.length;
-  const needsAccess = sourceHidden || chosenSurveys.some((each) => each.access === "fullDiskAccess");
+  const access: AccessNeeded | undefined =
+    source?.access === "fullDiskAccess" || chosenSurveys.some((each) => each.access === "fullDiskAccess")
+      ? "fullDiskAccess"
+      : source?.access === "browserOpen" || chosenSurveys.some((each) => each.access === "browserOpen")
+        ? "browserOpen"
+        : undefined;
 
   // Every store extension of the profiles chosen, once each: on if any of
   // them has it on. Each profile gets those it has of the ones chosen.
@@ -158,7 +167,8 @@ export function useMigrate(calls: MigrateCalls = migrate) {
     setProfile: (id: string, choice: Partial<ProfileChoice>) =>
       setProfiles((all) => ({ ...all, [id]: { ...all[id], ...choice } })),
     surveyed,
-    needsAccess,
+    access,
+    retry,
     summaries,
     isOn: (thing: Thing) => !off.has(thing),
     setOn: (thing: Thing, on: boolean) =>

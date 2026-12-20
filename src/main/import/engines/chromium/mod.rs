@@ -31,6 +31,9 @@ pub struct Chromium {
     about: About,
     /// Its data folder, under `data_dir`.
     folder: &'static str,
+    /// An alternative data folder under `data_dir` (e.g. unpackaged fallback
+    /// for an MSIX-packaged browser on Windows).
+    fallback_folder: Option<&'static str>,
     data_dir: DataDir,
     key: KeyItem,
     /// It keeps one profile, in its data folder itself.
@@ -42,9 +45,19 @@ impl Chromium {
         Chromium {
             about,
             folder,
+            fallback_folder: None,
             data_dir: DataDir::Local,
             key,
             one_profile: false,
+        }
+    }
+
+    /// An alternative data folder under `data_dir`, used when the primary
+    /// folder is not present.
+    pub const fn with_fallback_folder(self, folder: &'static str) -> Chromium {
+        Chromium {
+            fallback_folder: Some(folder),
+            ..self
         }
     }
 
@@ -67,7 +80,18 @@ impl Chromium {
 
     /// Its data folder.
     pub fn root(&self) -> PathBuf {
-        self.data_dir.path().join(self.folder)
+        let base = self.data_dir.path();
+        let primary = base.join(self.folder);
+        if primary.is_dir() {
+            return primary;
+        }
+        if let Some(fallback) = self.fallback_folder {
+            let candidate = base.join(fallback);
+            if candidate.is_dir() {
+                return candidate;
+            }
+        }
+        primary
     }
 
     /// The key it locks its cookies with, which the platform asks the user

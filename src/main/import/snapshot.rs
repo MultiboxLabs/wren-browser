@@ -9,10 +9,22 @@ use std::path::{Path, PathBuf};
 use rusqlite::{Connection, OpenFlags, Params, Row};
 
 use super::source::{CookieCount, ReadError};
+use crate::platform;
 
 pub struct Snapshot {
-    folder: PathBuf,
+    // Declared before `_folder` so SQLite closes its file handle before
+    // `_folder`'s drop removes the temporary directory (otherwise Windows
+    // fails with ERROR_SHARING_VIOLATION and leaks the copied folder).
     pub db: Connection,
+    _folder: TempFolder,
+}
+
+struct TempFolder(PathBuf);
+
+impl Drop for TempFolder {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
 }
 
 impl Snapshot {
@@ -23,29 +35,19 @@ impl Snapshot {
         let hex: String = name.iter().map(|byte| format!("{byte:02x}")).collect();
         let folder = std::env::temp_dir().join(format!("wren-import-{hex}"));
         fs::create_dir(&folder)?;
-        let copy = folder.join("db");
-        let copied = (|| {
-            fs::copy(path, &copy)?;
-            for suffix in ["-wal", "-journal"] {
-                let beside = PathBuf::from(format!("{}{suffix}", path.display()));
-                if beside.is_file() {
-                    fs::copy(&beside, folder.join(format!("db{suffix}")))?;
-                }
+        let temp = TempFolder(folder);
+        let copy = temp.0.join("db");
+        fs::copy(path, &copy)?;
+        for suffix in ["-wal", "-journal"] {
+            let beside = PathBuf::from(format!("{}{suffix}", path.display()));
+            if beside.is_file() {
+                fs::copy(&beside, temp.0.join(format!("db{suffix}")))?;
             }
-            Ok::<_, std::io::Error>(())
-        })();
-        if let Err(error) = copied {
-            let _ = fs::remove_dir_all(&folder);
-            return Err(error.into());
         }
         // Not read-only: SQLite brings the copied log into the copy as it
         // opens it, which is a write, of the copy alone.
-        let db = Connection::open_with_flags(&copy, OpenFlags::SQLITE_OPEN_READ_WRITE)
-            .map_err(ReadError::from)
-            .inspect_err(|_| {
-                let _ = fs::remove_dir_all(&folder);
-            })?;
-        Ok(Snapshot { folder, db })
+        let db = Connection::open_with_flags(&copy, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+        Ok(Snapshot { db, _folder: temp })
     }
 
     /// Each row `sql` selects, as `each` makes it (none for a row it leaves
@@ -73,20 +75,34 @@ impl Snapshot {
     }
 }
 
-impl Drop for Snapshot {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.folder);
-    }
-}
-
 /// `path` opened as it is, for a count: never written, and with no lock
 /// taken, so what the source is writing now may be left out of it.
 pub fn glance(path: &Path) -> Result<Connection, ReadError> {
     existing(path)?;
-    Ok(Connection::open_with_flags(
+    match Connection::open_with_flags(
         immutable_uri(&path.to_string_lossy()),
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
-    )?)
+    ) {
+        Ok(db) => Ok(db),
+        // SQLite reports an exclusively locked file as SQLITE_CANTOPEN;
+        // probing with File::open distinguishes an open browser (`InUse`)
+        // while preserving macOS's `CannotOpen -> NoAccess` mapping.
+        Err(error)
+            if matches!(
+                &error,
+                rusqlite::Error::SqliteFailure(failure, _)
+                    if failure.code == rusqlite::ErrorCode::CannotOpen
+            ) =>
+        {
+            if let Err(io_error) = fs::File::open(path)
+                && platform::is_file_in_use(&io_error)
+            {
+                return Err(ReadError::InUse);
+            }
+            Err(error.into())
+        }
+        Err(error) => Err(error.into()),
+    }
 }
 
 // A SQLite `file:` URI for `path` with `immutable=1`, stripping Windows
@@ -228,5 +244,27 @@ mod tests {
         let result = glance(&db_path).and_then(|db| count(&db, "SELECT COUNT(*) FROM visits", []));
         let _ = fs::remove_dir_all(&folder);
         assert_eq!(result.unwrap(), 3);
+    }
+
+    #[test]
+    fn removes_temp_folder_after_closing_connection_on_drop() {
+        let mut nonce = [0u8; 8];
+        getrandom::fill(&mut nonce).unwrap();
+        let hex: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let folder = std::env::temp_dir().join(format!("wren-snapshot-drop-{hex}"));
+        fs::create_dir(&folder).unwrap();
+        let db_path = folder.join("History");
+        {
+            let db = Connection::open(&db_path).unwrap();
+            db.execute("CREATE TABLE urls (id INTEGER PRIMARY KEY)", [])
+                .unwrap();
+        }
+
+        let snapshot = Snapshot::of(&db_path).unwrap();
+        let copy_folder = snapshot._folder.0.clone();
+        assert!(copy_folder.is_dir());
+        drop(snapshot);
+        assert!(!copy_folder.exists());
+        let _ = fs::remove_dir_all(&folder);
     }
 }

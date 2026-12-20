@@ -49,6 +49,9 @@ const SOURCE_ICON_SCALE: f64 = 2.0;
 /// What the user must allow for Wren to read what macOS keeps from it.
 const FULL_DISK_ACCESS: &str = "fullDiskAccess";
 
+/// The source browser holds its databases exclusively open (Windows).
+const BROWSER_OPEN: &str = "browserOpen";
+
 /// What the page is told of spaces that can be counted only as they come
 /// over (`SpaceSurvey::Locked`).
 const LOCKED: &str = "locked";
@@ -156,6 +159,7 @@ pub fn sources(
                     let (profiles, access) = match source.profiles() {
                         Ok(found) if !found.is_empty() => (found, None),
                         Err(ReadError::NoAccess) => (Vec::new(), Some(FULL_DISK_ACCESS)),
+                        Err(ReadError::InUse) => (Vec::new(), Some(BROWSER_OPEN)),
                         _ => return None,
                     };
                     // Each with its picture's PNG, read here, off the main
@@ -287,7 +291,13 @@ fn listed_survey(icons: &Icons, survey: Survey) -> ListedSurvey {
                 enabled: extension.enabled,
             })
             .collect(),
-        access: survey.no_access.then_some(FULL_DISK_ACCESS),
+        access: if survey.no_access {
+            Some(FULL_DISK_ACCESS)
+        } else if survey.in_use {
+            Some(BROWSER_OPEN)
+        } else {
+            None
+        },
     }
 }
 

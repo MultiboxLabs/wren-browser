@@ -52,6 +52,7 @@ impl Engine for Gecko {
         let (bookmarks, history) = match &places {
             Ok(db) => (places::bookmark_count(db), places::history_count(db)),
             Err(ReadError::NoAccess) => (Err(ReadError::NoAccess), Err(ReadError::NoAccess)),
+            Err(ReadError::InUse) => (Err(ReadError::InUse), Err(ReadError::InUse)),
             Err(_) => (Ok(0), Ok(0)),
         };
         survey.bookmarks = survey.count(bookmarks);

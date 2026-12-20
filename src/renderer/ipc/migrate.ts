@@ -30,6 +30,9 @@ export type SourceProfile = {
   picture?: string;
 };
 
+/** Why some or all of a source's data could not be read yet. */
+export type AccessNeeded = "fullDiskAccess" | "browserOpen";
+
 /** A browser installed that the user may bring their things over from. */
 export type MigrateSource = {
   id: string;
@@ -39,8 +42,8 @@ export type MigrateSource = {
   /** It keeps spaces, with their pinned tabs, which come over as Wren's. */
   keepsSpaces: boolean;
   profiles: SourceProfile[];
-  /** Its profiles could not be read: macOS keeps them from Wren until the user allows it. */
-  access?: "fullDiskAccess";
+  /** Its profiles could not be read: macOS keeps them from Wren, or the browser holds them open on Windows. */
+  access?: AccessNeeded;
 };
 
 /** What may be brought over, in the order it is. */
@@ -68,8 +71,8 @@ export type Survey = {
   /** Sites signed in to. */
   cookies?: number;
   extensions?: StoreExtension[];
-  /** Why some things could not be read: macOS keeps them from Wren until the user allows it. */
-  access?: "fullDiskAccess";
+  /** Why some things could not be read: macOS Full Disk Access, or the browser holds its files open on Windows. */
+  access?: AccessNeeded;
 };
 
 /** What the user chose to bring over. */
