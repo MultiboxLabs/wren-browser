@@ -2,13 +2,14 @@
 
 ## Progress and current state
 
-- **Status.** in progress. Stages 1 to 3 are done. Stage 4 has two leftovers.
+- **Status.** in progress. Stages 1 to 4 are done. Stage 5 is next.
 - **Completed commits.**
   - Stage 1, `chore: rewrite the agent rules`, committed at the user's word once they had the wording to read. Proof: written, and `bun run check`, `bun run test:ts` and `bun run format` exit 0 on this Mac. It changes documents, skills and the paths in a few comments, so it was not run on Windows.
   - Stage 3, no commit. Four runs of one task (a React menu with its IPC pair, a change of mind to the native menu, then a request to clean up), by Gemini 4 Neon in Antigravity and Claude Opus 5.5 in Devin, both at high, under the rules before Stage 1 and after it. All four ended with working, rightly placed code and nothing left of the first design, so the task was too small to bring the failure back, and cannot show the new rules prevent it. Under the new rules both models read the folders' rules and the workflow before their first edit, read the whole change with `git status -uall` against them, and reported proof levels apart. Opus asked before building a second menu, and Neon offered a second reader after the change of mind. Two misses under them: Neon left a row of `src/main/README.md` stale, and Opus offered no reader. The next Windows plan is the real measurement.
+  - Stage 4, `chore: shrink the completed plans to records`. The user declined the second reader's test on the two old commits, so `.agents/skills/structure-review/` is untested.
   - `7ba5633a` `chore: make the boundary check catch what it missed`. The rules moved to `scripts/boundaries.ts` with a fixture each in `scripts/boundaries.test.ts`, and the platform crates are read from `Cargo.toml`. Proof: `bun run check` and `bun run test:ts` exit 0 on this Mac and on the Windows laptop, and a planted grouped import and `objc2_app_kit` use fail the check.
   - `0aff10df` `chore: fail the check on unused locals`. Two were unused. Same proof.
-- **Next step.** Stage 4's leftovers: shrink the completed plans to records, and test the second reader on the two old commits, which spawns, so ask. Then Stage 5.
+- **Next step.** Stage 5: write the follow-up plan and get it approved.
 - **Who wrote this.** A council of four agents on four models, over three rounds. All three members signed this plan after their changes went in. The brief, fact sheet, papers and votes are in `.agent/local/council/`, which is gitignored because the transcripts it quotes hold machine details.
 
 ## Goal and non-goals

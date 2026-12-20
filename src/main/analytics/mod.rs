@@ -1,5 +1,5 @@
-// Usage data, sent to PostHog (.agent/plans/analytics.md): whether people
-// keep using Wren, how it holds up, and which of its own features they use.
+// Usage data, sent to PostHog: whether people keep using Wren, how it holds
+// up, and which of its own features they use.
 // Only what `Event` names is counted, never what is browsed: no address,
 // title, text typed or name of the user's. Stable and Beta send; Dev builds
 // and performance runs do not, nor any while the user has turned it off
