@@ -22,4 +22,4 @@ A fork that you distribute must have its own name and icons. Distributing one al
 
 - the name, and every file in `branding/`;
 - `bundleId`, `displayName`, `copyright` and the Sparkle feed and key (`SUFeedURL`, `SUPublicEDKey`) in each `wren-app*.json`;
-- the product name, company name, copyright and help address in `src/main/channel.rs`.
+- the product name, company name, copyright and help address in `src/main/app/channel.rs`.
