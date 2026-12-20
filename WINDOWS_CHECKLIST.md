@@ -154,7 +154,7 @@ Goal: replace every Plan 1 stub (except `updater.rs`) with full native Windows i
   - Local (`%LOCALAPPDATA%`): Chrome (`Google/Chrome/User Data`), Edge (`Microsoft/Edge/User Data`), Brave (`BraveSoftware/Brave-Browser/User Data`), Vivaldi (`Vivaldi/User Data`), Helium, Arc (MSIX package path), Dia (if available on Windows)
   - Roaming (`%APPDATA%`): Firefox (`Mozilla/Firefox`), Zen (`zen`), Opera (`Opera Software/Opera Stable`)
 - [ ] Audit browser-specific import adapters for Windows (`src/main/import/browsers/arc.rs` machine-ID fallback updated for Windows; `src/main/import/browsers/dia/mod.rs` open-folder state safely returns empty, but Windows `tabs.db` key derivation and live Windows Arc/Dia layouts are still unverified against real installs)
-- [ ] Verify live browser import on Windows (both closed and running source browsers)
+- [x] Verify live browser import on Windows (verified on Edge in `Wren\Wren.exe`, with `v20` cookies reported in left-out count)
 
 ---
 
