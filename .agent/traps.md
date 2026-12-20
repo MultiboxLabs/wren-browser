@@ -34,6 +34,7 @@ For Wren Runtime and Chromium traps, check `.wren/runtime/AGENTS.md` and `.wren/
 
 ## Builds, tests and releases
 
+- **Code for one platform passes every check on the other.** On a Mac, `bun run check` and `bun run test:cargo` never compile code behind `cfg(target_os = "windows")`, and a Windows machine never compiles the Mac's. Its errors and warnings show only on its own platform, or in CI's job for it after a push. Check it there before committing ([workflow.md](workflow.md#verification-ladder)).
 - **Bare `cargo check` fails on a fresh checkout.** `src/main/app/strings.rs` is generated and gitignored. Run `bun run check` or `bun run test:cargo`, both of which run `scripts/strings.ts` first.
 - **`cargo test` fails to load Wren Runtime's framework.** A test binary sits outside `Wren.app`, so `.cargo/config.toml` sets `DYLD_FRAMEWORK_PATH` to `.wren/runtime`. Run `bun run test:cargo`, and never copy or symlink the framework into `target/`.
 - **Local Stable or Beta builds keep prompting for the Keychain, or passkeys stop working locally.** Ad hoc builds get a new signature on every rebuild, which makes macOS re-prompt for "Wren Safe Storage", and ad hoc signing strips the passkey entitlement and provisioning profile. Use the Dev channel for local work. See [docs/development.md](../docs/development.md#build-channels) when testing passkeys locally.

@@ -31,7 +31,15 @@ These do not bend.
 - **Never name a browser Wren takes its design from,** in code, comments, commits, plans or the UI. Describe the behaviour instead. Naming a browser Wren imports from, as `src/main/import/` does, is fine.
 - **User-only actions.** Never run `bun run publish` without `--dry-run`, and run `--dry-run` only when the user asks. Never push unless the user asks. Never launch `Wren.app` or `Wren\Wren.exe` on screen (`bun run dev`, `bun run start`, `bun run test:perf`) without asking first, as the user tests UI changes themselves.
 - **Public OSS git hygiene.** Check `git branch --show-current` and `git diff --stat` before committing, and commit only your own files. Never add a `Co-Authored-By` trailer. Never commit secrets, personal paths, signing identities, machine details (hostnames, IPs, usernames, hardware) or closed-source Wren Runtime internals, in code, docs, plans or commit messages. Refer to machines generically, as "this Mac" or "the Windows laptop".
-- **Honest proof.** Judge every command by its exit code. Keep proof levels distinct: written, checked (`bun run check`), unit-tested (`bun run test:ts`, `bun run test:cargo`), live-tested (`test:e2e`, `test:drags` or `test:perf`) or checked by the user in a window. Never claim a change was seen running if it wasn't.
+- **Honest proof.** Judge every command by its exit code. Keep proof levels distinct: written, checked (`bun run check`), unit-tested (`bun run test:ts`, `bun run test:cargo`), live-tested (`test:e2e`, `test:drags` or `test:perf`) or checked by the user in a window, on each platform the code compiles for. Never claim a change was seen running if it wasn't.
+
+## How rules change
+
+The hard rules above never bend. The structure rules in the folders' `README.md`s (layers, call direction, layout, renderer conventions) can change, and each says why it exists.
+
+- **Reword a rule rather than work around it.** When a structure rule blocks a design that serves its reason better, propose new wording to the user. Once they approve, change the `README.md`, and the rule's check in `scripts/check-boundaries.ts` if it has one, in the same commit as the code.
+- **No exceptions in code.** No allowlists in the checks and no "allowed here because" comments. A case that needs one rewords the rule to cover it.
+- **Never break a rule silently.** A plan names each rule its design changes, as a decision.
 
 ## Engineering mindset
 
@@ -44,7 +52,7 @@ These do not bend.
 
 ## Conventions
 
-- **Main process layout.** Follow [src/main/README.md](src/main/README.md) and each folder's `README.md`. Handlers translate, actions are `part::action(state, …)` and count once, and `src/main/tabs/roles.rs` is the sole table of what each tab is.
+- **Main process layout.** Follow [src/main/README.md](src/main/README.md) and each folder's `README.md`. Handlers translate, actions are `part::action(state, …)` and count once, and `src/main/tabs/roles.rs` is the sole table of what each tab is. Code for one platform goes in files of its own ([Code for one platform](src/main/README.md#code-for-one-platform)).
 - **Change both sides of IPC together.** Pair every change in `src/main/ipc/<name>.rs` with `src/renderer/ipc/<name>.ts` in the same commit.
 - **UI text lives in `src/strings/en/`.** Read every string by its whole path (`strings.file.group.key` or `strings::file::group::KEY`) so `bun run check` sees it ([docs/development.md](docs/development.md#the-uis-text)).
 - **Import by `@/` across renderer folders.** Use `@/` for anything outside the file's own folder and `./` within it, never `../`.

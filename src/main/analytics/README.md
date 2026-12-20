@@ -17,4 +17,4 @@ A part. It is what Wren counts and sends, and its crash reports. [The main proce
 
 - **Only what `Event` names is counted, never what is browsed.** No address, title, text typed or name of the user's leaves the app.
 - **Sending never waits on the network.** It happens on a thread of its own.
-- **A Dev build and a performance run send nothing.**
+- **A Dev build and a performance run send nothing,** so working on Wren never counts as using it.

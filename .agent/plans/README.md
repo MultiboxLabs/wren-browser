@@ -9,7 +9,8 @@ Write for an agent resuming after compaction with only the plan and the code.
 - **Progress and current state.** Put this at the top and update it after every stage, commit or decision change. Include status (`proposed`, `approved`, `in progress`, `completed` or `rejected`), completed commits, settled decisions and the exact next step.
 - **Goal and non-goals.** State what happens today, what changes after and what stays out of scope.
 - **Read first.** Name the key files and what each holds today.
-- **Decisions.** List only choices that need the user's input or carry real trade-offs. Number each one and recommend an answer with its reason.
+- **Decisions.** List only choices that need the user's input or carry real trade-offs. Number each one and recommend an answer with its reason. A design that changes a structure rule in a folder's `README.md` names the rule and its new wording as a decision.
+- **Where it lands.** Name the part or layer for each new file, `State` field, and call between parts or layers, with the reason, checked against `src/main/README.md` or `src/renderer/README.md`. Re-check it whenever a decision changes, as a new design can move where code belongs.
 - **Stages or rounds.** Use natural milestones for `Plan` mode, or numbered slices with hypotheses and findings for `Iterative` mode.
 - **Verification.** Name the checks (`bun run check`, `bun run test:cargo`, `bun run test:e2e`, `bun run test:perf`) and what the user should try in `Wren.app`.
 
@@ -39,6 +40,11 @@ Today a space playing sound shows its speaker icon only on the tab row inside th
 ## Decisions
 
 1. **Muted tabs.** Show the dot only when `audible && !muted`, or whenever `audible` is true? **Recommendation.** `audible && !muted`, so a muted space stops asking for attention.
+
+## Where it lands
+
+- Whether a space is audible: `TabsStore` in `src/renderer/state/tabs.ts`, which already holds every space's tabs. The main process sends nothing new.
+- The dot: `space-switcher.tsx`, which draws each button.
 
 ## Stages
 
@@ -70,6 +76,10 @@ Make folder open and close motion match the sidebar's row settle feel without dr
 
 - Does height animation drop frames when a folder holds 30 pins?
 - Should child rows fade in together or stagger slightly?
+
+## Where it lands
+
+- The curve: the shared spring preset in `src/renderer/utils/motion.ts`, not a value of the folder's own.
 
 ## Round 1
 

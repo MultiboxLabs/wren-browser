@@ -23,6 +23,7 @@ Match macOS System Settings and menu phrasing so Wren sits beside native apps wi
 - **Ellipses.** End commands that open a form or check (`New Profile…`, `Check for Updates…`) and input placeholders (`Search…`) with the single ellipsis character `…`, never three dots.
 - **Icon buttons.** Reuse one string for both the tooltip and `aria-label`, with no full stop.
 - **Voice.** Address the person as "you" and "your" and call the browser Wren. Never say "the app", "the browser", "the user", or code terms (`Browser`, `web view`, `IPC`). Keep errors and prompts calm, with no exclamation marks, jokes, "Oops", or emoji.
+- **Windows.** Where Windows says it differently, give the Windows text a key of its own beside the macOS one, as `showInFinder` and `showInExplorer` are. Windows apps say Exit (not Quit Wren), Ctrl+T and Ctrl+Shift+N (not ⌘ symbols), File Explorer (not Finder), and Settings.
 - **Settings and choices.** Name the feature people recognise (such as "ad blocker" or "password manager") and say what happens when turned on and what happens to existing data when turned off. Avoid "Off, ..." sentence openers.
 
 ## Public docs and release notes

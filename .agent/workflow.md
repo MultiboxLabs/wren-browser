@@ -19,7 +19,7 @@ Use for small, clear fixes, doc edits or focused cleanups where the cause and fi
 Use for medium or large work whose scope can be surveyed once up front, such as a new feature, a cross-cutting refactor or a runtime upgrade.
 
 1. **Investigate first.** Read the relevant Rust, React and `.wren/runtime/` files directly. If a task describes a bug or missing Wren Runtime capability, check the code and `.wren/runtime/include/` before assuming a workaround is needed.
-2. **Write one short living plan** in `.agent/plans/<name>.md` (see [plans/README.md](plans/README.md)). Cover the goal, non-goals, key files, only the decisions that actually need user input (each with a recommendation), natural stages and how you will verify it. Settle anything cheap to confirm by reading the code, and leave minor implementation details open until you are editing.
+2. **Write one short living plan** in `.agent/plans/<name>.md` (see [plans/README.md](plans/README.md)). Cover the goal, non-goals, key files, where each new piece lands, only the decisions that actually need user input (each with a recommendation), natural stages and how you will verify it. Settle anything cheap to confirm by reading the code, and leave minor implementation details open until you are editing.
 3. **Get one approval.** Present the plan and its decisions, and wait for the user to approve before starting.
 4. **Carry it out end to end.** Once approved, work straight through the stages without pausing after each one, updating the plan on disk as reality settles open details. Interrupt the user only for a new design decision, an unrelated subsystem refactor, a real blocker or a visual check in `Wren.app`.
 
@@ -30,6 +30,7 @@ Use when step 2 depends on seeing step 1, such as visual styling, sidebar motion
 1. Start a short living plan in `.agent/plans/<name>.md` with the goal, open questions and the first concrete slice.
 2. Carry out the slice, collect real evidence, and update the plan with what you learned and what comes next.
 3. Review findings with the user and repeat until the behaviour or look settles. Once it settles, do a cleanup pass to remove leftover experiments before the final commit.
+4. When a round adds main-process files, `State` fields or calls between parts or layers, review where they sit against the `README.md`s before committing, apart from the look. A look the user approves says nothing about where its code belongs.
 
 ### Compaction-safe living plans
 
@@ -46,6 +47,7 @@ Chat context can compact at any point. Treat the active file in `.agent/plans/<n
 - **Refactor before stacking.** If the area you are changing is tangled or holds duplicated logic, clean it up first, ideally in its own commit before the feature commit.
 - **Ask before cross-cutting refactors.** If a clean fix wants to reshape an unrelated part of the app, explain what you found and ask whether to do it now or leave it for later.
 - **Review the whole diff.** Before handing off or committing a complex change, read the full `git diff` critically for broken invariants, stale comments, missed IPC pairs or regressions on nearby paths.
+- **Change rules by approval, never by exception.** When a design needs a structure rule in a `README.md` changed, make the new wording a decision in the plan. Once approved, change the rule, and its check if it has one, in the same commit as the code. Never add an allowlist or an "allowed here" comment ([AGENTS.md](../AGENTS.md#how-rules-change)).
 - **Never walk past a real bug.** Fix it immediately if trivial and clearly safe. Otherwise tell the user what you spotted so it isn't lost.
 
 ## Verification ladder
@@ -58,6 +60,7 @@ Run the narrowest checks that actually verify what you changed while iterating, 
 | Renderer UI, styles or `src/strings/`              | `bun run check && bun run test:ts && bun run format`                                                                                  | `bun run test:e2e` (or `--scenario <name>`) if sidebar, drags, peeks, spaces, omnibox, find or downloads UI changed. Ask before `bun run test:perf` if sidebar render cost changed |
 | Main process (`src/main/`)                         | `bun run check && bun run test:cargo && bun run format`                                                                               | `bun run test:e2e` if tabs, pins, peeks, spaces, omnibox, find, downloads or sidebar drops changed                                                                                 |
 | IPC pair (`src/main/ipc/` and `src/renderer/ipc/`) | Read both sides to confirm matching names and shapes, then `bun run check && bun run test:ts && bun run test:cargo && bun run format` | `bun run test:e2e` if covered browser messages changed                                                                                                                             |
+| Code only one platform compiles                    | The main process row on this machine, then `bun run check && bun run test:cargo` on that platform                                     | Record the proof level per platform. For Windows from this Mac, `.agent/local/notes.md` says how to reach a Windows machine, if there is one                                       |
 | `extensions/wren-components/chrome-pages/`         | `bun run check && bun run format`                                                                                                     | `bun run check` runs `scripts/check-chrome-pages.ts` against `.wren/runtime/`                                                                                                      |
 
 - `bun run test:e2e` builds Dev `Wren.app` and runs scenario checks (`sidebar-drags`, `peeks`, `spaces`, `omnibox-find`, `downloads`) behind your windows, confirming every open tab has a row (`bun run test:drags` runs `sidebar-drags` alone; pass `--quick` for faster local rebuilds).

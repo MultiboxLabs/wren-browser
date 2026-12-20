@@ -2,11 +2,13 @@
 
 ## Progress and current state
 
-- **Status.** in progress (Stage 1 done)
+- **Status.** in progress (Stages 1 and 2 done)
 - **Completed commits.**
   - `715e18cd` `fix: gate windows-only context menu code and drop dead macos menu helpers` (macOS warnings gone; dead `show_download_menu`, `show_permission_menu` and `show_site_menu` removed)
   - `eb05cc20` `chore: split context menus into a file per platform` (`ipc/context_menu/{mod,macos,windows}.rs`, `shortcuts/labels.rs`). This was an interim step. Stage 3 moves the code into `platform/` and deletes `ipc/context_menu/` and `shortcuts/labels.rs`.
   - Stage 1, `chore: make clippy warnings fail bun run check`. Proof: `bun run check`, `bun run test:cargo` and `bun run format` exit 0 on macOS; `bun run check` and `bun run test:cargo` exit 0 on Windows, with no Windows-only warnings to fix.
+  - Stage 2, `chore: say how rules change and where code for one platform goes`. Docs only. Proof: `bun run check` and `bun run format` exit 0.
+- **Rules the tree still breaks, until their stage lands.** Stage 2 wrote the rules first, so these are known and planned, not silent: `ipc/menu.rs` calls `app::run_menu_command` (layers never call the core; Stage 4). `menus/` shows menus and has `#[cfg]` (Stage 3, and `menus/download.rs` in Stage 5). `platform/context_menu.rs` has fallbacks and `allow(dead_code)` for a one-platform interface (Stage 3). The older `allow`s and `cfg`s in function bodies (Stage 5). `not(target_os = "macos")` for Windows-only code (Stages 3 to 5, wherever each is touched). Renderer platform checks, swallowed rejections and platform overrides in shared CSS (Stages 7 and 8).
 - **Settled decisions.**
   1. **Context menus are a `platform/` interface.** It is implemented with Wren Runtime's context menus on every platform except Windows, which uses our own Fluent engine. Whatever needs `State` (owner window, look, keys, Mini Wren item, what a choice does) stays outside `platform/` and is passed in. This fits the purpose of the rule that `platform/` never uses Wren Runtime, though not its current wording. Stage 2 rewords the rule to say what it means: `platform/` holds what differs by platform; parts call Wren Runtime directly where it does the same on every platform; where a platform replaces Wren Runtime's version, the interface goes in `platform/` and the other platforms' implementations call Wren Runtime.
   2. **The CSS split is in this plan** (Stage 8). It changes no look: both platforms must render as before.
@@ -18,7 +20,7 @@
   8. **Naming: one main menu, shown two ways.** `menus/main_menu.rs` becomes the folder `menus/main_menu/` (`mod.rs`, `submenus.rs`, `front.rs`, `popup.rs`). "App menu" means only macOS's app menu, the menu bar's first menu (Apple's term, `strings.menus.app`). The Windows one is "the main menu's popup" in code. Its button keeps its on-screen label, "Wren Menu".
   9. **Decision 4: A.** "Exit" on Windows.
   10. **Decision 5: A.** The Fluent engine stays in this repo: it is Wren Browser's own.
-- **Next step.** Stage 2, the guidelines.
+- **Next step.** Stage 3, context menus as a `platform/` interface.
 - **Windows checks.** `.agent/local/notes.md` (gitignored) says how to reach the Windows laptop, and `.agent/local/win.sh` syncs this Mac's commits there as git bundles (`sync`, or `sync --wip` to check before committing) and runs checks there (`run`). Use your own Rex session on the laptop, as the notes say.
 - **Resuming after compaction.**
   - Read `AGENTS.md`, `.agent/workflow.md` and this plan in full first. Then `.agent/local/notes.md`, if present.
@@ -172,6 +174,7 @@ Write these first, so the stages after them follow them.
 7. **`.claude/skills/writing/SKILL.md`** (load the skill before editing it): Windows wording, such as Exit (Decision 4), Ctrl+ rather than ⌘, File Explorer, and Settings.
 8. **`.agent/traps.md`**: on macOS, `bun run check` never compiles Windows-only code, and before Stage 1 it passed with warnings.
 9. **`AGENTS.md`**: besides item 0, add at most one pointer to "Code for one platform". It stays short.
+10. **Done.** Item 0 also gave reasons to the three README rules that lacked one (`db/`, `pages/`, `analytics/`). The core rule and call-direction line name "the main menu's popup in `menus/`" rather than `popup.rs`, which Stage 4 creates; Stage 4 may name the file once it exists.
 
 ### Stage 3: Context menus as a `platform/` interface
 

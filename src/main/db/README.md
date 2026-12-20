@@ -15,5 +15,5 @@ A layer. It is what Wren keeps on disk. [The main process](../README.md) says wh
 ## Rules
 
 - **It calls no part and no other layer.** A part calls it, and tells the windows itself.
-- **It is used on the main thread only.**
+- **It is used on the main thread only.** `Db` is a field of `State`, which only the main thread holds.
 - **A change to the tables is a new migration.** A step that has shipped is never edited, as a database from an older version has already run it.

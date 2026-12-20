@@ -41,14 +41,14 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 Ask these in order, and stop at the first yes.
 
 1. **Is it the app's state, startup, or the hand-off of a Wren Runtime callback or a main menu command?** It goes in `app/`.
-2. **Does it exist only to talk to something outside the main process?** That is telling a page, reading its call, listing a native menu, reading or writing what Wren keeps on disk, serving `wren://`, or asking the operating system for what Wren Runtime doesn't give. It goes in that layer, in the file of the part it carries.
+2. **Does it exist only to talk to something outside the main process?** That is telling a page, reading its call, listing a native menu, reading or writing what Wren keeps on disk, serving `wren://`, or reaching what differs by platform. It goes in that layer, in the file of the part it carries.
 3. **Otherwise it is behaviour.** It goes in the part it is about. When it is about two parts, it goes in the one whose rule it applies. A drop into the pins is the sidebar's to decide and the pins' to carry out.
 
 To tell 2 from 3, ask whether the code would still be needed if the same thing were asked another way, by a menu, a key, Chromium or startup. If it would, it is behaviour, and the layer calls the part for it.
 
 Reading another browser's files is `import/`'s behaviour, and sending what Wren counts is `analytics/`'s, so neither is a layer.
 
-Wren Runtime is not a layer. Every part calls it, and what it does is the same on every platform. Code that calls it is behaviour, even when what it reaches is the system's. `clipboard.rs` writes the system clipboard through `MainThread::write_clipboard`, and is a part. `platform/` holds only what Wren reaches without Wren Runtime.
+Wren Runtime is not a layer. Every part calls it, and where it does something the same way on every platform, code that calls it is behaviour, even when what it reaches is the system's. `clipboard.rs` writes the system clipboard through `MainThread::write_clipboard`, and is a part. `platform/` holds what differs by platform, so that no part has to ask which one it runs on. Where a platform replaces Wren Runtime's version of something with its own, as Windows does with context menus, the interface goes in `platform/`, and the other platforms' implementations call Wren Runtime.
 
 Code that fits no folder's README is a new part. Don't stretch a part to hold it.
 
@@ -57,8 +57,18 @@ Code that fits no folder's README is a new part. Don't stretch a part to hold it
 1. A part calls other parts, and any layer. An action that saves calls `db/`, and one that tells every window calls `ipc/`.
 2. `ipc/` and `menus/` call parts, as that is how a page or a menu asks for something. `ipc/` also calls `menus/`, to show the menu a page asks for. `menus/` never calls `ipc/`. Both may read `db/` for what they list, and call `pages/` and `platform/`.
 3. `db/`, `pages/` and `platform/` call no part and no other layer. They may use the core's `app::channel`, which says which build this is, `app::strings`, the UI's text, and `app::main_thread`, which carries main-thread values across worker threads.
+4. No layer calls the core. Layers use only its `State`, `strings`, `channel` and `main_thread`. The one call in is the main menu's popup in `menus/`, which hands a chosen command to `app::commands::menu_command`, as the core's rule 4 says. A layer that calls the core makes the core and the layer need each other.
 
 `scripts/check-boundaries.ts` (run by `bun run check`) enforces rule 3 and checks that `menus/` never calls `ipc/`. Read any new `use crate::` line against the rest in review.
+
+## Code for one platform
+
+On a Mac, `bun run check` never compiles code that only Windows builds, and the reverse. Code for one platform has to be easy to see, so that nothing is left behind on the other.
+
+1. **Split by file, not by line.** A part or layer with code for one platform puts it in a file of its own (`<name>/macos.rs`, `<name>/windows.rs`), behind one `#[cfg]` on its `mod` line. Where each platform has its own version, every file exports the same names.
+2. **`#[cfg]` goes on items,** such as a `mod`, a `use`, a `const` or a struct field, never on a block or statement inside a function body. Tests too: write one test for each platform. `cfg!()` in an expression is fine, as both branches compile everywhere.
+3. **No placeholders, and no `allow(dead_code)` to quiet another platform's build.** A function only one platform calls is gated with that platform's code. A placeholder that does nothing hides that the other platform lacks the thing.
+4. **Windows-only code says `cfg(target_os = "windows")`,** not `not(target_os = "macos")`, so that a Linux build gets no Windows code.
 
 ## Rules for layers
 
@@ -82,3 +92,4 @@ Code that fits no folder's README is a new part. Don't stretch a part to hold it
 1. `app/mod.rs` holds `State` and startup. `app/callbacks.rs` holds Wren Runtime's callbacks. `app/commands.rs` holds the main menu's commands. `app/channel.rs` says which build this is. `app/main_thread.rs` carries main-thread values across worker threads. `app/strings.rs` is the UI's text, which `scripts/strings.ts` generates from `src/strings/`.
 2. A callback or a command hands off. It may find the window or the Browser an event is for, and call several parts in turn. A test of the app's state that picks what happens is a rule, and a rule is a part's. Move it to the part, and have the callback call it.
 3. What must wait until Chromium's call is over waits in the part. `popover`, `context_menu`, `fullscreen`, `quit_prompt` and `quit_committed` run while Chromium waits, and a change to a Browser, a tab or a popover fails there (`.wren/runtime/AGENTS.md`). The part's function answers at once and puts that work off with `MainThread::later`.
+4. Main-menu commands enter the core one way. They come through Wren Runtime's menu callback, or, on a platform with no menu bar, through the main menu's popup in `menus/`, which hands the command chosen to `app::commands::menu_command`. A command then runs the same however it was chosen.

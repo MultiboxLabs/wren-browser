@@ -15,5 +15,5 @@ A layer. It serves `wren://`. [The main process](../README.md) says what a layer
 
 ## Rules
 
-- **It calls no part and no other layer.**
+- **It calls no part and no other layer,** so a part can call it without the two needing each other.
 - **A page in the renderer needs a `Page` here.** The build fails without one.
