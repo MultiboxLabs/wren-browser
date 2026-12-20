@@ -94,7 +94,7 @@ Goal: build the Windows-specific UI surfaces (Window Control buttons and menu ba
 - [x] Finalise Window Control button placement across all four window types:
   - Main browser window (top address bar vs sidebar address bar, sidebar open vs collapsed)
   - Mini Wren (coordinating with top-right `OpenButton`)
-  - Settings window (`WindowSize::FixedWidth` — non-maximizable variant, coordinating with top-right `PaneToolbar`)
+  - Settings window (fixed width on macOS; `WindowSize::Resizable` with Maximize/Restore & Snap Layouts on Windows/other platforms, coordinating with top-right `PaneToolbar`)
   - Onboarding window (`WindowSize::Fixed` — non-maximizable variant)
 - [x] Expose `window.close` IPC on Settings and Onboarding windows (`handle_page` / `PageRef` in `src/main/ipc/window.rs`), not only browser/Mini Wren windows
 - [x] Add cross-platform maximized-state observation (`is_maximized` / `watch_maximized` on `PageWindow`, `false` / no-op on macOS) plus minimize, maximize/restore, and maximized-state IPC in `src/main/ipc/window.rs` and `src/renderer/ipc/window.ts`
@@ -114,17 +114,17 @@ Goal: build the Windows-specific UI surfaces (Window Control buttons and menu ba
   - Spaces, History (Back, Forward, Home, History, Clear Browsing Data), Tab (Select Next/Previous, Duplicate, Mute Site, Group Tab, Move Tab Up/Down, Close Other Tabs, Close Tabs Below), Window (Downloads, Extensions, Password Manager, Task Manager), and Debug-only Development menu (Toggle UI DevTools, Reload UI, Open Peek Tab, Reset Onboarding)
 - [x] Handle Updates controls in Settings (`src/renderer/pages/settings/panes/updates.tsx`) while the Windows updater is deferred (`status === null`: decide whether to hide or disable Update Channel and Automatic Updates controls)
 - [x] Fix cold-launch taskbar Jump List race (`Wren_SetDockMenu` firing `on_menu_command` right after `on_ready` before async `ui_profile` finishes in `src/main/app/callbacks.rs`), and verify Jump List works when running, during onboarding, and from a cold start
-- [ ] Decide default-browser UX before the Windows installer exists (`urlSchemes` / `documentTypes` are ignored on Windows, so Windows Settings needs registry registration before Wren appears as a default-browser choice; also verify `.html` file launch delivers a URL to `openURLs`)
+- [x] Decide default-browser UX before the Windows installer exists: keep Onboarding (`makeBodyWindows`), Library card, and Settings wired as-is; defer `.html`/Default Apps registry verification to the Windows installer work
 
 ### Windows shortcuts UI, visual & interaction polish
 
-- [ ] Widen `ShortcutField` (`src/renderer/components/settings/shortcut-field.tsx` hardcodes `w-18` / 72px, which clips `Ctrl+Shift+I` and `Alt+Shift+Down`)
-- [ ] Fix `keyOfCode` in `src/renderer/utils/shortcut.ts` so Windows shortcut recording matches Wren Runtime's US-layout physical key mapping (`WrenKeyboard.h`) rather than applying `getLayoutMap()` on non-US Windows layouts
+- [x] Widen `ShortcutField` (`src/renderer/components/settings/shortcut-field.tsx` uses `--settings-shortcut-width`: `72px` macOS / `132px` Windows, fitting `Ctrl+Shift+I` and `Alt+Shift+Down`)
+- [x] Fix `keyOfCode` in `src/renderer/utils/shortcut.ts` so Windows shortcut recording matches Wren Runtime's US-layout physical key mapping (`WrenKeyboard.h`) rather than applying `getLayoutMap()` on non-US Windows layouts
 - [x] Define `--window-corner` for Windows in `src/renderer/index.css` (rounded on Windows 11 when restored; generalize `[data-full-screen]` and add `[data-maximized]` -> `0px` outside macOS too)
-- [ ] Replace or adapt hardcoded macOS traffic-light circles in `src/renderer/pages/settings/panes/window-preview.tsx` and audit unnecessary top-left traffic-light clearance in `src/renderer/components/library/library.tsx` and `src/renderer/components/settings/frame.tsx` when `hasNativeWindowButtons()` is false
-- [ ] Tune backdrop / space background and `:root:not([data-glass])` CSS fallback in light & dark mode, active & inactive windows (note from Plan 1 smoke test: verify whether `DWMWA_SYSTEMBACKDROP_TYPE` + `DwmExtendFrameIntoClientArea(-1)` composes transparency through Chromium's `WebView` or should use a solid fallback, and prevent DWM's unclickable ghost caption buttons from showing behind transparent top-right areas on Settings and Onboarding windows)
-- [ ] Audit Windows typography (`Segoe UI` weights/sizing/smoothing), scrollbars, `.drag` / `.no-drag` regions (including title bar double-click to maximize), and DPI scaling (`100%`, `125%`, `150%`, `200%`, mixed-DPI multi-monitor)
-- [ ] Review macOS-only acknowledgements and copy (`src/renderer/pages/settings/links.ts` Sparkle entry, `src/strings/en/settings.json` such as Sign in with Apple, and any remaining macOS keycaps/wording)
+- [x] Replace or adapt hardcoded macOS traffic-light circles in `src/renderer/pages/settings/panes/window-preview.tsx` and audit unnecessary top-left traffic-light clearance in `src/renderer/components/library/library.tsx` and `src/renderer/components/settings/frame.tsx` when `hasNativeWindowButtons()` is false
+- [x] Tune backdrop / space background and `:root:not([data-glass])` CSS fallback in light & dark mode, active & inactive windows (`WS_EX_NOREDIRECTIONBITMAP` + `DWMWA_SYSTEMBACKDROP_TYPE` without `-1` extended frame margins preserves real Mica/Acrylic while eliminating DWM ghost caption buttons; WinUI 3 Fluent palette in `src/renderer/components/ui/fluent.css` and Settings/Menu/Switch variants)
+- [x] Audit Windows typography (`Segoe UI` weights/sizing/smoothing), scrollbars, `.drag` / `.no-drag` regions (including title bar double-click to maximize), and DPI scaling (`100%`, `125%`, `150%`, `200%`, mixed-DPI multi-monitor)
+- [x] Review macOS-only acknowledgements and copy (`src/renderer/pages/settings/links.ts` Sparkle hidden on Windows, `src/strings/en/onboarding.json` `makeBodyWindows`, and `HAS_QUIT_WARNING = false` hiding macOS `(⌘Q)` row)
 
 ---
 
@@ -178,7 +178,7 @@ Items deferred until after Plans 1–3 deliver a complete local Windows browser.
 ### Installer, code signing, and release publishing
 
 - [ ] Support `--sign-command` and `--timestamp-url` in `scripts/build.ts` / `scripts/platform.ts` for Windows cloud signing (e.g., Azure Trusted Signing) alongside `--identity`
-- [ ] Choose and build a Windows installer (Inno Setup / NSIS / MSIX / Velopack), registering `http`, `https`, and `.html` Default Apps / `ProgID` associations, and granting the documented Chromium sandbox read ACLs when installing outside `Program Files` / user-owned bundle folders (otherwise the network service runs unsandboxed)
+- [ ] Choose and build a Windows installer (Inno Setup / NSIS / MSIX / Velopack), registering `http`, `https`, and `.html` Default Apps / `ProgID` associations (verifying Windows Default Apps selection and `.html` file launch delivering a URL to `openURLs`), and granting the documented Chromium sandbox read ACLs when installing outside `Program Files` / user-owned bundle folders (otherwise the network service runs unsandboxed)
 - [ ] Set up Authenticode code signing for `Wren.exe`, `wren_browser.dll`, runtime DLLs, and installer
 - [ ] Extend `scripts/publish.ts` (and release feed/deltas if applicable) to build, sign, package, and publish Windows releases alongside macOS
 - [ ] Update `.github/ISSUE_TEMPLATE/bug_report.yml` (currently requires a macOS version and points crash reporters to macOS Console), `scripts/sync-ublock.ts` (`unzip -q`), `README.md`, and `docs/publishing.md` for Windows

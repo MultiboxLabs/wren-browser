@@ -2,15 +2,32 @@
 
 ## Progress and current state
 
-- **Status.** in progress (Iterative mode — Rounds 1 & 2 verified in `Wren\Wren.exe` and committed; starting Round 3 next)
-- **Completed commits.** committing Round 1 (Win32 backdrop, Snap Layouts overlay, full-height WindowControls, corners & Segoe UI typography) and Round 2 (Windows App Menu, `F11`/`Quit`, Jump List cold-launch fix, disabled Updates rows, native Win32 Acrylic WinUI 3 context menu engine)
+- **Status.** completed
+- **Completed commits.**
+  - `d504b6a` `feat: add native win32 fluent context menu engine`
+  - `8d2704c` `feat: add windows caption chrome, app menu, and native menu routing`
+  - Round 3 & close-out commit: WinUI 3 Settings redesign, shared cross-platform Menu/Switch/Fluent tokens, resizable non-macOS Settings window, Windows shortcuts & preview polish, `WINDOWS_CHECKLIST.md` update, and archived plan
+- **Settled decisions.**
+  1. **Mica/Acrylic without DWM ghost buttons:** `WS_EX_NOREDIRECTIONBITMAP` + `DWMWA_SYSTEMBACKDROP_TYPE` without `DwmExtendFrameIntoClientArea(-1)` keeps real Windows 11 Mica/Mica Alt/Acrylic through Chromium's `transparent: true` views while eliminating ghost caption buttons.
+  2. **Main browser window chrome:** Full-width `40px` caption strip on Windows (`!hasNativeWindowButtons()`) with Wren App Menu, sidebar toggle, drag region, and full-height WinUI 3 `WindowControls` + layered `HTMAXBUTTON` Snap Layouts overlay.
+  3. **Native Win32 WinUI 3 context menus:** Custom Direct2D/DirectWrite + WIC + `ACCENT_ENABLE_ACRYLICBLURBEHIND` + `DWMWCP_ROUND` + `DWMWA_CLOAK` cascading popup menu engine routing both Wren's menus (including the top-left Wren App Menu) and Chromium's page/side-panel/web-view context menus.
+  4. **WinUI 3 Settings & cross-platform controls:** Shared `components/ui/fluent.css` palette (`--fluent-*`), unified single-component `Menu` & `Switch` with macOS/Windows CSS variants (0px macOS regression verified), `48px` WinUI title bar with `8px` grid alignment, stacked `6px` cards on `--fluent-layer`, `WindowSize::FixedWidth` restricted to macOS only (`WindowSize::Resizable` + Maximize/Snap Layouts + `1000px` max pane width on Windows/other platforms).
+  5. **Default-browser UX pre-installer:** Keep Onboarding (`makeBodyWindows`), Library card, and Settings wired as-is; `.html`/Default Apps registry verification stays with the Windows installer work.
 - **Findings from Rounds 1 & 2 review.**
   - `WS_EX_NOREDIRECTIONBITMAP` + `DWMWA_SYSTEMBACKDROP_TYPE` without `DwmExtendFrameIntoClientArea(-1)` eliminated the DWM ghost caption buttons while preserving real Windows 11 Mica / Mica Alt / Acrylic.
-  - Full-height (`height: 100%`) `WindowControls` paired with the `40px` caption bar (Main, Mini Wren, Onboarding) and `52px` Settings title bar align cleanly with `6px` even margins around the Wren menu, sidebar, and navigation buttons.
+  - Full-height (`height: 100%`) `WindowControls` paired with the `40px` caption bar (Main, Mini Wren, Onboarding) and `48px` Settings title bar align cleanly across all four windows.
   - `DWMSBT_TRANSIENTWINDOW` drops to its inactive solid grey fallback on `WS_EX_NOACTIVATE` popups; `SetWindowCompositionAttribute(ACCENT_ENABLE_ACRYLICBLURBEHIND)` + `DWMWCP_ROUND` + `DWMWA_CLOAK` synchronous first paint delivers genuine always-blurred frosted Light (`#FCFCFC`) and Dark (`#1F1F1F`) Acrylic with a smooth `150ms` height-unroll + fade/glide spawn animation.
   - `<wren-view>` embeds tabs and side panels via DirectComposition rather than positioned Win32 child `HWND`s, so capturing `GetCursorPos` synchronously on mouse/touch Chromium context-menu triggers and attaching popup ownership to the top-level `PageWindow`'s `web_view.view()` anchors menus accurately everywhere.
   - Adding `will-change: transform` on `[data-press]` under `:root[data-platform="windows"]` eliminated the 1px fractional-DPI tap snap on scaled buttons.
-- **Next step.** Execute Round 3: wider `ShortcutField`, Windows physical-key shortcut recording (`keyOfCode` + tests), Windows `WindowPreview`, scrollbars/drag/DPI/default-browser audit, and macOS-only copy & acknowledgements cleanup.
+- **Findings from Round 3.**
+  - Unlayered component CSS beats Tailwind utilities, so a Windows rule like `.settings-group > *` also restyles anything else that reuses the class (More Settings' button did): name the element (`div.settings-group`).
+  - `Button shape="none"` leaves layout to `className`; without `grid place-items-center` its icon sits top-left.
+  - Chromium draws no native clear button on an `appearance: none` search input, so the Windows search field has its own.
+  - Stacked inset box-shadows double where they overlap and curl up rounded corners; Windows controls use real 1px borders with WinUI's per-side colours (`--fluent-border-*`) and a 2px accent bottom focus border.
+  - Measured sidebar/title-bar alignment grid: `48px` title bar so Back sits `8px` from top/side/search; sidebar boxes `8px` from edges/dividers; icons centred on `--settings-icon-column`; `16px` card padding, `64px` one-line rows, `28px` pane insets, and `1000px` max pane content width on wide/maximised windows.
+  - Windows `WindowPreview` has its own clipped geometry at macOS scale; macOS rendering is pixel-identical to HEAD across General, Appearance, and open menus in light and dark mode.
+  - `WindowSize::FixedWidth` is macOS-only (`#[cfg_attr(not(target_os = "macos"), allow(dead_code))]`); non-macOS platforms use `WindowSize::Resizable` (`820×620`, min `640×400`) with Maximize/Restore and Snap Layouts enabled.
+- **Next step.** Plan 3 (`windows-integrations`, Plan mode).
 
 ## Goal and non-goals
 
