@@ -3,8 +3,8 @@
 ## Progress and current state
 
 - **Status:** `in progress`
-- **Commits so far:** Stage 1 (`apps.rs`, `shortcut.rs`, `keyboard.rs`)
-- **Next step:** implement Stage 2 (`files.rs`), check, test, and commit.
+- **Commits so far:** `5774cae` (Stage 1), Stage 2 (`files.rs`)
+- **Next step:** implement Stage 3 (`installed_apps.rs`, `secrets.rs`, `aes-gcm`), check, test, and commit.
 
 ## Goal and non-goals
 
