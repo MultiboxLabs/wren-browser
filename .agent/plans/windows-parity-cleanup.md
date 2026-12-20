@@ -2,7 +2,7 @@
 
 ## Progress and current state
 
-- **Status.** in progress (Stages 1 to 4 done)
+- **Status.** in progress (Stages 1 to 4 done, Stage 5 partly)
 - **Completed commits.**
   - `715e18cd` `fix: gate windows-only context menu code and drop dead macos menu helpers` (macOS warnings gone; dead `show_download_menu`, `show_permission_menu` and `show_site_menu` removed)
   - `eb05cc20` `chore: split context menus into a file per platform` (`ipc/context_menu/{mod,macos,windows}.rs`, `shortcuts/labels.rs`). This was an interim step. Stage 3 moves the code into `platform/` and deletes `ipc/context_menu/` and `shortcuts/labels.rs`.
@@ -10,6 +10,14 @@
   - Stage 2, `chore: say how rules change and where code for one platform goes`. Docs only. Proof: `bun run check` and `bun run format` exit 0.
   - Stage 3, `chore: show context menus through a platform interface`. Proof: `bun run check`, `bun run test:cargo` and `bun run format` exit 0 on macOS; `bun run check` and `bun run test:cargo` exit 0 on Windows. Not yet seen running on either platform (user checks in Verification).
   - Stage 4, `chore: split the main menu into a folder by what its files do` (a pure move: the same functions and IDs) and `feat: show the main menu itself as the windows popup, with exit`. Proof: `bun run check`, `bun run test:cargo`, `bun run test:ts` and `bun run format` exit 0 on macOS; `bun run check` and `bun run test:cargo` exit 0 on Windows. Not yet seen running.
+  - Stage 5 (part), `chore: share the maximise watchers and write platform fallbacks as items`. Proof: `bun run check`, `bun run test:cargo` and `bun run format` exit 0 on macOS; `bun run check` and `bun run test:cargo` exit 0 on Windows. What it did:
+    - `ipc::watch_maximize` is the one maximise watcher, for page windows and browser windows.
+    - `is_maximized` and `watch_maximized` became `is_windows_maximized` and `watch_windows_maximized`, with their fallback once in `platform/window.rs`; the macOS placeholders are gone.
+    - Every single-platform hook's fallback in `platform/` (`set_macos_buttons`, the `*_windows_*` window calls, `macos_open_full_disk_access`, `macos_app_preferences`) is two items under `#[cfg]`, not a `#[cfg]` inside its body.
+    - `platform::home_dir` and `platform::macos_read_property_list` are read only by macOS's Safari importer (`import/engines/safari`, macOS-only), so they are gated once in `platform/` with no fallback; their `allow`s and Windows' unused `home_dir` are gone.
+    - `menus/download.rs` labels Show in Finder with `platform::SHOW_IN_FILE_MANAGER`, as `menus/` has no `#[cfg]`.
+    - `pages/mod.rs`'s glass choice uses `cfg!(target_os = "macos")`: `pages/` may not use `platform/`, so a platform constant (the plan's first idea) would break that rule. Both branches compile everywhere, as rule 2 allows.
+    - `windows/open_urls.rs` has one test per platform and one shared.
 - **Rules the tree still breaks, until their stage lands.** Stage 2 wrote the rules first, so these are known and planned, not silent: `menus/download.rs` has a `#[cfg]` in a function body (Stage 5). The older `allow`s and `cfg`s in function bodies (Stage 5). `not(target_os = "macos")` for Windows-only code (Stages 3 to 5, wherever each is touched). Renderer platform checks, swallowed rejections and platform overrides in shared CSS (Stages 7 and 8).
 - **Settled decisions.**
   1. **Context menus are a `platform/` interface.** It is implemented with Wren Runtime's context menus on every platform except Windows, which uses our own Fluent engine. Whatever needs `State` (owner window, look, keys, Mini Wren item, what a choice does) stays outside `platform/` and is passed in. This fits the purpose of the rule that `platform/` never uses Wren Runtime, though not its current wording. Stage 2 rewords the rule to say what it means: `platform/` holds what differs by platform; parts call Wren Runtime directly where it does the same on every platform; where a platform replaces Wren Runtime's version, the interface goes in `platform/` and the other platforms' implementations call Wren Runtime.
@@ -22,7 +30,8 @@
   8. **Naming: one main menu, shown two ways.** `menus/main_menu.rs` becomes the folder `menus/main_menu/` (`mod.rs`, `submenus.rs`, `front.rs`, `popup.rs`). "App menu" means only macOS's app menu, the menu bar's first menu (Apple's term, `strings.menus.app`). The Windows one is "the main menu's popup" in code. Its button keeps its on-screen label, "Wren Menu".
   9. **Decision 4: A.** "Exit" on Windows.
   10. **Decision 5: A.** The Fluent engine stays in this repo: it is Wren Browser's own.
-- **Next step.** Stage 5, platform and window cleanups.
+- **Next step.** Ask the user Stage 5's open decision (below), then finish Stage 5: its check, the older `allow`s left, `platform/windows/window/mod.rs`'s split and `pending_menu_commands`.
+- **Open decision (Stage 5).** The check against `#[cfg]` in function bodies finds 27 places, not the three the survey named. The platform ones are fixed (below). Six are left, all `#[cfg(debug_assertions)]` in `pages/mod.rs` and `pages/policy.rs`: match arms and fields for Vite's dev server, kept out of release builds on purpose, so a shipped app has no code to reach it. Rule 2 of "Code for one platform" says `#[cfg]` generally, but its reason is platform code, which one machine can't compile; both build types compile on one machine. **Recommendation:** reword rule 2 to a platform's `#[cfg]` (`target_os` and the like), and leave build-type `cfg`s (`debug_assertions`, `test`) alone. The other way is restructuring the dev server so its `cfg`s sit on items only. The check's code is held, uncommitted, in `.agent/local/cfg-check.patch` on this Mac (gitignored); elsewhere, rewrite it from Stage 5 step 6.
 - **Windows checks.** `.agent/local/notes.md` (gitignored) says how to reach the Windows laptop, and `.agent/local/win.sh` syncs this Mac's commits there as git bundles (`sync`, or `sync --wip` to check before committing) and runs checks there (`run`). Use your own Rex session on the laptop, as the notes say.
 - **Resuming after compaction.**
   - Read `AGENTS.md`, `.agent/workflow.md` and this plan in full first. Then `.agent/local/notes.md`, if present.

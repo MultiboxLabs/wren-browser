@@ -285,18 +285,26 @@ pub(super) fn handle_page_window(
         }
     });
     let weak = page.window.clone();
-    window.watch_maximized(move |maximized| {
+    watch_maximize(window, move |send| {
         if let Some(window) = weak.upgrade() {
-            send_maximized(&window, maximized);
-        }
-    });
-    let weak = page.window.clone();
-    window.watch_windows_maximize_hovered(move |hovered| {
-        if let Some(window) = weak.upgrade() {
-            send_maximize_hovered(&window, hovered);
+            send(&window);
         }
     });
     page
+}
+
+/// Tells a window's page when the window maximises or restores, and when
+/// the pointer goes over Windows' maximise button or leaves it. `page`
+/// finds the page each time, and passes it to what it is given, while there
+/// is one.
+pub fn watch_maximize(window: &PageWindow, page: impl Fn(&dyn Fn(&PageWindow)) + Clone + 'static) {
+    let maximized_page = page.clone();
+    window.watch_windows_maximized(move |maximized| {
+        maximized_page(&|page| send_maximized(page, maximized));
+    });
+    window.watch_windows_maximize_hovered(move |hovered| {
+        page(&|page| send_maximize_hovered(page, hovered));
+    });
 }
 
 /// The calls any page's window answers, of the window alone.
@@ -327,7 +335,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     let weak = page.clone();
     let _ = web_view.handle("window.maximize", move |()| {
         weak.with_page(|page| {
-            let next = if page.is_maximized() {
+            let next = if page.is_windows_maximized() {
                 WindowState::Normal
             } else {
                 WindowState::Zoomed
@@ -340,7 +348,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     // Whether the window is maximised; "window.maximized" says when it changes.
     let weak = page.clone();
     let _ = web_view.handle("window.maximized", move |()| {
-        weak.with_page(|page| Ok(page.is_maximized()))
+        weak.with_page(|page| Ok(page.is_windows_maximized()))
     });
 
     // Positions Windows' layered HTMAXBUTTON overlay for Snap Layouts.
@@ -472,11 +480,11 @@ pub fn send_full_screen(window: &PageWindow, full_screen: bool) {
 }
 
 /// Tells the page whether the window is maximised (Windows).
-pub fn send_maximized(window: &PageWindow, maximized: bool) {
+fn send_maximized(window: &PageWindow, maximized: bool) {
     let _ = window.web_view.send("window.maximized", &maximized);
 }
 
 /// Tells the page whether the pointer is over Windows' layered maximise button overlay.
-pub fn send_maximize_hovered(window: &PageWindow, hovered: bool) {
+fn send_maximize_hovered(window: &PageWindow, hovered: bool) {
     let _ = window.web_view.send("window.maximizeHovered", &hovered);
 }

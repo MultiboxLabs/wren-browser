@@ -191,10 +191,10 @@ impl Page {
     /// page draws nothing, and dragging the window where the page lets it.
     pub fn web_view(&self, profile: &Profile) -> Option<WebView> {
         let draws_glass = self.glass && WebView::can_draw_glass();
-        #[cfg(target_os = "macos")]
-        let glass = self.glass;
-        #[cfg(not(target_os = "macos"))]
-        let glass = draws_glass;
+        // Every Mac makes the web view with glass, for its Core Animation
+        // blurs, whether glass draws or not. Windows draws no glass, and a
+        // web view made with it draws nothing more.
+        let glass = self.glass && (cfg!(target_os = "macos") || draws_glass);
         let options = WebViewOptions {
             kind: WebViewKind::BrowserUi,
             // Only Toggle UI Devtools opens the UI's DevTools, not Inspect.

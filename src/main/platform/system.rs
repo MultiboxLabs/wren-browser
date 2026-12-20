@@ -19,7 +19,9 @@ pub fn accent_colour() -> String {
 /// Opens System Settings to macOS's Full Disk Access pane, where the user
 /// lets Wren read protected browser data (such as Safari's). A no-op on
 /// other platforms.
+#[cfg(target_os = "macos")]
 pub fn macos_open_full_disk_access() {
-    #[cfg(target_os = "macos")]
     super::macos::system::macos_open_full_disk_access();
 }
+#[cfg(not(target_os = "macos"))]
+pub fn macos_open_full_disk_access() {}

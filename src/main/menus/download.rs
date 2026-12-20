@@ -5,6 +5,7 @@ use wren::{DownloadActions, DownloadState, MenuItem};
 
 use crate::app::strings;
 use crate::downloads;
+use crate::platform;
 
 pub const OPEN: &str = "open";
 pub const SHOW: &str = "show";
@@ -20,11 +21,7 @@ pub fn download_menu_items(state: &DownloadState) -> Vec<MenuItem> {
         items.push(MenuItem::item(OPEN, strings::menus::download::OPEN));
     }
     if available.contains(DownloadActions::SHOW_IN_FINDER) {
-        #[cfg(target_os = "macos")]
-        let show_label = strings::menus::download::SHOW_IN_FINDER;
-        #[cfg(not(target_os = "macos"))]
-        let show_label = strings::menus::download::SHOW_IN_EXPLORER;
-        items.push(MenuItem::item(SHOW, show_label));
+        items.push(MenuItem::item(SHOW, platform::SHOW_IN_FILE_MANAGER));
     }
     items.push(MenuItem::item(
         COPY_LINK,

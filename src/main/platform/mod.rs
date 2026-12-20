@@ -19,6 +19,7 @@ mod files;
 mod installed_apps;
 mod keyboard;
 mod paths;
+#[cfg(target_os = "macos")]
 mod property_list;
 mod secrets;
 mod shortcut;
@@ -35,11 +36,10 @@ pub use files::{file_kind, file_thumbnail, file_type_icon};
 pub use installed_apps::{installed_app_icon, is_app_installed, macos_app_preferences};
 pub use keyboard::{Key, KeyWatch};
 pub use paths::{data_dir, resources_dir, roaming_data_dir};
-// Currently read only by macOS's Safari importer; kept cross-platform in the
-// platform interface so callers remain `#[cfg]`-free.
-#[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
+// Only macOS's Safari importer reads these.
+#[cfg(target_os = "macos")]
 pub use paths::home_dir;
-#[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
+#[cfg(target_os = "macos")]
 pub use property_list::macos_read_property_list;
 pub use secrets::{BrowserKey, chromium_key, decrypt};
 pub use shortcut::GlobalShortcut;
@@ -56,6 +56,9 @@ pub const QUITS_WITH_LAST_WINDOW: bool = current::QUITS_WITH_LAST_WINDOW;
 
 /// Whether the platform supports Wren Runtime's Warn Before Quitting prompt.
 pub const HAS_QUIT_WARNING: bool = current::HAS_QUIT_WARNING;
+
+/// "Show in Finder", as the platform names its file manager.
+pub const SHOW_IN_FILE_MANAGER: &str = current::SHOW_IN_FILE_MANAGER;
 
 /// Whether the platform shows an application menu bar.
 pub const HAS_MAIN_MENU: bool = current::HAS_MAIN_MENU;

@@ -169,16 +169,6 @@ impl PageWindow {
         self.native.request_close();
     }
 
-    /// Whether the window is maximised (Windows only; false on macOS).
-    pub fn is_maximized(&self) -> bool {
-        self.native.is_maximized()
-    }
-
-    /// Calls `changed` when the window maximises or restores (Windows only).
-    pub fn watch_maximized(&self, changed: impl Fn(bool) + 'static) {
-        self.native.watch_maximized(changed);
-    }
-
     /// Names the window, as the platform's window lists show it; the title
     /// bar does not, as it is the page's.
     pub fn set_title(&self, title: &str) {
@@ -392,53 +382,71 @@ impl PageWindow {
     /// them there; or, with no place, hides them (full screen, once the window
     /// is back). One call for both, so they change in the same frame. A no-op
     /// on other platforms.
+    #[cfg(target_os = "macos")]
     pub fn set_macos_buttons(&self, at: Option<(f64, f64)>) {
-        #[cfg(target_os = "macos")]
         self.native.set_macos_buttons(at);
-        #[cfg(not(target_os = "macos"))]
-        let _ = at;
     }
+    #[cfg(not(target_os = "macos"))]
+    pub fn set_macos_buttons(&self, _at: Option<(f64, f64)>) {}
+
+    /// Whether the window is maximised. Always false on macOS, which zooms
+    /// a window instead.
+    #[cfg(target_os = "windows")]
+    pub fn is_windows_maximized(&self) -> bool {
+        self.native.is_maximized()
+    }
+    #[cfg(not(target_os = "windows"))]
+    pub fn is_windows_maximized(&self) -> bool {
+        false
+    }
+
+    /// Calls `changed` when the window maximises or restores. Never on
+    /// macOS.
+    #[cfg(target_os = "windows")]
+    pub fn watch_windows_maximized(&self, changed: impl Fn(bool) + 'static) {
+        self.native.watch_maximized(changed);
+    }
+    #[cfg(not(target_os = "windows"))]
+    pub fn watch_windows_maximized(&self, _changed: impl Fn(bool) + 'static) {}
 
     /// Positions Windows' transparent layered `HTMAXBUTTON` overlay over the
     /// page's maximise button (in client logical DIPs) so Windows 11 Snap
     /// Layouts trigger on hover, or hides it for `None`. A no-op on macOS.
+    #[cfg(target_os = "windows")]
     pub fn set_windows_maximize_button(&self, rect: Option<(f64, f64, f64, f64)>) {
-        #[cfg(target_os = "windows")]
         self.native.set_maximize_button(rect);
-        #[cfg(not(target_os = "windows"))]
-        let _ = rect;
     }
+    #[cfg(not(target_os = "windows"))]
+    pub fn set_windows_maximize_button(&self, _rect: Option<(f64, f64, f64, f64)>) {}
 
     /// Whether the pointer is currently over Windows' layered maximise button
     /// overlay. Always false on macOS.
+    #[cfg(target_os = "windows")]
     pub fn is_windows_maximize_hovered(&self) -> bool {
-        #[cfg(target_os = "windows")]
-        {
-            self.native.is_maximize_hovered()
-        }
-        #[cfg(not(target_os = "windows"))]
-        {
-            false
-        }
+        self.native.is_maximize_hovered()
+    }
+    #[cfg(not(target_os = "windows"))]
+    pub fn is_windows_maximize_hovered(&self) -> bool {
+        false
     }
 
     /// Calls `changed` when the pointer enters or leaves Windows' layered
     /// maximise button overlay. A no-op on macOS.
+    #[cfg(target_os = "windows")]
     pub fn watch_windows_maximize_hovered(&self, changed: impl Fn(bool) + 'static) {
-        #[cfg(target_os = "windows")]
         self.native.watch_maximize_hovered(changed);
-        #[cfg(not(target_os = "windows"))]
-        let _ = changed;
     }
+    #[cfg(not(target_os = "windows"))]
+    pub fn watch_windows_maximize_hovered(&self, _changed: impl Fn(bool) + 'static) {}
 
     /// Opens the native Win32 window system menu at client logical DIPs `at`.
     /// A no-op on macOS.
+    #[cfg(target_os = "windows")]
     pub fn show_windows_system_menu(&self, at: (f64, f64)) {
-        #[cfg(target_os = "windows")]
         self.native.show_system_menu(at);
-        #[cfg(not(target_os = "windows"))]
-        let _ = at;
     }
+    #[cfg(not(target_os = "windows"))]
+    pub fn show_windows_system_menu(&self, _at: (f64, f64)) {}
 }
 
 /// Closes the key window, as its close button does, if it is a window of

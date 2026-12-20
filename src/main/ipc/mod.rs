@@ -90,8 +90,8 @@ pub use toast::{OwnToast, send_toast, show_requested_toast, show_toast, show_zoo
 pub use told::Told;
 pub use update::{broadcast_update, send_open_update};
 pub use window::{
-    send_accent_colour, send_blocked, send_choose_space, send_full_screen, send_maximize_hovered,
-    send_maximized, send_new_tab_page, show_active,
+    send_accent_colour, send_blocked, send_choose_space, send_full_screen, send_new_tab_page,
+    show_active, watch_maximize,
 };
 use window::{send_profile, send_space};
 

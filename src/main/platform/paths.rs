@@ -27,7 +27,7 @@ pub fn resources_dir() -> PathBuf {
 
 /// The user's home folder, where a few apps keep their data outside
 /// `data_dir` (Safari's, on macOS).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg(target_os = "macos")]
 pub fn home_dir() -> PathBuf {
     current::paths::home_dir()
 }

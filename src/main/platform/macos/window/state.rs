@@ -35,10 +35,4 @@ impl PageWindow {
     pub fn request_close(&self) {
         self.window.performClose(None);
     }
-
-    pub fn is_maximized(&self) -> bool {
-        false
-    }
-
-    pub fn watch_maximized(&self, _changed: impl Fn(bool) + 'static) {}
 }

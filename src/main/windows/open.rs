@@ -174,17 +174,10 @@ pub(super) fn open_page_window(
         }
     });
     let weak = Rc::downgrade(state);
-    page.watch_maximized(move |maximized| {
+    ipc::watch_maximize(&page, move |send| {
         let Some(state) = weak.upgrade() else { return };
         if let Some(window) = state.windows.get(id) {
-            ipc::send_maximized(&window.page, maximized);
-        }
-    });
-    let weak = Rc::downgrade(state);
-    page.watch_windows_maximize_hovered(move |hovered| {
-        let Some(state) = weak.upgrade() else { return };
-        if let Some(window) = state.windows.get(id) {
-            ipc::send_maximize_hovered(&window.page, hovered);
+            send(&window.page);
         }
     });
     let perf_counts = state.perf.as_ref().map(|_| PageCounts::default());

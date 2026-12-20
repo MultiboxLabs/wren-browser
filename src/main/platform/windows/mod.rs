@@ -18,6 +18,8 @@ pub const QUITS_WITH_LAST_WINDOW: bool = true;
 // Wren Runtime's Warn Before Quitting prompt is macOS-only.
 pub const HAS_QUIT_WARNING: bool = false;
 
+pub const SHOW_IN_FILE_MANAGER: &str = crate::app::strings::menus::download::SHOW_IN_EXPLORER;
+
 // Windows has no global application menu bar.
 pub const HAS_MAIN_MENU: bool = false;
 
