@@ -361,18 +361,16 @@ impl Renderer {
                         content_alpha,
                     );
 
-                    if *checked {
-                        if let Some(cx) = layout.check_x {
-                            let slot_w = if layout.separate_check_col {
-                                CHECK_COL_WIDTH
-                            } else {
-                                ICON_SIZE
-                            };
-                            if *radio {
-                                self.draw_radio_dot(cx, y, slot_w, row.height, text_color);
-                            } else {
-                                self.draw_checkmark(cx, y, slot_w, row.height, text_color);
-                            }
+                    if *checked && let Some(cx) = layout.check_x {
+                        let slot_w = if layout.separate_check_col {
+                            CHECK_COL_WIDTH
+                        } else {
+                            ICON_SIZE
+                        };
+                        if *radio {
+                            self.draw_radio_dot(cx, y, slot_w, row.height, text_color);
+                        } else {
+                            self.draw_checkmark(cx, y, slot_w, row.height, text_color);
                         }
                     }
 

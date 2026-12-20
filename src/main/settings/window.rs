@@ -15,11 +15,19 @@ use crate::shortcuts;
 use crate::windows;
 
 /// The window's content as it opens: room for the sidebar and a pane's rows
-/// beside it. The user can make it taller, or shorter down to the least
-/// that shows a pane's first rows, but never wider, as the platform's
-/// settings windows.
-const SIZE: (f64, f64) = (660.0, 560.0);
-const MIN_HEIGHT: f64 = 400.0;
+/// beside it. macOS keeps System Settings' fixed width; other platforms open
+/// wider for NavigationView proportions and longer shortcut labels, and can
+/// be resized freely in both directions and maximised.
+#[cfg(target_os = "macos")]
+const WINDOW_SIZE: WindowSize = WindowSize::FixedWidth {
+    size: (660.0, 560.0),
+    min_height: 400.0,
+};
+#[cfg(not(target_os = "macos"))]
+const WINDOW_SIZE: WindowSize = WindowSize::Resizable {
+    size: (820.0, 620.0),
+    min: (640.0, 400.0),
+};
 
 /// The Settings window, while it is open.
 pub fn current(state: &State) -> Option<Rc<PageWindow>> {
@@ -44,10 +52,7 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
         web_view,
         // The Dock's menu and Mission Control list the window by it.
         strings::settings::window::TITLE,
-        WindowSize::FixedWidth {
-            size: SIZE,
-            min_height: MIN_HEIGHT,
-        },
+        WINDOW_SIZE,
         WindowKind::Window,
         // It goes once the platform's call is over, not inside it, as
         // dropping it closes it.

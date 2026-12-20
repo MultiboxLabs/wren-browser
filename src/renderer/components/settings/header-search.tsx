@@ -6,15 +6,18 @@
 // title bar beside it, or on Esc. While it holds a search, a clear button
 // takes the place of the control at its end (`HeaderSearchButton`, both).
 // The field itself is the caller's: an input that takes the keyboard as it
-// shows (`autoFocus`), or anything else.
+// shows (`autoFocus`), or anything else. On Windows, the button is a plain
+// square, and the field a search box as the sidebar's, its magnifier at its
+// start and its clear button at its end (settings.css).
 
-import { CircleX, Search } from "lucide-react";
+import { CircleX, Search, X } from "lucide-react";
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { glassGroup, InGlassGroup } from "@/components/ui/button-group";
 import { Glyph, type Icon } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
+import { isMac } from "@/utils/platform";
 
 export function HeaderSearch({
   label,
@@ -54,6 +57,45 @@ export function HeaderSearch({
     onClear?.();
     ref.current?.querySelector("input")?.focus();
   };
+  if (!isMac()) {
+    return (
+      <div
+        ref={ref}
+        onBlur={onBlur}
+        onKeyDown={onKeyDown}
+        // It opens and closes at once, as Esc and the keyboard close it too.
+        className={cn(
+          "no-drag relative flex h-(--settings-control-height) items-center",
+          open ? "settings-search w-60" : "w-(--settings-control-height)"
+        )}
+      >
+        {open ? (
+          <div className="flex size-full min-w-0 items-center gap-(--settings-control-gap) pr-1 pl-(--settings-control-padding)">
+            <Glyph icon={Search} size={14} aria-hidden className="shrink-0" />
+            <div className="flex min-w-0 flex-1 items-center self-stretch text-(--settings-label)">
+              {children}
+              {active && onClear ? (
+                <HeaderSearchButton icon={X} label={strings.settings.window.clearSearch} onClick={clear} />
+              ) : (
+                accessory
+              )}
+            </div>
+          </div>
+        ) : (
+          <Button
+            shape="none"
+            scale={1}
+            icon={<Glyph icon={Search} size={16} />}
+            iconTone="full"
+            label={label}
+            autoFocus={refocus}
+            onClick={() => setOpen(true)}
+            className="settings-icon-button grid size-(--settings-control-height) place-items-center rounded-(--settings-control-radius)"
+          />
+        )}
+      </div>
+    );
+  }
   return (
     <div
       ref={ref}
@@ -147,7 +189,7 @@ export function HeaderSearchButton({
       label={label}
       pressed={pressed}
       aria-pressed={pressed}
-      className="grid size-(--settings-control-height) shrink-0 place-items-center rounded-full"
+      className="settings-icon-button grid size-(--settings-search-button-size) shrink-0 place-items-center rounded-(--settings-search-button-radius)"
       // A press keeps the keyboard in the field, as the platform's does.
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}

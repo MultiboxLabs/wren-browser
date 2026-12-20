@@ -141,6 +141,35 @@ describe("keysOfEvent", () => {
     expect(keysOfEvent({ code: "KeyS", ...mods({ metaKey: true }) }, false)).toBeUndefined();
   });
 
+  test("uses keyboard layout letters on macOS and physical US key codes on Windows", () => {
+    const azerty = new Map<string, string>([
+      ["KeyQ", "a"],
+      ["KeyW", "z"],
+      ["KeyA", "q"]
+    ]);
+    expect(keysOfEvent({ code: "KeyQ", ...mods({ metaKey: true }) }, true, azerty)).toEqual({
+      key: "a",
+      primary: true,
+      shift: false,
+      alt: false,
+      control: false
+    });
+    expect(keysOfEvent({ code: "KeyQ", ...mods({ ctrlKey: true }) }, false, azerty)).toEqual({
+      key: "q",
+      primary: true,
+      shift: false,
+      alt: false,
+      control: false
+    });
+    expect(keysOfEvent({ code: "KeyW", ...mods({ ctrlKey: true }) }, false, azerty)).toEqual({
+      key: "w",
+      primary: true,
+      shift: false,
+      alt: false,
+      control: false
+    });
+  });
+
   test("allows F1 through F24 without modifiers, rejects typing keys and unknown codes", () => {
     expect(keysOfEvent({ code: "F1", ...mods() }, true)).toEqual({
       key: "F1",

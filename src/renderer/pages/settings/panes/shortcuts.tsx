@@ -41,7 +41,7 @@ const ICON = 14;
 
 /** A small button at a row's end, beside its keys, as tall as they are. */
 const ICON_BUTTON =
-  "no-drag grid size-(--settings-control-height) place-items-center rounded-(--settings-control-radius)";
+  "settings-icon-button no-drag grid size-(--settings-control-height) place-items-center rounded-(--settings-control-radius)";
 
 /** Each preference's icon: a Lucide icon, or a mark drawn as it is. */
 const PREFERENCE_ICONS: Record<Preference, { icon: Icon } | { mark: ReactElement }> = {

@@ -133,8 +133,10 @@ pub fn show_chromium_menu(
                 let _ = menu.close();
                 return;
             };
-            let anchor = cursor_anchor
-                .unwrap_or_else(|| ContextMenuAnchor::Client(snapshot.point.0, snapshot.point.1));
+            let anchor = cursor_anchor.unwrap_or(ContextMenuAnchor::Client(
+                snapshot.point.0,
+                snapshot.point.1,
+            ));
             let entries = clean_separators(chromium_entries(menu, &snapshot));
             let state_done = state.clone();
             let shown = windows_show_context_menu(

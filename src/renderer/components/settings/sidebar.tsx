@@ -1,9 +1,10 @@
 // A settings window's sidebar (frame.tsx): a search field over its panes,
 // which are in sections, each with its tile icon and name. The one chosen
-// has a neutral fill, paler while the window is out of use (settings.css).
-// Up and Down choose the one above or below, as in the platform's sidebars.
+// has a neutral fill, paler while the window is out of use on macOS, and a
+// bar in the accent at its start on Windows (settings.css). Up and Down
+// choose the one above or below, as in the platform's sidebars.
 
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight, Search, Settings, X } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "react";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
@@ -44,7 +45,7 @@ export function SidebarSection({ label, children }: { label?: string; children: 
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-(--settings-item-gap)">
       {label && (
-        <h2 className="settings-caption px-(--settings-item-padding) pb-(--settings-item-gap) font-semibold">
+        <h2 className="settings-caption settings-nav-heading px-(--settings-item-padding) pb-(--settings-item-gap) font-semibold">
           {label}
         </h2>
       )}
@@ -75,7 +76,7 @@ export function SidebarItem({
       tabIndex={tabStop ? 0 : -1}
       onClick={onSelect}
       className={cn(
-        "flex h-(--settings-item-height) w-full shrink-0 items-center gap-(--settings-control-gap) rounded-(--settings-item-radius) px-(--settings-item-padding) text-left",
+        "flex h-(--settings-item-height) w-full shrink-0 items-center gap-(--settings-item-icon-gap) rounded-(--settings-item-radius) px-(--settings-item-padding) text-left",
         selected ? "bg-(--settings-selection)" : "hover:bg-(--settings-fill) active:bg-(--settings-selection)"
       )}
     >
@@ -86,7 +87,9 @@ export function SidebarItem({
 }
 
 /**
- * The search field atop the sidebar, a capsule with a magnifying glass.
+ * The search field atop the sidebar, with a magnifying glass at its start:
+ * a capsule on macOS; on Windows, a box whose glass and text line up with
+ * the panes' icons and names, with a clear button at its end.
  * Escape clears it; Return chooses the first pane it found (`onSubmit`).
  */
 export function SidebarSearch({
@@ -119,6 +122,20 @@ export function SidebarSearch({
         // off the middle of the capsule.
         className="min-w-0 flex-1 appearance-none self-stretch bg-transparent p-0 text-(--settings-label) outline-none placeholder:text-(--settings-label-2) [&::-webkit-search-decoration]:hidden"
       />
+      {/* Windows' clear button, while the field has the keyboard and a search (settings.css). */}
+      {value && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={strings.settings.window.clearSearch}
+          // The keyboard stays in the field.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onChange("")}
+          className="settings-search-clear"
+        >
+          <Glyph icon={X} size={12} />
+        </button>
+      )}
     </label>
   );
 }
@@ -132,20 +149,28 @@ export function SidebarEmpty() {
   );
 }
 
-/** Opens the rest of the settings in a tab. It stays below the scrolling panes. */
+/**
+ * Opens the rest of the settings in a tab. It stays below the scrolling
+ * panes: a capsule on macOS, and on Windows the navigation pane's footer
+ * item, with an icon of its own (settings.css).
+ */
 export function MoreSettings({ onOpen, matched }: { onOpen: () => void; matched: boolean }) {
   return (
-    <div className="shrink-0 px-(--settings-sidebar-padding) pt-(--settings-control-gap) pb-(--settings-sidebar-padding)">
+    <div className="settings-more shrink-0 px-(--settings-sidebar-padding) pt-(--settings-control-gap) pb-(--settings-sidebar-padding)">
       <button
         type="button"
         onClick={onOpen}
+        data-matched={matched || undefined}
         aria-description={strings.settings.moreSettings.about}
         className={cn(
-          "settings-sidebar-control settings-group relative w-full justify-center gap-1 active:brightness-90",
+          "settings-sidebar-control settings-group settings-more-button relative w-full justify-center gap-1 active:brightness-90",
           "before:absolute before:inset-0 before:rounded-[inherit]",
           matched ? "before:bg-(--settings-selection)" : "hover:before:bg-(--settings-fill)"
         )}
       >
+        <span aria-hidden className="settings-more-icon">
+          <Glyph icon={Settings} size={16} />
+        </span>
         {strings.settings.moreSettings.name}
         <Glyph icon={ArrowUpRight} size={13} aria-hidden />
       </button>

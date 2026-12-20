@@ -1,0 +1,99 @@
+/* Windows 11's own control palette, as WinUI 3's theme resources have it,
+   for what Wren draws as the platform's controls on Windows: Settings
+   (components/settings/settings.css), menus (menu.css) and switches
+   (switch.css). Each is named for the resource it copies: --fluent-text-2
+   is TextFillColorSecondary, --fluent-card CardBackgroundFillColorDefault.
+   Light or dark as what it is drawn on is, as the palette in index.css is.
+
+   The accent is the system's, as the system shades it for controls: a
+   step darker in light, and much lighter in dark, where its text turns
+   black. A window of no space's (Settings) has the system's accent; any
+   other takes its space's colour in its place, as menus do.
+
+   Corners: a control's and a row's (ControlCornerRadius), and a surface's
+   over the window, a flyout's or a layer's (OverlayCornerRadius). */
+:root[data-platform="windows"] {
+  --fluent-accent-base: var(--system-accent, oklch(from var(--space) 0.55 c h));
+  --fluent-radius: 4px;
+  --fluent-radius-overlay: 8px;
+}
+
+:root[data-platform="windows"][data-scheme="light"],
+:root[data-platform="windows"][data-system-scheme="light"] [data-scheme="system"] {
+  --fluent-text: rgb(0 0 0 / 0.896);
+  --fluent-text-2: rgb(0 0 0 / 0.606);
+  --fluent-text-3: rgb(0 0 0 / 0.446);
+  --fluent-text-disabled: rgb(0 0 0 / 0.361);
+
+  --fluent-accent: oklch(from var(--fluent-accent-base) max(0.3, calc(l - 0.07)) c h);
+  --fluent-on-accent: rgb(255 255 255);
+
+  --fluent-control: rgb(255 255 255 / 0.7);
+  --fluent-control-hover: rgb(249 249 249 / 0.5);
+  --fluent-control-pressed: rgb(249 249 249 / 0.3);
+  --fluent-control-disabled: rgb(249 249 249 / 0.3);
+  --fluent-control-input: rgb(255 255 255);
+  --fluent-control-alt: rgb(0 0 0 / 0.024);
+  --fluent-control-alt-hover: rgb(0 0 0 / 0.058);
+  --fluent-control-alt-pressed: rgb(0 0 0 / 0.092);
+  --fluent-subtle-hover: rgb(0 0 0 / 0.037);
+  --fluent-subtle-pressed: rgb(0 0 0 / 0.024);
+
+  --fluent-stroke: rgb(0 0 0 / 0.058);
+  --fluent-stroke-2: rgb(0 0 0 / 0.162);
+  --fluent-stroke-strong: rgb(0 0 0 / 0.446);
+  --fluent-divider: rgb(0 0 0 / 0.08);
+  /* A control's 1px border is darker along its bottom, as if lit from
+     above (--fluent-border-*); a text field's, darker still, where its
+     focus bar goes (--fluent-stroke-strong). */
+  --fluent-border-top: var(--fluent-stroke);
+  --fluent-border-bottom: var(--fluent-stroke-2);
+
+  --fluent-layer: rgb(255 255 255 / 0.5);
+  --fluent-card: rgb(255 255 255 / 0.7);
+  --fluent-card-stroke: rgb(0 0 0 / 0.058);
+
+  --fluent-flyout: rgb(249 249 249 / 0.96);
+  --fluent-flyout-inactive: rgb(243 243 243);
+  --fluent-flyout-stroke: rgb(0 0 0 / 0.058);
+  --fluent-flyout-shadow: 0 8px 16px rgb(0 0 0 / 0.14);
+}
+
+:root[data-platform="windows"][data-scheme="dark"],
+:root[data-platform="windows"][data-system-scheme="dark"] [data-scheme="system"] {
+  --fluent-text: rgb(255 255 255);
+  --fluent-text-2: rgb(255 255 255 / 0.786);
+  --fluent-text-3: rgb(255 255 255 / 0.544);
+  --fluent-text-disabled: rgb(255 255 255 / 0.363);
+
+  --fluent-accent: oklch(from var(--fluent-accent-base) max(0.78, min(0.88, calc(l + 0.25))) calc(c * 0.8) h);
+  --fluent-on-accent: rgb(0 0 0);
+
+  --fluent-control: rgb(255 255 255 / 0.061);
+  --fluent-control-hover: rgb(255 255 255 / 0.084);
+  --fluent-control-pressed: rgb(255 255 255 / 0.033);
+  --fluent-control-disabled: rgb(255 255 255 / 0.042);
+  --fluent-control-input: rgb(30 30 30 / 0.7);
+  --fluent-control-alt: rgb(0 0 0 / 0.1);
+  --fluent-control-alt-hover: rgb(255 255 255 / 0.042);
+  --fluent-control-alt-pressed: rgb(255 255 255 / 0.07);
+  --fluent-subtle-hover: rgb(255 255 255 / 0.061);
+  --fluent-subtle-pressed: rgb(255 255 255 / 0.042);
+
+  --fluent-stroke: rgb(255 255 255 / 0.07);
+  --fluent-stroke-2: rgb(255 255 255 / 0.093);
+  --fluent-stroke-strong: rgb(255 255 255 / 0.544);
+  --fluent-divider: rgb(255 255 255 / 0.084);
+  /* In dark, the top edge catches the light instead. */
+  --fluent-border-top: var(--fluent-stroke-2);
+  --fluent-border-bottom: var(--fluent-stroke);
+
+  --fluent-layer: rgb(58 58 58 / 0.3);
+  --fluent-card: rgb(255 255 255 / 0.051);
+  --fluent-card-stroke: rgb(0 0 0 / 0.1);
+
+  --fluent-flyout: rgb(44 44 44 / 0.96);
+  --fluent-flyout-inactive: rgb(40 40 40);
+  --fluent-flyout-stroke: rgb(0 0 0 / 0.2);
+  --fluent-flyout-shadow: 0 8px 16px rgb(0 0 0 / 0.26);
+}

@@ -2,21 +2,26 @@
 // previews side by side. Push buttons and menu triggers keep their size
 // when pressed. Switches use the shared control (ui/switch.tsx).
 
+import { ChevronDown } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { ChevronsUpDownIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
+import { isMac } from "@/utils/platform";
 
 /** A choice and the name shown in a menu or under a preview. */
 export type SettingOption<Id extends string> = { id: Id; label: string };
 
 /**
- * The choice made, in plain text, beside a small upright pill with a pair
- * of chevrons in it; and a menu of the choices, the one made checked.
- * Pressed, it dims, as the platform's does; it has no hover. `byDefault`:
- * the menu marks that one "(default)"; the button says only the choice.
+ * A setting's choice, and a menu of the choices (ui/menu.tsx), the one made
+ * checked; `byDefault`: the menu marks that one "(default)", and the button
+ * says only the choice. The menu and what the button says are the same on
+ * every platform; the button is the platform's own: on macOS, the choice in
+ * plain text beside a small upright pill with a pair of chevrons in it,
+ * which dims as it is pressed and has no hover; on Windows, a combo box.
  */
 export function PopUpButton<Id extends string>({
   options,
@@ -36,7 +41,8 @@ export function PopUpButton<Id extends string>({
   labelledBy?: string;
   describedBy?: string;
 }) {
-  const value = useId();
+  const valueId = useId();
+  const Trigger = isMac() ? ChevronsTrigger : ComboBoxTrigger;
   return (
     <Menu
       checked={chosen}
@@ -47,30 +53,59 @@ export function PopUpButton<Id extends string>({
         label: id === byDefault ? strings.settings.choices.byDefault({ choice: label }) : label
       }))}
       trigger={
-        <button
-          type="button"
+        <Trigger
+          valueId={valueId}
+          label={options.find(({ id }) => id === chosen)?.label}
           disabled={disabled}
           // Its row's name, then the choice, as VoiceOver says the platform's.
-          aria-labelledby={labelledBy ? `${labelledBy} ${value}` : undefined}
+          aria-labelledby={labelledBy ? `${labelledBy} ${valueId}` : undefined}
           aria-describedby={describedBy}
-          className="settings-pop-up no-drag inline-flex h-(--settings-control-height) shrink-0 items-center gap-(--settings-control-gap) outline-none enabled:active:opacity-60 disabled:opacity-45 data-[state=open]:opacity-60"
-        >
-          <span id={value}>{options.find(({ id }) => id === chosen)?.label}</span>
-          <span
-            aria-hidden
-            className="grid h-(--settings-pop-up-height) w-(--settings-pop-up-width) place-items-center rounded-full bg-(--settings-fill) text-(--settings-label-2) inset-ring inset-ring-(--settings-edge)"
-          >
-            <ChevronsUpDownIcon />
-          </span>
-        </button>
+        />
       }
     />
   );
 }
 
+/** A pop-up button's own: the menu's trigger props (Radix's, its ref among them), the choice and its ID. */
+type TriggerProps = ComponentProps<"button"> & { valueId: string; label?: string };
+
+function ChevronsTrigger({ valueId, label, ...props }: TriggerProps) {
+  return (
+    <button
+      {...props}
+      type="button"
+      className="settings-pop-up no-drag inline-flex h-(--settings-control-height) shrink-0 items-center gap-(--settings-control-gap) outline-none enabled:active:opacity-60 disabled:opacity-45 data-[state=open]:opacity-60"
+    >
+      <span id={valueId}>{label}</span>
+      <span
+        aria-hidden
+        className="grid h-(--settings-pop-up-height) w-(--settings-pop-up-width) place-items-center rounded-full bg-(--settings-fill) text-(--settings-label-2) inset-ring inset-ring-(--settings-edge)"
+      >
+        <ChevronsUpDownIcon />
+      </span>
+    </button>
+  );
+}
+
+/** A combo box: the choice at its start and a chevron, which dips as it is pressed, at its end (settings.css). */
+function ComboBoxTrigger({ valueId, label, ...props }: TriggerProps) {
+  return (
+    <button
+      {...props}
+      type="button"
+      className="settings-control settings-button settings-combo no-drag inline-flex min-w-30 shrink-0 items-center justify-between gap-3 outline-none"
+    >
+      <span id={valueId} className="truncate">
+        {label}
+      </span>
+      <Glyph icon={ChevronDown} size={16} weight="light" aria-hidden className="settings-combo-chevron shrink-0" />
+    </button>
+  );
+}
+
 /** A push button, with a bezel, as a row's action is. */
 export function PushButton({ className, ...props }: ComponentProps<typeof Button>) {
-  return <Button variant="raised" scale={1} className={cn("settings-control", className)} {...props} />;
+  return <Button variant="raised" scale={1} className={cn("settings-control settings-button", className)} {...props} />;
 }
 
 /** A row of previews. The radio buttons give the row one tab stop and let the arrow keys choose. */
@@ -107,7 +142,7 @@ export function PreviewChoices<Id extends string>({
             />
             <span
               className={cn(
-                "w-full rounded-(--settings-preview-radius) brightness-90 grayscale peer-checked:brightness-100 peer-checked:grayscale-0",
+                "settings-preview-card w-full rounded-(--settings-preview-radius) brightness-90 grayscale peer-checked:brightness-100 peer-checked:grayscale-0",
                 "peer-not-checked:group-hover/choice:brightness-105 group-active/choice:opacity-85",
                 "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--accent)",
                 "motion-safe:transition-[filter,opacity] motion-safe:duration-(--settings-control-duration) motion-safe:ease-out-strong"
@@ -117,7 +152,7 @@ export function PreviewChoices<Id extends string>({
             </span>
             <span
               className={cn(
-                "rounded-full px-(--settings-control-padding) py-0.5 font-medium text-(--settings-label-2)",
+                "settings-preview-label rounded-full px-(--settings-control-padding) py-0.5 font-medium text-(--settings-label-2)",
                 "peer-checked:bg-(--settings-selection) peer-checked:text-(--settings-label) group-hover/choice:text-(--settings-label)",
                 "motion-safe:transition-colors motion-safe:duration-(--settings-control-duration) motion-safe:ease-out-strong"
               )}

@@ -20,9 +20,10 @@ pub enum WindowSize {
     /// Its content is this always, as a setup assistant's is: no resizing,
     /// no zoom and no full screen.
     Fixed((f64, f64)),
-    /// Its content is as wide as `size` always, as a settings window's is,
-    /// and starts as tall; the user can make it taller, or shorter down to
-    /// `min_height`.
+    /// Its content is as wide as `size` always, as macOS's settings window
+    /// is, and starts as tall; the user can make it taller, or shorter down
+    /// to `min_height`.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     FixedWidth { size: (f64, f64), min_height: f64 },
 }
 

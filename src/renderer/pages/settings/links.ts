@@ -7,7 +7,7 @@ export const aboutLinks: { id: SettingsLink; name: string }[] = [
   { id: "repository", name: strings.settings.about.repository }
 ];
 
-type AcknowledgementLink = { id: SettingsLink; name: string; about: string };
+type AcknowledgementLink = { id: SettingsLink; name: string; about: string; macosOnly?: true };
 
 /** About's Acknowledgements page: whose work inspired Wren, then what Wren ships from others. */
 export const acknowledgementGroups: { title: string; links: AcknowledgementLink[] }[] = [
@@ -42,7 +42,8 @@ export const acknowledgementGroups: { title: string; links: AcknowledgementLink[
       {
         id: "sparkle",
         name: strings.settings.acknowledgements.sparkle,
-        about: strings.settings.acknowledgements.sparkleAbout
+        about: strings.settings.acknowledgements.sparkleAbout,
+        macosOnly: true
       }
     ]
   }

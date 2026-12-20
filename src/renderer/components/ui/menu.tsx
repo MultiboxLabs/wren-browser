@@ -1,6 +1,9 @@
 // A pull-down menu, as a native one: it opens on press, an item may be
 // checked, commands come after the items, below a separator, and it is light
-// or dark as the system is, not the space.
+// or dark as the system is, not the space. One menu for every platform, drawn
+// as each platform draws its own (menu.css): on macOS, compact rows with a
+// column of checks; on Windows, a flyout whose checked item has the accent's
+// bar at its start instead.
 
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
@@ -49,9 +52,11 @@ export function Menu<Id extends string>({
           sideOffset={4}
           collisionPadding={6}
           data-scheme="system"
+          // A menu that chooses, which Windows draws with taller rows.
+          data-checks={checks || undefined}
           // Over the window's title bar or sidebar too: a press on an item is
           // the item's, not a drag of the window.
-          className="surface surface-small surface-over-page no-drag z-50 min-w-45 p-1.25 text-menu-item"
+          className="surface surface-small surface-over-page ui-menu no-drag z-50 min-w-45 text-menu-item"
         >
           {items.map(({ id, label, icon: Icon, mark }) => (
             <DropdownMenu.Item
@@ -60,10 +65,10 @@ export function Menu<Id extends string>({
               aria-checked={checks ? id === checked : undefined}
               textValue={label}
               onSelect={() => onSelect(id)}
-              className={ITEM}
+              className="ui-menu-item"
             >
               {checks && (
-                <span aria-hidden className="w-3 text-caption group-not-data-highlighted/item:text-(--system-accent)">
+                <span aria-hidden className="ui-menu-check">
                   {id === checked ? "✓" : ""}
                 </span>
               )}
@@ -71,10 +76,10 @@ export function Menu<Id extends string>({
               {label}
             </DropdownMenu.Item>
           ))}
-          {commands.length > 0 && <DropdownMenu.Separator className="mx-1.5 my-1.25 h-px bg-separator" />}
+          {commands.length > 0 && <DropdownMenu.Separator className="ui-menu-separator" />}
           {commands.map(({ label, onSelect }) => (
-            <DropdownMenu.Item key={label} onSelect={onSelect} className={ITEM}>
-              {checks && <span className="w-3" />}
+            <DropdownMenu.Item key={label} onSelect={onSelect} className="ui-menu-item">
+              {checks && <span className="ui-menu-check" />}
               {label}
             </DropdownMenu.Item>
           ))}
@@ -83,8 +88,3 @@ export function Menu<Id extends string>({
     </DropdownMenu.Root>
   );
 }
-
-// The row of an item or a command, which the commands line up with by the
-// items' check column.
-const ITEM =
-  "group/item flex h-5.5 items-center gap-1.5 rounded-menu-item pr-3 pl-1.5 outline-none data-highlighted:bg-menu-highlight data-highlighted:text-menu-highlight-fg";

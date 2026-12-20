@@ -502,7 +502,9 @@ body,
 @import "./components/sidebar/favorite.css";
 @import "./components/ui/button-group.css";
 @import "./components/ui/button-glass.css";
+@import "./components/ui/fluent.css";
 @import "./components/ui/surface.css";
+@import "./components/ui/menu.css";
 @import "./components/ui/popover.css";
 @import "./components/downloads/flight.css";
 @import "./components/ui/dialog.css";

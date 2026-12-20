@@ -1,12 +1,17 @@
 // The address sits below the window buttons or in the page's own toolbar.
-// The gap around the page follows Window Margins.
+// The gap around the page follows Window Margins. The window is the
+// platform's own: on macOS, cropped at the preview's right and bottom, its
+// buttons at its top left; on Windows, cropped at the bottom alone, its
+// buttons at the end of a title bar that the sidebar and the page sit
+// under, the page clipped to the window so it never spills past its frame.
 
+import { useId } from "react";
 import type { AddressBar } from "@/ipc";
 import { strings } from "@/strings";
+import { isMac } from "@/utils/platform";
 
 export function WindowPreview({ address, margins }: { address: AddressBar; margins: boolean }) {
-  const sidebar = address === "sidebar";
-  const pageTop = margins ? 24 : 18;
+  const Window = isMac() ? MacWindow : WindowsWindow;
   return (
     <svg aria-hidden viewBox="0 0 188 104" className="w-full overflow-hidden rounded-[inherit] bg-[#2433bc]">
       <g className="blur-[8px]" fill="none">
@@ -18,39 +23,117 @@ export function WindowPreview({ address, margins }: { address: AddressBar; margi
         <path d="M-20 100Q20 70 72 122M105 134Q169 99 215 24" stroke="#7eacff" strokeWidth="32" />
       </g>
       <g fill="white">
-        <rect
-          x="18"
-          y="18"
-          width="188"
-          height="104"
-          rx="13"
-          fill="#0d1135"
-          fillOpacity=".72"
-          stroke="white"
-          strokeOpacity=".18"
-        />
-        <g opacity=".46">
-          <circle cx="32" cy="32" r="3" />
-          <circle cx="42" cy="32" r="3" />
-          <circle cx="52" cy="32" r="3" />
-        </g>
-        <g transform={`translate(106 ${pageTop})`}>
-          <rect width="104" height="104" rx={margins ? 7 : 0} opacity=".1" />
-          {!sidebar && <path d={margins ? "M0 7Q0 0 7 0H90V24H0Z" : "M0 0H90V24H0Z"} opacity=".14" />}
-        </g>
-        {sidebar && <rect x="24" y="46" width="76" height="24" rx="7" opacity=".16" />}
-        <text
-          x={sidebar ? 62 : 147}
-          y={sidebar ? 61 : pageTop + 15}
-          textAnchor="middle"
-          fontSize="10"
-          fontWeight="450"
-          letterSpacing="-.2"
-          fill="#ced8fa"
-        >
-          {strings.settings.addressBar.example}
-        </text>
+        <Window sidebar={address === "sidebar"} margins={margins} />
       </g>
     </svg>
+  );
+}
+
+type WindowProps = { sidebar: boolean; margins: boolean };
+
+function MacWindow({ sidebar, margins }: WindowProps) {
+  const pageTop = margins ? 24 : 18;
+  return (
+    <>
+      <rect
+        x="18"
+        y="18"
+        width="188"
+        height="104"
+        rx="13"
+        fill="#0d1135"
+        fillOpacity=".72"
+        stroke="white"
+        strokeOpacity=".18"
+      />
+      <g opacity=".46">
+        <circle cx="32" cy="32" r="3" />
+        <circle cx="42" cy="32" r="3" />
+        <circle cx="52" cy="32" r="3" />
+      </g>
+      <g transform={`translate(106 ${pageTop})`}>
+        <rect width="104" height="104" rx={margins ? 7 : 0} opacity=".1" />
+        {!sidebar && <path d={margins ? "M0 7Q0 0 7 0H90V24H0Z" : "M0 0H90V24H0Z"} opacity=".14" />}
+      </g>
+      {sidebar && <rect x="24" y="46" width="76" height="24" rx="7" opacity=".16" />}
+      <Address x={sidebar ? 62 : 147} y={sidebar ? 61 : pageTop + 15} size={10} />
+    </>
+  );
+}
+
+// Windows' window, in the preview's units and on macOS's scale: the same
+// address field, bar and text, and one gap (GAP) between the sidebar's field,
+// the page and the window's edges, the field's top level with the page's.
+// Its frame fits the preview's width, as its buttons are at its top right,
+// and is cropped at the bottom alone.
+const FRAME = { x: 14, y: 14, width: 160, height: 104, radius: 9 };
+const RIGHT = FRAME.x + FRAME.width;
+const TITLE_BAR = FRAME.y + 28;
+const SIDEBAR_END = FRAME.x + 82;
+const GAP = 6;
+// The address: a field in the sidebar, or a bar across the page's top.
+const FIELD = { x: FRAME.x + GAP, y: TITLE_BAR + GAP, width: SIDEBAR_END - FRAME.x - 2 * GAP, height: 24, radius: 7 };
+const BAR = 24;
+// Minimise, maximise and close, 6 units each and 12 apart, as far in from
+// the frame's top and end as macOS's buttons are from its top and start,
+// and as faint.
+const BUTTONS_INSET = 11;
+const BUTTONS_Y = FRAME.y + BUTTONS_INSET + 3;
+const CLOSE_X = RIGHT - BUTTONS_INSET - 3;
+
+function WindowsWindow({ sidebar, margins }: WindowProps) {
+  const id = useId().replace(/[^\w-]/g, "");
+  const page = margins
+    ? { x: SIDEBAR_END, y: FIELD.y, width: RIGHT - GAP - SIDEBAR_END, radius: FIELD.radius }
+    : { x: SIDEBAR_END, y: TITLE_BAR, width: RIGHT - SIDEBAR_END, radius: 0 };
+  return (
+    <>
+      <defs>
+        <clipPath id={`${id}-window`}>
+          <rect x={FRAME.x} y={FRAME.y} width={FRAME.width} height={FRAME.height} rx={FRAME.radius} />
+        </clipPath>
+        <clipPath id={`${id}-page`}>
+          <rect x={page.x} y={page.y} width={page.width} height={FRAME.height} rx={page.radius} />
+        </clipPath>
+      </defs>
+      <rect
+        x={FRAME.x}
+        y={FRAME.y}
+        width={FRAME.width}
+        height={FRAME.height}
+        rx={FRAME.radius}
+        fill="#0d1135"
+        fillOpacity=".72"
+        stroke="white"
+        strokeOpacity=".18"
+      />
+      <g fill="none" stroke="white" strokeOpacity=".46" strokeWidth="1.2" strokeLinecap="round">
+        <path d={`M${CLOSE_X - 27} ${BUTTONS_Y}h6`} />
+        <rect x={CLOSE_X - 15} y={BUTTONS_Y - 3} width="6" height="6" rx="1.2" />
+        <path d={`M${CLOSE_X - 3} ${BUTTONS_Y - 3}l6 6m0 -6l-6 6`} />
+      </g>
+      <g clipPath={`url(#${id}-window)`}>
+        <g clipPath={`url(#${id}-page)`}>
+          <rect x={page.x} y={page.y} width={page.width} height={FRAME.height} opacity=".1" />
+          {!sidebar && <rect x={page.x} y={page.y} width={page.width} height={BAR} opacity=".14" />}
+        </g>
+      </g>
+      {sidebar && (
+        <rect x={FIELD.x} y={FIELD.y} width={FIELD.width} height={FIELD.height} rx={FIELD.radius} opacity=".16" />
+      )}
+      <Address
+        x={sidebar ? FIELD.x + FIELD.width / 2 : page.x + page.width / 2}
+        y={(sidebar ? FIELD.y : page.y) + 15}
+        size={10}
+      />
+    </>
+  );
+}
+
+function Address({ x, y, size }: { x: number; y: number; size: number }) {
+  return (
+    <text x={x} y={y} textAnchor="middle" fontSize={size} fontWeight="450" letterSpacing="-.2" fill="#ced8fa">
+      {strings.settings.addressBar.example}
+    </text>
   );
 }

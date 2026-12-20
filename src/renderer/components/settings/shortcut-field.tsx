@@ -39,7 +39,7 @@ export function ShortcutField({
       onClick={recording ? stop : start}
       {...events}
       className={cn(
-        "settings-control settings-shortcut no-drag inline-flex w-18 shrink-0 items-center justify-center bg-(--settings-fill) px-0 tabular-nums",
+        "settings-control settings-shortcut no-drag inline-flex w-(--settings-shortcut-width) shrink-0 items-center justify-center bg-(--settings-fill) px-2 tabular-nums",
         !recording && "hover:bg-(--settings-selection) active:opacity-60",
         !recording && !keys && "text-(--settings-label-2)"
       )}

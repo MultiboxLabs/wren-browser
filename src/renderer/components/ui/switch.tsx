@@ -3,10 +3,11 @@
 // it is let go, nearer one end or the other, is what it becomes. While it is
 // dragged, the knob does not follow the pointer: it eases to the end the
 // pointer is nearer, as the system's does, and back if the pointer goes back.
-// Its size, its knob's are the platform's (--switch-*, in switch.css): on
-// macOS, the knob is a pill too. Its fill is the space's colour, set apart
-// from the window's: lighter in dark, darker in light. What eases, in the
-// system's time and curve, is the knob's place and how much of the fill
+// Its size, its knob's and how far the knob sits in from the track's ends
+// are the platform's (--switch-*, in switch.css): on macOS, the knob is a
+// pill too; on Windows, a small circle that grows under the pointer. Its
+// fill is the space's colour, set apart from the window's: lighter in dark,
+// darker in light. What eases, in the system's time and curve, is the knob's place and how much of the fill
 // shows (and, in a space with no colour, how much of the dark knob does),
 // never a colour: a colour that eased would also ease from light to
 // dark as the space's scheme changes, where all else changes at once.
@@ -17,8 +18,6 @@ import { cn } from "@/utils/cn";
 
 // How far the pointer moves, in points, before a press is a drag.
 const DRAG_AFTER = 3;
-// The knob's inset from the track's ends.
-const INSET = 2;
 
 export function Switch({
   checked,
@@ -64,9 +63,11 @@ export function Switch({
         if (disabled || event.button !== 0 || !knob.current) return;
         const track = event.currentTarget;
         track.setPointerCapture(event.pointerId);
+        // The knob's inset from the track's ends (--switch-inset).
+        const inset = parseFloat(getComputedStyle(track).getPropertyValue("--switch-inset")) || 0;
         press.current = {
           x: event.clientX,
-          travel: track.clientWidth - knob.current.offsetWidth - 2 * INSET,
+          travel: track.clientWidth - knob.current.offsetWidth - 2 * inset,
           dragged: false
         };
       }}
@@ -107,8 +108,10 @@ export function Switch({
       <Radix.Thumb
         ref={knob}
         className={cn(
-          "relative block h-[calc(var(--switch-height)_-_4px)] w-(--switch-knob-width) rounded-full bg-(--switch-knob) shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
-          on ? "translate-x-[calc(var(--switch-width)_-_var(--switch-knob-width)_-_2px)]" : "translate-x-0.5"
+          "relative block h-(--switch-knob-height) w-(--switch-knob-width) rounded-full bg-(--switch-knob) shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+          on
+            ? "translate-x-[calc(var(--switch-width)_-_var(--switch-knob-width)_-_var(--switch-inset))]"
+            : "translate-x-(--switch-inset)"
         )}
       >
         <span

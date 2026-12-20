@@ -3,8 +3,7 @@
 
 import type { Keys } from "@/ipc";
 import { strings } from "@/strings";
-
-const onMac = () => typeof document !== "undefined" && document.documentElement.dataset.platform === "mac";
+import { isMac as onMac } from "./platform";
 
 /** The modifiers held with a key. */
 export type Modifiers = Omit<Keys, "key">;
@@ -92,13 +91,13 @@ const NAMED = new Set(Object.keys(MAC_NAMES));
 let layout: ReadonlyMap<string, string> | undefined;
 
 /**
- * Reads what the keyboard's layout types, so that a letter key is recorded
- * as the letter it types, as Wren Runtime matches a key by it: on another
- * layout than US, the key in Q's place may type A. Until it is read, or
- * where the page can't read it, a key is the one in its place on a US
- * layout.
+ * Reads what the keyboard's layout types on macOS, where Wren Runtime matches
+ * shortcut letters by layout (on AZERTY, KeyQ types "a"). On Windows, Wren
+ * Runtime matches letters by US-layout physical key code (`WrenKeyboard.h`),
+ * so layout remapping is skipped there.
  */
-export function readLayout() {
+export function readLayout(mac = onMac()) {
+  if (!mac) return;
   const keyboard = (navigator as { keyboard?: { getLayoutMap(): Promise<ReadonlyMap<string, string>> } }).keyboard;
   keyboard?.getLayoutMap().then(
     (map) => (layout = map),
@@ -106,10 +105,13 @@ export function readLayout() {
   );
 }
 
-function keyOfCode(code: string) {
+function keyOfCode(code: string, mac: boolean, layoutMap: ReadonlyMap<string, string> | undefined = layout) {
   if (/^Key[A-Z]$/.test(code)) {
-    const typed = layout?.get(code);
-    return typed && /^[a-z]$/.test(typed) ? typed : code.slice(3).toLowerCase();
+    if (mac) {
+      const typed = layoutMap?.get(code);
+      if (typed && /^[a-z]$/.test(typed)) return typed;
+    }
+    return code.slice(3).toLowerCase();
   }
   if (/^Digit[0-9]$/.test(code)) return code.slice(5);
   if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code) || NAMED.has(code)) return code;
@@ -123,9 +125,10 @@ function keyOfCode(code: string) {
  */
 export function keysOfEvent(
   event: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">,
-  mac = onMac()
+  mac = onMac(),
+  layoutMap: ReadonlyMap<string, string> | undefined = layout
 ): Keys | undefined {
-  const key = keyOfCode(event.code);
+  const key = keyOfCode(event.code, mac, layoutMap);
   if (!key) return undefined;
   const keys: Keys = { key, ...modifiersOf(event, mac) };
   const types = !keys.primary && !keys.alt && !keys.control;
