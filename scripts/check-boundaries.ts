@@ -13,7 +13,9 @@
 // - every IPC call/event name in `src/renderer/ipc/` exists on the Rust side,
 //   and every handler/send name in `src/main/ipc/` exists in `src/renderer/ipc/`;
 // - every file in `src/main/ipc/` but the layer's own pairs with one in
-//   `src/renderer/ipc/`, named in kebab case.
+//   `src/renderer/ipc/`, named in kebab case;
+// - a platform's `#[cfg]` goes on items, never inside a function body,
+//   outside the platforms' own folders.
 import { readdirSync, readFileSync } from "fs";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
@@ -31,6 +33,48 @@ function walk(dir: string, ext: RegExp, exclude = new Set<string>()): string[] {
     if (!exclude.has(rel)) out.push(rel);
   }
   return out.sort();
+}
+
+/** Blanks comments, strings and character literals, keeping every newline,
+ * so the braces and attributes left are the code's own. */
+function codeOnly(source: string): string {
+  const blank = (text: string) => text.replace(/[^\n]/g, " ");
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    const rest = source.slice(i, i + 16);
+    let end = i + 1;
+    if (rest.startsWith("//")) {
+      const newline = source.indexOf("\n", i);
+      end = newline < 0 ? source.length : newline;
+    } else if (rest.startsWith("/*")) {
+      const close = source.indexOf("*/", i + 2);
+      end = close < 0 ? source.length : close + 2;
+    } else if (/^r#*"/.test(rest) && !/\w/.test(source[i - 1] ?? "")) {
+      const hashes = /^r(#*)"/.exec(rest)![1];
+      const close = source.indexOf(`"${hashes}`, i + hashes.length + 2);
+      end = close < 0 ? source.length : close + hashes.length + 1;
+    } else if (source[i] === '"') {
+      end = i + 1;
+      while (end < source.length && source[end] !== '"') end += source[end] === "\\" ? 2 : 1;
+      end += 1;
+    } else if (source[i] === "'") {
+      const literal = /^'(?:\\u\{[0-9a-fA-F]+\}|\\.|[^\\'])'/.exec(rest);
+      if (literal) end = i + literal[0].length;
+      else {
+        out += "'";
+        i += 1;
+        continue;
+      }
+    } else {
+      out += source[i];
+      i += 1;
+      continue;
+    }
+    out += blank(source.slice(i, end));
+    i = end;
+  }
+  return out;
 }
 
 /** Strips line and block comments while keeping line count intact. */
@@ -139,6 +183,37 @@ for (const file of rustFiles) {
       issues.push(
         `${file}:${lineOf(code, index)}: a layer uses only State, strings, channel and main_thread of crate::app, not ${name}`
       );
+    }
+  }
+}
+
+// 1c. A platform's `#[cfg]` goes on items, never on a block or statement inside
+// a function body (src/main/README.md, "Code for one platform"). Each of the
+// platforms' own folders is one platform's alone. A build's `cfg`, such as
+// `debug_assertions` or `test`, compiles on every machine, and may.
+for (const file of rustFiles) {
+  if (file.startsWith("src/main/platform/macos/") || file.startsWith("src/main/platform/windows/")) continue;
+  const code = codeOnly(readFileSync(join(root, file), "utf8"));
+  // For each open brace, whether it is inside a function's body.
+  const inBody: boolean[] = [];
+  let head = 0;
+  for (let i = 0; i < code.length; i++) {
+    const char = code[i];
+    if (char === "{") {
+      inBody.push(inBody.at(-1) === true || /\bfn\b/.test(code.slice(head, i)));
+      head = i + 1;
+    } else if (char === "}") {
+      inBody.pop();
+      head = i + 1;
+    } else if (char === ";") {
+      head = i + 1;
+    } else if (char === "#" && code.startsWith("#[cfg(", i) && inBody.at(-1) === true) {
+      const attribute = code.slice(i, code.indexOf("]", i) + 1);
+      if (/\b(?:target_os|target_family|target_vendor|unix|windows)\b/.test(attribute)) {
+        issues.push(
+          `${file}:${lineOf(code, i)}: a platform's #[cfg] goes on an item, not inside a function body; split by file, or use cfg!()`
+        );
+      }
     }
   }
 }
