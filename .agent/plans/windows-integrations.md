@@ -3,8 +3,8 @@
 ## Progress and current state
 
 - **Status:** `in progress`
-- **Commits so far:** `5774cae` (Stage 1), Stage 2 (`files.rs`)
-- **Next step:** implement Stage 3 (`installed_apps.rs`, `secrets.rs`, `aes-gcm`), check, test, and commit.
+- **Commits so far:** `5774cae` (Stage 1), `3e9d363` (Stage 2), Stage 3 (`installed_apps.rs`, `secrets.rs`, `aes-gcm`)
+- **Next step:** implement Stage 4 (`snapshot.rs`, `sources.rs`, `source.rs`, `listing.rs`, `arc.rs`, `dia/mod.rs`, migrate UI, `WINDOWS_CHECKLIST.md`), offer structure review, run checks/build, and commit.
 
 ## Goal and non-goals
 

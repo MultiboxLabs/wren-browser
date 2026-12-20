@@ -40,6 +40,7 @@ objc2-uniform-type-identifiers = { version = "0.3", default-features = false, fe
 
 # Only platform/windows/ may use these (src/main/platform/mod.rs).
 [target.'cfg(target_os = "windows")'.dependencies]
+aes-gcm = "0.11"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Direct2D",
@@ -49,6 +50,7 @@ windows = { version = "0.62", features = [
     "Win32_Graphics_Dxgi_Common",
     "Win32_Graphics_Gdi",
     "Win32_Graphics_Imaging",
+    "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",

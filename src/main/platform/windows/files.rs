@@ -6,7 +6,7 @@ use std::ffi::c_void;
 use std::path::Path;
 use std::sync::Mutex;
 
-use windows::Win32::Foundation::{RPC_E_CHANGED_MODE, S_FALSE, S_OK, SIZE};
+use windows::Win32::Foundation::{GENERIC_READ, RPC_E_CHANGED_MODE, S_FALSE, S_OK, SIZE};
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, DIB_RGB_COLORS, DeleteDC,
     DeleteObject, GetDIBits, GetObjectW, HBITMAP,
@@ -15,7 +15,7 @@ use windows::Win32::Graphics::Imaging::{
     CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA,
     GUID_WICPixelFormat32bppPBGRA, IWICBitmapSource, IWICImagingFactory, WICBitmapDitherTypeNone,
     WICBitmapEncoderNoCache, WICBitmapInterpolationModeHighQualityCubic,
-    WICBitmapPaletteTypeCustom,
+    WICBitmapPaletteTypeCustom, WICDecodeMetadataCacheOnLoad,
 };
 use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
 use windows::Win32::System::Com::{
@@ -26,7 +26,8 @@ use windows::Win32::UI::Controls::{IImageList, ILD_TRANSPARENT};
 use windows::Win32::UI::Shell::{
     IShellItemImageFactory, SHCreateItemFromParsingName, SHCreateMemStream, SHFILEINFOW,
     SHGFI_SYSICONINDEX, SHGFI_TYPENAME, SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW, SHGetImageList,
-    SHIL_EXTRALARGE, SHIL_JUMBO, SHIL_LARGE, SHIL_SMALL, SIIGBF_RESIZETOFIT,
+    SHIL_EXTRALARGE, SHIL_JUMBO, SHIL_LARGE, SHIL_SMALL, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
+    SIIGBF_RESIZETOFIT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
 use windows::core::{HSTRING, Interface};
@@ -133,6 +134,69 @@ pub fn file_kind(name: &str) -> Option<String> {
         .unwrap_or(info.szTypeName.len());
     let kind = String::from_utf16_lossy(&info.szTypeName[..len]);
     (!kind.is_empty()).then_some(kind)
+}
+
+// High-resolution icon of an existing file (such as an installed app's
+// executable), drawn at `size` points and `scale` pixels per point as a PNG.
+pub(super) fn shell_file_icon(path: &Path, size: f64, scale: f64) -> Option<Vec<u8>> {
+    let _guard = SHELL_IMAGE_LIST
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _com = ComGuard::new()?;
+    let px = pixel_size(size, scale);
+    let wide = HSTRING::from(path);
+    if let Ok(factory) =
+        unsafe { SHCreateItemFromParsingName::<_, _, IShellItemImageFactory>(&wide, None) }
+        && let Ok(hbitmap) = unsafe {
+            factory.GetImage(
+                SIZE {
+                    cx: px as i32,
+                    cy: px as i32,
+                },
+                SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK,
+            )
+        }
+    {
+        let png = hbitmap_to_png(hbitmap, Some(px));
+        let _ = unsafe { DeleteObject(hbitmap.into()) };
+        if png.is_some() {
+            return png;
+        }
+    }
+    let mut info = SHFILEINFOW::default();
+    let result = unsafe {
+        SHGetFileInfoW(
+            &wide,
+            FILE_ATTRIBUTE_NORMAL,
+            Some(&mut info),
+            size_of::<SHFILEINFOW>() as u32,
+            SHGFI_SYSICONINDEX,
+        )
+    };
+    if result == 0 {
+        return None;
+    }
+    system_image_list_icon_png(info.iIcon, px)
+}
+
+// Decodes an image file (such as an MSIX package's PNG logo) and scales it
+// to `size` points at `scale` pixels per point as a PNG.
+pub(super) fn image_file_to_png(path: &Path, size: f64, scale: f64) -> Option<Vec<u8>> {
+    let _com = ComGuard::new()?;
+    let px = pixel_size(size, scale);
+    let wic = wic_factory()?;
+    let decoder = unsafe {
+        wic.CreateDecoderFromFilename(
+            &HSTRING::from(path),
+            None,
+            GENERIC_READ,
+            WICDecodeMetadataCacheOnLoad,
+        )
+    }
+    .ok()?;
+    let frame = unsafe { decoder.GetFrame(0) }.ok()?;
+    let source: IWICBitmapSource = frame.cast().ok()?;
+    encode_source_png(&wic, &source, Some((px, px)))
 }
 
 fn pixel_size(size: f64, scale: f64) -> u32 {
