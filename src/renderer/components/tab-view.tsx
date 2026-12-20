@@ -33,6 +33,7 @@ import { useAddressBar } from "@/state/address-bar";
 import { useTab, useWindowPeeks, useWindowSplits, useWindowTabIds } from "@/state/browser";
 import { useWindowMargins } from "@/state/margins";
 import { cn } from "@/utils/cn";
+import { logFailure } from "@/utils/log";
 
 /** An edge of a card that meets another card, whose corners are square (card.css). */
 type Edge = "left" | "right" | "top" | "bottom";
@@ -250,7 +251,7 @@ function useFocusActiveTab(active: number | null, enabled: boolean) {
     const previous = lastActive.current;
     lastActive.current = active;
     if (hasApp && enabled && active !== null && active !== previous) {
-      void appWindow.giveBackKeyboard().catch(() => {});
+      void appWindow.giveBackKeyboard().catch(logFailure);
     }
   }, [active, enabled]);
 }

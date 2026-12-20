@@ -1,5 +1,6 @@
 import { hasApp, settings, type SettingsLink } from "@/ipc";
 import { strings } from "@/strings";
+import { logFailure } from "@/utils/log";
 
 export const aboutLinks: { id: SettingsLink; name: string }[] = [
   { id: "releaseNotes", name: strings.settings.about.releaseNotes },
@@ -50,5 +51,5 @@ export const acknowledgementGroups: { title: string; links: AcknowledgementLink[
 ];
 
 export function openSettingsLink(link: SettingsLink) {
-  if (hasApp) settings.openLink(link).catch(() => {});
+  if (hasApp) settings.openLink(link).catch(logFailure);
 }

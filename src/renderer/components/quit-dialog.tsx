@@ -11,6 +11,7 @@ import { strings } from "@/strings";
 import { WrenMark } from "./icons";
 import { Dialog } from "./ui/dialog";
 import { hasApp, quit, type QuitAnswer, type QuitShown } from "@/ipc";
+import { logFailure } from "@/utils/log";
 
 export function QuitDialog() {
   const [shown, setShown] = useState<QuitShown | null>(null);
@@ -28,14 +29,14 @@ export function QuitDialog() {
   // behind that answers nothing.
   const answer = (given: QuitAnswer) => {
     answered.current = true;
-    quit.answer(given).catch(() => {});
+    quit.answer(given).catch(logFailure);
   };
   return (
     <Dialog
       open={shown !== null}
       onOpenChange={(open) => {
         if (open) return;
-        if (!answered.current) quit.answer("cancel").catch(() => {});
+        if (!answered.current) quit.answer("cancel").catch(logFailure);
         answered.current = false;
         setShown(null);
       }}

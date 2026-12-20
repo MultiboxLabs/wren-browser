@@ -1,28 +1,18 @@
 import { motion, MotionConfig } from "motion/react";
-import { type CSSProperties, type MouseEvent, useEffect, useRef } from "react";
-import { hasApp, menu, type SidebarState } from "@/ipc";
+import { type CSSProperties, useEffect, useRef } from "react";
+import { hasApp, type SidebarState } from "@/ipc";
 import { AppleSignIn } from "@/components/apple-sign-in/apple-sign-in";
-import { Navigation } from "@/components/address/navigation";
-import { SidebarIcon, WrenMark } from "@/components/icons";
-import { Button } from "@/components/ui/button";
 import { HoldContext } from "@/components/ui/hold";
 import { TabInputLockContext } from "@/components/ui/tab-input-lock";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ResizeHandle } from "@/components/ui/resize-handle";
-import { onTitleBarContextMenu, WindowControls } from "@/components/window-controls";
-import { BrowserProvider, useSidePanel, useTab, useTabShape } from "@/state/browser";
+import { WindowsCaptionBar } from "@/components/window-caption";
+import { BrowserProvider, useSidePanel, useTabShape } from "@/state/browser";
 import { DownloadsProvider } from "@/state/downloads";
 import { PinsProvider } from "@/state/pins";
-import { useShortcut } from "@/state/shortcuts";
 import { lockTabInput } from "@/state/tab-input-lock";
 import { SpaceProvider, useSpace } from "@/state/space";
-import {
-  hasNativeWindowButtons,
-  useShowWindow,
-  useWindowBlocked,
-  useWindowMiniWren,
-  useWindowTheme
-} from "@/state/window";
+import { useShowWindow, useWindowBlocked, useWindowMiniWren, useWindowTheme } from "@/state/window";
 import { useSpaceBlend } from "@/state/space-blend";
 import { useWindowMargins, useWindowMarginsSetting, WindowMarginsContext } from "@/state/margins";
 import { AddressBarContext, useAddressBar, useAddressBarSetting } from "@/state/address-bar";
@@ -42,10 +32,9 @@ import { ProfileMoveDialog } from "@/components/profile-move-dialog";
 import { QuitDialog } from "@/components/quit-dialog";
 import { TabSwitcher } from "@/components/tab-switcher/tab-switcher";
 import { Updated } from "@/components/updated";
-import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
-import { withKeys } from "@/utils/shortcut";
 import { MiniWrenWindow } from "./mini-wren";
+import { hasNativeWindowButtons } from "@/utils/platform";
 
 // Waits for the sidebar's saved state, so it opens as it was left, for
 // whether the window is a Mini Wren, which has none (mini-wren.tsx), and for
@@ -256,34 +245,5 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
         </div>
       </div>
     </DownloadsProvider>
-  );
-}
-
-// WinUI 3 caption strip (40px, matching Wren's original header row): 28px
-// buttons with equal 6px top, left, and bottom margins, placing the Wren Menu
-// button, which shows the main menu, before the sidebar toggle and navigation controls, with
-// full-height (40px) Windows caption controls on the right.
-function WindowsCaptionBar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  const addressBar = useAddressBar();
-  const active = useTab(useTabShape().active);
-  const toggleKeys = useShortcut("toggle-sidebar")?.keys;
-  const openMenu = (event: MouseEvent<HTMLButtonElement>) => {
-    if (!hasApp) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    void menu.showMainMenu(rect.left, rect.bottom + 4).catch(() => {});
-  };
-  return (
-    <header onContextMenu={onTitleBarContextMenu} className="drag flex h-10 shrink-0 items-center gap-1 pl-1.5">
-      <Button icon={WrenMark} label={strings.menus.app.menu} iconSize={16} onClick={openMenu} />
-      <Button
-        icon={SidebarIcon}
-        label={withKeys(open ? strings.sidebar.buttons.hide : strings.sidebar.buttons.keep, toggleKeys)}
-        iconSize={17}
-        onClick={onToggle}
-      />
-      {addressBar === "sidebar" && <Navigation tab={active} className="ml-0.5 gap-0.5" />}
-      <div className="flex-1" />
-      <WindowControls className="h-full" />
-    </header>
   );
 }

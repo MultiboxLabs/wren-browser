@@ -8,8 +8,9 @@
 import { useEffect, useState } from "react";
 import { hasApp, type HoverRegion, sidebar } from "@/ipc";
 import { useWindowMargins } from "@/state/margins";
-import { hasNativeWindowButtons } from "@/state/window";
 import { floatingRight, pageInset, WINDOW_BUTTONS } from "./motion";
+import { logFailure } from "@/utils/log";
+import { hasNativeWindowButtons } from "@/utils/platform";
 
 // How far beyond the window's left edge the pointer counts, while the
 // window is in use: one that slips off the edge still brings the sidebar
@@ -41,7 +42,7 @@ export function useSidebarHover({ out, width, enabled }: { out: boolean; width: 
     sidebar
       .setHoverRegions(enabled ? { reveal, keep, out } : { reveal: [], keep: [], out })
       .then((now) => current && setOver(now))
-      .catch(() => {});
+      .catch(logFailure);
     // An answer to regions since replaced is old.
     return () => {
       current = false;

@@ -9,6 +9,7 @@
 import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { hasApp, type Keys, shortcuts } from "@/ipc";
 import { keysOfEvent, type Modifiers, modifiersOf, readLayout } from "@/utils/shortcut";
+import { logFailure } from "@/utils/log";
 
 // Esc and Delete do their own work only alone: held with a modifier, they
 // are a shortcut to record.
@@ -48,7 +49,7 @@ export function useKeyRecorder({
   // A shortcut offered whose answer hasn't come, which the next waits for.
   const offering = useRef(false);
   const announce = useEffectEvent((on: boolean) => {
-    if (hasApp) shortcuts.setRecording(on).catch(() => {});
+    if (hasApp) shortcuts.setRecording(on).catch(logFailure);
     onRecording?.(on);
   });
   useEffect(() => {

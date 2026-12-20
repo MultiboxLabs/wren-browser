@@ -35,6 +35,7 @@ import {
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { formatKeys, formatModifiers } from "@/utils/shortcut";
+import { logFailure } from "@/utils/log";
 
 /** The size of the icons at a row's end, the globe's and the wren's alike. */
 const ICON = 14;
@@ -160,7 +161,7 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
                 iconSize={ICON - 1}
                 label={strings.settings.shortcuts.restoreDefault}
                 className={ICON_BUTTON}
-                onClick={() => shortcuts.restoreDefault(command.id).catch(() => {})}
+                onClick={() => shortcuts.restoreDefault(command.id).catch(logFailure)}
               />
             )}
             <ShortcutField
@@ -203,7 +204,7 @@ function PreferenceMenu({ shortcut }: { shortcut: Shortcut }) {
     <Menu
       align="end"
       checked={shortcut.preference}
-      onSelect={(chosen) => shortcuts.prefer(shortcut.id, chosen).catch(() => {})}
+      onSelect={(chosen) => shortcuts.prefer(shortcut.id, chosen).catch(logFailure)}
       items={preferenceOptions.map(({ id, label }) => ({
         id,
         label: id === shortcut.defaultPreference ? strings.settings.choices.byDefault({ choice: label }) : label,

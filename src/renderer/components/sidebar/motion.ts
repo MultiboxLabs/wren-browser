@@ -12,9 +12,9 @@ import {
 import { useEffect, useLayoutEffect } from "react";
 import { appWindow, hasApp } from "@/ipc";
 import { useWindowMargins } from "@/state/margins";
-import { hasNativeWindowButtons } from "@/state/window";
 import { LIBRARY_RAIL, type LibraryMotion, windowButtonsShift } from "@/components/library/motion";
 import { EASE_SLIDE } from "@/utils/motion";
+import { hasNativeWindowButtons } from "@/utils/platform";
 
 /**
  * How the sidebar is shown: docked beside the page (anchored), or, as it

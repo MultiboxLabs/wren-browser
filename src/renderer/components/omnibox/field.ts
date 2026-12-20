@@ -17,6 +17,7 @@ import {
 import { type OmniboxTarget, omnibox, type Suggestion, type Suggestions } from "@/ipc";
 import { type BangMatch, findBang, loadBangs } from "@/utils/bangs";
 import { defaultIndex, fillOf, itemsOf, type OmniboxTabs, type OpenHow, openHowOf, openItem } from "./items";
+import { isMac } from "@/utils/platform";
 
 /** The search engine whose chip the field shows: Chromium's keyword for it, and its name. */
 export type Keyword = { keyword: string; name: string };
@@ -273,7 +274,7 @@ export function useOmniboxField(
     const element = event.currentTarget;
     const atStart = element.selectionStart === 0 && element.selectionEnd === 0;
     const key = event.key;
-    const mac = document.documentElement.dataset.platform === "mac";
+    const mac = isMac();
     const ctrl = event.ctrlKey && !event.metaKey && !event.altKey;
     if (key === "ArrowDown" || key === "ArrowUp" || (mac && ctrl && (key === "n" || key === "p"))) {
       event.preventDefault();

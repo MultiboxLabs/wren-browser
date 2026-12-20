@@ -6,16 +6,18 @@
 
 import { type MouseEvent, useLayoutEffect, useRef } from "react";
 import { appWindow, hasApp } from "@/ipc";
-import { hasNativeWindowButtons, useMaximized, useMaximizeHovered } from "@/state/window";
+import { useMaximized, useMaximizeHovered } from "@/state/window";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
+import { logFailure } from "@/utils/log";
+import { hasNativeWindowButtons } from "@/utils/platform";
 
 /** Opens the native Win32 window system menu on right-clicking a drag title bar. */
 export function onTitleBarContextMenu(event: MouseEvent) {
   if (hasNativeWindowButtons() || !hasApp) return;
   if ((event.target as Element).closest(".no-drag, button, input, a, [role='button']")) return;
   event.preventDefault();
-  void appWindow.showSystemMenu(event.clientX, event.clientY).catch(() => {});
+  void appWindow.showSystemMenu(event.clientX, event.clientY).catch(logFailure);
 }
 
 export function WindowControls({ maximizable = true, className }: { maximizable?: boolean; className?: string }) {
@@ -30,12 +32,12 @@ export function WindowControls({ maximizable = true, className }: { maximizable?
     const report = () => {
       const rect = maximizeRef.current?.getBoundingClientRect();
       if (!rect || rect.width <= 0 || rect.height <= 0) {
-        void appWindow.setMaximizeButton(null).catch(() => {});
+        void appWindow.setMaximizeButton(null).catch(logFailure);
         return;
       }
       void appWindow
         .setMaximizeButton({ x: rect.x, y: rect.y, width: rect.width, height: rect.height })
-        .catch(() => {});
+        .catch(logFailure);
     };
     const watchScale = () => {
       scale?.removeEventListener("change", rescaled);
@@ -56,7 +58,7 @@ export function WindowControls({ maximizable = true, className }: { maximizable?
       observer.disconnect();
       removeEventListener("resize", report);
       scale?.removeEventListener("change", rescaled);
-      void appWindow.setMaximizeButton(null).catch(() => {});
+      void appWindow.setMaximizeButton(null).catch(logFailure);
     };
   }, [native, maximizable]);
 
@@ -69,7 +71,7 @@ export function WindowControls({ maximizable = true, className }: { maximizable?
         tabIndex={-1}
         aria-label={strings.common.windowControls.minimise}
         title={strings.common.windowControls.minimise}
-        onClick={() => void appWindow.minimize().catch(() => {})}
+        onClick={() => void appWindow.minimize().catch(logFailure)}
         className="window-control"
       >
         <MinimiseGlyph />
@@ -82,7 +84,7 @@ export function WindowControls({ maximizable = true, className }: { maximizable?
           data-hovered={maximizeHovered ? "" : undefined}
           aria-label={maximized ? strings.common.windowControls.restore : strings.common.windowControls.maximise}
           title={maximized ? strings.common.windowControls.restore : strings.common.windowControls.maximise}
-          onClick={() => void appWindow.maximize().catch(() => {})}
+          onClick={() => void appWindow.maximize().catch(logFailure)}
           className="window-control"
         >
           {maximized ? <RestoreGlyph /> : <MaximiseGlyph />}
@@ -93,7 +95,7 @@ export function WindowControls({ maximizable = true, className }: { maximizable?
         tabIndex={-1}
         aria-label={strings.common.buttons.close}
         title={strings.common.buttons.close}
-        onClick={() => void appWindow.close().catch(() => {})}
+        onClick={() => void appWindow.close().catch(logFailure)}
         className="window-control window-control-close"
       >
         <CloseGlyph />

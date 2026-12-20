@@ -18,6 +18,7 @@ import {
   settings
 } from "@/ipc";
 import { strings } from "@/strings";
+import { logFailure } from "@/utils/log";
 
 /** The app's own (db/settings.rs). */
 export const DEFAULT_ARCHIVE_AFTER: ArchiveAfter = "12h";
@@ -130,7 +131,7 @@ export function useQuitWarning() {
     );
   }, []);
   const set = (on: boolean) => {
-    if (hasApp) settings.setQuitWarning(on).catch(() => {});
+    if (hasApp) settings.setQuitWarning(on).catch(logFailure);
     else show({ supported: true, on, managed: false });
   };
   return { state, set };

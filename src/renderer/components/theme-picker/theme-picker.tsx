@@ -23,6 +23,7 @@ import { IntensitySlider } from "./intensity-slider";
 import { NoiseDial } from "./noise-dial";
 import { pickerPalette } from "./palette";
 import { PresetRow } from "./preset-row";
+import { isMac } from "@/utils/platform";
 
 export function ThemePicker({
   value,
@@ -70,7 +71,7 @@ export function ThemePicker({
   latest.current = travel;
   useEffect(() => {
     const undo = (event: KeyboardEvent) => {
-      const mac = document.documentElement.dataset.platform === "mac";
+      const mac = isMac();
       const { primary, alt, shift, control } = modifiersOf(event, mac);
       if (!primary || alt || control) return;
       const key = event.key.toLowerCase();

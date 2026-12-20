@@ -14,6 +14,7 @@ import { LaterIcon } from "@/components/option-icons";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";
+import { isMac } from "@/utils/platform";
 
 export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
   const [make, setMake] = useState(true);
@@ -64,9 +65,7 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
             icon={<WrenTile size={44} />}
             title={strings.onboarding.defaultBrowser.make}
             body={
-              document.documentElement.dataset.platform === "mac"
-                ? strings.onboarding.defaultBrowser.makeBody
-                : strings.onboarding.defaultBrowser.makeBodyWindows
+              isMac() ? strings.onboarding.defaultBrowser.makeBody : strings.onboarding.defaultBrowser.makeBodyWindows
             }
             chosen={make}
             onChoose={() => setMake(true)}

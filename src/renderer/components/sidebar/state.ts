@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hasApp, sidebar, type SidebarState } from "@/ipc";
+import { logFailure } from "@/utils/log";
 
 /**
  * What the app saved: null if nothing, or outside the app (Vite in a
@@ -24,6 +25,6 @@ export function useSaveSidebar(saved: SidebarState | null) {
   return useCallback((state: SidebarState) => {
     if (!hasApp || (last.current?.open === state.open && last.current.width === state.width)) return;
     last.current = state;
-    sidebar.save(state).catch(() => {});
+    sidebar.save(state).catch(logFailure);
   }, []);
 }

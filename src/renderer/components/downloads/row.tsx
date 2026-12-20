@@ -14,6 +14,7 @@ import { isRunning, useDownloadThumbnail } from "@/state/downloads";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
 import { ProgressRing } from "./progress-ring";
+import { logFailure } from "@/utils/log";
 
 export function DownloadRow({
   download,
@@ -30,7 +31,7 @@ export function DownloadRow({
   onMenu?: (closed: Promise<unknown>) => void;
 }) {
   const can = (action: DownloadAction) => download.actions.includes(action);
-  const perform = (action: DownloadAction) => void downloads.perform(download.id, action).catch(() => {});
+  const perform = (action: DownloadAction) => void downloads.perform(download.id, action).catch(logFailure);
   // Over, with no file to open.
   const gone = download.status === "cancelled" || download.status === "failed" || download.fileRemoved;
   return (

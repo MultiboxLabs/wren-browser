@@ -33,6 +33,7 @@ import { useBrowser, useTab, useWindowPeeks, useWindowSplits } from "@/state/bro
 import { useSpace } from "@/state/space";
 import { cn } from "@/utils/cn";
 import { EASE_OUT, scaleTo } from "@/utils/motion";
+import { logFailure } from "@/utils/log";
 
 /** The split a drop would make: of `tab`, the page shown, and the dragged tab, whose `face` it shows, on `side`. */
 export type SplitPreview = { tab: number; side: SplitSide; face: TabFace };
@@ -189,7 +190,7 @@ function Cover({ tab, shown, onPreview, onLand, carried, face }: CoverProps & { 
         onPreview(showsDragged || !side ? null : { tab, side, face });
         if (back === null || wentBack.current) return;
         wentBack.current = true;
-        browser.activate(back).catch(() => {});
+        browser.activate(back).catch(logFailure);
       }}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onPreview(null);
@@ -202,7 +203,7 @@ function Cover({ tab, shown, onPreview, onLand, carried, face }: CoverProps & { 
         if (showsDragged || !side) return onPreview(null);
         onLand();
         const to = { space: dropSpace(space.id), to: "split", with: target, side } as const;
-        items.move(carried.items, to).catch(() => {});
+        items.move(carried.items, to).catch(logFailure);
       }}
     />
   );

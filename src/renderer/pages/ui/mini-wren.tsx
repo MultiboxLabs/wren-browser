@@ -41,17 +41,13 @@ import { onTitleBarContextMenu, WindowControls } from "@/components/window-contr
 import { useBrowser, useTabShape } from "@/state/browser";
 import { useShortcut } from "@/state/shortcuts";
 import { useSpace } from "@/state/space";
-import {
-  hasNativeWindowButtons,
-  useMiniWrenTheme,
-  useShowWindow,
-  useWindowBlocked,
-  useWindowOnNewTabPage
-} from "@/state/window";
+import { useMiniWrenTheme, useShowWindow, useWindowBlocked, useWindowOnNewTabPage } from "@/state/window";
 import { cn } from "@/utils/cn";
 import { formatKeys } from "@/utils/shortcut";
 import { address, isNewTab } from "@/utils/url";
 import { strings } from "@/strings";
+import { logFailure } from "@/utils/log";
+import { hasNativeWindowButtons } from "@/utils/platform";
 
 export function MiniWrenWindow({ miniWren }: { miniWren: WindowMiniWren }) {
   const { space } = useSpace();
@@ -71,7 +67,7 @@ export function MiniWrenWindow({ miniWren }: { miniWren: WindowMiniWren }) {
 function NewTabOmnibox() {
   const blocked = useWindowBlocked();
   const close = () => {
-    appWindow.close().catch(() => {});
+    appWindow.close().catch(logFailure);
   };
   return (
     <div data-scheme="system" inert={blocked} className="relative h-full">
@@ -182,7 +178,7 @@ function OpenButton({ disabled, target }: { disabled: boolean; target: string })
     label: space.name,
     mark: <SpaceIcon icon={space.icon} size={14} />
   }));
-  const open = (space: number | null) => void appWindow.openAsTab(space).catch(() => {});
+  const open = (space: number | null) => void appWindow.openAsTab(space).catch(logFailure);
   const choosing = !profile?.offTheRecord && items.length > 0;
   return (
     <div className="no-drag flex shrink-0 gap-px">

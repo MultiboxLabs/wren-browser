@@ -4,11 +4,12 @@
 // onboarding's steps do, answer alike.
 
 import { useEffect } from "react";
+import { isMac } from "@/utils/platform";
 
 /** The answer a key press gives, if it gives one. */
 export function answerOf(event: KeyboardEvent): "default" | "cancel" | null {
   if (event.key === "Enter" && !event.isComposing && !(event.target instanceof HTMLTextAreaElement)) return "default";
-  if (event.key === "." && event.metaKey && document.documentElement.dataset.platform === "mac") return "cancel";
+  if (event.key === "." && event.metaKey && isMac()) return "cancel";
   return null;
 }
 

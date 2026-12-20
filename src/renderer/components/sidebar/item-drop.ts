@@ -19,6 +19,7 @@ import { useEdgeScroll } from "./edge-scroll";
 import { type Dragged, draggedIn, droppedItems, useDrawnProfile } from "./item-drag";
 import { type Landing, TAKES, ZONE_MARK } from "./item-landing";
 import { SETTLE_WAIT_MS, type Settling, slideToPlaces, takePlaces } from "./settle";
+import { logFailure } from "@/utils/log";
 
 /** The space a drop on the sidebar of space `id` names to the app: none for a space made up for a profile. */
 export const dropSpace = (id: number) => (id > 0 ? id : null);
@@ -149,7 +150,7 @@ export function useItemDrop({
         // One of the list's own rows, moved in it: the app answers with the
         // new order a moment later, which the rows then slide to from here.
         if (!scrolls || place.to.to !== "tabs" || !mine || !zone.contains(mine.element)) {
-          moved.catch(() => {});
+          moved.catch(logFailure);
           return;
         }
         const taking = takePlaces(zone, mine.element);

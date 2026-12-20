@@ -21,6 +21,7 @@ import { host } from "@/utils/url";
 import { Favicon } from "@/components/favicon";
 import { strings } from "@/strings";
 import { useRecentTabs } from "./recent";
+import { logFailure } from "@/utils/log";
 
 // How long Control is held before the switcher shows.
 const SHOW_AFTER = 150;
@@ -55,11 +56,11 @@ export function TabSwitcher() {
   const close = (tell: boolean) => {
     if (!switching.current) return;
     set(null);
-    if (tell) tabSwitcher.closed().catch(() => {});
+    if (tell) tabSwitcher.closed().catch(logFailure);
   };
   const go = (id: number, tell: boolean) => {
     close(tell);
-    browser.activate(id).catch(() => {});
+    browser.activate(id).catch(logFailure);
   };
 
   useEffect(() => {
@@ -255,7 +256,7 @@ function TabPreview({ tab, iconSize, className }: { tab: BrowserTab; iconSize: n
     browser
       .preview(tab.id)
       .then((id) => current && !changed && id !== null && setUrl(previewUrl(id)))
-      .catch(() => {});
+      .catch(logFailure);
     return () => {
       current = false;
       off();

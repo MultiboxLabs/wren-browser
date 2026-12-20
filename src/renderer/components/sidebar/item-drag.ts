@@ -27,6 +27,7 @@ import { useDrawnSpace, useSpaceList } from "@/state/space";
 import { holdForDrag, holdThroughDrag, whenDragEnds } from "./drag-hold";
 import { carriesAddress } from "./dropped-address";
 import { useMarking } from "./marking";
+import { logFailure } from "@/utils/log";
 
 /**
  * The kinds of item that move as one: a tab alone, a split's two, a group
@@ -109,7 +110,7 @@ function carry(mine: Carried) {
   setCarried(mine);
   whenDragEnds(() => {
     if (carried === mine) setCarried(null);
-    if (hasApp && mine.tokens.length) itemCalls.dragEnded(mine.tokens).catch(() => {});
+    if (hasApp && mine.tokens.length) itemCalls.dragEnded(mine.tokens).catch(logFailure);
   });
 }
 

@@ -2,16 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { appWindow, follow, hasApp, type WindowMiniWren } from "@/ipc";
 import { cssColor } from "@/utils/color";
 import { neutralSpace, type Space, themeKey } from "./space";
-
-/**
- * Whether the platform draws movable native window buttons inside the content
- * area that the page positions with `appWindow.setButtons`.
- */
-export function hasNativeWindowButtons(
-  platform = typeof document !== "undefined" ? document.documentElement.dataset.platform : undefined
-): boolean {
-  return platform === "mac";
-}
+import { logFailure } from "@/utils/log";
 
 /**
  * Whether the window is in use, as the app says: it counts the window's
@@ -83,7 +74,7 @@ export function useShowWindow(ready = true) {
   useEffect(() => {
     if (!hasApp || !ready) return;
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => void appWindow.show().catch(() => {}));
+      frame = requestAnimationFrame(() => void appWindow.show().catch(logFailure));
     });
     return () => cancelAnimationFrame(frame);
   }, [ready]);

@@ -14,6 +14,7 @@ import { Checkbox } from "./ui/checkbox";
 import { Dialog } from "./ui/dialog";
 import { hasApp, type MoveQuestion, profileMove, settings } from "@/ipc";
 import { type Space, spaceOf, useSpace } from "@/state/space";
+import { logFailure } from "@/utils/log";
 
 export function ProfileMoveDialog() {
   const { space: shown, spaces } = useSpace();
@@ -40,15 +41,15 @@ export function ProfileMoveDialog() {
   const to = entry ? spaceOf(entry) : shown;
   const move = () => {
     answered.current = true;
-    if (dontAsk) settings.update({ askBeforeProfileMove: false }).catch(() => {});
-    profileMove.answer(true).catch(() => {});
+    if (dontAsk) settings.update({ askBeforeProfileMove: false }).catch(logFailure);
+    profileMove.answer(true).catch(logFailure);
   };
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
         if (next) return;
-        if (!answered.current) profileMove.answer(false).catch(() => {});
+        if (!answered.current) profileMove.answer(false).catch(logFailure);
         answered.current = false;
         setOpen(false);
       }}

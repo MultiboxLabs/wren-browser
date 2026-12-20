@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { hasNativeWindowButtons } from "./window";
+import { hasNativeWindowButtons, isMac } from "./platform";
+
+describe("isMac", () => {
+  test("is true only on macOS", () => {
+    expect(isMac("mac")).toBe(true);
+    expect(isMac("windows")).toBe(false);
+    expect(isMac(undefined)).toBe(false);
+  });
+});
 
 describe("hasNativeWindowButtons", () => {
   test("returns true only on macOS", () => {

@@ -37,6 +37,7 @@ import { EASE_LEAVE, scaleTo } from "@/utils/motion";
 import { strings } from "@/strings";
 import { permissionIcon } from "./permission-icons";
 import { PermissionPromptContent } from "./permission-prompt";
+import { logFailure } from "@/utils/log";
 
 /** Where the Extensions section's add button goes. */
 const STORE = "https://chromewebstore.google.com";
@@ -102,9 +103,9 @@ export function PageInfoButton({
         open={asking || open}
         onOpenChange={(next) => {
           if (asking) {
-            if (!next) permission.answer(prompt.id, "dismiss").catch(() => {});
+            if (!next) permission.answer(prompt.id, "dismiss").catch(logFailure);
           } else if (quiet && next) {
-            permission.showFull(prompt.id).catch(() => {});
+            permission.showFull(prompt.id).catch(logFailure);
           } else {
             setOpen(next && !pressedAnchored.current);
           }

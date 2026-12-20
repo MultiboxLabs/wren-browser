@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { appWindow, hasApp } from "./ipc";
 import { drawsGlass } from "@/utils/glass";
+import { logFailure } from "@/utils/log";
 
 // What every page starts with: pages/<name>/main.tsx shows its page with
 // `boot`. Each page is an entry of its own (pages/<name>/index.html), so its
@@ -32,7 +33,7 @@ systemDark.addEventListener("change", showSystemScheme);
 // fails to render shows it anyway, as it is. A page that is not a window's
 // has nothing to show, and the call fails.
 const showAnyway = (error: unknown) => {
-  if (hasApp) appWindow.show().catch(() => {});
+  if (hasApp) appWindow.show().catch(logFailure);
   reportError(error);
 };
 

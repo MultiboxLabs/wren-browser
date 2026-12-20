@@ -20,6 +20,7 @@ import { strings } from "@/strings";
 import { PinnedAction } from "./field";
 import { Navigation } from "./navigation";
 import { PageInfoButton } from "./page-info";
+import { logFailure } from "@/utils/log";
 
 export function PageAddressBar({
   tab,
@@ -50,7 +51,7 @@ export function PageAddressBar({
     // buttons and its address.
     <header
       onPointerDownCapture={(event) => {
-        if (!(event.target instanceof Node && close.current?.contains(event.target))) void activate().catch(() => {});
+        if (!(event.target instanceof Node && close.current?.contains(event.target))) void activate().catch(logFailure);
       }}
       className="drag flex h-page-bar shrink-0 items-center gap-1 border-b border-page-bar-edge bg-page-bar px-1.5"
     >

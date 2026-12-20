@@ -15,6 +15,7 @@ import { type Destination, items, type SpaceEntry } from "@/ipc";
 import { useSpace } from "@/state/space";
 import { whenDragEnds } from "./drag-hold";
 import { type Carried, carriedIn } from "./item-drag";
+import { logFailure } from "@/utils/log";
 
 /** How long a drag waits over a space's button before the window switches to it. */
 const SPRING_MS = 250;
@@ -90,7 +91,7 @@ export function useSpaceDrop() {
       leave();
       if (!unit || unit.space === id) return;
       event.preventDefault();
-      items.move(unit.items, topOf(unit, id)).catch(() => {});
+      items.move(unit.items, topOf(unit, id)).catch(logFailure);
     }
   });
 

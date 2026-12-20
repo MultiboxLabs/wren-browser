@@ -16,6 +16,7 @@ import { EASE_OUT } from "@/utils/motion";
 import { strings } from "@/strings";
 import { statusLine } from "./format";
 import { DownloadRow } from "./row";
+import { logFailure } from "@/utils/log";
 
 /** How many downloads it shows. */
 const COUNT = 5;
@@ -89,7 +90,7 @@ export function useShelf(visible: boolean) {
   const wasShown = useRef(false);
   useEffect(() => {
     if (wasShown.current && !shown && hasApp) void downloads.shelfDone();
-    if (!wasShown.current && shown && hasApp) analytics.record({ event: "downloads_shelf_opened" }).catch(() => {});
+    if (!wasShown.current && shown && hasApp) analytics.record({ event: "downloads_shelf_opened" }).catch(logFailure);
     wasShown.current = shown;
   }, [shown]);
 

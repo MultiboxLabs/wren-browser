@@ -17,7 +17,6 @@ import { strings } from "@/strings";
 import { LIBRARY_RAIL, type LibraryMotion, listShift, railShift, sidebarShift } from "./motion";
 import { useProfiles, useSpaces } from "@/state/library";
 import { useSpace } from "@/state/space";
-import { hasNativeWindowButtons } from "@/state/window";
 import { analytics } from "@/ipc/analytics";
 import { hasApp } from "@/ipc/app";
 import { settings } from "@/ipc/settings";
@@ -25,6 +24,8 @@ import { type Section, SectionList } from "./sections";
 import { CreateDialog } from "./profile-dialogs";
 import { DefaultBrowserCard } from "./default-browser";
 import { FilterBar, FilterButton, useDownloadsFilter } from "@/components/downloads/filter";
+import { logFailure } from "@/utils/log";
+import { hasNativeWindowButtons } from "@/utils/platform";
 
 /** Each section, with what its search field says and, where the Library makes one, its New button. */
 const sections: { id: Section; name: string; icon: Icon; search: string; create?: string }[] = [
@@ -88,7 +89,7 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
 
   // Each section shown while it is open.
   useEffect(() => {
-    if (open && hasApp) analytics.record({ event: "library_opened", section }).catch(() => {});
+    if (open && hasApp) analytics.record({ event: "library_opened", section }).catch(logFailure);
   }, [open, section]);
 
   // Escape closes it, as it does a sheet.
@@ -168,7 +169,7 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
             label={strings.library.panel.settings}
             className={FOOTER_BUTTON}
             onClick={() => {
-              if (hasApp) settings.showWindow().catch(() => {});
+              if (hasApp) settings.showWindow().catch(logFailure);
             }}
           />
         </div>

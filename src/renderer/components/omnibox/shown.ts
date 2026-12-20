@@ -12,6 +12,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { appWindow, hasApp, omnibox, type OmniboxTarget } from "@/ipc";
 import type { OmniboxPlace } from "./omnibox";
+import { logFailure } from "@/utils/log";
 
 export type ShownOmnibox = {
   target: OmniboxTarget;
@@ -70,7 +71,7 @@ export function useShownOmnibox(address: RefObject<HTMLElement | null> | null, h
   // The app is told which is open, for ⌘W.
   const target = shown?.target ?? null;
   useEffect(() => {
-    if (hasApp) omnibox.shown(target).catch(() => {});
+    if (hasApp) omnibox.shown(target).catch(logFailure);
   }, [target]);
 
   return {

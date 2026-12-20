@@ -39,7 +39,7 @@ import { useItems } from "@/state/items";
 import { usePins } from "@/state/pins";
 import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/state/space";
 import { SLIDE, spacing } from "@/state/space-slide";
-import { hasNativeWindowButtons } from "@/state/window";
+import { hasNativeWindowButtons } from "@/utils/platform";
 
 export type SidebarProps = {
   /** Docked beside the page: its button hides it, rather than keeps it. */

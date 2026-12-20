@@ -2,7 +2,7 @@
 
 ## Progress and current state
 
-- **Status.** in progress (Stages 1 to 6b done; Stage 7 next)
+- **Status.** in progress (Stages 1 to 7 done; Stage 8 next)
 - **Completed commits.**
   - `715e18cd` `fix: gate windows-only context menu code and drop dead macos menu helpers` (macOS warnings gone; dead `show_download_menu`, `show_permission_menu` and `show_site_menu` removed)
   - `eb05cc20` `chore: split context menus into a file per platform` (`ipc/context_menu/{mod,macos,windows}.rs`, `shortcuts/labels.rs`). This was an interim step. Stage 3 moves the code into `platform/` and deletes `ipc/context_menu/` and `shortcuts/labels.rs`.
@@ -30,6 +30,10 @@
     - Windows' seven stand-ins say "none here yet" and point at `WINDOWS_CHECKLIST.md`, which already lists each. The three `allow`s are `expect(dead_code, reason = …)`.
     - `open_urls` tests its own rule (`sender_named`) everywhere, and each platform's `apps.rs` tests its `from_sender`.
     - The check replaced Stage 5's: no platform `cfg` outside `platform/`'s folders but `main.rs` and `lib.rs`, and none in an interface file but the `expect` form. `src/main/README.md`'s "Code for one platform" and `platform/README.md` say the one rule.
+  - Stage 7, `chore: ask the platform in one place and log failed page calls in the renderer`. Proof: `bun run check`, `bun run test:ts` and `bun run format` exit 0 on macOS (renderer code, the same on both). As built:
+    - `utils/platform.ts` reads the platform once (`currentPlatform`) and answers `isMac` and `hasNativeWindowButtons`, each taking a platform for tests; its test moved from `state/window.test.ts`. The four direct `dataset.platform` reads use `isMac`.
+    - The survey's "eight" `.catch(() => {})` were the Windows commits' alone: the renderer had 55. The 50 on page calls, in 30 files, now pass `logFailure` (`utils/log.ts`). Five stay, as no page call: an animation's `finished`, an image's `decode()`, `ipc/tab-page.ts`' connection attempt, and the perf and E2E harnesses' waits and clean-up.
+    - `WindowsCaptionBar` moved to `components/window-caption.tsx`.
   - `bun run test:e2e --scenario downloads` passed (3 checks) on a build after Stage 5's first commit. It covers the download list, indicator and shelf, not the download's menu, which stays a user check.
 - **Rules the tree still breaks, until their stage lands.** Stage 2 wrote the rules first, so these are known and planned, not silent: `menus/download.rs` has a `#[cfg]` in a function body (Stage 5). The older `allow`s and `cfg`s in function bodies (Stage 5). `not(target_os = "macos")` for Windows-only code (Stages 3 to 5, wherever each is touched). Renderer platform checks, swallowed rejections and platform overrides in shared CSS (Stages 7 and 8).
 - **Settled decisions.**
@@ -43,7 +47,7 @@
   8. **Naming: one main menu, shown two ways.** `menus/main_menu.rs` becomes the folder `menus/main_menu/` (`mod.rs`, `submenus.rs`, `front.rs`, `popup.rs`). "App menu" means only macOS's app menu, the menu bar's first menu (Apple's term, `strings.menus.app`). The Windows one is "the main menu's popup" in code. Its button keeps its on-screen label, "Wren Menu".
   9. **Decision 4: A.** "Exit" on Windows.
   10. **Decision 5: A.** The Fluent engine stays in this repo: it is Wren Browser's own.
-- **Next step.** Stage 7, renderer cleanups.
+- **Next step.** Stage 8, the CSS split (uncommitted until the user has looked).
 - **Settled (Stage 6b).** The user approved one organisation rule for `platform/` (below), which also settles Stage 5's last question: Windows' stand-ins become honest "none here" answers, listed as gaps in `WINDOWS_CHECKLIST.md`, and their `allow(dead_code)`s become `expect(dead_code, reason = …)`, which fails once Windows builds those types.
 - **Settled (Stage 5).** The user approved rewording rule 2 of "Code for one platform" to a platform's `#[cfg]` (`target_os`, `target_family`, `target_vendor`, `unix`, `windows`). A build's `cfg` (`debug_assertions`, `test`) compiles on every machine and may go anywhere, so `pages/`' dev-server `cfg`s stay. The check landed with the rewording.
 - **Windows checks.** `.agent/local/notes.md` (gitignored) says how to reach the Windows laptop, and `.agent/local/win.sh` syncs this Mac's commits there as git bundles (`sync`, or `sync --wip` to check before committing) and runs checks there (`run`). Use your own Rex session on the laptop, as the notes say.

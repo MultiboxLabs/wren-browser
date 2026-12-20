@@ -23,9 +23,10 @@ import { WrenMark } from "@/components/icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { onTitleBarContextMenu, WindowControls } from "@/components/window-controls";
 import { appWindow, hasApp } from "@/ipc";
-import { hasNativeWindowButtons } from "@/state/window";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
+import { logFailure } from "@/utils/log";
+import { hasNativeWindowButtons } from "@/utils/platform";
 
 // The end of the title bar, where a pane's toolbar goes, once it is drawn.
 const ToolbarSlot = createContext<HTMLElement | null>(null);
@@ -198,6 +199,6 @@ function useWindowButtons() {
     if (!hasApp || !hasNativeWindowButtons()) return;
     const style = getComputedStyle(document.documentElement);
     const at = (name: string) => parseFloat(style.getPropertyValue(name));
-    appWindow.setButtons([at("--settings-buttons-x"), at("--settings-buttons-y")]).catch(() => {});
+    appWindow.setButtons([at("--settings-buttons-x"), at("--settings-buttons-y")]).catch(logFailure);
   }, []);
 }

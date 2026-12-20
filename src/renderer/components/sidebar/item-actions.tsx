@@ -25,6 +25,7 @@ import { strings } from "@/strings";
 import { modifiersOf } from "@/utils/shortcut";
 import { refOf } from "./item-drag";
 import type { Marking } from "./marking";
+import { logFailure } from "@/utils/log";
 
 /**
  * The item as its menu's call names it (ipc/items.ts): as a drag does
@@ -95,7 +96,7 @@ export function useItemActions(
     // The app makes each change, and the page hears it back as new tabs. A
     // favourite's tab in another space's Browser moves here as it opens.
     if (tab != null && elsewhere == null) void browser.activate(tab);
-    else if (item.pin !== null) pins.open(item.pin).catch(() => {});
+    else if (item.pin !== null) pins.open(item.pin).catch(logFailure);
   };
   const [renaming, setRenaming] = useState<string | null>(null);
   // As it is now: the first answer of a renaming is the one taken (a field
@@ -136,14 +137,14 @@ export function useItemActions(
     if (name === null) return;
     // A group may go untitled.
     if (item.kind === "group") {
-      if (name !== item.group.title) groups.rename(item.group.id, name).catch(() => {});
+      if (name !== item.group.title) groups.rename(item.group.id, name).catch(logFailure);
       return;
     }
     if (item.pin === null) return;
     const next = name.trim() || null;
     // A folder always has a name; a kept tab without one goes by its page's title.
     if (next === null && item.kind === "folder") return;
-    if (next !== item.name) pins.rename(item.pin, next).catch(() => {});
+    if (next !== item.name) pins.rename(item.pin, next).catch(logFailure);
   };
 
   const dialog = deleting && (

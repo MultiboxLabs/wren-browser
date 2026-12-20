@@ -15,11 +15,12 @@ import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { permissionIcon } from "./permission-icons";
+import { logFailure } from "@/utils/log";
 
 export function PermissionPromptContent({ prompt }: { prompt: PermissionPrompt }) {
   // An Allow too soon after the prompt opened is refused, as Chrome ignores
   // such a click, and the prompt stays for another.
-  const answer = (chosen: PermissionAnswer) => permission.answer(prompt.id, chosen).catch(() => {});
+  const answer = (chosen: PermissionAnswer) => permission.answer(prompt.id, chosen).catch(logFailure);
   return (
     <div className="flex w-66 flex-col p-3">
       {/* The title's line is as tall as the close button, so the two share a

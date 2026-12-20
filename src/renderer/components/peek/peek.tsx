@@ -25,6 +25,7 @@ import type { Icon } from "@/components/ui/glyph";
 import { hasApp, type Peek, peeks } from "@/ipc";
 import { cn } from "@/utils/cn";
 import { drawsGlass } from "@/utils/glass";
+import { logFailure } from "@/utils/log";
 
 // How far in the card sits from the box of the tab behind it: a share of
 // the box's width at each side, which leaves room for the buttons at its
@@ -129,7 +130,7 @@ export function PeekCover({
 
   // Its page may ask first, as a "Leave site?" can, and the peek stays.
   const close = () => {
-    if (!leaving) void peeks.close(peek.tab).catch(() => {});
+    if (!leaving) void peeks.close(peek.tab).catch(logFailure);
   };
   // It grows to fill the box, and then the app makes it a tab of the list.
   const expand = () => {
@@ -138,7 +139,7 @@ export function PeekCover({
     setExpanding(true);
     void expandPeek(drawn, join)
       .then(() => peeks.expand(peek.tab))
-      .catch(() => {});
+      .catch(logFailure);
   };
   // The main menu's Open as Tab takes it as its button does.
   const expandAsked = useEffectEvent((tab: number) => {
@@ -146,7 +147,7 @@ export function PeekCover({
   });
   useEffect(() => (hasApp ? peeks.onExpandAsked(expandAsked) : undefined), []);
   const split = () => {
-    if (!leaving) void peeks.split(peek.tab).catch(() => {});
+    if (!leaving) void peeks.split(peek.tab).catch(logFailure);
   };
 
   const actions: { icon: Icon; label: string; onClick: () => void }[] = [
