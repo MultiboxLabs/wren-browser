@@ -505,6 +505,8 @@ body,
 @import "./components/ui/fluent.css";
 @import "./components/ui/surface.css";
 @import "./components/ui/menu.css";
+@import "./components/ui/menu.mac.css";
+@import "./components/ui/menu.windows.css";
 @import "./components/ui/popover.css";
 @import "./components/downloads/flight.css";
 @import "./components/ui/dialog.css";
@@ -525,7 +527,11 @@ body,
 @import "./components/sidebar/tab-alert.css";
 @import "./components/sidebar/update.css";
 @import "./components/ui/switch.css";
+@import "./components/ui/switch.mac.css";
+@import "./components/ui/switch.windows.css";
 @import "./components/settings/settings.css";
+@import "./components/settings/settings.mac.css";
+@import "./components/settings/settings.windows.css";
 @import "./components/theme-swatch.css";
 @import "./components/theme-picker/theme-picker.css";
 @import "./pages/onboarding/onboarding.css";

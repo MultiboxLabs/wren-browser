@@ -1,0 +1,152 @@
+/* Settings on macOS, as System Settings draws them: rows grouped on rounded
+   capsules over the window's glass, the pane's rows fading and blurring
+   under its title, and focus a soft ring in the accent.
+
+   Rules here keep the specificity they would have outside a platform
+   (`:where`), so they win and lose against settings.css as one there would;
+   none can meet a rule of another platform's file. */
+:root:where([data-platform="mac"]) {
+  --settings-text: 13px;
+  --settings-leading: 17px;
+  --settings-text-small: var(--text-subtitle);
+  --settings-title: 16px;
+  --settings-display: 22px;
+  --settings-display-leading: 28px;
+  --settings-title-bar: 52px;
+
+  --settings-sidebar-width: 208px;
+  --settings-sidebar-padding: 12px;
+  --settings-sidebar-control-height: 30px;
+  /* Above the search field, room for the window's buttons. */
+  --settings-nav-top: var(--settings-header-height);
+  --settings-section-gap: 14px;
+  --settings-item-padding: 8px;
+  --settings-item-gap: 2px;
+  --settings-item-radius: 10px;
+  --settings-item-tile: 22px;
+  --settings-item-icon-gap: var(--settings-control-gap);
+
+  --settings-pane-padding: 16px;
+  --settings-pane-top: 4px;
+  /* Where the rows' scrollbar starts: below the title bar floating over them. */
+  --settings-scrollbar-top: var(--settings-header-height);
+  --settings-group-gap: 18px;
+  --settings-heading-gap: 6px;
+  --settings-group-radius: 16px;
+  --settings-row-height: 44px;
+  --settings-row-padding: 12px;
+  --settings-row-gap: 12px;
+
+  --settings-control-height: 24px;
+  --settings-control-padding: 10px;
+  --settings-control-radius: 7px;
+  --settings-shortcut-width: 72px;
+  --settings-preview-radius: 12px;
+  /* A button at the end of a title bar search (header-search.tsx). */
+  --settings-search-button-size: var(--settings-control-height);
+  --settings-search-button-radius: 9999px;
+}
+
+:root:where([data-platform="mac"])[data-scheme="light"] {
+  --settings-label: rgb(0 0 0 / 0.87);
+  --settings-label-2: rgb(0 0 0 / 0.6);
+  --settings-group: rgb(255 255 255 / 0.62);
+  /* Draw the outline over the window. Over the white fill it disappears. */
+  --settings-group-shadow: 0 0 0 1px var(--settings-edge), 0 1px 3px rgb(0 0 0 / 0.055);
+  --settings-fill: rgb(0 0 0 / 0.05);
+  --settings-edge: rgb(0 0 0 / 0.085);
+  --settings-selection: rgb(0 0 0 / 0.085);
+  --settings-search: rgb(255 255 255 / 0.5);
+  --settings-accent-idle: rgb(0 0 0 / 0.24);
+  --settings-scrollbar: rgb(0 0 0 / 0.34);
+}
+:root:where([data-platform="mac"])[data-scheme="dark"] {
+  --settings-label: rgb(255 255 255 / 0.92);
+  --settings-label-2: rgb(255 255 255 / 0.63);
+  --settings-group: rgb(255 255 255 / 0.055);
+  --settings-group-shadow: inset 0 0 0 1px var(--settings-edge);
+  --settings-fill: rgb(255 255 255 / 0.065);
+  --settings-edge: rgb(255 255 255 / 0.08);
+  --settings-selection: rgb(255 255 255 / 0.115);
+  --settings-search: rgb(255 255 255 / 0.105);
+  --settings-accent-idle: rgb(255 255 255 / 0.28);
+  --settings-scrollbar: rgb(255 255 255 / 0.55);
+}
+@media (prefers-contrast: more) {
+  :root:where([data-platform="mac"])[data-scheme] {
+    --settings-label-2: var(--settings-label);
+    --settings-edge: var(--fg-3);
+  }
+}
+
+/* The switch's knob is white, as the system's is. */
+:root[data-platform="mac"] [data-settings] {
+  --switch-knob: white;
+  --switch-knob-on: transparent;
+}
+
+/* A group of rows, and More Settings, each on a capsule. */
+:where(:root[data-platform="mac"]) .settings-group,
+:where(:root[data-platform="mac"]) .settings-more-button {
+  background-color: var(--settings-group);
+  box-shadow: var(--settings-group-shadow);
+}
+/* A hairline between rows. A preview can also come before a row. */
+:where(:root[data-platform="mac"]) .settings-row:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  inset: 0 1px auto;
+  height: 1px;
+  background: var(--settings-edge);
+}
+
+:where(:root[data-platform="mac"]) [data-settings] nav {
+  box-shadow: inset -1px 0 var(--settings-edge);
+}
+
+/* The pane's rows fade and blur under its title. Keep the fade fixed to the
+   viewport. */
+:where(:root[data-platform="mac"]) .settings-pane {
+  scroll-padding-block: calc(var(--settings-header-height) + var(--settings-heading-gap)) var(--settings-pane-padding);
+  filter: url(#settings-pane-blur);
+  mask-image: linear-gradient(
+    transparent,
+    rgb(255 255 255 / 0.1) 22px,
+    rgb(255 255 255 / 0.35) 36px,
+    white var(--settings-header-height)
+  );
+}
+/* The title lets wheel events through. Keep rows underneath from taking clicks. */
+:where(:root[data-platform="mac"]) .settings-pane::before {
+  content: "";
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--settings-header-height);
+}
+
+:where(:root[data-platform="mac"]) .settings-search:focus-within {
+  outline: var(--settings-focus-ring);
+  outline-offset: -1px;
+}
+:where(:root[data-platform="mac"]) .settings-shortcut:focus-visible,
+:where(:root[data-platform="mac"]) .settings-shortcut[aria-pressed="true"] {
+  outline: var(--settings-focus-ring);
+  outline-offset: -1px;
+}
+
+/* Tint the row for keyboard focus. A ring would clip at the ends of the list. */
+:where(:root[data-platform="mac"]) [data-settings-item]:focus-visible {
+  outline: none;
+  background-color: color-mix(in srgb, var(--accent) 28%, var(--settings-selection));
+}
+
+:root:where([data-platform="mac"])[data-active="false"] [data-settings-title] {
+  color: var(--settings-label-2);
+}
+
+/* More Settings shows no icon of its own. */
+:where(:root[data-platform="mac"]) .settings-more-icon {
+  display: none;
+}

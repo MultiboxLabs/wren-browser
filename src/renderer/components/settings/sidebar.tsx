@@ -163,7 +163,7 @@ export function MoreSettings({ onOpen, matched }: { onOpen: () => void; matched:
         data-matched={matched || undefined}
         aria-description={strings.settings.moreSettings.about}
         className={cn(
-          "settings-sidebar-control settings-group settings-more-button relative w-full justify-center gap-1 active:brightness-90",
+          "settings-sidebar-control settings-more-button relative w-full justify-center gap-1 active:brightness-90",
           "before:absolute before:inset-0 before:rounded-[inherit]",
           matched ? "before:bg-(--settings-selection)" : "hover:before:bg-(--settings-fill)"
         )}

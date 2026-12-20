@@ -1,0 +1,35 @@
+/* A menu on macOS: compact 22px rows, highlighted in the accent under the
+   pointer, with a check beside the item chosen. Rules here keep the
+   specificity they would have outside a platform (`:where`). */
+
+:where(:root[data-platform="mac"]) .ui-menu {
+  padding: 5px;
+}
+
+:where(:root[data-platform="mac"]) .ui-menu-item {
+  gap: 6px;
+  height: 22px;
+  padding: 0 12px 0 6px;
+  border-radius: var(--radius-menu-item);
+}
+
+:where(:root[data-platform="mac"]) .ui-menu-item[data-highlighted] {
+  background-color: var(--color-menu-highlight);
+  color: var(--color-menu-highlight-fg);
+}
+
+:where(:root[data-platform="mac"]) .ui-menu-check {
+  width: 12px;
+  flex-shrink: 0;
+  font-size: var(--text-caption);
+  color: var(--system-accent);
+}
+
+:where(:root[data-platform="mac"]) .ui-menu-item[data-highlighted] .ui-menu-check {
+  color: inherit;
+}
+
+:where(:root[data-platform="mac"]) .ui-menu-separator {
+  margin: 5px 6px;
+  background-color: var(--separator);
+}

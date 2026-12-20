@@ -1,0 +1,24 @@
+/* The system's switch: a 44×20 track, its knob a pill, not a circle, inset
+   by 2px. Off, the track is deep enough to stand out of the window's
+   colour. In a space with no colour, on, the track is near white in dark
+   and the knob dark, as Button's solid is: --switch-knob-on is that dark
+   knob, drawn over the white one, and clear in a space with colour. Rules
+   here keep the specificity they would have outside a platform (`:where`). */
+:root[data-platform="mac"] {
+  --switch-width: 44px;
+  --switch-height: 20px;
+  --switch-inset: 2px;
+  --switch-knob-width: 26px;
+  --switch-knob: rgb(255 255 255 / 0.9);
+}
+
+:root:where([data-platform="mac"])[data-scheme="light"],
+:root:where([data-platform="mac"])[data-system-scheme="light"] [data-scheme="system"] {
+  --switch-off: rgb(0 0 0 / 0.2);
+  --switch-knob-on: transparent;
+}
+:root:where([data-platform="mac"])[data-scheme="dark"],
+:root:where([data-platform="mac"])[data-system-scheme="dark"] [data-scheme="system"] {
+  --switch-off: rgb(255 255 255 / 0.25);
+  --switch-knob-on: oklch(from var(--space) 0.24 0 0 / clamp(0, (0.02 - c) * 1000, 1));
+}

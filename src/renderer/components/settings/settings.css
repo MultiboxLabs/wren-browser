@@ -1,54 +1,16 @@
-/* Settings (frame.tsx). The sidebar and pane share the window's backdrop.
-   Keep the sizes and colours here so another platform can override them
-   under data-platform (boot.tsx). */
+/* Settings (frame.tsx): what every platform's Settings shares. The sidebar
+   and pane share the window's backdrop. What differs, sizes and colours
+   among it, is each platform's own: settings.mac.css and
+   settings.windows.css, under data-platform (boot.tsx). */
 :root {
-  --settings-text: 13px;
-  --settings-leading: 17px;
-  --settings-text-small: var(--text-subtitle);
   --settings-leading-small: 16px;
-  --settings-title: 16px;
-  --settings-display: 22px;
-  --settings-display-leading: 28px;
-  --settings-title-bar: 52px;
   --settings-buttons-x: 20px;
   --settings-buttons-y: 19px;
-
-  --settings-sidebar-width: 208px;
-  --settings-sidebar-padding: 12px;
-  --settings-sidebar-control-height: 30px;
-  /* Above the search field, room for the window's buttons. */
-  --settings-nav-top: var(--settings-header-height);
-  --settings-section-gap: 14px;
   --settings-item-height: 36px;
-  --settings-item-padding: 8px;
-  --settings-item-gap: 2px;
-  --settings-item-radius: 10px;
-  --settings-item-tile: 22px;
-  --settings-item-icon-gap: var(--settings-control-gap);
-
-  --settings-pane-padding: 16px;
-  --settings-pane-top: 4px;
   --settings-header-height: calc(var(--settings-title-bar) + var(--settings-pane-top));
-  /* Where the rows' scrollbar starts: below the title bar floating over them. */
-  --settings-scrollbar-top: var(--settings-header-height);
-  --settings-group-gap: 18px;
-  --settings-heading-gap: 6px;
-  --settings-group-radius: 16px;
-  --settings-row-height: 44px;
-  --settings-row-padding: 12px;
-  --settings-row-gap: 12px;
-
-  --settings-control-height: 24px;
   --settings-control-gap: 8px;
-  --settings-control-padding: 10px;
-  --settings-control-radius: 7px;
-  --settings-shortcut-width: 72px;
-  --settings-preview-radius: 12px;
   --settings-pop-up-width: 16px;
   --settings-pop-up-height: 20px;
-  /* A button at the end of a title bar search (header-search.tsx). */
-  --settings-search-button-size: var(--settings-control-height);
-  --settings-search-button-radius: 9999px;
 
   --settings-control-duration: 160ms;
 
@@ -57,32 +19,6 @@
   --settings-page-shift: 24px;
   --settings-page-title-shift: 8px;
   --settings-page-duration: 240ms;
-}
-
-:root[data-scheme="light"] {
-  --settings-label: rgb(0 0 0 / 0.87);
-  --settings-label-2: rgb(0 0 0 / 0.6);
-  --settings-group: rgb(255 255 255 / 0.62);
-  /* Draw the outline over the window. Over the white fill it disappears. */
-  --settings-group-shadow: 0 0 0 1px var(--settings-edge), 0 1px 3px rgb(0 0 0 / 0.055);
-  --settings-fill: rgb(0 0 0 / 0.05);
-  --settings-edge: rgb(0 0 0 / 0.085);
-  --settings-selection: rgb(0 0 0 / 0.085);
-  --settings-search: rgb(255 255 255 / 0.5);
-  --settings-accent-idle: rgb(0 0 0 / 0.24);
-  --settings-scrollbar: rgb(0 0 0 / 0.34);
-}
-:root[data-scheme="dark"] {
-  --settings-label: rgb(255 255 255 / 0.92);
-  --settings-label-2: rgb(255 255 255 / 0.63);
-  --settings-group: rgb(255 255 255 / 0.055);
-  --settings-group-shadow: inset 0 0 0 1px var(--settings-edge);
-  --settings-fill: rgb(255 255 255 / 0.065);
-  --settings-edge: rgb(255 255 255 / 0.08);
-  --settings-selection: rgb(255 255 255 / 0.115);
-  --settings-search: rgb(255 255 255 / 0.105);
-  --settings-accent-idle: rgb(255 255 255 / 0.28);
-  --settings-scrollbar: rgb(255 255 255 / 0.55);
 }
 
 [data-settings] {
@@ -106,11 +42,6 @@
   line-height: var(--settings-leading-small);
 }
 
-.settings-group {
-  background-color: var(--settings-group);
-  box-shadow: var(--settings-group-shadow);
-}
-
 .settings-row {
   position: relative;
   display: flex;
@@ -118,14 +49,6 @@
   gap: var(--settings-row-gap);
   min-height: var(--settings-row-height);
   padding: calc((var(--settings-row-height) - var(--settings-control-height)) / 2) var(--settings-row-padding);
-}
-/* A preview can also come before a row. */
-.settings-row:not(:first-child)::before {
-  content: "";
-  position: absolute;
-  inset: 0 1px auto;
-  height: 1px;
-  background: var(--settings-edge);
 }
 
 .settings-control {
@@ -146,16 +69,10 @@
   scrollbar-width: thin;
   scrollbar-color: var(--settings-scrollbar) transparent;
 }
-/* Windows' switch keeps its own knob (switch.css). */
-:root:not([data-platform="windows"]) [data-settings] {
-  --switch-knob: white;
-  --switch-knob-on: transparent;
-}
 
 [data-settings] nav {
   --column-width: var(--settings-sidebar-width);
   --inset: var(--settings-sidebar-padding);
-  box-shadow: inset -1px 0 var(--settings-edge);
 }
 [data-settings] nav .settings-scroll {
   scroll-padding-bottom: var(--settings-sidebar-padding);
@@ -171,31 +88,6 @@
 .settings-pane {
   --column-width: calc(100vw - var(--settings-sidebar-width));
   --inset: var(--settings-pane-padding);
-  scroll-padding-block: calc(var(--settings-header-height) + var(--settings-heading-gap)) var(--settings-pane-padding);
-
-  /* Keep the fade fixed to the viewport. */
-  filter: url(#settings-pane-blur);
-  mask-image: linear-gradient(
-    transparent,
-    rgb(255 255 255 / 0.1) 22px,
-    rgb(255 255 255 / 0.35) 36px,
-    white var(--settings-header-height)
-  );
-}
-
-/* The title lets wheel events through. Keep rows underneath from taking clicks. */
-.settings-pane::before {
-  content: "";
-  display: block;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  height: var(--settings-header-height);
-}
-
-.settings-search:focus-within {
-  outline: var(--settings-focus-ring);
-  outline-offset: -1px;
 }
 
 /* Text selected in a field is in the accent colour, as the platform's own
@@ -210,11 +102,6 @@
 .settings-shortcut {
   outline: none;
 }
-.settings-shortcut:focus-visible,
-.settings-shortcut[aria-pressed="true"] {
-  outline: var(--settings-focus-ring);
-  outline-offset: -1px;
-}
 
 /* A menu can return focus to its button with :focus-visible even after a
    click. Ring the chevrons only while navigating by keyboard. */
@@ -223,25 +110,9 @@
   outline-offset: 1px;
 }
 
-/* Tint the row for keyboard focus. A ring would clip at the ends of the list. */
-[data-settings-item]:focus-visible {
-  outline: none;
-  background-color: color-mix(in srgb, var(--accent) 28%, var(--settings-selection));
-}
-
 :root[data-active="false"] [data-settings] {
   --accent: var(--settings-accent-idle);
   --settings-selection: var(--settings-fill);
-}
-:root[data-active="false"] [data-settings-title] {
-  color: var(--settings-label-2);
-}
-
-@media (prefers-contrast: more) {
-  :root[data-scheme] {
-    --settings-label-2: var(--settings-label);
-    --settings-edge: var(--fg-3);
-  }
 }
 
 /* A page opened from its pane comes in from the right, and Back to the pane
@@ -273,85 +144,12 @@
   }
 }
 
-/* Windows 11's settings, as WinUI 3 draws a window with a navigation pane:
-   a title bar across the top (frame.tsx); under it, the pane of panes on
-   the window's Mica, and the chosen pane on a lighter layer beside it, whose
-   top-left corner is rounded and edged with a hairline. Its rows are cards
-   of their own, stacked 4px apart, and its controls the platform's
-   (fluent.css has the palette). First the sizes and colours, which the
-   shared rules above read; then the few rules of Windows' own. */
-:root[data-platform="windows"] {
-  --settings-text: 14px;
-  --settings-leading: 20px;
-  --settings-text-small: 12px;
-  --settings-leading-small: 16px;
-  --settings-title: 28px;
-  --settings-display: 28px;
-  --settings-display-leading: 36px;
-  /* Its 32px buttons as far from its top as from the window's side. */
-  --settings-title-bar: calc(32px + 2 * var(--settings-sidebar-padding));
-
-  --settings-sidebar-width: 260px;
-  --settings-sidebar-padding: 8px;
-  --settings-sidebar-control-height: 32px;
-  --settings-nav-top: 0px;
-  --settings-scrollbar-top: 0px;
-  --settings-section-gap: 12px;
-  --settings-item-height: 36px;
-  --settings-item-padding: 12px;
-  --settings-item-gap: 4px;
-  --settings-item-radius: var(--fluent-radius);
-  --settings-item-tile: 20px;
-  --settings-item-icon-gap: 12px;
-
-  --settings-pane-padding: 28px;
-  --settings-pane-top: 0px;
-  --settings-pane-max: 1000px;
-  --settings-group-gap: 28px;
-  --settings-heading-gap: 8px;
-  --settings-group-radius: 6px;
-  --settings-row-height: 64px;
-  --settings-row-padding: 16px;
-  --settings-row-gap: 16px;
-
-  --settings-control-height: 32px;
-  --settings-control-gap: 8px;
-  --settings-control-padding: 11px;
-  --settings-control-radius: var(--fluent-radius);
-  --settings-shortcut-width: 132px;
-  --settings-preview-radius: 6px;
-  --settings-search-button-size: 24px;
-  --settings-search-button-radius: var(--fluent-radius);
-
-  /* How long a fill takes to change under the pointer: barely there. */
-  --settings-fill-duration: 120ms;
-}
-
-/* The window keeps its accent and its selection out of use, as Windows'
-   own do; only its title bar dims. */
-:root[data-platform="windows"][data-scheme] {
-  --settings-label: var(--fluent-text);
-  --settings-label-2: var(--fluent-text-2);
-  --settings-group: var(--fluent-card);
-  --settings-fill: var(--fluent-subtle-hover);
-  --settings-edge: var(--fluent-divider);
-  --settings-selection: var(--fluent-subtle-hover);
-  --settings-search: var(--fluent-control);
-  --settings-accent-idle: var(--fluent-accent);
-  --settings-scrollbar: var(--fluent-text-3);
-}
-/* Keyboard focus is a crisp rect in the text colour, not a soft ring. */
-:root[data-platform="windows"] [data-settings] {
-  --accent: var(--fluent-accent);
-  --settings-focus-ring: 2px solid var(--settings-label);
-}
-
-/* The sidebar's grid, which the title bar Wren draws on Windows keeps too:
-   every box starts at the sidebar's inset, as the search field and the
-   panes do, and every icon is centred on one column, a pane's padding and
-   half its tile further in. So Back and Forward are as wide as twice that,
-   their arrows over the panes' icons. The wren and the window's name dim
-   while the window is out of use. */
+/* The sidebar's grid, which the title bar Wren draws where the window has
+   none keeps too: every box starts at the sidebar's inset, as the search
+   field and the panes do, and every icon is centred on one column, a
+   pane's padding and half its tile further in. So Back and Forward are as
+   wide as twice that, their arrows over the panes' icons. The wren and the
+   window's name dim while the window is out of use. */
 [data-settings] {
   --settings-icon-column: calc(var(--settings-item-padding) + var(--settings-item-tile) / 2);
   --history-button-width: calc(2 * var(--settings-icon-column));
@@ -367,212 +165,7 @@
 :root[data-active="false"] .settings-title-bar-label {
   color: var(--fluent-text-disabled);
 }
-:root[data-platform="windows"][data-active="false"] [data-settings-title] {
-  color: var(--settings-label);
-}
 
-/* The pane of panes sits on Mica, with no hairline; its search field drags
-   nothing, being under the title bar. */
-:root[data-platform="windows"] [data-settings] nav {
-  box-shadow: none;
-}
-:root[data-platform="windows"] .settings-nav-top {
-  -webkit-app-region: no-drag;
-}
-
-/* A section's heading, as a navigation pane's: in the panes' own size. */
-:root[data-platform="windows"] .settings-nav-heading {
-  padding-top: 4px;
-  color: var(--settings-label);
-  font-size: var(--settings-text);
-  line-height: var(--settings-leading);
-}
-
-/* A pane: filled faintly under the pointer and while chosen, fainter while
-   pressed or chosen under the pointer; the one chosen has a 3×16px bar in
-   the accent at its start. Up and Down choose a pane too, so the fill and
-   the bar change at once, never animated. */
-:root[data-platform="windows"] [data-settings-item] {
-  position: relative;
-}
-:root[data-platform="windows"] [data-settings-item]:active,
-:root[data-platform="windows"] [data-settings-item][aria-current="page"]:hover {
-  background-color: var(--fluent-subtle-pressed);
-}
-:root[data-platform="windows"] [data-settings-item]:active {
-  color: var(--settings-label-2);
-}
-:root[data-platform="windows"] [data-settings-item][aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  top: calc(50% - 8px);
-  left: 0;
-  width: 3px;
-  height: 16px;
-  border-radius: 1.5px;
-  background-color: var(--accent);
-}
-:root[data-platform="windows"] [data-settings-item]:focus-visible {
-  outline: var(--settings-focus-ring);
-  outline-offset: -2px;
-  background-color: transparent;
-}
-:root[data-platform="windows"] [data-settings-item][aria-current="page"]:focus-visible {
-  background-color: var(--settings-selection);
-}
-
-/* More Settings, as a navigation pane's footer item: under a divider, an
-   icon and a name at the pane's start, and the arrow of a link at its end,
-   inset from the divider and the window's edges alike. */
-.settings-more-icon {
-  display: none;
-}
-:root[data-platform="windows"] .settings-more {
-  padding-top: var(--settings-sidebar-padding);
-  box-shadow: inset 0 1px var(--fluent-divider);
-}
-:root[data-platform="windows"] .settings-more-button {
-  height: var(--settings-item-height);
-  justify-content: flex-start;
-  gap: var(--settings-item-icon-gap);
-  padding-inline: var(--settings-item-padding);
-  border-radius: var(--settings-item-radius);
-  background-color: transparent;
-  box-shadow: none;
-  filter: none;
-  transition: background-color var(--settings-fill-duration) ease;
-}
-:root[data-platform="windows"] .settings-more-button::before {
-  display: none;
-}
-:root[data-platform="windows"] .settings-more-button:hover,
-:root[data-platform="windows"] .settings-more-button[data-matched] {
-  background-color: var(--fluent-subtle-hover);
-}
-:root[data-platform="windows"] .settings-more-button:active {
-  background-color: var(--fluent-subtle-pressed);
-  color: var(--settings-label-2);
-}
-:root[data-platform="windows"] .settings-more-icon {
-  display: grid;
-  place-items: center;
-  width: var(--settings-item-tile);
-  flex-shrink: 0;
-}
-:root[data-platform="windows"] .settings-more-button > :last-child {
-  margin-inline-start: auto;
-  color: var(--settings-label-2);
-}
-
-/* The chosen pane, on the layer over Mica, edged along its top and start
-   by a hairline that takes no room, so its rows sit as far from its start
-   as from its end. Its title stays as its rows scroll, so they need no
-   blur or fade under it. */
-:root[data-platform="windows"] .settings-content {
-  border-top-left-radius: var(--fluent-radius-overlay);
-  background-color: var(--fluent-layer);
-}
-:root[data-platform="windows"] .settings-content::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border: solid var(--fluent-card-stroke);
-  border-width: 1px 0 0 1px;
-  border-radius: inherit;
-  pointer-events: none;
-}
-:root[data-platform="windows"] [data-settings-title] {
-  line-height: var(--settings-display-leading);
-}
-:root[data-platform="windows"] .settings-content > header {
-  max-width: calc(var(--settings-pane-max) + 2 * var(--settings-pane-padding));
-}
-:root[data-platform="windows"] .settings-pane .settings-list {
-  width: min(100%, var(--column-width) - var(--inset), var(--settings-pane-max) + var(--inset));
-}
-:root[data-platform="windows"] .settings-pane {
-  filter: none;
-  mask-image: none;
-  scroll-padding-block: var(--settings-heading-gap) var(--settings-pane-padding);
-}
-:root[data-platform="windows"] .settings-pane::before {
-  display: none;
-}
-
-/* A group's heading, over its cards and on their edge, in the text's own
-   colour. */
-:root[data-platform="windows"] .settings-group-title {
-  padding-inline: 0;
-  color: var(--settings-label);
-}
-
-/* Each row its own card, its hairline a ring that takes no room, so what
-   is in it sits as far from its sides as from its top and bottom, and every
-   one-line row is as tall, whatever its control. One pressed as a whole
-   fills a little under the pointer, less while pressed, as its text dims.
-   More Settings' button shares the group's class for its capsule on macOS,
-   so these name a group of rows alone. */
-:root[data-platform="windows"] div.settings-group {
-  gap: 4px;
-  background-color: transparent;
-  box-shadow: none;
-}
-:root[data-platform="windows"] div.settings-group > * {
-  border-radius: var(--settings-group-radius);
-  background-color: var(--settings-group);
-  box-shadow: inset 0 0 0 1px var(--fluent-card-stroke);
-}
-:root[data-platform="windows"] .settings-row:not(:first-child)::before {
-  display: none;
-}
-:root[data-platform="windows"] button.settings-row {
-  transition: background-color var(--settings-fill-duration) ease;
-}
-:root[data-platform="windows"] button.settings-row:hover {
-  background-color: var(--fluent-control-hover);
-}
-:root[data-platform="windows"] button.settings-row:active {
-  background-color: var(--fluent-control-pressed);
-  color: var(--settings-label-2);
-}
-:root[data-platform="windows"] button.settings-row:focus-visible {
-  outline: var(--settings-focus-ring);
-  outline-offset: 1px;
-}
-
-/* A push button and a combo box: a fill inside a 1px border that is darker
-   along its bottom in light, and lighter along its top in dark, as if lit
-   from above. Pressed, or open, paler and flat, its text dimmed. They never
-   scale. */
-:root[data-platform="windows"] .settings-button {
-  border: 1px solid var(--fluent-stroke);
-  border-top-color: var(--fluent-border-top);
-  border-bottom-color: var(--fluent-border-bottom);
-  background-color: var(--fluent-control);
-  box-shadow: none;
-  color: var(--settings-label);
-  opacity: 1;
-  transition: background-color var(--settings-fill-duration) ease;
-}
-:root[data-platform="windows"] .settings-button:enabled:hover {
-  background-color: var(--fluent-control-hover);
-}
-:root[data-platform="windows"] .settings-button:enabled:active,
-:root[data-platform="windows"] .settings-button[data-state="open"] {
-  border-color: var(--fluent-stroke);
-  background-color: var(--fluent-control-pressed);
-  color: var(--settings-label-2);
-}
-:root[data-platform="windows"] .settings-button:disabled {
-  border-color: var(--fluent-stroke);
-  background-color: var(--fluent-control-disabled);
-  color: var(--fluent-text-disabled);
-}
-:root[data-platform="windows"] [data-settings]:not([data-pointer]) .settings-button:focus-visible {
-  outline: var(--settings-focus-ring);
-  outline-offset: 1px;
-}
 /* A combo box's chevron, in the secondary colour, as far from its end as
    its text from its start (the glyph's box pads it 4px), and dipping as it
    is pressed. */
@@ -598,114 +191,8 @@
   color: inherit;
 }
 
-/* A text field, a search field and a shortcut's field: a fill inside a
-   1px border, darkest along its bottom. With the keyboard, or while it
-   records, a brighter fill and that border 2px thick in the accent. */
-:root[data-platform="windows"] .settings-search,
-:root[data-platform="windows"] .settings-shortcut,
-:root[data-platform="windows"] [data-settings] input.settings-control {
-  border: 1px solid var(--fluent-stroke);
-  border-bottom-color: var(--fluent-stroke-strong);
-  border-radius: var(--settings-control-radius);
-  background-color: var(--fluent-control);
-  box-shadow: none;
-  opacity: 1;
-  transition: background-color var(--settings-fill-duration) ease;
-}
-:root[data-platform="windows"] .settings-search:hover,
-:root[data-platform="windows"] .settings-shortcut:hover,
-:root[data-platform="windows"] [data-settings] input.settings-control:hover {
-  background-color: var(--fluent-control-hover);
-}
-:root[data-platform="windows"] .settings-shortcut:active {
-  background-color: var(--fluent-control-pressed);
-}
-:root[data-platform="windows"] .settings-search:focus-within,
-:root[data-platform="windows"] .settings-shortcut:focus-visible,
-:root[data-platform="windows"] .settings-shortcut[aria-pressed="true"],
-:root[data-platform="windows"] [data-settings] input.settings-control:focus {
-  outline: none;
-  border-bottom: 2px solid var(--accent);
-  background-color: var(--fluent-control-input);
-}
-/* The magnifier at its start, as macOS has it, on the sidebar's column of
-   icons, and the text on its column of names (the 14px glyph's half is
-   7px, past the 1px border); Windows' clear button at its end while it has
-   the keyboard and a search. */
-:root[data-platform="windows"] nav .settings-search {
-  gap: calc(
-    var(--settings-item-padding) + var(--settings-item-tile) + var(--settings-item-icon-gap) -
-      var(--settings-icon-column) - 7px
-  );
-  padding-inline-start: calc(var(--settings-icon-column) - 7px - 1px);
-}
-:root[data-platform="windows"] .settings-search {
-  color: var(--settings-label-2);
-}
-:root[data-platform="windows"] .settings-search input::-webkit-search-cancel-button {
-  display: none;
-}
+/* A search field's clear button, shown only where a platform's file draws
+   one (settings.windows.css). */
 .settings-search-clear {
   display: none;
-}
-:root[data-platform="windows"] .settings-search:focus-within .settings-search-clear {
-  display: grid;
-  place-items: center;
-  width: var(--settings-search-button-size);
-  height: var(--settings-search-button-size);
-  flex-shrink: 0;
-  border-radius: var(--settings-search-button-radius);
-  color: var(--settings-label-2);
-}
-:root[data-platform="windows"] .settings-search-clear:hover {
-  background-color: var(--fluent-subtle-hover);
-  color: var(--settings-label);
-}
-:root[data-platform="windows"] .settings-search-clear:active {
-  background-color: var(--fluent-subtle-pressed);
-}
-
-/* A choice of previews: each in full colour, the one chosen ringed in the
-   accent, its name in the text's colour under it. */
-:root[data-platform="windows"] .settings-preview-card {
-  filter: none;
-  box-shadow: 0 0 0 1px var(--fluent-card-stroke);
-  /* The arrow keys choose too: the ring moves at once. */
-  transition: none;
-}
-:root[data-platform="windows"] label:hover > input:not(:checked) + .settings-preview-card {
-  box-shadow: 0 0 0 1px var(--fluent-stroke-strong);
-}
-:root[data-platform="windows"] input:checked + .settings-preview-card {
-  box-shadow: 0 0 0 2px var(--accent);
-}
-:root[data-platform="windows"] input:focus-visible + .settings-preview-card {
-  outline: var(--settings-focus-ring);
-  outline-offset: 4px;
-}
-:root[data-platform="windows"] .settings-preview-label {
-  padding-block: 0;
-  background-color: transparent;
-}
-:root[data-platform="windows"] input:checked ~ .settings-preview-label {
-  font-weight: 600;
-}
-
-/* A small button at a row's end, beside a shortcut: no fill until the
-   pointer is over it. */
-:root[data-platform="windows"] .settings-icon-button {
-  transition: background-color var(--settings-fill-duration) ease;
-}
-:root[data-platform="windows"] .settings-icon-button:enabled:hover,
-:root[data-platform="windows"] .settings-icon-button[data-state="open"] {
-  background-color: var(--fluent-subtle-hover);
-}
-:root[data-platform="windows"] .settings-icon-button:enabled:active {
-  background-color: var(--fluent-subtle-pressed);
-}
-
-/* Any other control the keyboard reaches, such as a switch. */
-:root[data-platform="windows"] [data-settings]:not([data-pointer]) [role="switch"]:focus-visible {
-  outline: var(--settings-focus-ring);
-  outline-offset: 2px;
 }
