@@ -65,7 +65,7 @@ Commit directly to `main` unless the user asks for a branch. Run `bun run check`
 ## Commands
 
 ```sh
-bun run check      # strings, cn tables, chrome-pages, React Compiler, boundaries, cargo check, clippy, tsc
+bun run check      # strings, cn tables, chrome-pages, React Compiler, boundaries, clippy (warnings fail), tsc
 bun run format     # Prettier and rustfmt
 bun run test:ts    # TypeScript unit tests (Bun, needs no Wren Runtime)
 bun run test:cargo # Rust unit tests (.cargo/config.toml on macOS, scripts/test-cargo.ts on Windows)
