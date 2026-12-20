@@ -20,7 +20,7 @@ Agents often assume Wren is Electron, or that it uses Chrome's own toolbar, tab 
 | `scripts/`        | Build, dev, check, test, notice and publish scripts run with Bun                                                                         |
 | `.wren/runtime/`  | Installed Wren Runtime release: C headers, Rust crate, `wren.d.ts` and guides (gitignored)                                               |
 | `docs/`           | Maintainer reference for building, channels, checks and publishing                                                                       |
-| `.agent/`         | Agent workflow, verified traps and living plans                                                                                          |
+| `.agent/`         | Agent workflow, verified traps, living plans and gitignored `local/notes.md`                                                             |
 
 ## Hard rules
 
@@ -30,7 +30,7 @@ These do not bend.
 - **Keep Radix UI in `src/renderer/components/ui/`.** Never import `radix-ui` from anywhere else. Use or add a wrapper there.
 - **Never name a browser Wren takes its design from,** in code, comments, commits, plans or the UI. Describe the behaviour instead. Naming a browser Wren imports from, as `src/main/import/` does, is fine.
 - **User-only actions.** Never run `bun run publish` without `--dry-run`, and run `--dry-run` only when the user asks. Never push unless the user asks. Never launch `Wren.app` or `Wren\Wren.exe` on screen (`bun run dev`, `bun run start`, `bun run test:perf`) without asking first, as the user tests UI changes themselves.
-- **Public OSS git hygiene.** Check `git branch --show-current` and `git diff --stat` before committing, and commit only your own files. Never add a `Co-Authored-By` trailer. Never commit secrets, personal paths, signing identities, machine details or closed-source Wren Runtime internals.
+- **Public OSS git hygiene.** Check `git branch --show-current` and `git diff --stat` before committing, and commit only your own files. Never add a `Co-Authored-By` trailer. Never commit secrets, personal paths, signing identities, machine details (hostnames, IPs, usernames, hardware) or closed-source Wren Runtime internals, in code, docs, plans or commit messages. Refer to machines generically, as "this Mac" or "the Windows laptop".
 - **Honest proof.** Judge every command by its exit code. Keep proof levels distinct: written, checked (`bun run check`), unit-tested (`bun run test:ts`, `bun run test:cargo`), live-tested (`test:e2e`, `test:drags` or `test:perf`) or checked by the user in a window. Never claim a change was seen running if it wasn't.
 
 ## Engineering mindset
@@ -40,7 +40,7 @@ These do not bend.
 - **Refactor before stacking.** Prefer a small cleanup over a local workaround. Keep files under 1,000 lines by splitting along what their parts do before they pass that mark. Read the whole diff as a reviewer before calling work done.
 - **Look like the platform, in the renderer.** Match macOS's look and behaviour in React rather than native integration, because Windows and Linux are planned.
 - **Don't walk past bugs.** Fix a trivial, clearly safe bug you spot in passing, or tell the user clearly so it isn't lost.
-- **Keep repository docs sharp, never private agent memory.** When real work turns up a non-obvious trap, a stale fact or a better rule, update `.agent/traps.md`, `.agent/workflow.md`, `docs/` or the folder's `README.md` directly. Keep `AGENTS.md` short, and never stash project knowledge in provider-specific memory folders.
+- **Keep repository docs sharp, never private agent memory.** When real work turns up a non-obvious trap, a stale fact or a better rule, update `.agent/traps.md`, `.agent/workflow.md`, `docs/` or the folder's `README.md` directly. Keep `AGENTS.md` short, and never stash project knowledge in provider-specific memory folders. Put machine-local facts (other machines and how to reach them, Rex or SSH details, local quirks) in `.agent/local/notes.md`, which is gitignored, so every agent on this machine shares them. Create it if missing, and keep it a short, current reference.
 
 ## Conventions
 
@@ -81,14 +81,15 @@ bun run start      # builds and opens Wren (ask before launching)
 
 Read only the file for what you are touching.
 
-| Need                                                                                      | File                                                               |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Planning, iterative rounds, verification ladder, UI checks, commits, close-out            | [.agent/workflow.md](.agent/workflow.md)                           |
-| Non-obvious renderer, main-process and build traps with their symptoms                    | [.agent/traps.md](.agent/traps.md)                                 |
-| Living plan format and archiving plans                                                    | [.agent/plans/README.md](.agent/plans/README.md)                   |
-| Main process architecture, parts, layers and call direction                               | [src/main/README.md](src/main/README.md)                           |
-| Renderer layout, `TabsStore`, React Compiler and UI rules                                 | [src/renderer/README.md](src/renderer/README.md)                   |
-| Channels, `wren://` pages, UI strings, bundled data, perf and E2E runs                    | [docs/development.md](docs/development.md)                         |
-| Signing, notarising, DMG, deltas and releasing                                            | [docs/publishing.md](docs/publishing.md)                           |
-| Wren Runtime C API, Rust SDK, `wren.d.ts` and runtime rules                               | `.wren/runtime/AGENTS.md`                                          |
-| Naming, British spelling and macOS phrasing for UI strings, public docs and release notes | [.claude/skills/writing/SKILL.md](.claude/skills/writing/SKILL.md) |
+| Need                                                                                                    | File                                                               |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Planning, iterative rounds, verification ladder, UI checks, commits, close-out                          | [.agent/workflow.md](.agent/workflow.md)                           |
+| Non-obvious renderer, main-process and build traps with their symptoms                                  | [.agent/traps.md](.agent/traps.md)                                 |
+| Living plan format and archiving plans                                                                  | [.agent/plans/README.md](.agent/plans/README.md)                   |
+| Main process architecture, parts, layers and call direction                                             | [src/main/README.md](src/main/README.md)                           |
+| Renderer layout, `TabsStore`, React Compiler and UI rules                                               | [src/renderer/README.md](src/renderer/README.md)                   |
+| Channels, `wren://` pages, UI strings, bundled data, perf and E2E runs                                  | [docs/development.md](docs/development.md)                         |
+| Signing, notarising, DMG, deltas and releasing                                                          | [docs/publishing.md](docs/publishing.md)                           |
+| Machine-local setup (gitignored: other machines, Rex, local quirks; read if present, create if missing) | `.agent/local/notes.md`                                            |
+| Wren Runtime C API, Rust SDK, `wren.d.ts` and runtime rules                                             | `.wren/runtime/AGENTS.md`                                          |
+| Naming, British spelling and macOS phrasing for UI strings, public docs and release notes               | [.claude/skills/writing/SKILL.md](.claude/skills/writing/SKILL.md) |
