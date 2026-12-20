@@ -1,4 +1,4 @@
-// The native menus, one file for each: the main menu (main_menu.rs), whose
+// The native menus, a file or folder for each: the main menu (main_menu/), whose
 // keys are shortcuts/'s, the app icon's (icon.rs), Chromium's page context menu
 // (page.rs), and the menus Wren's own pages ask for, an item's of the sidebar
 // (item.rs), the page info popover's (site.rs) and a download's

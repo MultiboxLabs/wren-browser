@@ -1,5 +1,5 @@
 // Wren Runtime's shortcut list (WrenKeyboard.h), set with each main menu
-// (menus/main_menu.rs), as the spaces' items come and go with the spaces.
+// (menus/main_menu/), as the spaces' items come and go with the spaces.
 // It holds each command's key (rows.rs), Primary+1 to Primary+9 for the
 // favourites, and Chrome's keys for the other Chromium commands the menu shows. An item
 // shows the key of its action's first entry. A key runs its entry, which

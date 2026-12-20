@@ -102,7 +102,7 @@ pub struct State {
     /// The Settings window, while it is open (settings/window.rs).
     pub(crate) settings_window: RefCell<Option<Rc<PageWindow>>>,
     /// What the main menu has the window in front allow, as it was set last
-    /// (menus/main_menu.rs).
+    /// (menus/main_menu/).
     pub(crate) menu_front: Cell<menus::Front>,
     /// The keys Wren runs, as the main menu set them last (shortcuts/).
     pub(crate) shortcuts: Shortcuts,
