@@ -2,9 +2,10 @@
 // sidebar, `StorableSidebar.json` beside its `User Data`. Its profiles are
 // fewer than Chromium's: it keeps a hidden one of its own
 // (`__ARC_SYSTEM_PROFILE`), and a profile no space points at is one its UI
-// no longer shows. A space synced from another Mac names that Mac's
-// profile, so only a space of this Mac's counts; its preferences say which
-// Mac this is (`machineID`).
+// no longer shows. A space synced from another computer names that computer's
+// profile, so only a space of this computer's counts; macOS preferences say
+// which computer this is (`machineID`), and Windows infers it from locally
+// present profile folders.
 //
 // The sidebar's `spaces` and `items` alternate an ID with what it names. A
 // space has a title, its profile, an icon and a theme, and its pinned
@@ -311,8 +312,8 @@ impl Sidebar {
     }
 }
 
-/// A profile reference's folder, and the Mac it is of: `{ "default": true }`
-/// is `Default`'s, of any Mac.
+/// A profile reference's folder, and the computer it is of:
+/// `{ "default": true }` is `Default`'s, of any computer.
 pub fn profile_of(reference: &Value) -> Option<(String, Option<String>)> {
     if reference.get("default").is_some() {
         return Some(("Default".into(), None));

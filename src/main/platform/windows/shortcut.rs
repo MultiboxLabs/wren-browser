@@ -89,6 +89,9 @@ fn letter_and_modifiers(key: &str, held: ShortcutModifiers) -> Option<(char, HOT
     if held.contains(ShortcutModifiers::ALT) {
         modifiers |= MOD_ALT;
     }
+    if modifiers == MOD_NOREPEAT {
+        return None;
+    }
     Some((letter.to_ascii_lowercase(), modifiers))
 }
 
@@ -193,6 +196,7 @@ mod tests {
             Some(('k', MOD_CONTROL | MOD_NOREPEAT))
         );
         assert_eq!(letter_and_modifiers("1", ShortcutModifiers::ALT), None);
+        assert_eq!(letter_and_modifiers("n", ShortcutModifiers::empty()), None);
         assert_eq!(letter_and_modifiers("ab", ShortcutModifiers::ALT), None);
         assert_eq!(letter_and_modifiers("", ShortcutModifiers::ALT), None);
     }

@@ -155,8 +155,27 @@ fn find_msix_package(prefix: &str) -> Option<PathBuf> {
         })
         .collect();
     // Prefer the highest version if multiple package revisions remain registered.
-    matches.sort_by(|a, b| a.0.cmp(&b.0));
+    matches.sort_by(|(a, _), (b, _)| {
+        package_version(a)
+            .cmp(&package_version(b))
+            .then_with(|| a.cmp(b))
+    });
     matches.pop().map(|(_, folder)| folder)
+}
+
+// Parses the numeric version segment of an MSIX PackageFullName
+// (`<Name>_<Major>.<Minor>.<Build>.<Revision>_<Arch>_...`) so `1.10.0` sorts
+// above `1.9.0`.
+fn package_version(full_name: &str) -> Vec<u64> {
+    full_name
+        .split('_')
+        .nth(1)
+        .map(|ver| {
+            ver.split('.')
+                .map(|part| part.parse::<u64>().unwrap_or(0))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn msix_package_icon(root: &Path, size: f64, scale: f64) -> Option<Vec<u8>> {
@@ -443,6 +462,14 @@ mod tests {
                 Locator::Executable("app.exe"),
                 Locator::Local("Vendor/App/app.exe"),
             ]
+        );
+    }
+
+    #[test]
+    fn compares_msix_package_versions_numerically() {
+        assert!(
+            package_version("Vendor.App_1.10.0.0_x64__hash")
+                > package_version("Vendor.App_1.9.0.0_x64__hash")
         );
     }
 

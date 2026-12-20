@@ -43,6 +43,12 @@ pub const SHOW_IN_FILE_MANAGER: &str = crate::app::strings::menus::download::SHO
 // when initialised concurrently from multiple threads.
 static SHELL_IMAGE_LIST: Mutex<()> = Mutex::new(());
 
+fn lock_shell() -> std::sync::MutexGuard<'static, ()> {
+    SHELL_IMAGE_LIST
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 // Initialises STA COM for the current scope when not already initialised.
 struct ComGuard(bool);
 
@@ -93,9 +99,7 @@ pub fn file_type_icon(name: &str, size: f64, scale: f64) -> Option<Vec<u8>> {
     if name.is_empty() {
         return None;
     }
-    let _guard = SHELL_IMAGE_LIST
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = lock_shell();
     let _com = ComGuard::new()?;
     let px = pixel_size(size, scale);
     let mut info = SHFILEINFOW::default();
@@ -117,6 +121,7 @@ pub fn file_type_icon(name: &str, size: f64, scale: f64) -> Option<Vec<u8>> {
 pub fn file_kind(name: &str) -> Option<String> {
     // Match macOS: an extensionless filename has no file-type kind.
     Path::new(name).extension()?;
+    let _com = ComGuard::new()?;
     let mut info = SHFILEINFOW::default();
     let result = unsafe {
         SHGetFileInfoW(
@@ -150,9 +155,7 @@ pub fn is_file_in_use(error: &std::io::Error) -> bool {
 // High-resolution icon of an existing file (such as an installed app's
 // executable), drawn at `size` points and `scale` pixels per point as a PNG.
 pub(super) fn shell_file_icon(path: &Path, size: f64, scale: f64) -> Option<Vec<u8>> {
-    let _guard = SHELL_IMAGE_LIST
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = lock_shell();
     let _com = ComGuard::new()?;
     let px = pixel_size(size, scale);
     let wide = HSTRING::from(path);
@@ -446,20 +449,15 @@ fn encode_source_png(
 
     let mut stat = STATSTG::default();
     unsafe { stream.Stat(&mut stat, STATFLAG_NONAME) }.ok()?;
-    let len = usize::try_from(stat.cbSize).ok()?;
+    let byte_len = u32::try_from(stat.cbSize).ok()?;
+    let len = usize::try_from(byte_len).ok()?;
     if len == 0 {
         return None;
     }
     unsafe { stream.Seek(0, STREAM_SEEK_SET, None) }.ok()?;
     let mut out = vec![0u8; len];
     let mut read = 0u32;
-    let hr = unsafe {
-        stream.Read(
-            out.as_mut_ptr().cast::<c_void>(),
-            len as u32,
-            Some(&mut read),
-        )
-    };
+    let hr = unsafe { stream.Read(out.as_mut_ptr().cast::<c_void>(), byte_len, Some(&mut read)) };
     if hr.is_err() {
         return None;
     }

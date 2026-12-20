@@ -116,16 +116,19 @@ fn decode_base64(input: &str) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(input.len() * 3 / 4);
     let mut buf = 0u32;
     let mut bits = 0u8;
-    let mut padded = false;
+    let mut padding = 0u8;
     for byte in input.bytes() {
         if byte.is_ascii_whitespace() {
             continue;
         }
         if byte == b'=' {
-            padded = true;
+            padding += 1;
+            if padding > 2 {
+                return None;
+            }
             continue;
         }
-        if padded {
+        if padding > 0 {
             return None;
         }
         let val = match byte {
@@ -144,7 +147,7 @@ fn decode_base64(input: &str) -> Option<Vec<u8>> {
             buf &= (1 << bits) - 1;
         }
     }
-    (bits < 6).then_some(out)
+    (bits < 6 && buf == 0).then_some(out)
 }
 
 #[cfg(test)]
@@ -207,6 +210,8 @@ mod tests {
         assert_eq!(decode_base64("RFBBUEk=").as_deref(), Some(&b"DPAPI"[..]));
         assert_eq!(decode_base64("Zm9v\nYmFy").as_deref(), Some(&b"foobar"[..]));
         assert_eq!(decode_base64("not!valid"), None);
+        assert_eq!(decode_base64("AA==="), None);
+        assert_eq!(decode_base64("AB=="), None);
     }
 
     #[test]
