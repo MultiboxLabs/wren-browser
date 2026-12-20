@@ -2,7 +2,7 @@
 // rounded square of colour, lit from above, with a hairline of light round
 // its top edge and a soft shadow under it, as large as the tile is. For what is no app's but sits
 // among apps' icons or reads as a setting or an option. The glyph is drawn
-// in the square's 100 units; .claude/skills/tile-icons says how to draw one.
+// in the square's 100 units; .agents/skills/tile-icons says how to draw one.
 // A badge on a tile's corner is a disc of its own, ringed in white
 // (`TileBadge`).
 

@@ -14,14 +14,14 @@ Each image is one HTML page, so it stays editable. To change an image later, cha
 
    ```sh
    mkdir branding/promo/<name>
-   cp .claude/skills/promo-images/scene.html branding/promo/<name>/promo.html
+   cp .agents/skills/promo-images/scene.html branding/promo/<name>/promo.html
    ```
 
 3. **Set its size and compose it.** Set its `<meta name="size">`, then lay it out for this image. The starter's layout is a sample to move, not a template to fill in.
 4. **Draw it,** and read the PNG it writes beside the page:
 
    ```sh
-   bun .claude/skills/promo-images/render.ts branding/promo/<name>/promo.html
+   bun .agents/skills/promo-images/render.ts branding/promo/<name>/promo.html
    ```
 
 5. **Go round again until it's right.** Check it against [Composing](#composing), at full size and shrunk to the size it will be seen at.

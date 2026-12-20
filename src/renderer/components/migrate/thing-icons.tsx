@@ -1,5 +1,5 @@
 // Each thing wren://migrate and onboarding bring over, as a tile icon
-// (.claude/skills/tile-icons): a white glyph, drawn in the tile's 100 units,
+// (.agents/skills/tile-icons): a white glyph, drawn in the tile's 100 units,
 // with what is inside it cut out.
 
 import type { ReactNode } from "react";

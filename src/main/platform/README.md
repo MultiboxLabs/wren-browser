@@ -14,10 +14,11 @@ A layer. It is what differs by platform: what Wren asks the operating system for
 
 ## Rules
 
-- **Every item here exists on every platform, under one name, and each platform's folder implements it.** An interface file holds the documented item and passes it through to `current::<file>::<the same name>`, with no `cfg`; only `mod.rs` picks the folder. A type wraps its platform's type of the same name, and a fact sits in the file it is about. So every platform answers every call, and no caller asks which platform it is on.
-- **A platform without a thing answers for itself,** in its own folder: None, `Unsupported` or nothing, as the interface's doc says. One that lacks a feature yet says so at the top of its file and in `WINDOWS_CHECKLIST.md`. A type it never builds meanwhile carries `#[cfg_attr(target_os = "…", expect(dead_code, reason = "…"))]`, which fails once it does, so the gap can't be forgotten.
-- **An item is named for what it does,** not in a platform's terms, such as `secrets`, not `keychain`. One that only one platform does anything with takes that platform's prefix first (`macos_set_buttons`, `windows_show_system_menu`), so a caller sees that elsewhere it does nothing.
-- **`objc2` and AppKit stay in `macos/`; `windows` and `windows_sys` stay in `windows/`,** so no other file compiles for one platform only.
+- **A thing more than one platform has gets one name,** for what it does and not in one platform's terms, such as `secrets`, not `keychain`. Then another platform can answer it too.
+- **A hook only one platform has carries that platform's prefix,** as `macos_set_buttons` and `windows_show_system_menu` do. On the others it does nothing, or answers no. The prefix tells a reader that the call is ignored elsewhere. Once a second platform has the thing, it gets one name.
+- **A platform without a thing gives one honest answer:** None, `Unsupported`, or a `HAS_` constant the caller reads first. It never reports a state it cannot see. One that lacks a feature yet says so at the top of its file. A type it never builds meanwhile carries `#[cfg_attr(target_os = "…", expect(dead_code, reason = "…"))]`, which fails once it does, so the gap can't be forgotten.
+- **An interface file has no `cfg`.** It holds the documented item and passes it through to `current::<file>::<the same name>`, and only `mod.rs` picks the folder. So every machine compiles every interface, and no caller asks which platform it is on.
+- **A platform's crates stay in its folder:** `objc2` and AppKit in `macos/`, `windows` in `windows/`, and whatever else `Cargo.toml` gives one platform alone. So no other file compiles for one platform only.
 - **It calls no part and no other layer,** so a part can call it without the two needing each other.
 
-`bun run check` (`scripts/check-boundaries.ts`) checks the first rule's `cfg`s and the crates.
+`bun run check` (`scripts/check-boundaries.ts`) checks the interface files' `cfg`s and the crates.

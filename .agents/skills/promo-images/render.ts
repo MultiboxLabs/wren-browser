@@ -2,8 +2,8 @@
 // twice that in pixels. Headless Chrome draws it, with a profile of its own, so
 // nothing touches the Chrome someone is using.
 //
-//   bun .claude/skills/promo-images/render.ts branding/promo/launch/promo.html
-//   bun .claude/skills/promo-images/render.ts branding/promo/launch/promo.html --scale 1
+//   bun .agents/skills/promo-images/render.ts branding/promo/launch/promo.html
+//   bun .agents/skills/promo-images/render.ts branding/promo/launch/promo.html --scale 1
 //
 // WREN_CHROME is the path of another browser like Chrome, as for scripts/dmg.ts.
 import { $ } from "bun";

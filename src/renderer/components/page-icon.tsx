@@ -3,7 +3,7 @@
 // symbols: filled, with soft corners and the
 // details cut out of them, in the text's colour. Lucide's stroked glyphs
 // read as web beside the sites' own icons. Drawn in 100 units with the
-// rules of a tile icon's glyph (.claude/skills/tile-icons), but bare, with
+// rules of a tile icon's glyph (.agents/skills/tile-icons), but bare, with
 // no tile round them, so nearly to the edge of the box. A site with no icon
 // has a globe from here too, in lines.
 
