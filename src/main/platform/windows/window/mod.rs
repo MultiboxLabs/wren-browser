@@ -569,9 +569,6 @@ unsafe extern "system" fn content_procedure(
 fn style_for(size: WindowSize) -> WINDOW_STYLE {
     match size {
         WindowSize::Resizable { .. } => WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-        WindowSize::FixedWidth { .. } => {
-            WINDOW_STYLE(WS_OVERLAPPEDWINDOW.0 & !WS_MAXIMIZEBOX.0) | WS_CLIPCHILDREN
-        }
         WindowSize::Fixed(_) => {
             WINDOW_STYLE(WS_OVERLAPPEDWINDOW.0 & !(WS_THICKFRAME.0 | WS_MAXIMIZEBOX.0))
                 | WS_CLIPCHILDREN
@@ -625,9 +622,7 @@ impl PageWindow {
             WINDOW_EX_STYLE::default()
         };
         let initial_dips = match size {
-            WindowSize::Resizable { size, .. }
-            | WindowSize::FixedWidth { size, .. }
-            | WindowSize::Fixed(size) => size,
+            WindowSize::Resizable { size, .. } | WindowSize::Fixed(size) => size,
         };
         let (x, y, width, height) = frame::initial_centered_rect(style, ex_style, initial_dips);
 

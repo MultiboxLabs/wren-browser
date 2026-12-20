@@ -85,7 +85,6 @@ fn window_styles(hwnd: HWND) -> (WINDOW_STYLE, WINDOW_EX_STYLE) {
 fn min_content_dips(size: WindowSize) -> (f64, f64) {
     match size {
         WindowSize::Resizable { min, .. } => min,
-        WindowSize::FixedWidth { size, min_height } => (size.0, min_height),
         WindowSize::Fixed(size) => size,
     }
 }
@@ -117,9 +116,6 @@ pub(super) fn apply_min_max_info(hwnd: HWND, state: &State, info: &mut MINMAXINF
     let (min_w, min_h) = min_outer_px(hwnd, state, dpi);
     info.ptMinTrackSize = POINT { x: min_w, y: min_h };
     match state.size_kind {
-        WindowSize::FixedWidth { .. } => {
-            info.ptMaxTrackSize.x = min_w;
-        }
         WindowSize::Fixed(_) => {
             info.ptMaxTrackSize = POINT { x: min_w, y: min_h };
         }

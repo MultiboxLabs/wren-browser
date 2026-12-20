@@ -194,9 +194,6 @@ pub(super) unsafe extern "system" fn caption_procedure(
     match message {
         WM_NCHITTEST if role == MAXIMISE => return LRESULT(HTMAXBUTTON as isize),
         WM_NCHITTEST if role == TOP_EDGE => {
-            if matches!(state.size_kind, WindowSize::FixedWidth { .. }) {
-                return LRESULT(HTTOP as isize);
-            }
             let x = (lparam.0 & 0xffff) as i16 as i32;
             let mut rect = RECT::default();
             let _ = unsafe { GetWindowRect(hwnd, &mut rect) };

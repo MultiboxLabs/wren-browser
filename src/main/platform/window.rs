@@ -23,7 +23,8 @@ pub enum WindowSize {
     /// Its content is as wide as `size` always, as macOS's settings window
     /// is, and starts as tall; the user can make it taller, or shorter down
     /// to `min_height`.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    /// macOS's alone: the Settings window on Windows resizes freely.
+    #[cfg(target_os = "macos")]
     FixedWidth { size: (f64, f64), min_height: f64 },
 }
 
