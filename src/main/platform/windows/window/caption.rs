@@ -80,7 +80,13 @@ pub(super) fn show_system_menu(hwnd: HWND, state: &State, x: f64, y: f64) {
         return;
     }
     let maximized = is_zoomed(hwnd);
-    let resizable = matches!(state.size_kind, WindowSize::Resizable { .. });
+    let resizable = matches!(
+        state.size_kind,
+        WindowSize::Resizable {
+            fixed_width: false,
+            ..
+        }
+    );
     let can_size = !matches!(state.size_kind, WindowSize::Fixed(_));
     let flag = |enabled: bool| if enabled { MF_ENABLED } else { MF_GRAYED };
     unsafe {
@@ -134,7 +140,13 @@ pub(super) fn arrange(hwnd: HWND, state: &State) {
     if !maximise.is_invalid() {
         let area = state.maximise_area.get();
         let show_max = !full_screen
-            && matches!(state.size_kind, WindowSize::Resizable { .. })
+            && matches!(
+                state.size_kind,
+                WindowSize::Resizable {
+                    fixed_width: false,
+                    ..
+                }
+            )
             && area.right > area.left
             && area.bottom > area.top;
         unsafe {
@@ -194,6 +206,15 @@ pub(super) unsafe extern "system" fn caption_procedure(
     match message {
         WM_NCHITTEST if role == MAXIMISE => return LRESULT(HTMAXBUTTON as isize),
         WM_NCHITTEST if role == TOP_EDGE => {
+            if matches!(
+                state.size_kind,
+                WindowSize::Resizable {
+                    fixed_width: true,
+                    ..
+                }
+            ) {
+                return LRESULT(HTTOP as isize);
+            }
             let x = (lparam.0 & 0xffff) as i16 as i32;
             let mut rect = RECT::default();
             let _ = unsafe { GetWindowRect(hwnd, &mut rect) };

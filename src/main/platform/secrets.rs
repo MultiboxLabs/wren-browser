@@ -12,7 +12,7 @@ use super::current;
 
 /// A browser's key, as the platform opens it.
 #[derive(Clone)]
-pub struct BrowserKey(current::secrets::Key);
+pub struct BrowserKey(current::secrets::BrowserKey);
 
 impl BrowserKey {
     /// The key itself, as Chromium keeps it in memory (OSCrypt's), which a

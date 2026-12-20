@@ -71,6 +71,20 @@ thread_local! {
     static OPEN_WINDOWS: RefCell<Vec<HWND>> = const { RefCell::new(Vec::new()) };
 }
 
+// Wider than macOS's, for NavigationView's proportions and longer shortcut
+// labels, and resized freely in both directions and maximised.
+pub const SETTINGS_WINDOW_SIZE: WindowSize = WindowSize::Resizable {
+    size: (820.0, 620.0),
+    min: (640.0, 400.0),
+    fixed_width: false,
+};
+
+// A Windows app quits when its last window closes.
+pub const QUITS_WITH_LAST_WINDOW: bool = true;
+
+// Windows draws window controls in the page rather than movable native buttons.
+pub const HAS_NATIVE_WINDOW_BUTTONS: bool = false;
+
 pub struct PageWindow {
     pub(super) hwnd: HWND,
 }
@@ -287,7 +301,12 @@ fn notify_activation_changed() {
 
 fn style_for(size: WindowSize) -> WINDOW_STYLE {
     match size {
-        WindowSize::Resizable { .. } => WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+        WindowSize::Resizable {
+            fixed_width: false, ..
+        } => WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+        WindowSize::Resizable {
+            fixed_width: true, ..
+        } => WINDOW_STYLE(WS_OVERLAPPEDWINDOW.0 & !WS_MAXIMIZEBOX.0) | WS_CLIPCHILDREN,
         WindowSize::Fixed(_) => {
             WINDOW_STYLE(WS_OVERLAPPEDWINDOW.0 & !(WS_THICKFRAME.0 | WS_MAXIMIZEBOX.0))
                 | WS_CLIPCHILDREN
@@ -359,7 +378,13 @@ impl PageWindow {
             pending_maximize: Cell::new(false),
             pending_minimize: Cell::new(false),
             full_screen: Cell::new(None),
-            full_screen_allowed: Cell::new(matches!(size, WindowSize::Resizable { .. })),
+            full_screen_allowed: Cell::new(matches!(
+                size,
+                WindowSize::Resizable {
+                    fixed_width: false,
+                    ..
+                }
+            )),
             focus: Cell::new(HWND::default()),
             dark: Cell::new(false),
             backdrop: Cell::new(Backdrop::Window),
@@ -444,7 +469,13 @@ impl PageWindow {
             }
             state.top_edge.set(top_edge);
 
-            if matches!(size, WindowSize::Resizable { .. }) {
+            if matches!(
+                size,
+                WindowSize::Resizable {
+                    fixed_width: false,
+                    ..
+                }
+            ) {
                 let maximise = child(
                     CAPTION_CLASS,
                     WS_EX_LAYERED | WS_EX_NOREDIRECTIONBITMAP,
@@ -501,17 +532,20 @@ impl PageWindow {
         }
     }
 
-    pub fn is_maximized(&self) -> bool {
+    // macOS's alone: Windows draws the window's buttons in the page.
+    pub fn macos_set_buttons(&self, _at: Option<(f64, f64)>) {}
+
+    pub fn windows_is_maximized(&self) -> bool {
         is_zoomed(self.hwnd)
     }
 
-    pub fn watch_maximized(&self, changed: impl Fn(bool) + 'static) {
+    pub fn windows_watch_maximized(&self, changed: impl Fn(bool) + 'static) {
         if let Some(state) = state(self.hwnd) {
             state.on_maximized.borrow_mut().push(Rc::new(changed));
         }
     }
 
-    pub fn set_maximize_button(&self, rect: Option<(f64, f64, f64, f64)>) {
+    pub fn windows_set_maximize_button(&self, rect: Option<(f64, f64, f64, f64)>) {
         let Some(state) = state(self.hwnd) else {
             return;
         };
@@ -531,11 +565,11 @@ impl PageWindow {
         arrange(self.hwnd, &state);
     }
 
-    pub fn is_maximize_hovered(&self) -> bool {
+    pub fn windows_is_maximize_hovered(&self) -> bool {
         state(self.hwnd).is_some_and(|state| state.maximise_hovered.get())
     }
 
-    pub fn watch_maximize_hovered(&self, changed: impl Fn(bool) + 'static) {
+    pub fn windows_watch_maximize_hovered(&self, changed: impl Fn(bool) + 'static) {
         if let Some(state) = state(self.hwnd) {
             state
                 .on_maximize_hovered
@@ -544,7 +578,7 @@ impl PageWindow {
         }
     }
 
-    pub fn show_system_menu(&self, at: (f64, f64)) {
+    pub fn windows_show_system_menu(&self, at: (f64, f64)) {
         if let Some(state) = state(self.hwnd) {
             caption::show_system_menu(self.hwnd, &state, at.0, at.1);
         }

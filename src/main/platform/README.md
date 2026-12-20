@@ -4,7 +4,7 @@ A layer. It is what differs by platform: what Wren asks the operating system for
 
 ## What belongs here
 
-- An interface for each thing Wren asks for, as a file here.
+- An interface for each thing Wren asks for, as a file here, and the platform's facts that differ, such as whether it has a menu bar.
 - Each platform's implementation, under the same name in the platform's folder (`macos/` and `windows/`). Where a platform replaces Wren Runtime's version, as Windows does with context menus, the other platforms' implementations call Wren Runtime.
 
 ## What goes elsewhere
@@ -14,10 +14,10 @@ A layer. It is what differs by platform: what Wren asks the operating system for
 
 ## Rules
 
-- **The rest of the app calls only what this module exports,** so no part needs a `#[cfg]`. Future platforms add their folders beside `macos/` and `windows/`.
+- **Every item here exists on every platform, under one name, and each platform's folder implements it.** An interface file holds the documented item and passes it through to `current::<file>::<the same name>`, with no `cfg`; only `mod.rs` picks the folder. A type wraps its platform's type of the same name, and a fact sits in the file it is about. So every platform answers every call, and no caller asks which platform it is on.
+- **A platform without a thing answers for itself,** in its own folder: None, `Unsupported` or nothing, as the interface's doc says. One that lacks a feature yet says so at the top of its file and in `WINDOWS_CHECKLIST.md`. A type it never builds meanwhile carries `#[cfg_attr(target_os = "…", expect(dead_code, reason = "…"))]`, which fails once it does, so the gap can't be forgotten.
+- **An item is named for what it does,** not in a platform's terms, such as `secrets`, not `keychain`. One that only one platform does anything with takes that platform's prefix first (`macos_set_buttons`, `windows_show_system_menu`), so a caller sees that elsewhere it does nothing.
 - **`objc2` and AppKit stay in `macos/`; `windows` and `windows_sys` stay in `windows/`,** so no other file compiles for one platform only.
-- **An interface is named for what it does,** not in a platform's terms, such as `secrets`, not `keychain`, so its callers read the same on every platform.
-- **A hook that code for every platform calls, but only one platform has, uses that platform's prefix** (such as `macos_app_preferences` or `set_windows_maximize_button`), under the same name here and in that platform's folder. Its fallback for other platforms (`None`, `ErrorKind::Unsupported` or doing nothing) is written once here.
-- **An interface that only one platform's code calls is gated once,** at its `mod` and `pub use` in `platform/mod.rs`, with no fallback. A fallback nobody calls needs `allow(dead_code)`, and hides the gap.
-- **An interface with no implementation in any platform's folder is in the wrong folder.** It is not platform code.
 - **It calls no part and no other layer,** so a part can call it without the two needing each other.
+
+`bun run check` (`scripts/check-boundaries.ts`) checks the first rule's `cfg`s and the crates.

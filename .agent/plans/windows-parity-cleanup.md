@@ -2,7 +2,7 @@
 
 ## Progress and current state
 
-- **Status.** paused by the user after Stage 6 (Stages 1 to 4 and 6 done; Stage 5 done but for one open decision)
+- **Status.** in progress (Stages 1 to 6b done; Stage 7 next)
 - **Completed commits.**
   - `715e18cd` `fix: gate windows-only context menu code and drop dead macos menu helpers` (macOS warnings gone; dead `show_download_menu`, `show_permission_menu` and `show_site_menu` removed)
   - `eb05cc20` `chore: split context menus into a file per platform` (`ipc/context_menu/{mod,macos,windows}.rs`, `shortcuts/labels.rs`). This was an interim step. Stage 3 moves the code into `platform/` and deletes `ipc/context_menu/` and `shortcuts/labels.rs`.
@@ -22,6 +22,14 @@
   - Stage 5 (part), `chore: keep the fixed-width window size on macOS alone`: only macOS's Settings window uses `WindowSize::FixedWidth`, so the variant is macOS's and Windows' unused handling of it is gone, with its `allow`. Proof: `bun run check` and `bun run test:cargo` exit 0 on both platforms.
   - Stage 5 (rest): `chore: split the windows window module by what it does` (`messages.rs` for the window procedures, `backdrop.rs` for the system backdrop; `mod.rs` 933 to 652 lines) and `chore: gate the windows main by its platform and document held menu commands`. Proof: `bun run check` and `bun run test:cargo` exit 0 on both platforms. `pending_menu_commands` stays in `app/`, with its doc saying who holds, runs and drops the commands.
   - Stage 6, `chore: split the pins into files by what they do`: `list.rs`, `moving.rs` and `closing.rs`, a pure move (the same functions), with callers unchanged through re-exports; `mod.rs` 940 to 608 lines. Proof: `bun run check` and `bun run test:cargo` exit 0 on both platforms, and `bun run test:drags` passed (207 checks).
+  - Stage 6b, `chore: give platform one shape: every item on every platform, under one name`. Proof: `bun run check`, `bun run test:cargo` and `bun run format` exit 0 on macOS; `bun run check` and `bun run test:cargo` exit 0 on Windows. As built:
+    - The window hooks pass through under one name each, prefix first (`macos_set_buttons`, `windows_is_maximized`, `windows_show_system_menu`…), and each platform's `window/` implements all of them.
+    - `WindowSize::FixedWidth` became `Resizable { fixed_width: true }`, which both platforms honour (Windows' handling is back from before `0c1491b6`), and `platform::SETTINGS_WINDOW_SIZE` replaced `settings/window.rs`' `cfg`'d sizes.
+    - `home_dir`, `macos_read_property_list`, `macos_app_preferences` and `macos_open_full_disk_access` pass through with no gate or fallback, and Windows answers each (`home_dir` for real). The Safari importer compiles everywhere; it is listed only where Safari is installed.
+    - `secrets`' platform type is `BrowserKey` on both. The facts moved: `QUITS_WITH_LAST_WINDOW`, `HAS_NATIVE_WINDOW_BUTTONS` and `SETTINGS_WINDOW_SIZE` to `window.rs`, `SHOW_IN_FILE_MANAGER` to `files.rs`, `HAS_QUIT_WARNING` and `HAS_MAIN_MENU` to `system.rs`.
+    - Windows' seven stand-ins say "none here yet" and point at `WINDOWS_CHECKLIST.md`, which already lists each. The three `allow`s are `expect(dead_code, reason = …)`.
+    - `open_urls` tests its own rule (`sender_named`) everywhere, and each platform's `apps.rs` tests its `from_sender`.
+    - The check replaced Stage 5's: no platform `cfg` outside `platform/`'s folders but `main.rs` and `lib.rs`, and none in an interface file but the `expect` form. `src/main/README.md`'s "Code for one platform" and `platform/README.md` say the one rule.
   - `bun run test:e2e --scenario downloads` passed (3 checks) on a build after Stage 5's first commit. It covers the download list, indicator and shelf, not the download's menu, which stays a user check.
 - **Rules the tree still breaks, until their stage lands.** Stage 2 wrote the rules first, so these are known and planned, not silent: `menus/download.rs` has a `#[cfg]` in a function body (Stage 5). The older `allow`s and `cfg`s in function bodies (Stage 5). `not(target_os = "macos")` for Windows-only code (Stages 3 to 5, wherever each is touched). Renderer platform checks, swallowed rejections and platform overrides in shared CSS (Stages 7 and 8).
 - **Settled decisions.**
@@ -35,8 +43,8 @@
   8. **Naming: one main menu, shown two ways.** `menus/main_menu.rs` becomes the folder `menus/main_menu/` (`mod.rs`, `submenus.rs`, `front.rs`, `popup.rs`). "App menu" means only macOS's app menu, the menu bar's first menu (Apple's term, `strings.menus.app`). The Windows one is "the main menu's popup" in code. Its button keeps its on-screen label, "Wren Menu".
   9. **Decision 4: A.** "Exit" on Windows.
   10. **Decision 5: A.** The Fluent engine stays in this repo: it is Wren Browser's own.
-- **Next step.** Wait for the user. Then ask the open decision below, and go on with Stage 7.
-- **Open decision (Stage 5).** Three `allow(dead_code)`s are left, on `platform::UpdaterState`, `UpdaterOptions` and `Key`. Windows has stand-ins for the updater (`Updater::start` answers None) and the tab switcher's key watch (`KeyWatch::new` answers None), so nothing on Windows builds those types. Rule 3 bans both the stand-ins and the `allow`s. The real fix is building Windows' updater and key watch, which is product work outside this plan. Options: (A) keep them as a known gap, recorded in `WINDOWS_CHECKLIST.md`, and reword rule 3 to allow a stand-in that answers "none here" for a tracked missing feature, with `#[expect(dead_code, reason = …)]`, which fails once Windows builds the types; (B) leave the rule as is and treat them as broken until Windows has both.
+- **Next step.** Stage 7, renderer cleanups.
+- **Settled (Stage 6b).** The user approved one organisation rule for `platform/` (below), which also settles Stage 5's last question: Windows' stand-ins become honest "none here" answers, listed as gaps in `WINDOWS_CHECKLIST.md`, and their `allow(dead_code)`s become `expect(dead_code, reason = …)`, which fails once Windows builds those types.
 - **Settled (Stage 5).** The user approved rewording rule 2 of "Code for one platform" to a platform's `#[cfg]` (`target_os`, `target_family`, `target_vendor`, `unix`, `windows`). A build's `cfg` (`debug_assertions`, `test`) compiles on every machine and may go anywhere, so `pages/`' dev-server `cfg`s stay. The check landed with the rewording.
 - **Windows checks.** `.agent/local/notes.md` (gitignored) says how to reach the Windows laptop, and `.agent/local/win.sh` syncs this Mac's commits there as git bundles (`sync`, or `sync --wip` to check before committing) and runs checks there (`run`). Use your own Rex session on the laptop, as the notes say.
 - **Resuming after compaction.**
@@ -289,6 +297,26 @@ The Windows popup behind the Wren Menu button is the main menu, shown as a popup
 - `mod.rs` keeps the rest and lists the files.
 
 Callers keep calling `pins::action(...)`, through re-exports. Pure moves, verified by `bun run test:cargo` and `bun run test:drags`. Ask before running `test:drags`: it builds and runs `Wren.app` behind your windows, once for this stage.
+
+### Stage 6b: One shape for `platform/`
+
+Approved after Stage 6. Today `platform/` answers "this platform lacks it" three ways (a fallback in the interface, a gated export, a stand-in in the platform's folder); names change across the boundary (`set_windows_maximize_button` calls `set_maximize_button`); the prefix moves (`macos_open_full_disk_access`, `set_macos_buttons`); and wrappers and facts are shaped differently. One rule replaces the two hook rules:
+
+1. **Every item in `platform/` exists on every platform, under one name, and each platform's folder implements it.** An interface file (`platform/<x>.rs`) holds the documented item and a one-line call into `current::<x>::<same name>`, with no `#[cfg]`; only `platform/mod.rs` picks the platform's folder.
+2. **"Not here" is the platform's own answer:** None, `Unsupported` or nothing, in its own folder, as the interface's doc says. A stand-in for a feature the platform lacks yet is listed in `WINDOWS_CHECKLIST.md`; a type only one platform builds yet carries `#[cfg_attr(target_os = "…", expect(dead_code, reason = "…"))]`, the one `cfg_attr` an interface file may have.
+3. **No platform `#[cfg]` outside `platform/`,** but the crate's entry points (`main.rs`, `lib.rs`). A `cfg!()` choosing between values that both compile everywhere may stay where it is (`shortcuts::Platform::CURRENT`, `pages/`' glass, `import/source.rs`).
+4. **Names:** by what it does; one platform's alone takes its prefix first (`windows_show_system_menu`, `macos_set_buttons`), identical in every folder. A type wraps its platform's type of the same name. A platform fact sits in the file it is about.
+
+Steps:
+
+1. Rewrite `platform/README.md`'s rules and `src/main/README.md`'s "Code for one platform" to the rule above.
+2. `window.rs`: every method passes through under its own name; macOS's and Windows' folders implement each, prefix first. `WindowSize::FixedWidth` folds into `Resizable { size, min, fixed_width }`, which both platforms honour (Windows' handling comes back from before `0c1491b6`), and the Settings window's size becomes `platform::SETTINGS_WINDOW_SIZE`.
+3. `system.rs`, `installed_apps.rs`, `paths.rs`, `property_list.rs`: no gates or fallbacks; Windows implements each (`home_dir` for real).
+4. The Safari importer compiles everywhere (it is listed only where `com.apple.Safari` is installed).
+5. `secrets`: the platforms' `Key` becomes `BrowserKey`. Facts move to their files (`QUITS_WITH_LAST_WINDOW`, `HAS_NATIVE_WINDOW_BUTTONS` to `window.rs`; `SHOW_IN_FILE_MANAGER` to `files.rs`; `HAS_QUIT_WARNING`, `HAS_MAIN_MENU` to `system.rs`).
+6. Windows' stand-ins (apps, secrets, shortcut, files, installed apps, key watch, updater) say "none here" in their docs and in `WINDOWS_CHECKLIST.md`; the three `allow`s become `expect`s.
+7. `windows/open_urls.rs`' platform tests move to each platform's `apps.rs`.
+8. The check replaces Stage 5's: no platform `#[cfg]` outside `platform/` but the entry points, and none in an interface file but rule 2's `expect`.
 
 ### Stage 7: Renderer cleanups
 

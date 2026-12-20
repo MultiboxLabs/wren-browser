@@ -15,9 +15,9 @@ use cbc::cipher::{BlockModeDecrypt, KeyIvInit, block_padding::Pkcs7};
 use sha1::Sha1;
 
 #[derive(Clone)]
-pub struct Key([u8; 16]);
+pub struct BrowserKey([u8; 16]);
 
-impl Key {
+impl BrowserKey {
     pub fn bytes(&self) -> &[u8] {
         &self.0
     }
@@ -54,13 +54,14 @@ const IV: [u8; 16] = [b' '; 16];
 
 /// The keys given from Keychain, by their item's service and account. Kept
 /// while Wren runs so the user is asked once per browser, not per profile.
-static GIVEN: LazyLock<Mutex<HashMap<(String, String), Key>>> = LazyLock::new(Mutex::default);
+static GIVEN: LazyLock<Mutex<HashMap<(String, String), BrowserKey>>> =
+    LazyLock::new(Mutex::default);
 
 pub fn chromium_key(
     service: &str,
     account: &str,
     _data_folder: &Path,
-) -> Result<Option<Key>, String> {
+) -> Result<Option<BrowserKey>, String> {
     let item = (service.to_owned(), account.to_owned());
     // Held while macOS asks, so that two reads ask once between them.
     let mut given = GIVEN
@@ -78,13 +79,13 @@ pub fn chromium_key(
 }
 
 // The key Chromium makes from `password`.
-fn derive(password: &[u8]) -> Key {
-    Key(pbkdf2::pbkdf2_hmac_array::<Sha1, 16>(
+fn derive(password: &[u8]) -> BrowserKey {
+    BrowserKey(pbkdf2::pbkdf2_hmac_array::<Sha1, 16>(
         password, SALT, ROUNDS,
     ))
 }
 
-pub fn decrypt(key: &Key, value: &[u8]) -> Option<Vec<u8>> {
+pub fn decrypt(key: &BrowserKey, value: &[u8]) -> Option<Vec<u8>> {
     let mut buf = value.strip_prefix(VERSION)?.to_vec();
     let len = cbc::Decryptor::<Aes128>::new(&key.0.into(), &IV.into())
         .decrypt_padded::<Pkcs7>(&mut buf)

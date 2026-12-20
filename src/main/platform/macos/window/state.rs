@@ -35,4 +35,23 @@ impl PageWindow {
     pub fn request_close(&self) {
         self.window.performClose(None);
     }
+
+    // Windows' alone: macOS zooms a window rather than maximising it, and
+    // draws its own buttons.
+
+    pub fn windows_is_maximized(&self) -> bool {
+        false
+    }
+
+    pub fn windows_watch_maximized(&self, _changed: impl Fn(bool) + 'static) {}
+
+    pub fn windows_set_maximize_button(&self, _rect: Option<(f64, f64, f64, f64)>) {}
+
+    pub fn windows_is_maximize_hovered(&self) -> bool {
+        false
+    }
+
+    pub fn windows_watch_maximize_hovered(&self, _changed: impl Fn(bool) + 'static) {}
+
+    pub fn windows_show_system_menu(&self, _at: (f64, f64)) {}
 }

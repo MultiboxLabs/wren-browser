@@ -28,3 +28,6 @@ pub fn file_type_icon(name: &str, size: f64, scale: f64) -> Option<Vec<u8>> {
 pub fn file_kind(name: &str) -> Option<String> {
     current::files::file_kind(name)
 }
+
+/// "Show in Finder", as the platform names its file manager.
+pub const SHOW_IN_FILE_MANAGER: &str = current::files::SHOW_IN_FILE_MANAGER;

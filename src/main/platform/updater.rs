@@ -8,7 +8,13 @@ use wren::MainThread;
 use super::current;
 
 /// What the updater is doing.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(
+    target_os = "windows",
+    expect(
+        dead_code,
+        reason = "Windows has no updater yet (WINDOWS_CHECKLIST.md)"
+    )
+)]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "phase", rename_all = "camelCase")]
 pub enum UpdaterState {
@@ -40,7 +46,13 @@ pub enum UpdaterState {
 }
 
 /// What the user chose in Settings.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(
+    target_os = "windows",
+    expect(
+        dead_code,
+        reason = "Windows has no updater yet (WINDOWS_CHECKLIST.md)"
+    )
+)]
 #[derive(Clone, Copy, Debug)]
 pub struct UpdaterOptions {
     /// Downloads what it finds, without asking.

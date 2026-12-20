@@ -42,3 +42,14 @@ pub fn frontmost_other_app() -> Option<RunningApp> {
         .map_or_else(|| id.clone(), |name| name.to_string());
     Some(RunningApp { id, name })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn takes_the_sending_app_as_named() {
+        let app = RunningApp::from_sender("com.example.App".into(), "Example".into()).unwrap();
+        assert_eq!(app.name(), "Example");
+    }
+}

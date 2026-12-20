@@ -7,7 +7,8 @@ use std::path::PathBuf;
 
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{
-    FOLDERID_LocalAppData, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
+    FOLDERID_LocalAppData, FOLDERID_Profile, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT,
+    SHGetKnownFolderPath,
 };
 use windows::core::GUID;
 
@@ -21,6 +22,12 @@ pub fn roaming_data_dir() -> PathBuf {
     known_folder(&FOLDERID_RoamingAppData)
         .or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))
         .expect("the user has a Roaming AppData folder")
+}
+
+pub fn home_dir() -> PathBuf {
+    known_folder(&FOLDERID_Profile)
+        .or_else(|| std::env::var_os("USERPROFILE").map(PathBuf::from))
+        .expect("the user has a profile folder")
 }
 
 pub fn resources_dir() -> PathBuf {
@@ -48,6 +55,7 @@ mod tests {
     fn resolves_windows_standard_folders() {
         assert!(data_dir().is_absolute());
         assert!(roaming_data_dir().is_absolute());
+        assert!(home_dir().is_absolute());
         assert!(resources_dir().is_absolute());
     }
 }

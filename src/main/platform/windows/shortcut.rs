@@ -1,4 +1,5 @@
-// Windows' side of platform/shortcut.rs (stubbed until Plan 3).
+// Windows' side of platform/shortcut.rs. None here yet: Windows registers
+// no global shortcut until Plan 3 of WINDOWS_CHECKLIST.md gives it its own.
 
 use wren::ShortcutModifiers;
 

@@ -37,12 +37,19 @@ pub fn open_urls(state: &Rc<State>, mt: MainThread, request: &OpenURLsRequest) {
 }
 
 fn sender(request: &OpenURLsRequest) -> Option<RunningApp> {
+    let (id, name) = sender_named(request)?;
+    RunningApp::from_sender(id, name)
+}
+
+// The app that sent the links, by its ID and its name, or its ID with
+// none: only an app with an ID sends them as itself.
+fn sender_named(request: &OpenURLsRequest) -> Option<(String, String)> {
     if request.source != OpenURLsSource::App {
         return None;
     }
     let id = request.app_id.clone()?;
     let name = request.app_name.clone().unwrap_or_else(|| id.clone());
-    RunningApp::from_sender(id, name)
+    Some((id, name))
 }
 
 #[cfg(test)]
@@ -63,33 +70,22 @@ mod tests {
         }
     }
 
-    #[cfg(target_os = "macos")]
     #[test]
-    fn takes_the_sending_app_by_its_name_or_id() {
-        let app = sender(&request(
+    fn names_the_sending_app_by_its_name_or_id() {
+        let named = request(
             OpenURLsSource::App,
             Some("com.example.App"),
             Some("Example"),
-        ))
-        .unwrap();
-        assert_eq!(app.name(), "Example");
-
-        let unnamed = sender(&request(OpenURLsSource::App, Some("com.example.App"), None)).unwrap();
-        assert_eq!(unnamed.name(), "com.example.App");
-    }
-
-    #[cfg(target_os = "windows")]
-    #[test]
-    fn takes_no_sending_app_on_windows() {
-        assert!(
-            sender(&request(
-                OpenURLsSource::App,
-                Some("com.example.App"),
-                Some("Example"),
-            ))
-            .is_none()
         );
-        assert!(sender(&request(OpenURLsSource::App, Some("com.example.App"), None)).is_none());
+        assert_eq!(
+            sender_named(&named),
+            Some(("com.example.App".into(), "Example".into()))
+        );
+        let unnamed = request(OpenURLsSource::App, Some("com.example.App"), None);
+        assert_eq!(
+            sender_named(&unnamed),
+            Some(("com.example.App".into(), "com.example.App".into()))
+        );
     }
 
     #[test]

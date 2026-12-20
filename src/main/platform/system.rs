@@ -19,9 +19,12 @@ pub fn accent_colour() -> String {
 /// Opens System Settings to macOS's Full Disk Access pane, where the user
 /// lets Wren read protected browser data (such as Safari's). A no-op on
 /// other platforms.
-#[cfg(target_os = "macos")]
 pub fn macos_open_full_disk_access() {
-    super::macos::system::macos_open_full_disk_access();
+    current::system::macos_open_full_disk_access();
 }
-#[cfg(not(target_os = "macos"))]
-pub fn macos_open_full_disk_access() {}
+
+/// Whether the platform supports Wren Runtime's Warn Before Quitting prompt.
+pub const HAS_QUIT_WARNING: bool = current::system::HAS_QUIT_WARNING;
+
+/// Whether the platform shows an application menu bar.
+pub const HAS_MAIN_MENU: bool = current::system::HAS_MAIN_MENU;

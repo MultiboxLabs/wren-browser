@@ -1,5 +1,6 @@
-// Windows' side of platform/updater.rs (deferred until a Windows updater is
-// chosen).
+// Windows' side of platform/updater.rs. None here yet: `start` answers
+// None, as a build with no updater does, until Windows has one ("Windows
+// auto-updater" in WINDOWS_CHECKLIST.md).
 
 use wren::MainThread;
 

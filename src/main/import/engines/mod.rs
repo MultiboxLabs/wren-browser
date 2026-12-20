@@ -3,7 +3,6 @@
 
 pub mod chromium;
 pub mod gecko;
-#[cfg(target_os = "macos")]
 pub mod safari;
 
 use std::path::PathBuf;

@@ -37,3 +37,9 @@ pub fn macos_open_full_disk_access() {
         NSWorkspace::sharedWorkspace().openURL(&url);
     }
 }
+
+// Wren Runtime's Warn Before Quitting prompt is macOS-only.
+pub const HAS_QUIT_WARNING: bool = true;
+
+// macOS shows an application menu bar at the top of the screen.
+pub const HAS_MAIN_MENU: bool = true;

@@ -97,3 +97,5 @@ fn png(image: &CGImage) -> Option<Vec<u8>> {
     }?;
     Some(data.to_vec())
 }
+
+pub const SHOW_IN_FILE_MANAGER: &str = crate::app::strings::menus::download::SHOW_IN_FINDER;

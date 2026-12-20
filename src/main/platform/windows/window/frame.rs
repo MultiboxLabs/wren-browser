@@ -84,7 +84,17 @@ fn window_styles(hwnd: HWND) -> (WINDOW_STYLE, WINDOW_EX_STYLE) {
 
 fn min_content_dips(size: WindowSize) -> (f64, f64) {
     match size {
-        WindowSize::Resizable { min, .. } => min,
+        WindowSize::Resizable {
+            size,
+            min,
+            fixed_width,
+        } => {
+            if fixed_width {
+                (size.0, min.1)
+            } else {
+                min
+            }
+        }
         WindowSize::Fixed(size) => size,
     }
 }
@@ -119,7 +129,14 @@ pub(super) fn apply_min_max_info(hwnd: HWND, state: &State, info: &mut MINMAXINF
         WindowSize::Fixed(_) => {
             info.ptMaxTrackSize = POINT { x: min_w, y: min_h };
         }
-        WindowSize::Resizable { .. } => {}
+        WindowSize::Resizable {
+            fixed_width: true, ..
+        } => {
+            info.ptMaxTrackSize.x = min_w;
+        }
+        WindowSize::Resizable {
+            fixed_width: false, ..
+        } => {}
     }
 }
 

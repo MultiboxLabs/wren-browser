@@ -54,6 +54,13 @@ use delegate::WindowDelegate;
 use full_screen::is_full_screen;
 use title_bar::TitleBar;
 
+// A Mac app keeps running with no window, as Chrome does, until the user
+// quits it.
+pub const QUITS_WITH_LAST_WINDOW: bool = false;
+
+// macOS draws movable native window buttons inside the content area.
+pub const HAS_NATIVE_WINDOW_BUTTONS: bool = true;
+
 pub use devtools::DevToolsWindow;
 pub use key_window::close_other_key_window;
 
@@ -76,6 +83,13 @@ pub struct PageWindow {
     page: RefCell<Option<Rc<WebView>>>,
 }
 
+// macOS's settings windows keep System Settings' fixed width.
+pub const SETTINGS_WINDOW_SIZE: WindowSize = WindowSize::Resizable {
+    size: (660.0, 560.0),
+    min: (660.0, 400.0),
+    fixed_width: true,
+};
+
 impl PageWindow {
     pub fn open(
         web_view: &Rc<WebView>,
@@ -93,13 +107,17 @@ impl PageWindow {
             | NSWindowStyleMask::Miniaturizable
             | NSWindowStyleMask::FullSizeContentView;
         let (size, min_size, max_width) = match size {
-            WindowSize::Resizable { size, min } => {
+            WindowSize::Resizable {
+                size,
+                min,
+                fixed_width,
+            } => {
                 style |= NSWindowStyleMask::Resizable;
-                (size, min, None)
-            }
-            WindowSize::FixedWidth { size, min_height } => {
-                style |= NSWindowStyleMask::Resizable;
-                (size, (size.0, min_height), Some(size.0))
+                if fixed_width {
+                    (size, (size.0, min.1), Some(size.0))
+                } else {
+                    (size, min, None)
+                }
             }
             WindowSize::Fixed(size) => (size, size, None),
         };
@@ -123,7 +141,7 @@ impl PageWindow {
         }
         window.setTitle(&NSString::from_str(title));
         // An empty compact toolbar makes the title bar tall enough for the
-        // buttons wherever the page puts them (set_macos_buttons).
+        // buttons wherever the page puts them (macos_set_buttons).
         window.setTitleVisibility(NSWindowTitleVisibility::Hidden);
         window.setTitlebarAppearsTransparent(true);
         let toolbar = NSToolbar::initWithIdentifier(NSToolbar::alloc(mtm), ns_string!("main"));
@@ -318,7 +336,7 @@ impl PageWindow {
         self.backdrop.setMaterial(material(backdrop));
     }
 
-    pub fn set_macos_buttons(&self, at: Option<(f64, f64)>) {
+    pub fn macos_set_buttons(&self, at: Option<(f64, f64)>) {
         self.title_bar.buttons_hidden.set(at.is_none());
         if at.is_some() {
             self.title_bar.buttons_at.set(at);

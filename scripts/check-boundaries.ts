@@ -14,8 +14,8 @@
 //   and every handler/send name in `src/main/ipc/` exists in `src/renderer/ipc/`;
 // - every file in `src/main/ipc/` but the layer's own pairs with one in
 //   `src/renderer/ipc/`, named in kebab case;
-// - a platform's `#[cfg]` goes on items, never inside a function body,
-//   outside the platforms' own folders.
+// - code for one platform lives in `src/main/platform/`'s folders: no
+//   platform `cfg` elsewhere but the crate's entry points.
 import { readdirSync, readFileSync } from "fs";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
@@ -187,34 +187,38 @@ for (const file of rustFiles) {
   }
 }
 
-// 1c. A platform's `#[cfg]` goes on items, never on a block or statement inside
-// a function body (src/main/README.md, "Code for one platform"). Each of the
-// platforms' own folders is one platform's alone. A build's `cfg`, such as
-// `debug_assertions` or `test`, compiles on every machine, and may.
+// 1c. Code for one platform lives in `src/main/platform/`'s folders
+// (src/main/platform/README.md). Nothing else has a platform's `cfg` but the
+// crate's entry points, and an interface file of `platform/` has none but
+// the one form for a type only one platform builds yet.
+const PLATFORM_CFG = /\b(?:target_os|target_family|target_vendor|unix|windows)\b/;
+const ENTRY_POINTS = new Set(["src/main/main.rs", "src/main/lib.rs"]);
+const interfaceFile = (file: string) =>
+  /^src\/main\/platform\/[^/]+\.rs$/.test(file) && file !== "src/main/platform/mod.rs";
 for (const file of rustFiles) {
-  if (file.startsWith("src/main/platform/macos/") || file.startsWith("src/main/platform/windows/")) continue;
+  const inFolders = file.startsWith("src/main/platform/macos/") || file.startsWith("src/main/platform/windows/");
+  if (inFolders || file === "src/main/platform/mod.rs" || ENTRY_POINTS.has(file)) continue;
   const code = codeOnly(readFileSync(join(root, file), "utf8"));
-  // For each open brace, whether it is inside a function's body.
-  const inBody: boolean[] = [];
-  let head = 0;
-  for (let i = 0; i < code.length; i++) {
-    const char = code[i];
-    if (char === "{") {
-      inBody.push(inBody.at(-1) === true || /\bfn\b/.test(code.slice(head, i)));
-      head = i + 1;
-    } else if (char === "}") {
-      inBody.pop();
-      head = i + 1;
-    } else if (char === ";") {
-      head = i + 1;
-    } else if (char === "#" && code.startsWith("#[cfg(", i) && inBody.at(-1) === true) {
-      const attribute = code.slice(i, code.indexOf("]", i) + 1);
-      if (/\b(?:target_os|target_family|target_vendor|unix|windows)\b/.test(attribute)) {
-        issues.push(
-          `${file}:${lineOf(code, i)}: a platform's #[cfg] goes on an item, not inside a function body; split by file, or use cfg!()`
-        );
-      }
+  for (const match of code.matchAll(/#!?\[\s*cfg(_attr)?\s*\(/g)) {
+    let depth = 0;
+    let end = match.index;
+    for (; end < code.length; end++) {
+      if (code[end] === "[") depth++;
+      else if (code[end] === "]" && --depth === 0) break;
     }
+    const attribute = code.slice(match.index, end + 1);
+    if (!PLATFORM_CFG.test(attribute)) continue;
+    const expectsGap =
+      interfaceFile(file) &&
+      /^#\[ ?cfg_attr ?\( ?target_os ?= ?[^,]*, ?expect ?\( ?dead_code ?, ?reason ?=/.test(
+        attribute.replace(/\s+/g, " ")
+      );
+    if (expectsGap) continue;
+    issues.push(
+      interfaceFile(file)
+        ? `${file}:${lineOf(code, match.index)}: an interface file of platform/ passes through to each platform's folder, with no platform cfg`
+        : `${file}:${lineOf(code, match.index)}: code for one platform goes in src/main/platform/'s folders, not behind a cfg here`
+    );
   }
 }
 

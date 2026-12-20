@@ -102,6 +102,7 @@ pub(super) fn open_page_window(
         WindowSize::Resizable {
             size: WINDOW_SIZE,
             min: min_size,
+            fixed_width: false,
         },
         kind,
         should_close,

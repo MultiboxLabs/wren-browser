@@ -1,4 +1,6 @@
-// Windows' side of platform/keyboard.rs (stubbed until Plan 3).
+// Windows' side of platform/keyboard.rs. None here yet: Windows watches no
+// keys for the tab switcher until Plan 3 of WINDOWS_CHECKLIST.md gives it
+// its own.
 
 use crate::platform::Key;
 

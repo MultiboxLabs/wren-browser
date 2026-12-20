@@ -58,6 +58,15 @@ pub fn accent_colour() -> String {
     format!("#{r:02x}{g:02x}{b:02x}")
 }
 
+// macOS's alone: Windows keeps no other browser's files from Wren.
+pub fn macos_open_full_disk_access() {}
+
+// Wren Runtime's Warn Before Quitting prompt is macOS-only.
+pub const HAS_QUIT_WARNING: bool = false;
+
+// Windows has no global application menu bar.
+pub const HAS_MAIN_MENU: bool = false;
+
 #[cfg(test)]
 mod tests {
     use super::*;

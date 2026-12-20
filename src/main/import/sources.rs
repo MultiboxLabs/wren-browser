@@ -9,7 +9,6 @@ use super::browsers::dia::Dia;
 use super::browsers::zen::Zen;
 use super::engines::chromium::{Chromium, KeyItem};
 use super::engines::gecko::Gecko;
-#[cfg(target_os = "macos")]
 use super::engines::safari::Safari;
 use super::source::{About, Source};
 
@@ -62,7 +61,6 @@ static OPERA: Chromium = Chromium::new(
 )
 .with_one_profile()
 .in_roaming_data_dir();
-#[cfg(target_os = "macos")]
 static SAFARI: Safari = Safari::new(about("safari", "Safari", "com.apple.Safari"));
 static VIVALDI: Chromium = Chromium::new(
     about("vivaldi", "Vivaldi", "com.vivaldi.Vivaldi"),
@@ -75,16 +73,5 @@ static ZEN: Zen = Zen::new(Gecko::new(
 ));
 
 pub static SOURCES: &[&dyn Source] = &[
-    &ARC,
-    &BRAVE,
-    &CHROME,
-    &DIA,
-    &EDGE,
-    &FIREFOX,
-    &HELIUM,
-    &OPERA,
-    #[cfg(target_os = "macos")]
-    &SAFARI,
-    &VIVALDI,
-    &ZEN,
+    &ARC, &BRAVE, &CHROME, &DIA, &EDGE, &FIREFOX, &HELIUM, &OPERA, &SAFARI, &VIVALDI, &ZEN,
 ];

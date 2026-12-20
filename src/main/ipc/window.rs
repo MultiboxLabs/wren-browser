@@ -299,10 +299,10 @@ pub(super) fn handle_page_window(
 /// is one.
 pub fn watch_maximize(window: &PageWindow, page: impl Fn(&dyn Fn(&PageWindow)) + Clone + 'static) {
     let maximized_page = page.clone();
-    window.watch_windows_maximized(move |maximized| {
+    window.windows_watch_maximized(move |maximized| {
         maximized_page(&|page| send_maximized(page, maximized));
     });
-    window.watch_windows_maximize_hovered(move |hovered| {
+    window.windows_watch_maximize_hovered(move |hovered| {
         page(&|page| send_maximize_hovered(page, hovered));
     });
 }
@@ -335,7 +335,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     let weak = page.clone();
     let _ = web_view.handle("window.maximize", move |()| {
         weak.with_page(|page| {
-            let next = if page.is_windows_maximized() {
+            let next = if page.windows_is_maximized() {
                 WindowState::Normal
             } else {
                 WindowState::Zoomed
@@ -348,7 +348,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     // Whether the window is maximised; "window.maximized" says when it changes.
     let weak = page.clone();
     let _ = web_view.handle("window.maximized", move |()| {
-        weak.with_page(|page| Ok(page.is_windows_maximized()))
+        weak.with_page(|page| Ok(page.windows_is_maximized()))
     });
 
     // Positions Windows' layered HTMAXBUTTON overlay for Snap Layouts.
@@ -357,7 +357,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
         "window.setMaximizeButton",
         move |rect: Option<MaximizeButtonRect>| {
             weak.with_page(|page| {
-                page.set_windows_maximize_button(rect.map(|r| (r.x, r.y, r.width, r.height)));
+                page.windows_set_maximize_button(rect.map(|r| (r.x, r.y, r.width, r.height)));
                 Ok(())
             })
         },
@@ -367,14 +367,14 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     // "window.maximizeHovered" says when it changes.
     let weak = page.clone();
     let _ = web_view.handle("window.maximizeHovered", move |()| {
-        weak.with_page(|page| Ok(page.is_windows_maximize_hovered()))
+        weak.with_page(|page| Ok(page.windows_is_maximize_hovered()))
     });
 
     // Shows the native Win32 window system menu at client coordinates.
     let weak = page.clone();
     let _ = web_view.handle("window.showSystemMenu", move |at: WindowPoint| {
         weak.with_page(|page| {
-            page.show_windows_system_menu((at.x, at.y));
+            page.windows_show_system_menu((at.x, at.y));
             Ok(())
         })
     });
@@ -413,7 +413,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     let _ = web_view.handle("window.setButtons", move |at: Option<(f64, f64)>| {
         weak.with_page(|page| {
             if platform::HAS_NATIVE_WINDOW_BUTTONS {
-                page.set_macos_buttons(at);
+                page.macos_set_buttons(at);
             }
             Ok(())
         })

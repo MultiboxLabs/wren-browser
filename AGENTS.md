@@ -52,7 +52,7 @@ The hard rules above never bend. The structure rules in the folders' `README.md`
 
 ## Conventions
 
-- **Main process layout.** Follow [src/main/README.md](src/main/README.md) and each folder's `README.md`. Handlers translate, actions are `part::action(state, …)` and count once, and `src/main/tabs/roles.rs` is the sole table of what each tab is. Code for one platform goes in files of its own ([Code for one platform](src/main/README.md#code-for-one-platform)).
+- **Main process layout.** Follow [src/main/README.md](src/main/README.md) and each folder's `README.md`. Handlers translate, actions are `part::action(state, …)` and count once, and `src/main/tabs/roles.rs` is the sole table of what each tab is. Code for one platform lives only in `src/main/platform/`'s folders ([Code for one platform](src/main/README.md#code-for-one-platform)).
 - **Change both sides of IPC together.** Pair every change in `src/main/ipc/<name>.rs` with `src/renderer/ipc/<name>.ts` in the same commit.
 - **UI text lives in `src/strings/en/`.** Read every string by its whole path (`strings.file.group.key` or `strings::file::group::KEY`) so `bun run check` sees it ([docs/development.md](docs/development.md#the-uis-text)).
 - **Import by `@/` across renderer folders.** Use `@/` for anything outside the file's own folder and `./` within it, never `../`.

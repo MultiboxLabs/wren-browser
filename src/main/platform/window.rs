@@ -15,18 +15,29 @@ use super::current;
 #[derive(Clone, Copy, Debug)]
 pub enum WindowSize {
     /// Its content starts at `size`, and the user can make it no smaller
-    /// than `min`; or larger, and take it full screen.
-    Resizable { size: (f64, f64), min: (f64, f64) },
+    /// than `min`; or larger, and take it full screen. With `fixed_width`,
+    /// as macOS's settings windows are, its width stays `size`'s and the
+    /// user changes only its height, down to `min`'s.
+    Resizable {
+        size: (f64, f64),
+        min: (f64, f64),
+        fixed_width: bool,
+    },
     /// Its content is this always, as a setup assistant's is: no resizing,
     /// no zoom and no full screen.
     Fixed((f64, f64)),
-    /// Its content is as wide as `size` always, as macOS's settings window
-    /// is, and starts as tall; the user can make it taller, or shorter down
-    /// to `min_height`.
-    /// macOS's alone: the Settings window on Windows resizes freely.
-    #[cfg(target_os = "macos")]
-    FixedWidth { size: (f64, f64), min_height: f64 },
 }
+
+/// Whether closing the last window quits the app, as the platform's apps
+/// do; or it keeps running with none, until the user quits it.
+pub const QUITS_WITH_LAST_WINDOW: bool = current::window::QUITS_WITH_LAST_WINDOW;
+
+/// Whether the platform draws movable native window buttons inside the
+/// content area that the page positions with `PageWindow::macos_set_buttons`.
+pub const HAS_NATIVE_WINDOW_BUTTONS: bool = current::window::HAS_NATIVE_WINDOW_BUTTONS;
+
+/// The Settings window's size, as the platform's settings windows are.
+pub const SETTINGS_WINDOW_SIZE: WindowSize = current::window::SETTINGS_WINDOW_SIZE;
 
 /// What shows through the page where it draws nothing: the desktop and the
 /// windows behind, blurred.
@@ -91,7 +102,7 @@ impl PageWindow {
     /// A window of `web_view` (`Page::web_view`), of `kind`, not shown yet.
     /// Its content is as `size` says, and fills the window: the title bar is
     /// the page's to draw, and it places the window's buttons
-    /// (`set_macos_buttons`). `should_close` answers the window's close button.
+    /// (`macos_set_buttons`). `should_close` answers the window's close button.
     pub fn open(
         web_view: WebView,
         title: &str,
@@ -383,71 +394,46 @@ impl PageWindow {
     /// them there; or, with no place, hides them (full screen, once the window
     /// is back). One call for both, so they change in the same frame. A no-op
     /// on other platforms.
-    #[cfg(target_os = "macos")]
-    pub fn set_macos_buttons(&self, at: Option<(f64, f64)>) {
-        self.native.set_macos_buttons(at);
+    pub fn macos_set_buttons(&self, at: Option<(f64, f64)>) {
+        self.native.macos_set_buttons(at);
     }
-    #[cfg(not(target_os = "macos"))]
-    pub fn set_macos_buttons(&self, _at: Option<(f64, f64)>) {}
 
     /// Whether the window is maximised. Always false on macOS, which zooms
     /// a window instead.
-    #[cfg(target_os = "windows")]
-    pub fn is_windows_maximized(&self) -> bool {
-        self.native.is_maximized()
-    }
-    #[cfg(not(target_os = "windows"))]
-    pub fn is_windows_maximized(&self) -> bool {
-        false
+    pub fn windows_is_maximized(&self) -> bool {
+        self.native.windows_is_maximized()
     }
 
     /// Calls `changed` when the window maximises or restores. Never on
     /// macOS.
-    #[cfg(target_os = "windows")]
-    pub fn watch_windows_maximized(&self, changed: impl Fn(bool) + 'static) {
-        self.native.watch_maximized(changed);
+    pub fn windows_watch_maximized(&self, changed: impl Fn(bool) + 'static) {
+        self.native.windows_watch_maximized(changed);
     }
-    #[cfg(not(target_os = "windows"))]
-    pub fn watch_windows_maximized(&self, _changed: impl Fn(bool) + 'static) {}
 
     /// Positions Windows' transparent layered `HTMAXBUTTON` overlay over the
     /// page's maximise button (in client logical DIPs) so Windows 11 Snap
     /// Layouts trigger on hover, or hides it for `None`. A no-op on macOS.
-    #[cfg(target_os = "windows")]
-    pub fn set_windows_maximize_button(&self, rect: Option<(f64, f64, f64, f64)>) {
-        self.native.set_maximize_button(rect);
+    pub fn windows_set_maximize_button(&self, rect: Option<(f64, f64, f64, f64)>) {
+        self.native.windows_set_maximize_button(rect);
     }
-    #[cfg(not(target_os = "windows"))]
-    pub fn set_windows_maximize_button(&self, _rect: Option<(f64, f64, f64, f64)>) {}
 
     /// Whether the pointer is currently over Windows' layered maximise button
     /// overlay. Always false on macOS.
-    #[cfg(target_os = "windows")]
-    pub fn is_windows_maximize_hovered(&self) -> bool {
-        self.native.is_maximize_hovered()
-    }
-    #[cfg(not(target_os = "windows"))]
-    pub fn is_windows_maximize_hovered(&self) -> bool {
-        false
+    pub fn windows_is_maximize_hovered(&self) -> bool {
+        self.native.windows_is_maximize_hovered()
     }
 
     /// Calls `changed` when the pointer enters or leaves Windows' layered
-    /// maximise button overlay. A no-op on macOS.
-    #[cfg(target_os = "windows")]
-    pub fn watch_windows_maximize_hovered(&self, changed: impl Fn(bool) + 'static) {
-        self.native.watch_maximize_hovered(changed);
+    /// maximise button overlay. Never on macOS.
+    pub fn windows_watch_maximize_hovered(&self, changed: impl Fn(bool) + 'static) {
+        self.native.windows_watch_maximize_hovered(changed);
     }
-    #[cfg(not(target_os = "windows"))]
-    pub fn watch_windows_maximize_hovered(&self, _changed: impl Fn(bool) + 'static) {}
 
-    /// Opens the native Win32 window system menu at client logical DIPs `at`.
-    /// A no-op on macOS.
-    #[cfg(target_os = "windows")]
-    pub fn show_windows_system_menu(&self, at: (f64, f64)) {
-        self.native.show_system_menu(at);
+    /// Opens Windows' system menu for the window at client logical DIPs
+    /// `at`. A no-op on macOS.
+    pub fn windows_show_system_menu(&self, at: (f64, f64)) {
+        self.native.windows_show_system_menu(at);
     }
-    #[cfg(not(target_os = "windows"))]
-    pub fn show_windows_system_menu(&self, _at: (f64, f64)) {}
 }
 
 /// Closes the key window, as its close button does, if it is a window of

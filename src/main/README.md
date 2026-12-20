@@ -63,12 +63,13 @@ Code that fits no folder's README is a new part. Don't stretch a part to hold it
 
 ## Code for one platform
 
-On a Mac, `bun run check` never compiles code that only Windows builds, and the reverse. Code for one platform has to be easy to see, so that nothing is left behind on the other.
+On a Mac, `bun run check` never compiles code that only Windows builds, and the reverse. So code for one platform lives in one place, `platform/`'s folders, where each platform answers the same calls, and nothing else needs to ask which platform it runs on.
 
-1. **Split by file, not by line.** A part or layer with code for one platform puts it in a file of its own (`<name>/macos.rs`, `<name>/windows.rs`), behind one `#[cfg]` on its `mod` line. Where each platform has its own version, every file exports the same names.
-2. **A platform's `#[cfg]` goes on items,** such as a `mod`, a `use`, a `const` or a struct field, never on a block or statement inside a function body. Tests too: write one test for each platform. `cfg!()` in an expression is fine, as both branches compile everywhere. A build's `cfg`, such as `debug_assertions`, compiles on every machine and may go anywhere. `scripts/check-boundaries.ts` checks this rule.
-3. **No placeholders, and no `allow(dead_code)` to quiet another platform's build.** A function only one platform calls is gated with that platform's code. A placeholder that does nothing hides that the other platform lacks the thing.
-4. **Windows-only code says `cfg(target_os = "windows")`,** not `not(target_os = "macos")`, so that a Linux build gets no Windows code.
+1. **Only `platform/`'s folders have a platform's `cfg`,** apart from the crate's entry points (`main.rs`, `lib.rs`). A part that behaves differently by platform asks `platform/` for the difference, such as `platform::SETTINGS_WINDOW_SIZE` or `platform::HAS_MAIN_MENU`. `platform/README.md` says how the folders are laid out.
+2. **`cfg!()` may choose between two values that both compile everywhere,** as `shortcuts::Platform::CURRENT` does, where `platform/` can't be reached (`pages/`) or the choice is a part's own rule. Tests then cover both.
+3. **A build's `cfg`, such as `debug_assertions` or `test`, may go anywhere.** Every machine compiles both builds.
+
+`scripts/check-boundaries.ts` checks rule 1.
 
 ## Rules for layers
 
