@@ -6,11 +6,10 @@
 // shows, with the style and icons below. What is chosen is done by the part
 // the menu is about, or by app/ for the main menu and a page's context menu.
 
-mod app_menu;
 pub mod download;
 mod icon;
 pub mod item;
-mod main_menu;
+pub mod main_menu;
 pub mod page;
 pub mod site;
 
@@ -20,7 +19,6 @@ use crate::app::State;
 use crate::platform::{MenuIcon, MenuLook, MenuStyle};
 use crate::shortcuts;
 
-pub use app_menu::app_menu;
 pub use download::download_menu_items;
 pub use icon::set_icon_menu;
 pub use item::item_menu;

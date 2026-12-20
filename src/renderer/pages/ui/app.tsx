@@ -260,8 +260,8 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
 }
 
 // WinUI 3 caption strip (40px, matching Wren's original header row): 28px
-// buttons with equal 6px top, left, and bottom margins, placing the Wren app
-// menu button before the sidebar toggle and navigation controls, with
+// buttons with equal 6px top, left, and bottom margins, placing the Wren Menu
+// button, which shows the main menu, before the sidebar toggle and navigation controls, with
 // full-height (40px) Windows caption controls on the right.
 function WindowsCaptionBar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const addressBar = useAddressBar();
@@ -270,7 +270,7 @@ function WindowsCaptionBar({ open, onToggle }: { open: boolean; onToggle: () => 
   const openMenu = (event: MouseEvent<HTMLButtonElement>) => {
     if (!hasApp) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    void menu.showAppMenu(rect.left, rect.bottom + 4).catch(() => {});
+    void menu.showMainMenu(rect.left, rect.bottom + 4).catch(() => {});
   };
   return (
     <header onContextMenu={onTitleBarContextMenu} className="drag flex h-10 shrink-0 items-center gap-1 pl-1.5">

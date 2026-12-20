@@ -7,9 +7,11 @@
 // - mod.rs: the items' IDs, the menu, and setting it;
 // - submenus.rs: the menus in it, from the app's menu (macOS's, named for
 //   the app) to Help;
-// - front.rs: what the window in front allows of it.
+// - front.rs: what the window in front allows of it;
+// - popup.rs: the main menu as a popup, where there is no menu bar.
 
 mod front;
+mod popup;
 mod submenus;
 
 use wren::{
@@ -26,6 +28,7 @@ use crate::spaces;
 pub(super) use front::front_menu;
 pub use front::{Front, is_allowed, space_item};
 use front::{allow, take_front_items};
+pub use popup::show_popup;
 use submenus::{
     app_menu, development_menu, edit_menu, file_menu, help_menu, history_menu, spaces_menu,
     tab_menu, view_menu, window_menu,

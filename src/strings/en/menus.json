@@ -6,7 +6,7 @@
     "setAsDefaultBrowser": "Set as Default Browser",
     "import": "Import from Another Browser…",
     "warnBeforeQuitting": "Warn Before Quitting (⌘Q)",
-    "quit": "Quit Wren"
+    "exit": "Exit"
   },
   "file": {
     "title": "File",
@@ -121,10 +121,7 @@
     "block": "Block",
     "ask": "Ask"
   },
-  "appMenu": {
-    "page": "Page",
-    "historyAndData": "History and Data",
-    "developer": "Developer",
+  "chromium": {
     "newSplitTab": "New Split Tab",
     "reopenClosedTab": "Reopen Closed Tab",
     "savePage": "Save Page…",
@@ -157,5 +154,10 @@
     "extensions": "Extensions",
     "passwordManager": "Password Manager",
     "taskManager": "Task Manager"
+  },
+  "popup": {
+    "page": "Page",
+    "historyAndData": "History and Data",
+    "developer": "Developer"
   }
 }

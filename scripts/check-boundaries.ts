@@ -5,6 +5,9 @@
 //   `windows_sys` crates stay in `src/main/platform/windows/`;
 // - `src/main/db/`, `pages/` and `platform/` import no part and no other layer,
 //   and `menus/` never imports `ipc/`;
+// - no layer calls the core: layers use only its `State`, `strings`,
+//   `channel` and `main_thread`, and the main menu's popup alone hands a
+//   command to `app::commands::menu_command`;
 // - `radix-ui` stays in `src/renderer/components/ui/`;
 // - `src/renderer/` imports across folders with `@/`, never `../`;
 // - every IPC call/event name in `src/renderer/ipc/` exists on the Rust side,
@@ -108,6 +111,34 @@ for (const file of rustFiles) {
       for (const match of code.matchAll(pattern)) {
         rustIpcNames.push({ name: match[1], file, line: lineOf(code, match.index) });
       }
+    }
+  }
+}
+
+// 1b. What a layer uses of the core (src/main/README.md, "Which way calls go").
+const layerDirs = ["ipc", "menus", "db", "pages", "platform"].map((layer) => `src/main/${layer}/`);
+const coreUses = new Set(["self", "State", "strings", "channel", "main_thread"]);
+const POPUP = "src/main/menus/main_menu/popup.rs";
+for (const file of rustFiles) {
+  if (!layerDirs.some((dir) => file.startsWith(dir))) continue;
+  const code = stripComments(readFileSync(join(root, file), "utf8"));
+  const used: { name: string; index: number }[] = [];
+  for (const match of code.matchAll(/\bcrate::app::\{([^}]*)\}/g)) {
+    for (const name of match[1].split(",")) {
+      const trimmed = name.trim().split(/::|\s/)[0];
+      if (trimmed) used.push({ name: trimmed, index: match.index });
+    }
+  }
+  for (const match of code.matchAll(/(?<![\w:])(?:crate::)?app::([A-Za-z_]+)(?:::([A-Za-z_]+))?/g)) {
+    const [, name, member] = match;
+    if (file === POPUP && name === "commands" && member === "menu_command") continue;
+    used.push({ name, index: match.index });
+  }
+  for (const { name, index } of used) {
+    if (!coreUses.has(name)) {
+      issues.push(
+        `${file}:${lineOf(code, index)}: a layer uses only State, strings, channel and main_thread of crate::app, not ${name}`
+      );
     }
   }
 }

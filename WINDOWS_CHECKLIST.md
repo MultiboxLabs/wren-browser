@@ -105,8 +105,8 @@ Goal: build the Windows-specific UI surfaces (Window Control buttons and menu ba
 ### Menu bar replacement, fullscreen/quit commands & Jump List (`HAS_MAIN_MENU = false`)
 
 - [x] Add a Windows window-fullscreen toggle action (`F11` shortcut + command/IPC) and Quit action/shortcut (since macOS relies on `MenuRole::ToggleFullScreen` and `MenuRole::Quit` in `main_menu.rs`)
-- [x] Design and implement the Windows app menu UI (keeping `main_menu.rs` building the logical menu as the source of truth for `shortcuts::set_list`)
-- [x] Make an explicit disposition (in app menu, elsewhere in UI, or omitted) for every action in `src/main/menus/main_menu.rs` and preserve blocked-window / onboarding enabled-state rules:
+- [x] Design and implement the Windows app menu UI (keeping `menus/main_menu/` building the logical menu as the source of truth for `shortcuts::set_list`)
+- [x] Make an explicit disposition (in app menu, elsewhere in UI, or omitted) for every action in `src/main/menus/main_menu/` and preserve blocked-window / onboarding enabled-state rules:
   - App: About, Settings, Import (`wren://migrate`), Set as Default Browser, Check for Updates (disabled/hidden while updater is deferred), Quit
   - File: New Window, New Incognito Window, New Mini Wren, New Tab, Open Command Bar, Open as Tab, New Split Tab, Close Tab, Close Window, Reopen Closed Tab, Save Page, QR Code, Print, Print Using System Dialog
   - Edit: Copy URL, Find / Find Next / Find Previous

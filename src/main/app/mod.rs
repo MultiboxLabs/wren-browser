@@ -8,13 +8,12 @@
 
 mod callbacks;
 pub mod channel;
-mod commands;
+pub(crate) mod commands;
 pub mod main_thread;
 #[rustfmt::skip]
 pub mod strings;
 
 pub use callbacks::Wren;
-pub(crate) use commands::menu_command as run_menu_command;
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
