@@ -7,13 +7,6 @@
 use super::current;
 
 /// A key the tab switcher may take.
-#[cfg_attr(
-    target_os = "windows",
-    expect(
-        dead_code,
-        reason = "Windows watches no keys yet (WINDOWS_CHECKLIST.md, Plan 3)"
-    )
-)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
     /// ⌃Tab, or ⌃⇧Tab: `back`. Held, it repeats.
