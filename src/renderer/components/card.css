@@ -118,20 +118,29 @@
   background: transparent;
 }
 
-/* The colour under a tab's page (`--page-under`), until the page draws and
-   where a resize gets ahead of it. Its straight edges are the page's, but its
-   corners are rounder by `--page-under-rounder`, so none of it is under the
-   page's smoothed corners: the same shape showed as a dark ring round each
-   corner of every page. 8px clears the smoothing at 1x and 2x for corners up
-   to 24px. It is inset by that much and spread back out by a shadow of its
-   colour, which adds the inset to each corner it inherits (a square corner
-   stays square). A peek's (peek/peek.css) has a colour of its own. */
+/* The colour under a tab's page (`--page-under`), only until its page draws
+   in its <wren-view>, which then matches `:state(drawn)`: the same shape as
+   the page, a fill left under it would show through its smoothed corners as
+   a dark ring. A peek's (peek/peek.css) has a colour of its own. */
 .page-under {
   --page-under: black;
-  --page-under-rounder: 8px;
   position: absolute;
-  inset: var(--page-under-rounder);
+  inset: 0;
   border-radius: inherit;
   background: var(--page-under);
-  box-shadow: 0 0 0 var(--page-under-rounder) var(--page-under);
+}
+.page-under:has(~ wren-view:state(drawn)) {
+  display: none;
+}
+
+/* Until Wren Runtime 0.9.0 (`WREN_API_VERSION` 109), no <wren-view> matches
+   `:state(drawn)`, so the fill stays. Once its tab has loaded, its corners
+   are rounder than the page's by 8px, out of the page's smoothed corners:
+   inset by that much and spread back out by a shadow of its colour, which
+   adds the inset to each corner it inherits (a square one stays square).
+   Delete this rule and `PageUnder`'s `data-loaded` (tab-view.tsx) once on
+   0.9.0. */
+.page-under[data-loaded] {
+  inset: 8px;
+  box-shadow: 0 0 0 8px var(--page-under);
 }

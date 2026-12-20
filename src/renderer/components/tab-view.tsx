@@ -477,8 +477,7 @@ const TabSlot = memo(function TabSlot({
           style={keepsSize ? keptPage(bar) : undefined}
           className={cn("relative min-h-0 flex-1", bar ? "rounded-b-[inherit]" : "rounded-[inherit]")}
         >
-          {/* Its colour until it draws (card.css), a peek's its own (peek/peek.css). */}
-          <div className={cn("page-under", inFront && "peek-under")} />
+          <PageUnder id={id} peek={inFront} />
           <wren-view data-id={`tab-${id}`} hidden={hidden} className="absolute inset-0 block rounded-[inherit]" />
           {!hidden && <TabOverlays id={id} surface={surface} line={inFront} />}
           {!hidden && active && <FindBar tab={id} />}
@@ -489,6 +488,14 @@ const TabSlot = memo(function TabSlot({
     </div>
   );
 });
+
+// The page's colour until it draws (card.css), a peek's its own
+// (peek/peek.css). It follows the tab's loading only for its corners while
+// Wren Runtime is older than 0.9.0: drop `data-loaded`, and `id`, once on it.
+function PageUnder({ id, peek }: { id: number; peek: boolean }) {
+  const tab = useTab(id);
+  return <div data-loaded={tab && !tab.loading ? "" : undefined} className={cn("page-under", peek && "peek-under")} />;
+}
 
 function TabLoadingBar({ id }: { id: number }) {
   const margins = useWindowMargins();
