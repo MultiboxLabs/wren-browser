@@ -9,7 +9,8 @@ mod favicons;
 mod history;
 mod profiles;
 
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use wren::{Cookie, HistoryEntry};
@@ -31,9 +32,10 @@ pub struct Chromium {
     about: About,
     /// Its data folder, under `data_dir`.
     folder: &'static str,
-    /// An alternative data folder under `data_dir` (e.g. unpackaged fallback
-    /// for an MSIX-packaged browser on Windows).
-    fallback_folder: Option<&'static str>,
+    /// Optional MSIX package folder prefix under `data_dir/Packages/` and
+    /// relative tail inside it (e.g. `("TheBrowserCompany.Arc_",
+    /// "LocalCache/Local/Arc/User Data")`), checked before `folder`.
+    msix: Option<(&'static str, &'static str)>,
     data_dir: DataDir,
     key: KeyItem,
     /// It keeps one profile, in its data folder itself.
@@ -45,18 +47,19 @@ impl Chromium {
         Chromium {
             about,
             folder,
-            fallback_folder: None,
+            msix: None,
             data_dir: DataDir::Local,
             key,
             one_profile: false,
         }
     }
 
-    /// An alternative data folder under `data_dir`, used when the primary
-    /// folder is not present.
-    pub const fn with_fallback_folder(self, folder: &'static str) -> Chromium {
+    /// Checks `data_dir/Packages/<prefix>*/<tail>` before falling back to
+    /// `folder`, matching MSIX-packaged Windows installs regardless of the
+    /// package's publisher hash.
+    pub const fn with_msix_folder(self, prefix: &'static str, tail: &'static str) -> Chromium {
         Chromium {
-            fallback_folder: Some(folder),
+            msix: Some((prefix, tail)),
             ..self
         }
     }
@@ -81,17 +84,12 @@ impl Chromium {
     /// Its data folder.
     pub fn root(&self) -> PathBuf {
         let base = self.data_dir.path();
-        let primary = base.join(self.folder);
-        if primary.is_dir() {
-            return primary;
+        if let Some((prefix, tail)) = self.msix
+            && let Some(found) = find_msix_folder(&base, prefix, tail)
+        {
+            return found;
         }
-        if let Some(fallback) = self.fallback_folder {
-            let candidate = base.join(fallback);
-            if candidate.is_dir() {
-                return candidate;
-            }
-        }
-        primary
+        base.join(self.folder)
     }
 
     /// The key it locks its cookies with, which the platform asks the user
@@ -171,5 +169,48 @@ impl Source for Chromium {
 
     fn engine(&self) -> &dyn Engine {
         self
+    }
+}
+
+fn find_msix_folder(base: &Path, prefix: &str, tail: &str) -> Option<PathBuf> {
+    let prefix = prefix.to_ascii_lowercase();
+    let mut matches: Vec<(String, PathBuf)> = fs::read_dir(base.join("Packages"))
+        .ok()?
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().to_str()?.to_owned();
+            if !name.to_ascii_lowercase().starts_with(&prefix) {
+                return None;
+            }
+            let candidate = entry.path().join(tail);
+            candidate.is_dir().then_some((name, candidate))
+        })
+        .collect();
+    matches.sort_by(|a, b| a.0.cmp(&b.0));
+    matches.pop().map(|(_, path)| path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_msix_folder_by_package_prefix() {
+        let mut nonce = [0u8; 8];
+        getrandom::fill(&mut nonce).unwrap();
+        let hex: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
+        let base = std::env::temp_dir().join(format!("wren-msix-root-{hex}"));
+        let data = base.join("Packages/Vendor.App_hash1234/LocalCache/Local/App/User Data");
+        fs::create_dir_all(&data).unwrap();
+
+        assert_eq!(
+            find_msix_folder(&base, "Vendor.App_", "LocalCache/Local/App/User Data"),
+            Some(data)
+        );
+        assert_eq!(
+            find_msix_folder(&base, "Other.App_", "LocalCache/Local/App/User Data"),
+            None
+        );
+        let _ = fs::remove_dir_all(&base);
     }
 }

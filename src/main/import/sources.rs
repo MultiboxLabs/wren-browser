@@ -75,32 +75,16 @@ static MAC_ZEN: Zen = Zen::new(Gecko::new(
     "zen",
 ));
 
-macro_rules! win_msix_locator {
-    ($name:literal) => {
-        concat!("package:", $name, "_")
-    };
-}
-
-macro_rules! win_msix_folder {
-    ($name:literal, $publisher:literal, $tail:literal) => {
-        concat!(
-            "Packages/",
-            $name,
-            "_",
-            $publisher,
-            "/LocalCache/Local/",
-            $tail
-        )
-    };
-}
+const WIN_ARC_PACKAGE: &str = "TheBrowserCompany.Arc_";
+const WIN_DIA_PACKAGE: &str = "TheBrowserCompany.Dia_";
 
 static WIN_ARC: Arc = Arc::new(
     Chromium::new(
-        about("arc", "Arc", win_msix_locator!("TheBrowserCompany.Arc")),
-        win_msix_folder!("TheBrowserCompany.Arc", "ttt1ap7aakyb4", "Arc/User Data"),
+        about("arc", "Arc", "package:TheBrowserCompany.Arc_"),
+        "Arc/User Data",
         NO_KEY,
     )
-    .with_fallback_folder("Arc/User Data"),
+    .with_msix_folder(WIN_ARC_PACKAGE, "LocalCache/Local/Arc/User Data"),
 );
 static WIN_BRAVE: Chromium = Chromium::new(
     about("brave", "Brave", "brave.exe"),
@@ -114,15 +98,11 @@ static WIN_CHROME: Chromium = Chromium::new(
 );
 static WIN_DIA: Dia = Dia::new(
     Chromium::new(
-        about(
-            "dia",
-            "Dia",
-            concat!(win_msix_locator!("TheBrowserCompany.Dia"), ";dia.exe"),
-        ),
-        win_msix_folder!("TheBrowserCompany.Dia", "ttt1ap7aakyb4", "Dia/User Data"),
+        about("dia", "Dia", "package:TheBrowserCompany.Dia_;dia.exe"),
+        "Dia/User Data",
         NO_KEY,
     )
-    .with_fallback_folder("Dia/User Data"),
+    .with_msix_folder(WIN_DIA_PACKAGE, "LocalCache/Local/Dia/User Data"),
 );
 static WIN_EDGE: Chromium = Chromium::new(
     about("edge", "Edge", "msedge.exe"),

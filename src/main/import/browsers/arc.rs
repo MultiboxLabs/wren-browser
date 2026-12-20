@@ -146,9 +146,11 @@ impl Sidebar {
             .cloned()
             .unwrap_or_default();
         let container = containers
-            .iter()
-            .find(|container| container.get("spaces").is_some())
-            .cloned()
+            .chunks(2)
+            .find_map(|pair| match pair {
+                [kind, container] if kind.get("global").is_some() => Some(container.clone()),
+                _ => None,
+            })
             .unwrap_or_default();
         let objects = |key: &str| -> Vec<Value> {
             container[key]
@@ -441,6 +443,24 @@ mod tests {
         let mut profiles: Vec<_> = sidebar.profiles.iter().cloned().collect();
         profiles.sort();
         assert_eq!(profiles, ["Default", "Profile 2"]);
+    }
+
+    #[test]
+    fn skips_little_arc_containers_before_global() {
+        let mut json = sidebar();
+        let containers = json["sidebar"]["containers"].as_array_mut().unwrap();
+        let little_kind = json!({ "littleBrowser": { "_0": "little-1" } });
+        let little_body = json!({
+            "spaces": ["ls1", { "id": "ls1", "title": "Little", "profile": { "default": true } }],
+            "items": [],
+        });
+        containers.insert(0, little_body);
+        containers.insert(0, little_kind);
+
+        let sidebar = Sidebar::from_json(&json, Some("this"), |_| true);
+        let spaces = sidebar.spaces_of("Default");
+        assert_eq!(spaces.spaces.len(), 1);
+        assert_eq!(spaces.spaces[0].name, "Home");
     }
 
     #[test]
