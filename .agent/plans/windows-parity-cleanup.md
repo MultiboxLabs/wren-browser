@@ -2,7 +2,7 @@
 
 ## Progress and current state
 
-- **Status.** in progress (Stages 1 to 4 done, Stage 5 partly)
+- **Status.** paused by the user after Stage 6 (Stages 1 to 4 and 6 done; Stage 5 done but for one open decision)
 - **Completed commits.**
   - `715e18cd` `fix: gate windows-only context menu code and drop dead macos menu helpers` (macOS warnings gone; dead `show_download_menu`, `show_permission_menu` and `show_site_menu` removed)
   - `eb05cc20` `chore: split context menus into a file per platform` (`ipc/context_menu/{mod,macos,windows}.rs`, `shortcuts/labels.rs`). This was an interim step. Stage 3 moves the code into `platform/` and deletes `ipc/context_menu/` and `shortcuts/labels.rs`.
@@ -20,6 +20,8 @@
     - `windows/open_urls.rs` has one test per platform and one shared.
   - Stage 5 (part), `chore: check that a platform's cfg stays off function bodies`: rule 2 reworded as approved, with its check. Proof: `bun run check` exits 0 on both platforms.
   - Stage 5 (part), `chore: keep the fixed-width window size on macOS alone`: only macOS's Settings window uses `WindowSize::FixedWidth`, so the variant is macOS's and Windows' unused handling of it is gone, with its `allow`. Proof: `bun run check` and `bun run test:cargo` exit 0 on both platforms.
+  - Stage 5 (rest): `chore: split the windows window module by what it does` (`messages.rs` for the window procedures, `backdrop.rs` for the system backdrop; `mod.rs` 933 to 652 lines) and `chore: gate the windows main by its platform and document held menu commands`. Proof: `bun run check` and `bun run test:cargo` exit 0 on both platforms. `pending_menu_commands` stays in `app/`, with its doc saying who holds, runs and drops the commands.
+  - Stage 6, `chore: split the pins into files by what they do`: `list.rs`, `moving.rs` and `closing.rs`, a pure move (the same functions), with callers unchanged through re-exports; `mod.rs` 940 to 608 lines. Proof: `bun run check` and `bun run test:cargo` exit 0 on both platforms, and `bun run test:drags` passed (207 checks).
   - `bun run test:e2e --scenario downloads` passed (3 checks) on a build after Stage 5's first commit. It covers the download list, indicator and shelf, not the download's menu, which stays a user check.
 - **Rules the tree still breaks, until their stage lands.** Stage 2 wrote the rules first, so these are known and planned, not silent: `menus/download.rs` has a `#[cfg]` in a function body (Stage 5). The older `allow`s and `cfg`s in function bodies (Stage 5). `not(target_os = "macos")` for Windows-only code (Stages 3 to 5, wherever each is touched). Renderer platform checks, swallowed rejections and platform overrides in shared CSS (Stages 7 and 8).
 - **Settled decisions.**
@@ -33,7 +35,8 @@
   8. **Naming: one main menu, shown two ways.** `menus/main_menu.rs` becomes the folder `menus/main_menu/` (`mod.rs`, `submenus.rs`, `front.rs`, `popup.rs`). "App menu" means only macOS's app menu, the menu bar's first menu (Apple's term, `strings.menus.app`). The Windows one is "the main menu's popup" in code. Its button keeps its on-screen label, "Wren Menu".
   9. **Decision 4: A.** "Exit" on Windows.
   10. **Decision 5: A.** The Fluent engine stays in this repo: it is Wren Browser's own.
-- **Next step.** Finish Stage 5: the older `allow`s left, `platform/windows/window/mod.rs`'s split and `pending_menu_commands`. The user approved `test:e2e --scenario downloads` (after Stage 3) and one `test:drags` after Stage 6.
+- **Next step.** Wait for the user. Then ask the open decision below, and go on with Stage 7.
+- **Open decision (Stage 5).** Three `allow(dead_code)`s are left, on `platform::UpdaterState`, `UpdaterOptions` and `Key`. Windows has stand-ins for the updater (`Updater::start` answers None) and the tab switcher's key watch (`KeyWatch::new` answers None), so nothing on Windows builds those types. Rule 3 bans both the stand-ins and the `allow`s. The real fix is building Windows' updater and key watch, which is product work outside this plan. Options: (A) keep them as a known gap, recorded in `WINDOWS_CHECKLIST.md`, and reword rule 3 to allow a stand-in that answers "none here" for a tracked missing feature, with `#[expect(dead_code, reason = …)]`, which fails once Windows builds the types; (B) leave the rule as is and treat them as broken until Windows has both.
 - **Settled (Stage 5).** The user approved rewording rule 2 of "Code for one platform" to a platform's `#[cfg]` (`target_os`, `target_family`, `target_vendor`, `unix`, `windows`). A build's `cfg` (`debug_assertions`, `test`) compiles on every machine and may go anywhere, so `pages/`' dev-server `cfg`s stay. The check landed with the rewording.
 - **Windows checks.** `.agent/local/notes.md` (gitignored) says how to reach the Windows laptop, and `.agent/local/win.sh` syncs this Mac's commits there as git bundles (`sync`, or `sync --wip` to check before committing) and runs checks there (`run`). Use your own Rex session on the laptop, as the notes say.
 - **Resuming after compaction.**
