@@ -58,9 +58,10 @@ use crate::windows::{BrowserWindow, WindowId};
 pub use ad_block::broadcast_ad_block;
 pub use anchors::send_anchors;
 pub use browser::send_status;
+#[cfg(not(target_os = "macos"))]
+pub use context_menu::OpenContextMenu;
 pub use context_menu::{
-    OpenContextMenu, changed as context_menu_changed,
-    show_chromium_menu as show_chromium_context_menu,
+    changed as context_menu_changed, show_chromium_menu as show_chromium_context_menu,
 };
 pub use default_browser::broadcast_default_browser;
 pub use downloads::{

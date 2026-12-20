@@ -3,33 +3,40 @@
 // on Windows across Wren's own menus (app menu, sidebar item, download, site /
 // permission) and Chromium's page / side-panel / text-field context menus.
 
+#[cfg(not(target_os = "macos"))]
 use std::cell::RefCell;
 use std::rc::Rc;
 
+#[cfg(not(target_os = "macos"))]
 use wren::{
-    Browser, ContextMenu, ContextMenuHost, ContextMenuItem, ContextMenuItemType,
-    ContextMenuRequest, ContextMenuTrigger, MainThread, MenuItem, NativeView, PopoverAnswer,
+    Browser, ContextMenuHost, ContextMenuItem, ContextMenuItemType, ContextMenuTrigger, NativeView,
     ShortcutAction, WebViewId, context_menu_item,
 };
+use wren::{ContextMenu, ContextMenuRequest, MainThread, MenuItem, PopoverAnswer};
 
-use crate::app::{State, strings};
+use crate::app::State;
+#[cfg(not(target_os = "macos"))]
+use crate::app::strings;
 use crate::menus;
-use crate::onboarding;
+#[cfg(not(target_os = "macos"))]
 use crate::platform::{
     ContextMenuAnchor, ContextMenuEntry, ContextMenuHandle, windows_close_context_menu,
     windows_cursor_screen_pos, windows_show_context_menu, windows_update_context_menu,
 };
-use crate::settings;
-use crate::shortcuts;
-use crate::windows::{self, BrowserWindow, Place};
+#[cfg(not(target_os = "macos"))]
+use crate::windows::Place;
+use crate::windows::{self, BrowserWindow};
+#[cfg(not(target_os = "macos"))]
+use crate::{onboarding, settings, shortcuts};
 
+/// The context menu open on Windows, which Wren draws itself.
+#[cfg(not(target_os = "macos"))]
 #[derive(Default)]
 pub struct OpenContextMenu {
-    #[cfg_attr(target_os = "macos", allow(dead_code))]
     open: RefCell<Option<OpenMenu>>,
 }
 
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+#[cfg(not(target_os = "macos"))]
 enum OpenMenu {
     App {
         handle: ContextMenuHandle,

@@ -16,8 +16,7 @@ use std::rc::Rc;
 
 use serde::Serialize;
 use wren::{
-    BrowserType, MainThread, MenuItem, Shortcut, ShortcutAction, ShortcutEvent, ShortcutModifiers,
-    ShortcutMoment,
+    BrowserType, MainThread, MenuItem, Shortcut, ShortcutEvent, ShortcutModifiers, ShortcutMoment,
 };
 
 pub use rows::Row;
@@ -232,12 +231,14 @@ pub fn set_list(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(Spa
 
 /// Human-readable shortcut label for `action` on Windows (e.g. `"Ctrl+T"`),
 /// reading from the active shortcut list so user customisations stay in sync.
-pub fn label_for(state: &State, action: &ShortcutAction) -> Option<String> {
+#[cfg(not(target_os = "macos"))]
+pub fn label_for(state: &State, action: &wren::ShortcutAction) -> Option<String> {
     let entries = state.shortcuts.active.borrow();
     let entry = entries.iter().find(|entry| &entry.action == action)?;
     Some(format_windows_shortcut(&entry.key, entry.modifiers))
 }
 
+#[cfg(not(target_os = "macos"))]
 pub fn format_windows_shortcut(key: &str, modifiers: ShortcutModifiers) -> String {
     let mut parts = Vec::with_capacity(4);
     if modifiers.contains(ShortcutModifiers::PRIMARY)

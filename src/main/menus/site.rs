@@ -2,9 +2,7 @@
 // other settings. What is chosen is done by ipc/site.rs, as page info is
 // Chromium's.
 
-use wren::{
-    Error, MainThread, MenuItem, NativeView, PermissionSetting, SiteAction, SitePermission,
-};
+use wren::{MenuItem, PermissionSetting, SiteAction, SitePermission};
 
 use super::enabled;
 use crate::app::strings;
@@ -33,21 +31,6 @@ pub fn permission_menu_items(permission: &SitePermission) -> Vec<MenuItem> {
     items
 }
 
-/// Shows the menu of a site's permission below its row, as Chrome's page
-/// info offers it: the default, saying what it means now, and the settings
-/// other than that. `done` hears what is chosen (`chosen_setting`).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn show_permission_menu(
-    mt: MainThread,
-    view: NativeView,
-    permission: &SitePermission,
-    point: (f64, f64),
-    done: impl FnOnce(Option<String>) + 'static,
-) -> Result<(), Error> {
-    let items = permission_menu_items(permission);
-    super::show_context_menu(mt, view, point, &items, done)
-}
-
 /// The setting an item of a permission's menu stands for.
 pub fn chosen_setting(chosen: &str) -> Option<PermissionSetting> {
     [
@@ -71,23 +54,6 @@ pub fn site_menu_items(web: bool) -> Vec<MenuItem> {
             web,
         ),
     ]
-}
-
-/// Shows the site's other settings below the page info popover's More
-/// button: Chromium's page and dialog for the site, which a browser's own
-/// page has neither of (`web`). The certificate is the security button's,
-/// and the extensions page the Extensions section's. `done` hears what is
-/// chosen (`chosen_action`).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn show_site_menu(
-    mt: MainThread,
-    view: NativeView,
-    web: bool,
-    point: (f64, f64),
-    done: impl FnOnce(Option<String>) + 'static,
-) -> Result<(), Error> {
-    let items = site_menu_items(web);
-    super::show_context_menu(mt, view, point, &items, done)
 }
 
 /// What an item of the site's menu opens.

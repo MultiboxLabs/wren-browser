@@ -1,7 +1,7 @@
 // A download's menu, in the shelf and the Library. What is chosen is done
 // by `downloads::choose`.
 
-use wren::{DownloadActions, DownloadState, Error, MainThread, MenuItem, NativeView};
+use wren::{DownloadActions, DownloadState, MenuItem};
 
 use crate::app::strings;
 use crate::downloads;
@@ -48,18 +48,4 @@ pub fn download_menu_items(state: &DownloadState) -> Vec<MenuItem> {
         ]);
     }
     items
-}
-
-/// Shows the menu of a download, as `state` has it, at `point` in the
-/// page's `view`, and hands what is chosen to `done`.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn show_download_menu(
-    mt: MainThread,
-    view: NativeView,
-    state: &DownloadState,
-    point: (f64, f64),
-    done: impl FnOnce(Option<String>) + 'static,
-) -> Result<(), Error> {
-    let items = download_menu_items(state);
-    super::show_context_menu(mt, view, point, &items, done)
 }
