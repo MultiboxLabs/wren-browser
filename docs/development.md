@@ -104,7 +104,7 @@ bun run build --identity "Apple Development: …" --provisioning-profile .local/
 
 `bun run dev` bundles with `--incremental`, which only signs ad hoc, so it can't embed a profile.
 
-Each manifest names the app's display name and icon. The build script sets `WREN_CHANNEL` at compile time, and `src/main/app/channel.rs` picks the data folder, the Keychain item and Chromium's branding from it. The icons are `branding/<channel>.icon`, with a PNG logo of each for Chromium. When you change an icon, export its PNG again at 256 pixels or larger.
+Each manifest names the app's display name and icon. The build script sets `WREN_CHANNEL` at compile time, and `src/main/app/channel.rs` picks the data folder, the Keychain item and Chromium's branding from it. The icons are `branding/mac/<channel>.icon`, with a PNG logo of each in `branding/common/` for Chromium. When you change an icon, export its PNG again at 256 pixels or larger.
 
 ## The app's own pages
 

@@ -4,8 +4,8 @@
   "bundleId": "dev.multibox.wren",
   "version": "0.10.0",
   "icon": {
-    "mac": "branding/stable.icon",
-    "windows": "branding/stable.png"
+    "mac": "branding/mac/stable.icon",
+    "windows": "branding/win/stable.png"
   },
   "copyright": "Copyright © 2026 Multibox Labs.",
   "company": "Multibox Labs",

@@ -9,7 +9,7 @@ import { glyphStroke } from "@/components/ui/glyph";
 
 type Props = { size?: number; strokeWidth?: number };
 
-/** The box the wren's shapes are drawn in (branding/wren-light.svg's). */
+/** The box the wren's shapes are drawn in (branding/common/wren-light.svg's). */
 export const WREN_BOX = { x: 78.7404, y: 100.121, width: 354.2596, height: 311.879 };
 
 /** The wren in the text colour, drawn in `WREN_BOX`. Each copy needs its own mask IDs. */
