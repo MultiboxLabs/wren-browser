@@ -215,7 +215,7 @@ impl App for Wren {
     }
 
     // A page's context menu: native NSMenu on macOS (menus/page.rs), or our
-    // unified WinUI 3 menu overlay on Windows (ipc/context_menu.rs).
+    // unified WinUI 3 menu overlay on Windows (ipc/context_menu/).
     fn context_menu(&self, mt: MainThread, request: &ContextMenuRequest) -> PopoverAnswer {
         ipc::show_chromium_context_menu(&self.state, mt, request)
     }

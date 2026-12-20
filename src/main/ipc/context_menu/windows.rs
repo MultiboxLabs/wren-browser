@@ -1,42 +1,35 @@
-// Unified native context menu router: Wren Runtime's native `NSMenu` on macOS,
-// and our native Win32 WinUI 3 Fluent popup (`platform::windows_show_context_menu`)
-// on Windows across Wren's own menus (app menu, sidebar item, download, site /
-// permission) and Chromium's page / side-panel / text-field context menus.
+// The context menus Wren draws itself on Windows, a WinUI 3 Fluent popup
+// (`platform::windows_show_context_menu`), for Wren's own menus and for
+// Chromium's page, side panel and text field menus. One is open at a time
+// (`OpenContextMenu`), so a new one closes the last and Chromium's changes
+// reach the one showing.
 
-#[cfg(not(target_os = "macos"))]
 use std::cell::RefCell;
 use std::rc::Rc;
 
-#[cfg(not(target_os = "macos"))]
 use wren::{
-    Browser, ContextMenuHost, ContextMenuItem, ContextMenuItemType, ContextMenuTrigger, NativeView,
+    Browser, ContextMenu, ContextMenuHost, ContextMenuItem, ContextMenuItemType,
+    ContextMenuRequest, ContextMenuTrigger, MainThread, MenuItem, NativeView, PopoverAnswer,
     ShortcutAction, WebViewId, context_menu_item,
 };
-use wren::{ContextMenu, ContextMenuRequest, MainThread, MenuItem, PopoverAnswer};
 
-use crate::app::State;
-#[cfg(not(target_os = "macos"))]
-use crate::app::strings;
+use crate::app::{State, strings};
 use crate::menus;
-#[cfg(not(target_os = "macos"))]
+use crate::onboarding;
 use crate::platform::{
     ContextMenuAnchor, ContextMenuEntry, ContextMenuHandle, windows_close_context_menu,
     windows_cursor_screen_pos, windows_show_context_menu, windows_update_context_menu,
 };
-#[cfg(not(target_os = "macos"))]
-use crate::windows::Place;
-use crate::windows::{self, BrowserWindow};
-#[cfg(not(target_os = "macos"))]
-use crate::{onboarding, settings, shortcuts};
+use crate::settings;
+use crate::shortcuts;
+use crate::windows::{self, BrowserWindow, Place};
 
-/// The context menu open on Windows, which Wren draws itself.
-#[cfg(not(target_os = "macos"))]
+/// The context menu open now, if any.
 #[derive(Default)]
 pub struct OpenContextMenu {
     open: RefCell<Option<OpenMenu>>,
 }
 
-#[cfg(not(target_os = "macos"))]
 enum OpenMenu {
     App {
         handle: ContextMenuHandle,
@@ -47,7 +40,6 @@ enum OpenMenu {
     },
 }
 
-#[cfg(not(target_os = "macos"))]
 const LINK_OPEN_ITEMS: &[&str] = &[
     context_menu_item::OPEN_LINK_NEW_TAB,
     context_menu_item::OPEN_LINK_SPLIT_VIEW,
@@ -56,8 +48,6 @@ const LINK_OPEN_ITEMS: &[&str] = &[
     context_menu_item::OPEN_LINK_ISOLATED,
 ];
 
-/// Shows Wren's own context menu items: native `NSMenu` on macOS, or our native
-/// Win32 WinUI 3 Fluent menu on Windows.
 pub fn show_app_items(
     state: &Rc<State>,
     mt: MainThread,
@@ -66,140 +56,96 @@ pub fn show_app_items(
     items: &[MenuItem],
     done: impl FnOnce(Option<String>) + 'static,
 ) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = state;
-        menus::show_context_menu(mt, window.page.web_view.view(), point, items, done)
-            .map_err(super::failed)
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        dismiss_open(state);
-        let entries = clean_separators(app_entries(state, items));
-        let force_dark = is_incognito(window);
-        let state_done = state.clone();
-        let handle = windows_show_context_menu(
-            mt,
-            window.page.web_view.view(),
-            ContextMenuAnchor::Client(point.0, point.1),
-            force_dark,
-            entries,
-            move |chosen| {
-                clear_if_app(&state_done);
-                done(chosen);
-            },
-        )?;
-        *state.context_menu.open.borrow_mut() = Some(OpenMenu::App { handle });
-        Ok(())
-    }
+    dismiss_open(state);
+    let entries = clean_separators(app_entries(state, items));
+    let force_dark = is_incognito(window);
+    let state_done = state.clone();
+    let handle = windows_show_context_menu(
+        mt,
+        window.page.web_view.view(),
+        ContextMenuAnchor::Client(point.0, point.1),
+        force_dark,
+        entries,
+        move |chosen| {
+            clear_if_app(&state_done);
+            done(chosen);
+        },
+    )?;
+    *state.context_menu.open.borrow_mut() = Some(OpenMenu::App { handle });
+    Ok(())
 }
 
-/// Answers Chromium's `App::context_menu`: native `NSMenu` on macOS, or our
-/// native Win32 WinUI 3 Fluent menu on Windows for tabs, side panels, and
-/// web-view text fields.
 pub fn show_chromium_menu(
     state: &Rc<State>,
     mt: MainThread,
     request: &ContextMenuRequest,
 ) -> PopoverAnswer {
-    #[cfg(target_os = "macos")]
-    {
-        let state = state.clone();
-        let link = request.link_url.clone();
-        let browser = request.browser.clone();
-        menus::show_page_menu(mt, request, move |chosen| {
-            if chosen == menus::page::OPEN_LINK_IN_MINI_WREN
-                && let Some(link) = link
-            {
-                windows::mini_wren::open_link(&state, mt, link, browser);
-            }
-        })
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let Some((owner_view, force_dark)) = owner_for(state, request) else {
-            return PopoverAnswer::Chromium;
-        };
-        // Capture the exact screen cursor pixel synchronously for mouse/touch
-        // triggers: `<wren-view>` embeds tabs and side panels via DirectComposition
-        // rather than positioned Win32 child HWNDs, so `tab.view()` does not
-        // reflect the element's screen offset inside the browser window.
-        let cursor_anchor = match request.trigger {
-            ContextMenuTrigger::Mouse | ContextMenuTrigger::Touch => {
-                windows_cursor_screen_pos().map(|(x, y)| ContextMenuAnchor::Screen(x, y))
-            }
-            _ => None,
-        };
-        let state = state.clone();
-        let menu = request.menu;
-        let link_url = request.link_url.clone();
-        let browser = request.browser.clone();
-        mt.later(move |_| {
-            dismiss_open(&state);
-            let Ok(snapshot) = menu.read() else {
-                let _ = menu.close();
-                return;
-            };
-            let anchor = cursor_anchor.unwrap_or(ContextMenuAnchor::Client(
-                snapshot.point.0,
-                snapshot.point.1,
-            ));
-            let entries = clean_separators(chromium_entries(menu, &snapshot));
-            let state_done = state.clone();
-            let shown = windows_show_context_menu(
-                mt,
-                owner_view,
-                anchor,
-                force_dark,
-                entries,
-                move |chosen| {
-                    clear_if_chromium(&state_done, menu);
-                    finish_chromium_choice(&state_done, mt, menu, link_url, browser, chosen);
-                },
-            );
-            match shown {
-                Ok(handle) => {
-                    *state.context_menu.open.borrow_mut() =
-                        Some(OpenMenu::Chromium { handle, menu });
-                }
-                Err(_) => {
-                    let _ = menu.close();
-                }
-            }
-        });
-        PopoverAnswer::App
-    }
-}
-
-/// Updates or closes the active Chromium context menu on `ChangeKind::ContextMenu`.
-pub fn changed(state: &State, menu: ContextMenu) {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = (state, menu);
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let handle = match state.context_menu.open.borrow().as_ref() {
-            Some(OpenMenu::Chromium { handle, menu: open }) if *open == menu => Some(*handle),
-            _ => None,
-        };
-        let Some(handle) = handle else {
+    let Some((owner_view, force_dark)) = owner_for(state, request) else {
+        return PopoverAnswer::Chromium;
+    };
+    // Capture the exact screen cursor pixel synchronously for mouse/touch
+    // triggers: `<wren-view>` embeds tabs and side panels via DirectComposition
+    // rather than positioned Win32 child HWNDs, so `tab.view()` does not
+    // reflect the element's screen offset inside the browser window.
+    let cursor_anchor = match request.trigger {
+        ContextMenuTrigger::Mouse | ContextMenuTrigger::Touch => {
+            windows_cursor_screen_pos().map(|(x, y)| ContextMenuAnchor::Screen(x, y))
+        }
+        _ => None,
+    };
+    let state = state.clone();
+    let menu = request.menu;
+    let link_url = request.link_url.clone();
+    let browser = request.browser.clone();
+    mt.later(move |_| {
+        dismiss_open(&state);
+        let Ok(snapshot) = menu.read() else {
+            let _ = menu.close();
             return;
         };
-        match menu.read() {
-            Ok(snapshot) => {
-                let entries = clean_separators(chromium_entries(menu, &snapshot));
-                windows_update_context_menu(handle, entries);
+        let anchor = cursor_anchor.unwrap_or(ContextMenuAnchor::Client(
+            snapshot.point.0,
+            snapshot.point.1,
+        ));
+        let entries = clean_separators(chromium_entries(menu, &snapshot));
+        let state_done = state.clone();
+        let shown =
+            windows_show_context_menu(mt, owner_view, anchor, force_dark, entries, move |chosen| {
+                clear_if_chromium(&state_done, menu);
+                finish_chromium_choice(&state_done, mt, menu, link_url, browser, chosen);
+            });
+        match shown {
+            Ok(handle) => {
+                *state.context_menu.open.borrow_mut() = Some(OpenMenu::Chromium { handle, menu });
             }
             Err(_) => {
-                let _ = state.context_menu.open.take();
-                windows_close_context_menu(handle);
+                let _ = menu.close();
             }
+        }
+    });
+    PopoverAnswer::App
+}
+
+pub fn changed(state: &State, menu: ContextMenu) {
+    let handle = match state.context_menu.open.borrow().as_ref() {
+        Some(OpenMenu::Chromium { handle, menu: open }) if *open == menu => Some(*handle),
+        _ => None,
+    };
+    let Some(handle) = handle else {
+        return;
+    };
+    match menu.read() {
+        Ok(snapshot) => {
+            let entries = clean_separators(chromium_entries(menu, &snapshot));
+            windows_update_context_menu(handle, entries);
+        }
+        Err(_) => {
+            let _ = state.context_menu.open.take();
+            windows_close_context_menu(handle);
         }
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn clear_if_app(state: &State) {
     let is_app = matches!(
         state.context_menu.open.borrow().as_ref(),
@@ -210,7 +156,6 @@ fn clear_if_app(state: &State) {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn clear_if_chromium(state: &State, menu: ContextMenu) {
     let matches = matches!(
         state.context_menu.open.borrow().as_ref(),
@@ -221,7 +166,6 @@ fn clear_if_chromium(state: &State, menu: ContextMenu) {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn dismiss_open(state: &State) {
     let Some(open) = state.context_menu.open.take() else {
         return;
@@ -237,7 +181,6 @@ fn dismiss_open(state: &State) {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn finish_chromium_choice(
     state: &Rc<State>,
     mt: MainThread,
@@ -260,7 +203,6 @@ fn finish_chromium_choice(
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn is_incognito(window: &BrowserWindow) -> bool {
     matches!(
         window.place(),
@@ -271,7 +213,6 @@ fn is_incognito(window: &BrowserWindow) -> bool {
     )
 }
 
-#[cfg(not(target_os = "macos"))]
 fn owner_for(state: &State, request: &ContextMenuRequest) -> Option<(NativeView, bool)> {
     match request.host {
         ContextMenuHost::Tab | ContextMenuHost::SidePanel => {
@@ -284,7 +225,6 @@ fn owner_for(state: &State, request: &ContextMenuRequest) -> Option<(NativeView,
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn find_web_view(state: &State, id: WebViewId) -> Option<(NativeView, bool)> {
     for window in state.windows.all() {
         if window.page.web_view.id() == id {
@@ -304,7 +244,6 @@ fn find_web_view(state: &State, id: WebViewId) -> Option<(NativeView, bool)> {
     None
 }
 
-#[cfg(not(target_os = "macos"))]
 fn app_entries(state: &State, items: &[MenuItem]) -> Vec<ContextMenuEntry> {
     items
         .iter()
@@ -326,7 +265,7 @@ fn app_entries(state: &State, items: &[MenuItem]) -> Vec<ContextMenuEntry> {
                     enabled: *enabled,
                     checked: *checked,
                     radio: false,
-                    shortcut: shortcuts::label_for(state, &action),
+                    shortcut: shortcuts::labels::label_for(state, &action),
                     icon_png: None,
                     glyph: app_glyph(id),
                 })
@@ -349,7 +288,6 @@ fn app_entries(state: &State, items: &[MenuItem]) -> Vec<ContextMenuEntry> {
         .collect()
 }
 
-#[cfg(not(target_os = "macos"))]
 fn chromium_entries(menu: ContextMenu, request: &ContextMenuRequest) -> Vec<ContextMenuEntry> {
     let has_link = request.host != ContextMenuHost::WebView
         && request
@@ -404,7 +342,6 @@ fn chromium_entries(menu: ContextMenu, request: &ContextMenuRequest) -> Vec<Cont
     out
 }
 
-#[cfg(not(target_os = "macos"))]
 fn chromium_entry(menu: ContextMenu, item: &ContextMenuItem) -> Option<ContextMenuEntry> {
     if item.hidden {
         return None;
@@ -448,7 +385,7 @@ fn chromium_entry(menu: ContextMenu, item: &ContextMenuItem) -> Option<ContextMe
             let shortcut = item
                 .key
                 .as_deref()
-                .map(|key| shortcuts::format_windows_shortcut(key, item.modifiers));
+                .map(|key| shortcuts::labels::format_windows_shortcut(key, item.modifiers));
             let icon_png = item
                 .has_icon
                 .then(|| menu.icon_png(&name).filter(|bytes| !bytes.is_empty()))
@@ -472,7 +409,6 @@ fn chromium_entry(menu: ContextMenu, item: &ContextMenuItem) -> Option<ContextMe
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn clean_separators(items: Vec<ContextMenuEntry>) -> Vec<ContextMenuEntry> {
     let mut cleaned = Vec::with_capacity(items.len());
     for item in items {
@@ -492,7 +428,6 @@ fn clean_separators(items: Vec<ContextMenuEntry>) -> Vec<ContextMenuEntry> {
 
 // Segoe Fluent Icons / Segoe MDL2 Assets Private Use Area codepoints for
 // recognisable standard actions (matching WinUI 3 MenuFlyout conventions).
-#[cfg(not(target_os = "macos"))]
 fn chromium_glyph(name: &str) -> Option<char> {
     Some(match name {
         context_menu_item::BACK => '\u{E72B}',
@@ -539,7 +474,6 @@ fn chromium_glyph(name: &str) -> Option<char> {
     })
 }
 
-#[cfg(not(target_os = "macos"))]
 fn app_glyph(id: &str) -> Option<char> {
     Some(match id {
         menus::NEW_TAB | menus::item::NEW_TAB_IN_GROUP => '\u{E710}',

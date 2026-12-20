@@ -93,7 +93,7 @@ pub struct State {
     /// Pending cross-profile tab move confirmations by window
     /// (ipc/profile_move.rs).
     pub profile_move: ProfileMove,
-    /// Active custom context menu overlay on Windows (ipc/context_menu.rs).
+    /// Active custom context menu overlay on Windows (ipc/context_menu/windows.rs).
     #[cfg(not(target_os = "macos"))]
     pub context_menu: ipc::OpenContextMenu,
     /// Early Jump List / Dock menu commands fired before `ui_profile` finishes

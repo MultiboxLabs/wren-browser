@@ -8,6 +8,8 @@
 
 mod commands;
 mod keys;
+#[cfg(not(target_os = "macos"))]
+pub mod labels;
 mod list;
 mod rows;
 
@@ -227,44 +229,6 @@ pub fn set_list(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(Spa
     };
     state.shortcuts.tab_only.replace(list.tab_only);
     state.shortcuts.active.replace(list.entries);
-}
-
-/// Human-readable shortcut label for `action` on Windows (e.g. `"Ctrl+T"`),
-/// reading from the active shortcut list so user customisations stay in sync.
-#[cfg(not(target_os = "macos"))]
-pub fn label_for(state: &State, action: &wren::ShortcutAction) -> Option<String> {
-    let entries = state.shortcuts.active.borrow();
-    let entry = entries.iter().find(|entry| &entry.action == action)?;
-    Some(format_windows_shortcut(&entry.key, entry.modifiers))
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn format_windows_shortcut(key: &str, modifiers: ShortcutModifiers) -> String {
-    let mut parts = Vec::with_capacity(4);
-    if modifiers.contains(ShortcutModifiers::PRIMARY)
-        || modifiers.contains(ShortcutModifiers::CONTROL)
-    {
-        parts.push("Ctrl");
-    }
-    if modifiers.contains(ShortcutModifiers::ALT) {
-        parts.push("Alt");
-    }
-    if modifiers.contains(ShortcutModifiers::SHIFT) {
-        parts.push("Shift");
-    }
-    let key_label: String = match key {
-        "ArrowUp" => "Up".into(),
-        "ArrowDown" => "Down".into(),
-        "ArrowLeft" => "Left".into(),
-        "ArrowRight" => "Right".into(),
-        "Tab" => "Tab".into(),
-        "Enter" => "Enter".into(),
-        "Escape" => "Esc".into(),
-        other if other.len() == 1 => other.to_uppercase(),
-        other => other.into(),
-    };
-    parts.push(&key_label);
-    parts.join("+")
 }
 
 /// Whether the key of `event`, an entry of the list's, goes on as if it had
