@@ -2,9 +2,13 @@
 // the app fetches them from the server, so edits show without a rebuild.
 // Rerun after changing src/main: Wren.app is bundled again only when its
 // inputs have changed.
+//
+//   --platform macos|windows    draws the pages as they are on that platform;
+//                               the app is still this one's
 import { $ } from "bun";
 import { realpath, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { parseArgs } from "util";
 import { manifestOf } from "./channel";
 import { notices } from "./notices";
 import {
@@ -26,6 +30,13 @@ const artifactPath = cargoArtifact("debug");
 const stampPath = "target/dev-bundle.json";
 
 const url = "http://localhost:5173";
+
+/** Each platform `--platform` takes, by the name the pages know it by (src/renderer/utils/platform.ts). */
+const pagePlatforms: Record<string, string> = { macos: "mac", windows: "windows" };
+
+const { platform } = parseArgs({ options: { platform: { type: "string" } } }).values;
+if (platform !== undefined && !Object.hasOwn(pagePlatforms, platform))
+  throw new Error(`--platform takes macos or windows, not "${platform}".`);
 
 /** A file's size and modification time, which change whenever its content does. */
 async function statOf(path: string) {
@@ -77,7 +88,11 @@ async function bundleIsCurrent() {
 }
 
 // Vite starts first, so it comes up while the app is built.
-const vite = Bun.spawn(["bunx", "vite"], { stdout: "inherit", stderr: "inherit" });
+const vite = Bun.spawn(["bunx", "vite"], {
+  stdout: "inherit",
+  stderr: "inherit",
+  env: { ...process.env, WREN_PAGE_PLATFORM: platform && pagePlatforms[platform] }
+});
 
 try {
   await $`wren install --manifest ${manifest}`;

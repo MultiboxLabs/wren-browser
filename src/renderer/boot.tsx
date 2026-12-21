@@ -6,6 +6,7 @@ import "./index.css";
 import { appWindow, hasApp } from "./ipc";
 import { drawsGlass } from "@/utils/glass";
 import { logFailure } from "@/utils/log";
+import { chosenPlatform } from "@/utils/platform";
 
 // What every page starts with: pages/<name>/main.tsx shows its page with
 // `boot`. Each page is an entry of its own (pages/<name>/index.html), so its
@@ -13,11 +14,10 @@ import { logFailure } from "@/utils/log";
 
 // Styles that differ by platform key off this.
 const agent = navigator.userAgent;
-document.documentElement.dataset.platform = agent.includes("Mac")
-  ? "mac"
-  : agent.includes("Windows")
-    ? "windows"
-    : "linux";
+document.documentElement.dataset.platform =
+  chosenPlatform ?? (agent.includes("Mac") ? "mac" : agent.includes("Windows") ? "windows" : "linux");
+// Drawn as Windows', the page draws its window's buttons, so the Mac's own go.
+if (hasApp && chosenPlatform === "windows") appWindow.setButtons(null).catch(logFailure);
 if (drawsGlass) document.documentElement.dataset.glass = "";
 
 // The system's appearance, light or dark, which what is over the window

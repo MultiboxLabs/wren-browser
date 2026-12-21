@@ -37,6 +37,8 @@ bun run dev
 
 `bun run dev` installs the version of Wren Runtime the app's manifest names, starts Vite on port 5173 and launches Wren (`Wren.app` on macOS, `Wren\Wren.exe` on Windows), which loads its interface from Vite. Changes to the interface show at once. Restart it after changing Rust code. Ctrl-C stops both.
 
+To see the interface as another platform draws it, add `--platform windows` or `--platform macos`. Only the pages change: their styles, layout, shortcut labels and window buttons. The menus, the window itself and everything else in Rust stay your own platform's, so check a change on the real one too.
+
 To build the app with its interface inside, in the repository root (`Wren.app` on macOS, `Wren\Wren.exe` on Windows):
 
 ```sh

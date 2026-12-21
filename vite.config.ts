@@ -50,7 +50,10 @@ const renders = process.env.WREN_RENDERS === "1";
 const unminified = renders || process.env.WREN_UNMINIFIED === "1";
 const perfRuns = process.env.WREN_CHANNEL !== "stable" && process.env.WREN_CHANNEL !== "beta";
 
-export default defineConfig({
+// `bun run dev --platform` draws the pages as another platform's
+// (src/renderer/utils/platform.ts). Only the dev server reads it, so no build
+// can carry it.
+export default defineConfig(({ command }) => ({
   root: "src/renderer",
   base: "/",
   // React Compiler memoizes the components and hooks it can prove pure.
@@ -59,7 +62,8 @@ export default defineConfig({
   define: {
     __PAGES__: JSON.stringify(pages),
     __RENDERS__: JSON.stringify(renders),
-    __PERF_RUNS__: JSON.stringify(perfRuns)
+    __PERF_RUNS__: JSON.stringify(perfRuns),
+    __PAGE_PLATFORM__: JSON.stringify((command === "serve" && process.env.WREN_PAGE_PLATFORM) || null)
   },
   // `@/` is src/renderer/, as tsconfig.json's `paths` has it.
   resolve: { alias: { "@": fileURLToPath(new URL("src/renderer", import.meta.url)) } },
@@ -78,4 +82,4 @@ export default defineConfig({
     // updates come from.
     hmr: { protocol: "ws", host: "localhost", clientPort: 5173 }
   }
-});
+}));

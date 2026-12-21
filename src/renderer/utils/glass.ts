@@ -3,6 +3,8 @@
 // page's address (`GLASS_DRAWS`, src/main/pages/mod.rs), as `-wren-glass` is
 // in the page's CSS on every Mac. It never changes while Wren runs. Glass
 // can still stop drawing for a time, such as while the window is shared,
-// and then draws its fallback.
+// and then draws its fallback. A page drawn as Windows' has none.
 
-export const drawsGlass = new URLSearchParams(location.search).has("glass");
+import { chosenPlatform } from "./platform";
+
+export const drawsGlass = chosenPlatform !== "windows" && new URLSearchParams(location.search).has("glass");
