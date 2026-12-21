@@ -6,7 +6,8 @@
 //                                across them, which is quicker to build
 //                                (Cargo.toml's profiles)
 //   --identity NAME              signs with that codesign identity, such as
-//                                a Developer ID to publish, not ad hoc
+//                                a Developer ID to publish, not ad hoc (on
+//                                Windows, a certificate signtool finds)
 //   --provisioning-profile PATH  embeds that profile in place of the
 //                                manifest's, which is made for the Developer
 //                                ID, so another identity can sign with the
@@ -14,6 +15,8 @@
 //   --run                        starts the app afterwards
 //
 // Signed ad hoc, the app leaves out the profile and the passkey entitlement.
+// On Windows, without --identity, WREN_WINDOWS_SIGN_COMMAND signs the app if
+// it is set (platform.ts's windowsSignCommand), and the app is unsigned if not.
 import { $ } from "bun";
 import { resolve } from "node:path";
 import { parseArgs } from "util";
@@ -25,7 +28,9 @@ import {
   bundleArgs,
   cargoArtifact,
   cargoBuildTarget,
+  isWindows,
   preparePlatformDeps,
+  windowsSignCommand,
   withSigningManifest
 } from "./platform";
 
@@ -40,7 +45,11 @@ const { identity, "provisioning-profile": provisioningProfile } = parseArgs({
   options: { identity: { type: "string" }, "provisioning-profile": { type: "string" } },
   strict: false
 }).values;
-const signing = typeof identity === "string" ? ["--identity", identity] : [];
+const signCommand = isWindows ? windowsSignCommand() : undefined;
+if (typeof identity === "string" && signCommand)
+  throw new Error("Sign with --identity or WREN_WINDOWS_SIGN_COMMAND, not both: unset one.");
+const signing =
+  typeof identity === "string" ? ["--identity", identity] : signCommand ? ["--sign-command", signCommand] : [];
 
 await $`wren install --manifest ${manifest}`;
 await preparePlatformDeps();

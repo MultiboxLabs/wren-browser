@@ -6,7 +6,7 @@
 // Frameworks/vpk.
 import { $ } from "bun";
 import { rm } from "node:fs/promises";
-import { executable } from "./platform";
+import { executable, windowsSignCommand } from "./platform";
 
 const FOLDER = "Frameworks/vpk";
 const VPK = `${FOLDER}/vpk.exe`;
@@ -40,6 +40,21 @@ export async function vpk() {
   await $`dotnet tool install vpk --version ${version} --tool-path ${FOLDER} --add-source ${NUGET}`.quiet();
   await Bun.write(STAMP, `${version}\n`);
   return VPK;
+}
+
+/**
+ * vpk's sign template from `WREN_WINDOWS_SIGN_COMMAND`, so one command signs
+ * the app and the installer. Wren's `{files}` becomes vpk's `{{file...}}`
+ * (ten files a run), and `{file}` becomes `{{file}}`. vpk skips a file
+ * already signed and trusted, so after a build signed the app, it signs only
+ * what it adds: `Update.exe`, its launcher stub and `Setup.exe`.
+ */
+function signTemplate() {
+  const command = windowsSignCommand();
+  if (!command) return [];
+  if (!/\{files?\}/.test(command))
+    throw new Error("WREN_WINDOWS_SIGN_COMMAND names no file to sign: put {files} or {file} in it.");
+  return ["--signTemplate", command.replaceAll("{files}", "{{file...}}").replaceAll("{file}", "{{file}}")];
 }
 
 export type Pack = {
@@ -78,6 +93,7 @@ export async function pack({ app, manifest, version, channel, output }: Pack) {
     // and the window match.
     ["--aumid", manifest.bundleId],
     // A copy unzipped from a portable bundle could never update.
-    ["--noPortable"]
+    ["--noPortable"],
+    signTemplate()
   ].flat()}`;
 }

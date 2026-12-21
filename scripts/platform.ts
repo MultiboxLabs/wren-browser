@@ -55,6 +55,18 @@ export function manifestIcon(icon: ManifestIcon | undefined): string | undefined
   return isWindows ? icon?.windows : icon?.mac;
 }
 
+/**
+ * The command that signs Windows builds, `WREN_WINDOWS_SIGN_COMMAND`, in
+ * `wren bundle --sign-command`'s form: run by cmd.exe, with `{files}` for
+ * every file to sign, quoted, or `{file}` to run it once for each. The
+ * command names its own timestamp server. Unset, nothing is signed, which is
+ * how releases go out until Wren has more users. build.ts signs the app's
+ * files with it, and velopack.ts the installer's.
+ */
+export function windowsSignCommand(): string | undefined {
+  return process.env.WREN_WINDOWS_SIGN_COMMAND || undefined;
+}
+
 /** Arguments to `wren bundle` for the active platform. */
 export function bundleArgs({
   artifact,

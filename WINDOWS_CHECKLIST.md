@@ -177,7 +177,7 @@ Items deferred until after Plans 1–3 deliver a complete local Windows browser.
 
 ### Installer, code signing, and release publishing
 
-- [ ] Support `--sign-command` and `--timestamp-url` in `scripts/build.ts` / `scripts/platform.ts` for Windows cloud signing (e.g., Azure Trusted Signing) alongside `--identity`
+- [x] Support a sign command for Windows cloud signing (e.g., Azure Trusted Signing) alongside `--identity`: `WREN_WINDOWS_SIGN_COMMAND` goes to `wren bundle --sign-command` in `scripts/build.ts` and to `vpk`'s sign template in `scripts/velopack.ts`, and names its own timestamp server
 - [ ] Choose and build a Windows installer (Inno Setup / NSIS / MSIX / Velopack), registering `http`, `https`, and `.html` Default Apps / `ProgID` associations (verifying Windows Default Apps selection and `.html` file launch delivering a URL to `openURLs`), and granting the documented Chromium sandbox read ACLs when installing outside `Program Files` / user-owned bundle folders (otherwise the network service runs unsandboxed)
 - [ ] Set up Authenticode code signing for `Wren.exe`, `wren_browser.dll`, runtime DLLs, and installer
 - [ ] Extend `scripts/publish.ts` (and release feed/deltas if applicable) to build, sign, package, and publish Windows releases alongside macOS

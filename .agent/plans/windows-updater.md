@@ -2,15 +2,16 @@
 
 ## Progress and current state
 
-- **Status:** in progress, stage 1 done, stage 2 written, with the Mac checks still to run.
+- **Status:** in progress, stages 1 and 3 done, stage 2 written, with the Mac checks still to run.
 - **Stage 2, seen on the Windows laptop** (one `--quick` Stable build packed as 0.10.0, 0.10.1 and 0.10.2, served with full URLs): the check came 10 s after launch, and the delta downloaded and became the full package in about 85 s. A plain quit installed 0.10.1 without reopening Wren. The user clicked Restart on 0.10.2: it installed, and Velopack opened Wren again. Not seen: a session coming back after Restart, switching to Beta and back, About, and the full-package fallback.
+- **Stage 3, seen on the Windows laptop** (a `--quick` Stable build): unset, `Wren\` and `Setup.exe` came out unsigned, and `vpk` warned that it signed nothing. Set to a command that only writes down its arguments, with `{files}`, `wren bundle` ran it once for its 10 files. `vpk` ran it for 12 of the 13 files in the package (the app's, as the command signed nothing, `Squirrel.exe`, which installs as `Update.exe`, and `Wren_ExecutionStub.exe`), then for `Setup.exe`. With `{file}`, `vpk` ran it once for each file.
 - **Commits:** `93b6d01` (Dev's own `bundleId`, which this plan needs), stage 1 `f50d28e`, stage 2 `104b7ff`.
 - **Found in stage 2:** Velopack 1.2.161 names a downloaded package by its `FileName`, so decision 3's URLs would fail. Upstream's `local_package_path` fixes it, but isn't released. Until it is, `updater/feed.rs` hands Velopack the last part of each name and downloads from the URL. Implementing that source needs the crate's `public-utils` feature.
 - **Stage 1, seen on the Windows laptop** (a `--quick` Stable build): `Setup.exe` installed, ran the install hook in 3.1 s, and started Wren from `current\`. The shortcut carries `dev.multibox.wren`. The runtime granted both read capabilities on `current\`. Uninstalling removed the folder, shortcut and uninstall entry, and kept `%LOCALAPPDATA%\Wren\`. Not seen: the taskbar with Wren pinned.
 - **Found, not caused by this plan:**
   - **Unsandboxed network service.** It starts with `--service-sandbox-type=none`, from the uninstalled `Wren\` folder too, and even with `--enable-features=NetworkServiceSandbox`. A question for Wren Runtime.
   - **Slow exit.** After its windows close, the browser process took about 20.6 s to exit in stage 1, about 15 s after its children (5.5 s). In stage 2, on a profile with no tabs, it took 2.9 to 3.7 s. Watch for it on a profile in use, since a relaunch for an update waits on it.
-- **Next step:** stage 3, on the Windows laptop. Stage 2's Mac checks, and Check for Updates… against a local Sparkle feed, wait until the user is on the Mac. Stages 1 to 4 don't wait on Wren Runtime. Where they would call what it is adding, the code has a `TODO(Wren Runtime)` comment instead. Stage 5 replaces each one, and the plan stays open until it has.
+- **Next step:** stage 4, on the Windows laptop. Stage 2's Mac checks, and Check for Updates… against a local Sparkle feed, wait until the user is on the Mac. Stages 1 to 4 don't wait on Wren Runtime. Where they would call what it is adding, the code has a `TODO(Wren Runtime)` comment instead. Stage 5 replaces each one, and the plan stays open until it has.
 
 ## Goal and non-goals
 
@@ -58,7 +59,8 @@ This plan adds:
    - **Pulling a release** removes its `Full` asset from the feed but keeps its `Delta`. The chain then passes through it without installing it. Velopack picks the newest version only among `Full` assets.
 7. **Publishing order.** The Mac run tags the release and publishes it as it does today. Then `bun run publish --version X` on the Windows laptop checks out that tag, builds, packs, uploads the Windows files to the same release, and prints the Windows entry for `releases.ts`. Nobody is offered a release until its entry is in `releases.ts`, so the gap between the two runs is safe.
 8. **Signing is built in, but nothing is signed yet.**
-   - **Configuration.** `WREN_WINDOWS_SIGN_COMMAND` (and optionally `WREN_WINDOWS_TIMESTAMP_URL`) goes to `wren bundle --sign-command` and to `vpk`'s sign template. So the same command signs the app's files, `Update.exe` and `Setup.exe`.
+   - **Configuration.** `WREN_WINDOWS_SIGN_COMMAND`, in `wren bundle`'s form (`{files}` or `{file}`), goes to `wren bundle --sign-command` and to `vpk`'s sign template, as `{{file...}}` or `{{file}}`. So the same command signs the app's files, `Update.exe` and `Setup.exe`.
+   - **No timestamp variable.** `wren bundle --timestamp-url` applies only to signing with `--identity`, and `vpk`'s template has none, so the command names its own server (signtool's `/tr`). The user chose this in stage 3.
    - **Unset,** everything builds and publishes unsigned, with no flag. Releases go out unsigned until Wren has more users. The Windows half prints a warning when it publishes unsigned, because SmartScreen warns about an unsigned `Setup.exe`.
    - **Azure Trusted Signing** is the expected service once the user sets up an account.
 
@@ -111,7 +113,7 @@ This plan adds:
   - Velopack's licence reaches the notices through `crates()`, as the `velopack` crate's. `Update.exe` is the same project under the same licence.
 - **`scripts/installer.ts`, `bun run installer`:** makes `Setup.exe` and the packages from a built `Wren\` folder, as `bun run dmg` makes the disk image from `Wren.app`.
 - **`scripts/publish.ts`:** split into its shared steps (version, checks, GitHub release) and `scripts/publish/macos.ts` and `scripts/publish/windows.ts`, so neither half reads the other's tools. Windows writes `Wren-<version>-windows.json` for the site, as macOS writes `Wren-<version>.json`. It holds the full asset and each delta, with its feed (`stable` or `beta`), file name, hashes and size, in decision 3's fields. The site only adds the GitHub URL.
-- **`scripts/build.ts`:** pass `WREN_WINDOWS_SIGN_COMMAND` and `WREN_WINDOWS_TIMESTAMP_URL` to `wren bundle` as `--sign-command` and `--timestamp-url` on Windows.
+- **`scripts/build.ts`:** pass `WREN_WINDOWS_SIGN_COMMAND` (`platform.ts`'s `windowsSignCommand`) to `wren bundle` as `--sign-command` on Windows, and refuse it with `--identity`.
 - **Docs:** Windows sections in `docs/publishing.md` (setup, publishing, testing an update locally) and the `vpk` prerequisite in `docs/development.md`. Tick the `WINDOWS_CHECKLIST.md` items as each stage lands.
 
 ## Stages
@@ -125,7 +127,7 @@ This plan adds:
    - Commit: `feat: update Wren on Windows`.
    - Ends with: a local feed offers a newer build, Settings and the card show its progress, and Restart installs it. A plain quit installs it too. Choosing Beta takes a beta, and choosing Stable never goes back.
 3. **Signing, switched off.**
-   - `scripts/build.ts` and `scripts/velopack.ts` take `WREN_WINDOWS_SIGN_COMMAND` and `WREN_WINDOWS_TIMESTAMP_URL` (decision 8). Document them in `docs/publishing.md`.
+   - `scripts/build.ts` and `scripts/velopack.ts` take `WREN_WINDOWS_SIGN_COMMAND` (decision 8). Document it in `docs/publishing.md`.
    - Commit: `feat: sign Windows builds when a sign command is set`.
    - Ends with: unset, builds are unsigned as before. Set to a command that only logs its arguments, it is run for the app's files, `Update.exe` and `Setup.exe`.
 4. **Publishing.**

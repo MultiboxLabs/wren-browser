@@ -107,6 +107,23 @@ The picture is `branding/dmg/background.html`. Open it in a browser to work on i
 
 The site's Download buttons link to the newest stable release's disk image (`download` in the site's `src/app/releases/releases.ts`).
 
+## Signing on Windows
+
+Windows builds are unsigned until Wren has more users, so SmartScreen warns about a downloaded `Setup.exe`. To sign them, set `WREN_WINDOWS_SIGN_COMMAND` to a command that signs files, which `cmd.exe` runs. Put `{files}` in it for every file to sign, quoted, or `{file}` to run it once for each file. Unset, nothing is signed.
+
+The same command signs everything:
+
+- `bun run build` passes it to `wren bundle --sign-command`, which signs `Wren.exe` and the DLLs in `Wren\` that aren't signed yet.
+- `bun run installer` passes it to `vpk` as its sign template, which signs what Velopack adds: `Update.exe`, the launcher stub and `Setup.exe`. `vpk` skips files that are already signed, so a signed build isn't signed twice.
+
+The command names its own timestamp server, such as signtool's `/tr`. For example, with Azure Trusted Signing, which is the expected service, its `metadata.json`, and `signtool` from the Windows SDK:
+
+```powershell
+$env:WREN_WINDOWS_SIGN_COMMAND = 'signtool sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib <path>\Azure.CodeSigning.Dlib.dll /dmdf <path>\metadata.json {files}'
+```
+
+`bun run build --identity` signs with a certificate in your store instead, so the two can't both be set. To check a command without signing anything, point it at a script that writes down its arguments, such as a `log.cmd` holding `echo %*>> "%~dp0signed.log"`, and run `bun run build --channel stable` and `bun run installer`.
+
 ## Delta updates
 
 A delta update is a patch from one release to another, which Sparkle downloads in place of the whole zip. From 0.5.0 to 0.6.0 the zip is 182 MB and the patch is 5 MB. A release that moves to a newer Chromium makes a much larger patch, since most of the app is Chromium.
