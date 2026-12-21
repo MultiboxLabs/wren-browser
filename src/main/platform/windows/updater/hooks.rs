@@ -20,9 +20,9 @@ pub fn windows_installer_hooks() {
         // launches, which would unpack it before any window shows.
         .set_auto_apply_on_startup(false)
         .on_after_install_fast_callback(|_version| {
-            // TODO(Wren Runtime): register with Windows (Wren_WindowsRegisterApp),
-            // then write the app's identity onto the Start menu shortcut Velopack
-            // has just made (Wren_WindowsSetShortcutIdentity).
+            // TODO(Wren Runtime): register with Windows (Wren_WindowsRegisterApp).
+            // Velopack starts the app only after this hook, so its notifications
+            // show its icon from the first.
         })
         .on_after_update_fast_callback(|_version| {
             // TODO(Wren Runtime): register again (Wren_WindowsRegisterApp), which
