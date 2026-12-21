@@ -4,13 +4,13 @@
 
 - **Status:** in progress, stage 1 done, stage 2 written, with the Mac checks still to run.
 - **Stage 2, seen on the Windows laptop** (one `--quick` Stable build packed as 0.10.0, 0.10.1 and 0.10.2, served with full URLs): the check came 10 s after launch, and the delta downloaded and became the full package in about 85 s. A plain quit installed 0.10.1 without reopening Wren. The user clicked Restart on 0.10.2: it installed, and Velopack opened Wren again. Not seen: a session coming back after Restart, switching to Beta and back, About, and the full-package fallback.
-- **Commits:** `93b6d01` (Dev's own `bundleId`, which this plan needs), stage 1.
+- **Commits:** `93b6d01` (Dev's own `bundleId`, which this plan needs), stage 1 `f50d28e`, stage 2 `104b7ff`.
 - **Found in stage 2:** Velopack 1.2.161 names a downloaded package by its `FileName`, so decision 3's URLs would fail. Upstream's `local_package_path` fixes it, but isn't released. Until it is, `updater/feed.rs` hands Velopack the last part of each name and downloads from the URL. Implementing that source needs the crate's `public-utils` feature.
 - **Stage 1, seen on the Windows laptop** (a `--quick` Stable build): `Setup.exe` installed, ran the install hook in 3.1 s, and started Wren from `current\`. The shortcut carries `dev.multibox.wren`. The runtime granted both read capabilities on `current\`. Uninstalling removed the folder, shortcut and uninstall entry, and kept `%LOCALAPPDATA%\Wren\`. Not seen: the taskbar with Wren pinned.
 - **Found, not caused by this plan:**
   - **Unsandboxed network service.** It starts with `--service-sandbox-type=none`, from the uninstalled `Wren\` folder too, and even with `--enable-features=NetworkServiceSandbox`. A question for Wren Runtime.
   - **Slow exit.** After its windows close, the browser process took about 20.6 s to exit in stage 1, about 15 s after its children (5.5 s). In stage 2, on a profile with no tabs, it took 2.9 to 3.7 s. Watch for it on a profile in use, since a relaunch for an update waits on it.
-- **Next step:** run stage 2's checks on the Mac, and Check for Updates… against a local Sparkle feed. Then stage 3. Stages 1 to 4 don't wait on Wren Runtime. Where they would call what it is adding, the code has a `TODO(Wren Runtime)` comment instead. Stage 5 replaces each one, and the plan stays open until it has.
+- **Next step:** stage 3, on the Windows laptop. Stage 2's Mac checks, and Check for Updates… against a local Sparkle feed, wait until the user is on the Mac. Stages 1 to 4 don't wait on Wren Runtime. Where they would call what it is adding, the code has a `TODO(Wren Runtime)` comment instead. Stage 5 replaces each one, and the plan stays open until it has.
 
 ## Goal and non-goals
 
