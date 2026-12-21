@@ -104,10 +104,14 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
           onOpenCommandBar={miniWren.address ? () => omnibox.toggle("current") : undefined}
         />
       )}
+      {/* Placed from below the toolbar where the window's Close is at its
+          right (Windows), and from the window's top otherwise. */}
+      <div className={cn(!hasNativeWindowButtons() && "relative")}>
+        <BrowserToast />
+      </div>
       <main className="flex min-h-0 flex-1">
         <TabView active={shown?.id ?? null} fullScreen={fullScreen !== undefined} bare />
       </main>
-      <BrowserToast />
       <QuitDialog />
       <ProfileMoveDialog />
       {omnibox.shown && (

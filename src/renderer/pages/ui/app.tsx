@@ -122,6 +122,8 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
   }, [blocked]);
   const sidebar = useSidebarPresentation(saved, omnibox.shown !== null && omnibox.shown.place !== "center", fullScreen);
   const windowsCaption = !hasNativeWindowButtons() && !fullScreen;
+  // The gap above the page: none under the caption bar, which is one.
+  const insetTop = windowsCaption ? 0 : inset;
 
   return (
     // The downloads the window lists, and the Library button's indicator.
@@ -148,7 +150,7 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
               fullScreen
                 ? undefined
                 : ({
-                    paddingTop: windowsCaption ? 0 : inset,
+                    paddingTop: insetTop,
                     paddingRight: inset,
                     paddingBottom: inset,
                     "--page-inset": `${inset}px`
@@ -229,7 +231,10 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
               onEnd={sidebar.endResize}
             />
           )}
-          <BrowserToast belowBar={pageBar} />
+          {/* As far in from the page's top as from its right, whatever the gap above it. */}
+          <div className="absolute inset-x-0" style={{ top: insetTop - inset }}>
+            <BrowserToast belowBar={pageBar} />
+          </div>
           <QuitDialog />
           <ProfileMoveDialog />
           <TabSwitcher />

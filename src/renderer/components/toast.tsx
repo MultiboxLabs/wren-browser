@@ -1,8 +1,8 @@
-// The window's toast, at its top right, below the address bar atop the
-// page if one is there (address/page-bar.tsx): Chromium's ("Link
-// copied") and the app's own (⇧⌘C's) alike, which the app answers in place
-// of Chromium's. Chromium decides when each goes. The zoom level's ("110%")
-// is bare: text alone.
+// The window's toast, at the top right of the box it is put in, below the
+// address bar atop the page if one is there (address/page-bar.tsx):
+// Chromium's ("Link copied") and the app's own (⇧⌘C's) alike, which the app
+// answers in place of Chromium's. Chromium decides when each goes. The zoom
+// level's ("110%") is bare: text alone.
 
 import { CircleAlert, CircleCheck, Glasses, Image, Link, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
@@ -23,14 +23,19 @@ const icons: Record<string, Icon> = {
   UpdateCheckFailed: CircleAlert
 };
 
-/** `belowBar`: the page at the window's top right has its address bar atop it, which the toast would cover. */
+/**
+ * It is placed from the nearest positioned box, which a window starts below
+ * its caption buttons, where they are at the top right (Windows).
+ * `belowBar`: the page there has its address bar atop it, which the toast
+ * would cover.
+ */
 export function BrowserToast({ belowBar = false }: { belowBar?: boolean }) {
   const toast = useToastShown();
   return (
     <ToastView
-      // The page's top right, in from its corner as from the window's; below
+      // The page's top right, as far in from the top as from the right; below
       // the bar (h-9), as far in from it.
-      className={cn("fixed right-4.5 z-30", belowBar ? "top-13.5" : "top-4.5")}
+      className={cn("absolute right-4.5 z-30", belowBar ? "top-13.5" : "top-4.5")}
       toast={
         toast && {
           // Another toast comes in afresh. The same one asked for again
