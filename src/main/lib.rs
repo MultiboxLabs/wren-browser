@@ -67,6 +67,8 @@ fn merge_disabled_features(switches: Vec<String>) -> Vec<String> {
 }
 
 pub fn run() -> ExitStatus {
+    // First: a launch the installer makes for one of its hooks ends here.
+    platform::windows_installer_hooks();
     let channel = Channel::current();
     let perf = Perf::from_env(channel);
     let folder = match perf {

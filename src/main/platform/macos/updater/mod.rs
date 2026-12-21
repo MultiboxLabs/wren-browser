@@ -219,6 +219,9 @@ impl Updater {
     }
 }
 
+/// macOS has no installer: a launch is never one of its hooks.
+pub fn windows_installer_hooks() {}
+
 // Loads Sparkle.framework from Contents/Frameworks, and gives its updater's
 // class, once the app's classes say they are what Sparkle takes them for.
 fn load_sparkle(bundle: &NSBundle) -> Option<&'static AnyClass> {

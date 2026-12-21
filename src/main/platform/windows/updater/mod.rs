@@ -1,10 +1,15 @@
-// Windows' side of platform/updater.rs. None here yet: `start` answers
-// None, as a build with no updater does, until Windows has one ("Windows
-// auto-updater" in WINDOWS_CHECKLIST.md).
+// Windows' side of platform/updater.rs: Velopack, which installs Wren
+// (scripts/velopack.ts) and runs the installer's hooks (hooks.rs). No
+// updater yet: `start` answers None, as a build with no updater does, until
+// the Windows updater lands (.agent/plans/windows-updater.md, stage 2).
+
+mod hooks;
 
 use wren::MainThread;
 
 use crate::platform::{UpdaterOptions, UpdaterState};
+
+pub use self::hooks::windows_installer_hooks;
 
 pub enum Updater {}
 

@@ -41,6 +41,9 @@ objc2-uniform-type-identifiers = { version = "0.3", default-features = false, fe
 # Only platform/windows/ may use these (src/main/platform/mod.rs).
 [target.'cfg(target_os = "windows")'.dependencies]
 aes-gcm = "0.11"
+# The installer's hooks and the updater. Pinned to the vpk that packs the
+# installer (scripts/velopack.ts), which must be the same version.
+velopack = "=1.2.161"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Direct2D",

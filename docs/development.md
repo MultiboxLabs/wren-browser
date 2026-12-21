@@ -49,6 +49,13 @@ bun run build
 - `--quick` for a build for your own use, optimised a crate at a time rather than across them. It builds in seconds rather than a minute, but is larger and a little slower.
 - `--channel stable|beta|dev` for a channel.
 
+On Windows, `bun run installer` then packs a Stable or Beta `Wren\` folder into `target/publish/`: the installer `dev.multibox.wren-<channel>-Setup.exe`, its full update package, and the channel's feed. It installs Wren for your user only, into `%LOCALAPPDATA%\dev.multibox.wren\`, and uninstalling keeps Wren's data. It packs with Velopack's `vpk`, which it installs into `Frameworks/vpk` the first time, so it needs the .NET 8 SDK (`winget install Microsoft.DotNet.SDK.8`).
+
+```sh
+bun run build --channel stable
+bun run installer
+```
+
 ## The checks
 
 Run them before every commit:

@@ -1,7 +1,7 @@
 node_modules/
 target/
 dist/
-# Sparkle, downloaded (scripts/sparkle.ts).
+# Sparkle and vpk, downloaded (scripts/sparkle.ts, scripts/velopack.ts).
 Frameworks/
 *.app
 /Wren/

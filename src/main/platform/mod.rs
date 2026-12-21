@@ -42,7 +42,7 @@ pub use system::{
     HAS_MAIN_MENU, HAS_QUIT_WARNING, OS_NAME, accent_colour, macos_open_full_disk_access,
     os_version,
 };
-pub use updater::{Updater, UpdaterOptions, UpdaterState};
+pub use updater::{Updater, UpdaterOptions, UpdaterState, windows_installer_hooks};
 pub use window::{
     Backdrop, DevToolsWindow, HAS_NATIVE_WINDOW_BUTTONS, PageWindow, PopupContent,
     QUITS_WITH_LAST_WINDOW, SETTINGS_WINDOW_SIZE, SavedFrame, WindowKind, WindowSize,

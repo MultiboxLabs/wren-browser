@@ -1,0 +1,146 @@
+# Windows installer and updater, with Velopack
+
+## Progress and current state
+
+- **Status:** in progress, stage 1 done.
+- **Commits:** `93b6d01` (Dev's own `bundleId`, which this plan needs), stage 1.
+- **Stage 1, seen on the Windows laptop** (a `--quick` Stable build): `Setup.exe` installed, ran the install hook in 3.1 s, and started Wren from `current\`. The shortcut carries `dev.multibox.wren`. The runtime granted both read capabilities on `current\`. Uninstalling removed the folder, shortcut and uninstall entry, and kept `%LOCALAPPDATA%\Wren\`. Not seen: the taskbar with Wren pinned.
+- **Found, not caused by this plan:**
+  - **Unsandboxed network service.** It starts with `--service-sandbox-type=none`, from the uninstalled `Wren\` folder too, and even with `--enable-features=NetworkServiceSandbox`. A question for Wren Runtime.
+  - **Slow exit.** After its windows close, the browser process takes about 20.6 s to exit, about 15 s after its children (5.5 s). The crash handler exits with it. Stage 2 finds out why, since a relaunch for an update waits on it.
+- **Next step:** stage 2. Stages 1 to 4 don't wait on Wren Runtime. Where they would call what it is adding, the code has a `TODO(Wren Runtime)` comment instead. Stage 5 replaces each one, and the plan stays open until it has.
+
+## Goal and non-goals
+
+Before this plan, Windows had no installer and no updater. `wren bundle` makes the `Wren\` folder (about 460 MB), and the Windows `Updater::start` answers `None`, so Settings hides Updates and Check for Updates… is greyed out.
+
+This plan adds:
+
+- a Velopack `Setup.exe` that installs Wren for one user, with no admin prompt, and registers it with Default Apps;
+- an updater behind `platform::Updater` that checks a feed, downloads full or delta packages with progress, and installs as Wren quits or relaunches, on Stable and Beta;
+- a Windows half of `bun run publish`.
+
+**Not in this plan:** machine-wide installs, MSI and the Microsoft Store; a Windows CI job; the site's feed change, in the wrenbrowser.com repository, of which this plan only says what it must serve; and getting the signing account, which is the user's to do.
+
+## Read first
+
+- `src/main/README.md` and `src/main/platform/README.md`.
+- `src/main/updates.rs`, `src/main/platform/updater.rs`, `src/main/platform/macos/updater/mod.rs` (how Sparkle is made to draw nothing), and `src/main/platform/windows/updater/` (the hooks, and the stub until stage 2).
+- `src/main/lib.rs` (`run`, `wren::app_main!`) and `src/main/app/channel.rs`.
+- `scripts/publish.ts`, `scripts/platform.ts`, `scripts/build.ts`, `scripts/sparkle.ts`, `scripts/deltas.ts` and `scripts/notices.ts`.
+- `docs/publishing.md`, and "Windows auto-updater" and "Installer, code signing, and release publishing" in `WINDOWS_CHECKLIST.md`.
+- `.wren/runtime/docs/wren-cli.md` ("Bundling on Windows", "Installers and the sandbox's read access") and `.wren/runtime/docs/startup-and-configuration.md` ("App updates on Chromium's About page", "Default browser").
+- Velopack's Rust API, from the `velopack` crate's docs: `VelopackApp`, `UpdateManager`, `UpdateOptions`, `wait_exit_then_apply_updates`, channels and deltas.
+
+## Decisions
+
+1. **The install id is `dev.multibox.wren`, read from the manifest's `bundleId`.** Velopack installs to `%LOCALAPPDATA%\<packId>\` and deletes that folder when Wren is uninstalled.
+   - **Why not `Wren`:** Wren's data is in `%LOCALAPPDATA%\Wren\` (`Channel::data_folder`), so an id of `Wren` would make uninstalling delete people's data.
+   - **It is permanent.** The id names the install folder and the uninstall entry, so it can't change once a release is out.
+   - **What people see:** Apps & features shows the title "Wren".
+   - **Stable and Beta share the id,** as they share a bundle ID and data on macOS, so moving between them is an update. Dev has its own `bundleId` but is never installed and has no updater, so `bun run installer` refuses `--channel dev`.
+   - **Uninstalling keeps `%LOCALAPPDATA%\Wren\`,** as Chrome does by default and as deleting `Wren.app` does on macOS.
+2. **Default Apps registration is the runtime's.** Today Chromium registers Wren only when Set as Default Browser is chosen, under Chromium's names (`ChromiumHTM.<hash of the user's SID>`). Uninstalling leaves the entry behind. The hooks call the runtime's new `Wren_WindowsRegisterApp` (from `--veloapp-install` and `--veloapp-updated`) and `Wren_WindowsUnregisterApp` (from `--veloapp-uninstall`), so Wren writes no registry keys of its own. Until that release, `hooks.rs` has a `TODO(Wren Runtime)` where each call goes, and stage 5 makes them. A path-matching cleanup of our own would be thrown away once that release lands.
+
+3. **The site serves the feed, in Velopack's format.** The URL is `https://wrenbrowser.com/updates/windows-x64/`, with the channels `stable` and `beta`. The architecture is in the path, so an arm64 build can get a folder of its own later.
+   - **What the updater fetches.** `HttpSource` fetches `<base>/releases.<channel>.json?localVersion=…&id=…&stagingId=…`. The query can be ignored, so static files work.
+   - **The site builds both files from `releases.ts`,** as it builds `appcast.xml`. Each is `{ "Assets": [ … ] }`, and each asset has `PackageId`, `Version` (semver, such as `1.2.0-beta.1`), `Type` (`Full` or `Delta`), `FileName`, `SHA1`, `SHA256`, `Size`, `NotesMarkdown` and `NotesHtml` (both can be empty).
+   - **`FileName` is the asset's absolute GitHub release URL.** `HttpSource` joins it to the base, so an absolute URL stands as it is. The local copy takes only the last part of the name (`local_package_path` in Velopack's `manager.rs`). So the site needs no redirects.
+   - **Pulling a release.** Removing an entry pulls the release, as on macOS.
+4. **Updates install only as Wren quits or relaunches.** Set `set_auto_apply_on_startup(false)`, as Sparkle never installs at launch. Otherwise, a launch with an update waiting would extract hundreds of megabytes before any window shows.
+5. **`Updater::install_and_relaunch()` becomes `install_as_app_quits(relaunch: bool) -> bool`.** Velopack has to be told about a plain quit, which Sparkle handles by itself. On macOS, `relaunch: false` returns true and does nothing. `updates::quit_committed` calls it whenever an update is ready, and passes `relaunch: true` only once `leave_relaunch_to_app` succeeds. If the relaunch can't be taken over, it installs nothing, because Chromium is relaunching the old copy.
+6. **Deltas form a chain, one link per release in each feed.** A Velopack delta has no "from" field. `check_for_updates` takes every delta newer than the installed version, up to the newest full release, and applies them in order. A copy five releases behind downloads five deltas, unless the full package is cheaper.
+   - **That replaces macOS's three patches.** On macOS, each patch goes straight from one of the last three releases to the new one. Here no release-count limit is needed, as long as every link is in the feed.
+   - **Stable feed:** each release's delta is from the previous stable release.
+   - **Beta feed:** each release's delta is from the previous release of any kind. So a stable release that follows a beta carries a second delta, made with `vpk delta generate`. This matches macOS's patch from the newest beta.
+   - **Pulling a release** removes its `Full` asset from the feed but keeps its `Delta`. The chain then passes through it without installing it. Velopack picks the newest version only among `Full` assets.
+7. **Publishing order.** The Mac run tags the release and publishes it as it does today. Then `bun run publish --version X` on the Windows laptop checks out that tag, builds, packs, uploads the Windows files to the same release, and prints the Windows entry for `releases.ts`. Nobody is offered a release until its entry is in `releases.ts`, so the gap between the two runs is safe.
+8. **Signing is built in, but nothing is signed yet.**
+   - **Configuration.** `WREN_WINDOWS_SIGN_COMMAND` (and optionally `WREN_WINDOWS_TIMESTAMP_URL`) goes to `wren bundle --sign-command` and to `vpk`'s sign template. So the same command signs the app's files, `Update.exe` and `Setup.exe`.
+   - **Unset,** everything builds and publishes unsigned, with no flag. Releases go out unsigned until Wren has more users. The Windows half prints a warning when it publishes unsigned, because SmartScreen warns about an unsigned `Setup.exe`.
+   - **Azure Trusted Signing** is the expected service once the user sets up an account.
+
+## Wren Runtime
+
+**Coming in a runtime release** (none built yet; breaking for existing Windows installs, which are only development machines):
+
+1. **`Wren_WindowsRegisterApp()` and `Wren_WindowsUnregisterApp(flags)`,** with Rust equivalents. They work before `Wren_Main`, open no window and return quickly. Unregister removes everything register wrote, and the Jump List. It keeps the state key unless a flag says the data is going too, which ours never passes (decision 1).
+2. **Only what the manifest lists.** The registration claims exactly `urlSchemes` and `documentTypes`. Wren is offered as a browser only because `urlSchemes` has `http` and `https`. `documentTypes` maps to extensions through `importedTypes` and `exportedTypes` or a built-in list, so ours (`public.html`, `public.xhtml`) gives Open With for HTML only. Whether to add PDF and others is stage 5's question.
+3. **Names keyed on `bundleId`.** The `StartMenuInternet` name, ProgIDs from a short hash of it, the state key `Software\<company>\<bundleId>` (`PreferenceMACs`, `BLBeacon`) and the crash reports' folder all use it. Stable and Beta then share them, as they share a data folder. Default Apps shows `displayName` and the manifest's new `description`. Policies are read from `SOFTWARE\Policies\<company>\<name>`, so `Policies\Multibox Labs\Wren` on every channel.
+4. **`appUserModelId`, defaulting to `bundleId`,** the same for every window and profile. Leave the key out: `vpk pack --aumid` passes `bundleId` too.
+5. **Notifications.** A CLSID of the app's own, derived from `bundleId`, which register sets up. `Wren_WindowsCopyAppIdentity` returns the ID and the CLSID, and `Wren_WindowsSetShortcutIdentity(path)` writes both onto a shortcut. Velopack creates the shortcuts before `--veloapp-install` runs (`install.rs`), so the install hook stamps them. On an update, `--veloapp-updated` runs before Velopack refreshes the shortcuts, and that refresh is expected to keep the CLSID, which is to verify.
+6. **Links opened while Wren is closed.** The runtime will make a first launch's URLs and files reach `on_open_urls`.
+7. **To adopt it:** rebundle with the new `wren bundle`, add `description` to the manifests, and delete `HKCU\Software\Chromium` and `Software\Multibox Labs\Wren (Dev)` from development machines by hand.
+
+**Done on our side:** Dev has its own `bundleId`, `dev.multibox.wren.dev`, and its own data folder, `Wren Dev`.
+
+**Still open:** performance and E2E runs use a Dev build with the data folder `Wren Perf`, so on Windows they share Dev's state key. Its preference hashes are keyed by profile folder name, so a run may reset a Dev build's protected settings. That only affects development machines; raise it with the runtime if it shows.
+
+**Answered** (from the runtime's code, not yet seen on Windows):
+
+- **Hooks run first.** The host's `wWinMain` handles `--type=` children, then `AttemptFastNotify`, which forwards only a launch with no switches. Then it loads `chrome.dll`, whose `ChromeMain` calls `WrenAppMain`. The process singleton forwards to a running copy only inside `Wren_Main`.
+  - So `windows_installer_hooks()` runs at the top of `run()` and exits before `wren::run`.
+  - Any `--veloapp-*` argument must end there. Past `Wren_Main`, the version argument would reach a running copy's `on_open_urls`.
+  - No crash handler starts on that path.
+- **Sandbox read access.** `LetAppContainersRunExecutable` checks on every launch and grants access on `current\`, which `MayGrantAccessOn` allows, and grants it again after an update replaces the folder. The install hook grants nothing.
+- **Relaunch.** `leave_relaunch_to_app` leaves `kWasRestarted` set, so the copy Velopack starts sees `relaunched` and restores the session. That holds only when the quit came from `relaunch()`, as decision 5 has it. After a plain quit, the next launch is a cold one, as on macOS.
+- **Child processes.** Sandboxed children die with the browser's job object. The crash handler holds `Wren.exe` and `chrome_elf.dll`, and exits with the browser (stage 1). Nothing lingering could block an update anyway: before swapping `current\`, Velopack's apply step kills every process still running from the install folder (`force_stop_package`). It then renames with retries, and puts the old folder back if the swap fails (`apply_windows_impl.rs`).
+
+## Where it lands
+
+- **`Cargo.toml`:** `velopack = "=1.2.161"` under `[target.'cfg(target_os = "windows")'.dependencies]`, the newest stable release, pinned to `vpk` 1.2.161, as the two must match. `vpk` is a .NET tool, so building the installer needs the .NET 8 SDK. `platform/README.md`: "A platform's crates stay in its folder".
+- **`src/main/platform/windows/updater/`,** replacing `updater.rs`. `platform/README.md`: "Each platform's implementation, under the same name in the platform's folder". It has these files:
+  - `mod.rs`: `Updater` over `UpdateManager`.
+    - **Threads.** Blocking calls run on a worker thread, and results come back through `MainThread::later`.
+    - **Checks.** A daily check uses `MainThread::after`.
+    - **Channel.** `ExplicitChannel` comes from `UpdaterOptions::beta`.
+    - **When it's `None`.** `start` answers `None` for a Dev build, or when `UpdateManager::new` fails because the copy isn't installed. That keeps `bun run build` output updater-free, as it is today.
+    - **Feed.** The URL is a constant, with the `WREN_UPDATE_URL` environment variable to test against a local feed.
+  - `hooks.rs`: the install, update and uninstall hooks. They will call the runtime's register, unregister and shortcut calls (decision 2) and touch nothing else of the registry. Until stage 5, each call is a `TODO(Wren Runtime)` comment naming the function, and the hooks do nothing.
+- **`src/main/platform/updater.rs`:** `install_as_app_quits` (decision 5), and `windows_installer_hooks()`, prefixed as a Windows-only hook. It returns whether the process should exit now, and macOS answers false. `src/main/lib.rs` `run()` calls it first. Remove the `expect(dead_code)` attributes on `UpdaterState` and `UpdaterOptions`, which then fail as intended.
+- **`src/main/updates.rs`:** `quit_committed` per decision 5. Nothing else changes, as Settings, About and the update card already work from `UpdaterState`.
+- **`scripts/velopack.ts`:** installs the pinned `vpk` and runs `vpk pack`, as `scripts/sparkle.ts` does for Sparkle. Its `pack` options:
+  - `--packId` from the manifest's `bundleId`, the version, `--packDir Wren` and `--mainExe Wren.exe`;
+  - `--channel stable` or `beta` (decision 3), the icon, the shortcuts and `--aumid` from `bundleId`;
+  - the sign template from `WREN_WINDOWS_SIGN_COMMAND` when it is set (decision 8);
+  - `--runtime win-<arch>`, as `vpk` takes the app for x86 otherwise, and `--noPortable`. `vpk` accepted the app without `--skipVeloAppCheck`.
+  - No `--icon` yet: it takes an `.ico`, and `branding/win/` has only PNGs, so `Setup.exe` has Velopack's icon. The shortcuts take `Wren.exe`'s.
+  - Velopack's licence reaches the notices through `crates()`, as the `velopack` crate's. `Update.exe` is the same project under the same licence.
+- **`scripts/installer.ts`, `bun run installer`:** makes `Setup.exe` and the packages from a built `Wren\` folder, as `bun run dmg` makes the disk image from `Wren.app`.
+- **`scripts/publish.ts`:** split into its shared steps (version, checks, GitHub release) and `scripts/publish/macos.ts` and `scripts/publish/windows.ts`, so neither half reads the other's tools. Windows writes `Wren-<version>-windows.json` for the site, as macOS writes `Wren-<version>.json`. It holds the full asset and each delta, with its feed (`stable` or `beta`), file name, hashes and size, in decision 3's fields. The site only adds the GitHub URL.
+- **`scripts/build.ts`:** pass `WREN_WINDOWS_SIGN_COMMAND` and `WREN_WINDOWS_TIMESTAMP_URL` to `wren bundle` as `--sign-command` and `--timestamp-url` on Windows.
+- **Docs:** Windows sections in `docs/publishing.md` (setup, publishing, testing an update locally) and the `vpk` prerequisite in `docs/development.md`. Tick the `WINDOWS_CHECKLIST.md` items as each stage lands.
+
+## Stages
+
+1. **An installer.**
+   - Add `velopack`, `windows_installer_hooks()` with hooks that do nothing yet (their `TODO(Wren Runtime)` comments, decision 2), `scripts/velopack.ts`, `bun run installer`, and Velopack's licence.
+   - Commit: `feat: build a Windows installer with Velopack`, with this plan.
+   - Ends with: `Setup.exe` installs to `%LOCALAPPDATA%\dev.multibox.wren\` with a Start menu shortcut. Wren runs from it, and uninstalling keeps `%LOCALAPPDATA%\Wren\`.
+2. **The updater.**
+   - Add `platform/windows/updater/`, decision 5's interface change on both platforms, and the local-feed test in `docs/publishing.md`.
+   - Commit: `feat: update Wren on Windows`.
+   - Ends with: a local feed offers a newer build, Settings and the card show its progress, and Restart installs it. A plain quit installs it too. Choosing Beta takes a beta, and choosing Stable never goes back.
+3. **Signing, switched off.**
+   - `scripts/build.ts` and `scripts/velopack.ts` take `WREN_WINDOWS_SIGN_COMMAND` and `WREN_WINDOWS_TIMESTAMP_URL` (decision 8). Document them in `docs/publishing.md`.
+   - Commit: `feat: sign Windows builds when a sign command is set`.
+   - Ends with: unset, builds are unsigned as before. Set to a command that only logs its arguments, it is run for the app's files, `Update.exe` and `Setup.exe`.
+4. **Publishing.**
+   - Split `publish.ts` and add the Windows half (decision 7), which writes `Wren-<version>-windows.json` and warns when unsigned. Add the publishing docs.
+   - Commit: `feat: publish Windows releases`.
+   - Ends with: `bun run publish --version X --dry-run` on the Windows laptop leaves `Setup.exe`, the full and delta packages and the `.json` in `target/publish/`, and they install and update from a local feed.
+5. **Wren Runtime's release.** Waits for it, and closes the plan.
+   - Move to the release and do "To adopt it" under "Wren Runtime". Replace every `TODO(Wren Runtime)`: register and stamp the shortcuts on install and update, unregister on uninstall. Settle which `documentTypes` Windows should open.
+   - Commit: `feat: register Wren with Windows on install`.
+   - Ends with: no `TODO(Wren Runtime)` left in the code. A fresh install is listed in Default Apps and Open With, and choosing it there makes `default_browser_state` say yes. An `.html` file opens in Wren, a link clicked while Wren is closed opens, and a pinned Wren shows one taskbar icon. Clicking a notification after quitting opens Wren. After uninstalling, Wren is gone from Default Apps.
+
+## Verification
+
+- **On the Windows laptop, every stage:** `bun run check`, `bun run test:cargo`, `bun run format`.
+- **Stage 2, on the Mac:** the same checks, because `macos/updater/` changes, plus Check for Updates… against a local Sparkle feed.
+- **Unit tests:** the quit decision in `updates.rs`, the mapping from Velopack's progress to `UpdaterState`, and the ordering of versions such as `1.2.0-beta.10` after `1.2.0-beta.9`.
+- **The user tries,** as each stage allows: install, run, quit, update and uninstall; an update that is a delta and one that is the full package; switching to Beta and back to Stable; and stage 5's list.
+- **Measure:** how long an install takes on quit, how long a relaunch with an update takes, and the delta size for a release with no Chromium change.
+- **Unverified until tried:**
+  - whether Velopack's shortcut refresh after an update keeps the notification CLSID;
+  - whether a delta applied to the wrong base fails cleanly and falls back to the full package. Decision 6 relies on the chain being whole.

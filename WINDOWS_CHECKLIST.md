@@ -169,11 +169,11 @@ Items deferred until after Plans 1–3 deliver a complete local Windows browser.
 - [ ] Fix Windows `launchApp` / `stopApp` in `scripts/platform.ts`: honour `background` and `newInstance` semantics for `scripts/page-run.ts`, and scope `stopApp` to the test bundle process rather than `taskkill /IM Wren.exe` (which would kill a user's installed Wren)
 - [ ] Run and fix any remaining Windows issues across all 5 scenarios in `bun run test:e2e` (`sidebar-drags`, `peeks`, `spaces`, `omnibox-find`, `downloads`) and `bun run test:perf`
 
-### Windows auto-updater (`src/main/platform/windows/updater.rs`)
+### Windows auto-updater (`src/main/platform/windows/updater/`, `.agent/plans/windows-updater.md`)
 
-- [ ] Choose a Windows update mechanism (e.g., Velopack, WinSparkle, MSIX App Installer, or custom updater)
+- [x] Choose a Windows update mechanism: Velopack, pinned in `Cargo.toml` and packed by `scripts/velopack.ts`
 - [ ] Implement `Updater` (`start`, `state`, `set_options`, `check`, `download`, `install_and_relaunch`) supporting stable and beta channels plus About page status
-- [ ] Add the chosen updater's licence to `scripts/notices.ts` and Settings Acknowledgements
+- [x] Add the chosen updater's licence to `scripts/notices.ts` and Settings Acknowledgements (the `velopack` crate's, through `crates()`, which `Update.exe` shares)
 
 ### Installer, code signing, and release publishing
 

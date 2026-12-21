@@ -61,6 +61,14 @@ pub struct UpdaterOptions {
     pub beta: bool,
 }
 
+/// Windows: what the installer asks of this launch. A launch that runs one of
+/// Velopack's hooks (installed, updated, uninstalling) ends here, before
+/// Wren_Main, and the process exits. Any other launch returns, for the app to
+/// start. Call it first, before anything else the app does.
+pub fn windows_installer_hooks() {
+    current::updater::windows_installer_hooks();
+}
+
 pub struct Updater(current::updater::Updater);
 
 impl Updater {
