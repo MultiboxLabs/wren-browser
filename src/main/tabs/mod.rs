@@ -404,16 +404,17 @@ fn run_move_target(runs: &[(usize, usize)], mine: usize, by: isize) -> Option<us
     })
 }
 
-/// Whether an address dropped on the sidebar may open: only a web address
-/// or a file's is let through.
-pub fn is_droppable(url: &str) -> bool {
+/// Whether an address from outside Wren may open: one dropped on the
+/// sidebar, or sent by another app or a launch (`windows::open_urls`). Only
+/// a web address or a file's is let through.
+pub fn opens_from_outside(url: &str) -> bool {
     ["https://", "http://", "file://"]
         .iter()
         .any(|scheme| url.starts_with(scheme))
 }
 
 /// A tab on `url`, shown, at `index` of the list and in `group` (None:
-/// none). The page puts what is dropped on it here (`is_droppable`).
+/// none). The page puts what is dropped on it here (`opens_from_outside`).
 pub fn open_at(
     state: &State,
     mt: MainThread,
@@ -422,7 +423,7 @@ pub fn open_at(
     index: usize,
     group: Option<TabGroup>,
 ) -> Result<(), Error> {
-    if !is_droppable(url) {
+    if !opens_from_outside(url) {
         return Err(Error::InvalidArgument);
     }
     add_at(state, mt, browser, url, index, group, true).map(drop)
@@ -691,16 +692,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn droppable_urls_allow_only_web_and_file_schemes() {
-        assert!(is_droppable("https://wrenbrowser.com"));
-        assert!(is_droppable("http://localhost:3000/test"));
-        assert!(is_droppable("file:///Users/test/doc.pdf"));
-        assert!(!is_droppable("chrome://settings"));
-        assert!(!is_droppable("wren://migrate"));
-        assert!(!is_droppable("javascript:alert(1)"));
-        assert!(!is_droppable("data:text/html,hi"));
-        assert!(!is_droppable("mailto:hello@example.com"));
-        assert!(!is_droppable(""));
+    fn only_web_and_file_urls_open_from_outside() {
+        assert!(opens_from_outside("https://wrenbrowser.com"));
+        assert!(opens_from_outside("http://localhost:3000/test"));
+        assert!(opens_from_outside("file:///Users/test/doc.pdf"));
+        assert!(!opens_from_outside("chrome://settings"));
+        assert!(!opens_from_outside("wren://migrate"));
+        assert!(!opens_from_outside("javascript:alert(1)"));
+        assert!(!opens_from_outside("data:text/html,hi"));
+        assert!(!opens_from_outside("mailto:hello@example.com"));
+        assert!(!opens_from_outside(""));
     }
 
     #[test]

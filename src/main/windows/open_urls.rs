@@ -1,5 +1,8 @@
-// What macOS asks the app to open: a link clicked in another app while Wren
-// is the default browser, or a page opened with it. Each opens where
+// What the system asks the app to open: a link clicked in another app while
+// Wren is the default browser, or a page opened with it, and on Windows the
+// URLs and files Wren was launched with. Only web and file addresses open
+// (`tabs::opens_from_outside`), as Windows passes a launch's URLs of any
+// scheme. Each opens where
 // Settings says: in a Mini Wren of its own (mini_wren/from_apps.rs), which
 // goes back to the app that sent it as it closes, or in a new tab of the
 // window the user browses in (held_tabs.rs).
@@ -13,23 +16,27 @@ use super::mini_wren::HeldMiniWren;
 use crate::app::State;
 use crate::db::LinksFromApps;
 use crate::platform::RunningApp;
-use crate::windows;
+use crate::{tabs, windows};
 
 /// Opens `request`'s URLs where Settings says, now or once the app can: in
 /// Mini Wren, going back to the app that sent them as each closes if it is
 /// known, or in new tabs. Settings that can't be read open them in Mini
 /// Wren, as they do by default.
 pub fn open_urls(state: &Rc<State>, mt: MainThread, request: &OpenURLsRequest) {
+    let urls = request
+        .urls
+        .iter()
+        .filter(|url| tabs::opens_from_outside(url));
     let opens_in = state
         .db
         .settings()
         .map(|settings| settings.links_from_apps)
         .unwrap_or_default();
     if opens_in == LinksFromApps::Tab {
-        return held_tabs::hold(state, mt, request.urls.iter().cloned());
+        return held_tabs::hold(state, mt, urls.cloned());
     }
     let return_to = sender(request);
-    let pages = request.urls.iter().map(|url| HeldMiniWren {
+    let pages = urls.map(|url| HeldMiniWren {
         url: url.clone(),
         return_to: return_to.clone(),
     });

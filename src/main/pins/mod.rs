@@ -142,7 +142,7 @@ pub fn add_address(
     target: PinTarget,
     index: Option<usize>,
 ) -> Result<PinId, String> {
-    if !tabs::is_droppable(url) {
+    if !tabs::opens_from_outside(url) {
         return Err("Only a web address or a file's can be pinned.".into());
     }
     let to = target.resolve(state, place)?;
