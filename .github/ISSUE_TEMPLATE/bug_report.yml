@@ -15,10 +15,10 @@ body:
     validations:
       required: true
   - type: input
-    id: macos
+    id: system
     attributes:
-      label: macOS version
-      placeholder: macOS 26.1
+      label: macOS or Windows version
+      placeholder: macOS 26.1, or Windows 11 24H2
     validations:
       required: true
   - type: textarea
@@ -39,4 +39,4 @@ body:
     id: logs
     attributes:
       label: Crash report or screenshot
-      description: For a crash, the report from Console, under Crash Reports. Remove anything private first.
+      description: For a crash on a Mac, the report from Console, under Crash Reports. On Windows, the Application Error from Event Viewer, under Windows Logs, then Application. Remove anything private first.

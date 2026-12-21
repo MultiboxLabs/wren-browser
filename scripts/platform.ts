@@ -67,6 +67,16 @@ export function windowsSignCommand(): string | undefined {
   return process.env.WREN_WINDOWS_SIGN_COMMAND || undefined;
 }
 
+/**
+ * Unzips `zip` into the folder `into`: with `unzip` on macOS, and on Windows
+ * with its own tar, which reads zips. Git's GNU tar, often first on PATH
+ * there, doesn't.
+ */
+export async function extractZip(zip: string, into: string) {
+  if (isWindows) await $`${join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")} -xf ${zip} -C ${into}`;
+  else await $`unzip -q ${zip} -d ${into}`;
+}
+
 /** Arguments to `wren bundle` for the active platform. */
 export function bundleArgs({
   artifact,

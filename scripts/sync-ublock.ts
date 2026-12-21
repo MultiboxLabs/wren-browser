@@ -18,6 +18,7 @@ import { mkdir, mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { parseArgs } from "util";
+import { extractZip } from "./platform";
 
 /** The ID the author's key gives the release's .crx. */
 const AUTHOR_ID = "fkgkibajhfbepljeaefdnfnegdcjomkh";
@@ -77,7 +78,7 @@ try {
   const unpacked = join(folder, "uBlock0");
   await Bun.write(zip, archive(crx));
   await mkdir(unpacked);
-  await $`unzip -q ${zip} -d ${unpacked}`;
+  await extractZip(zip, unpacked);
 
   const manifestPath = join(unpacked, "manifest.json");
   const manifest = (await Bun.file(manifestPath).json()) as { version: string; update_url?: string };
