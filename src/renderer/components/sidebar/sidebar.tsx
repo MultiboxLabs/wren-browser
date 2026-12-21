@@ -307,7 +307,9 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
   const nativeButtons = hasNativeWindowButtons();
 
   return (
-    <div ref={area} className="relative flex h-full flex-col">
+    // Without the in-sidebar toolbar row (Windows), pad the top while floating
+    // so the address field sits 8px from the panel's top, left, and right edges.
+    <div ref={area} className={cn("relative flex h-full flex-col", !nativeButtons && !open && "pt-2")}>
       {nativeButtons && (
         <div className="flex h-10 shrink-0 items-center">
           <div className="w-[max(0px,calc(var(--window-buttons)-8px))] shrink-0" />

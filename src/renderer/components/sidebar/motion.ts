@@ -94,9 +94,14 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
     to(shown, presentation === "hidden" ? 0 : 1);
   }, [presentation]);
 
+  const nativeButtons = hasNativeWindowButtons();
   // As wide as it is shown: the docked width, and the Library's rail.
   const shownWidth = useTransform(() => sidebarWidth.get() + LIBRARY_RAIL * rail.get());
   const floatingInset = useTransform(() => FLOATING_INSET * floating.get());
+  // Where a caption bar sits above the content area (Windows), the floating
+  // panel reaches up by FLOATING_INSET to mirror its overhang past the page's
+  // left and bottom edges while staying clear of the 28px caption buttons.
+  const floatingTop = useTransform(() => (nativeButtons ? FLOATING_INSET : -FLOATING_INSET) * floating.get());
   // Floating, it is as wide again as its left padding, to pad its right:
   // as its fill is, at once, over the gap the page takes as it floats.
   const padding = useTransform(() => PADDING * fill.get());
@@ -113,7 +118,7 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
      */
     box: {
       left: useTransform(() => hiddenLeft.get() + (floatingInset.get() - hiddenLeft.get()) * shown.get()),
-      top: floatingInset,
+      top: floatingTop,
       bottom: floatingInset,
       width: useTransform(() => shownWidth.get() + padding.get()),
       paddingRight: padding

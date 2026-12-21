@@ -15,6 +15,8 @@ import { type ExtensionAction, extensions } from "@/ipc";
 import { Anchor } from "@/components/ui/anchor";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
+import { hasNativeWindowButtons } from "@/utils/platform";
+import { cn } from "@/utils/cn";
 import { address, isNewTab } from "@/utils/url";
 import { useExtensionActions, useShowing } from "@/state/browser";
 import { strings } from "@/strings";
@@ -47,7 +49,10 @@ export function AddressField({
     // buttons light themselves.
     <div
       ref={ref}
-      className="no-drag mt-0.5 flex h-9 shrink-0 items-center rounded-field bg-fill pr-1 text-fg-2 has-[>[role=button]:hover]:bg-hover has-[>[role=button]:active]:bg-pressed"
+      className={cn(
+        "no-drag flex h-9 shrink-0 items-center rounded-field bg-fill pr-1 text-fg-2 has-[>[role=button]:hover]:bg-hover has-[>[role=button]:active]:bg-pressed",
+        hasNativeWindowButtons() && "mt-0.5"
+      )}
     >
       <div
         role="button"
