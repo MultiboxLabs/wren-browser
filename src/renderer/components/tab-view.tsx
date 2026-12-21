@@ -22,7 +22,6 @@ import { FindBar } from "./find-bar";
 import { LinkStatus } from "./link-status";
 import { LoadingBar } from "./loading-bar";
 import { LoadingLine } from "./loading-line";
-import { PageUnder } from "./page-under";
 import { useClosingPeek } from "./peek/closing";
 import { PEEK_FRAME, PeekCover } from "./peek/peek";
 import { DropHalf, type HalfOf, SplitDrop, useSplitPreview } from "./split-drop";
@@ -480,7 +479,7 @@ const TabSlot = memo(function TabSlot({
           className={cn("relative min-h-0 flex-1", bar ? "rounded-b-[inherit]" : "rounded-[inherit]")}
         >
           {/* Its colour until it draws (card.css), a peek's its own (peek/peek.css). */}
-          <PageUnder hidden={hidden} peek={inFront} />
+          <div className={cn("page-under", inFront && "peek-under")} />
           <wren-view data-id={`tab-${id}`} hidden={hidden} className="absolute inset-0 block rounded-[inherit]" />
           {!hidden && <TabOverlays id={id} surface={surface} line={inFront} />}
           {!hidden && active && <FindBar tab={id} />}
