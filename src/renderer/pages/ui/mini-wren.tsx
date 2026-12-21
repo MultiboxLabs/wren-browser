@@ -1,9 +1,10 @@
 // Mini Wren, a small window for one page, with no sidebar: a page's popup
 // (a sign-in, a payment), an extension's popup window, an app's window, a
 // link from another app, or New Mini Wren. Its toolbar is its title bar:
-// the window's buttons, back and forward once the page has somewhere to go,
-// a field with the page's address, and a button that moves the page to a
-// tab of a window the user browses in (⌘O, File's Open as Tab), with a menu
+// the window's buttons (on Windows, in a row above the rest, after the page's
+// icon and title), back and forward once the page has somewhere to go, a
+// field with the page's address, and a button that moves the page to a tab
+// of a window the user browses in (⌘O, File's Open as Tab), with a menu
 // beside it of every space to move it to instead. Then the page, edge to
 // edge. A click on the address, Open Command Bar or New Tab opens the omnibox
 // for the page, in the middle of the window. A page the button moves to
@@ -26,6 +27,7 @@ import { useEffect } from "react";
 import { appWindow, browser, type BrowserTab, hasApp, type WindowMiniWren } from "@/ipc";
 import { ReloadButton } from "@/components/address/navigation";
 import { PageInfoButton } from "@/components/address/page-info";
+import { Favicon } from "@/components/favicon";
 import { Omnibox } from "@/components/omnibox/omnibox";
 import { useShownOmnibox } from "@/components/omnibox/shown";
 import { ProfileMoveDialog } from "@/components/profile-move-dialog";
@@ -138,10 +140,12 @@ function useWindowButtons(onNewTabPage: boolean | undefined) {
 }
 
 // The window's title bar, with the window's blur showing through it. A
-// press that misses its controls moves the window. It leaves the window's
-// buttons their room at its left, and as much again after them as there is
-// before. The app makes the window as much taller than the page asked as
-// this is (TOOLBAR, windows/mini_wren/mod.rs), so change the two together.
+// press that misses its controls moves the window. On macOS it leaves the
+// window's buttons their room at its left, and as much again after them as
+// there is before. On Windows they are in a caption row above it, so the
+// address keeps the window's whole width. The app makes the window as much
+// taller than the page asked as this is (TOOLBAR and CAPTION,
+// windows/mini_wren/mod.rs), so change them together.
 function Toolbar({
   tab,
   target,
@@ -155,18 +159,37 @@ function Toolbar({
 }) {
   const nativeButtons = hasNativeWindowButtons();
   return (
-    <header
-      onContextMenu={onTitleBarContextMenu}
-      className={cn(
-        "drag flex h-10 shrink-0 items-center gap-1.5 border-b border-separator",
-        nativeButtons ? "pr-1.5 pl-[calc(var(--window-buttons)+12px)]" : "pr-0 pl-2"
-      )}
-    >
-      {(tab?.canGoBack || tab?.canGoForward) && <History tab={tab} />}
-      <AddressField tab={tab} onOpenCommandBar={onOpenCommandBar} />
-      <OpenButton disabled={!tab} target={target} />
-      <WindowControls className="h-full" />
+    <header onContextMenu={onTitleBarContextMenu} className="drag shrink-0 border-b border-separator">
+      {!nativeButtons && <Caption tab={tab} />}
+      <div
+        className={cn(
+          // 40px with the header's hairline.
+          "flex h-[39px] items-center gap-1.5 pr-1.5",
+          nativeButtons ? "pl-[calc(var(--window-buttons)+12px)]" : "pl-1.5"
+        )}
+      >
+        {(tab?.canGoBack || tab?.canGoForward) && <History tab={tab} />}
+        <AddressField tab={tab} onOpenCommandBar={onOpenCommandBar} />
+        <OpenButton disabled={!tab} target={target} />
+      </div>
     </header>
+  );
+}
+
+// The row atop the toolbar on Windows, as its title bars are: the page's icon
+// and title at the left, and the window's buttons at the right.
+function Caption({ tab }: { tab?: BrowserTab }) {
+  return (
+    <div className="flex h-8 items-center gap-2 pl-3">
+      {tab && (
+        <>
+          <Favicon url={tab.url} icon={tab.favicon} />
+          <span className="min-w-0 truncate text-subtitle text-fg">{tab.title}</span>
+        </>
+      )}
+      <div className="flex-1" />
+      <WindowControls />
+    </div>
   );
 }
 

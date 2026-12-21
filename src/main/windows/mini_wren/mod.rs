@@ -36,14 +36,22 @@ use crate::app::State;
 use crate::db::SpaceId;
 use crate::ipc;
 use crate::menus;
-use crate::platform::{Backdrop, PopupContent};
+use crate::platform::{self, Backdrop, PopupContent};
 use crate::tabs;
 use crate::windows::{self, BrowserWindow, Kind, MiniWren, Place, WindowId};
 
-/// The height of a Mini Wren's toolbar, in points, which the page draws
-/// above its page (pages/ui/mini-wren.tsx). The size a page asks for is its
-/// own, so the window is this much taller.
-const TOOLBAR: f64 = 40.0;
+/// The height of the row the page draws the window's buttons in, atop a
+/// Mini Wren's toolbar, where the platform has none of its own to put in it.
+const CAPTION: f64 = if platform::HAS_NATIVE_WINDOW_BUTTONS {
+    0.0
+} else {
+    32.0
+};
+
+/// The height of a Mini Wren's toolbar, in points, its `CAPTION` in it,
+/// which the page draws above its page (pages/ui/mini-wren.tsx). The size a
+/// page asks for is its own, so the window is this much taller.
+const TOOLBAR: f64 = CAPTION + 40.0;
 
 /// The size of a Mini Wren's page that asked for none.
 const PAGE_SIZE: (f64, f64) = (800.0, 600.0);
@@ -61,7 +69,7 @@ const SCREEN_MARGIN: f64 = 20.0;
 /// page asks to be: room for the window's buttons, some of the address, and
 /// the button that opens the page as a tab with its key and its menu of
 /// spaces.
-pub(super) const MINI_WREN_MIN_SIZE: (f64, f64) = (400.0, 160.0);
+pub(super) const MINI_WREN_MIN_SIZE: (f64, f64) = (400.0, CAPTION + 160.0);
 
 /// Where a Mini Wren's window goes.
 enum MiniWrenPosition {
