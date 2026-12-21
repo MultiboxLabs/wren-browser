@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { useAnswerKeys } from "@/components/ui/answer-keys";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
+import { hasNativeWindowButtons } from "@/utils/platform";
 import { strings } from "@/strings";
 import { GoButton } from "./go-button";
 import { rise } from "./rise";
@@ -70,11 +71,14 @@ export function Split({
           It runs on past the window's right edge, farther than a step slides
           (`SLIDE`, onboarding.tsx), so a step sliding in or out never shows
           the window bare beside it; its padding keeps what is in it where it
-          would be. */}
+          would be. On platforms that draw window controls in the page, leave
+          room at the top so scrolling lists and the icon picker stay clear of
+          them. */}
       <motion.div
         {...rise(1)}
         className={cn(
           "no-drag -mr-8 flex min-w-0 flex-1 flex-col justify-center border-l border-(--onboarding-divider) bg-fill pr-20 pl-12",
+          !hasNativeWindowButtons() && "pt-10",
           panelClassName
         )}
       >

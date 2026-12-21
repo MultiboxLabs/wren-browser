@@ -180,7 +180,6 @@ function Steps({
       onContextMenu={onTitleBarContextMenu}
       className="drag relative h-full overflow-clip"
     >
-      <WindowControls maximizable={false} className="fixed top-0 right-0 z-20 h-10" />
       <AnimatePresence mode="wait" initial={false} custom={at.direction}>
         <motion.div
           key={at.index}
@@ -208,6 +207,9 @@ function Steps({
           />
         </motion.div>
       </AnimatePresence>
+      {/* After the step so its no-drag region punches out the caption buttons
+          after the step's inherited drag area covers the window. */}
+      <WindowControls maximizable={false} className="fixed top-0 right-0 z-20 h-10" />
     </div>
   );
 }
