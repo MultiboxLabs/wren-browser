@@ -32,7 +32,7 @@
     "com.apple.developer.web-browser.public-key-credential"
   ],
   "resources": ["extensions/uBlock0.crx", "extensions/wren-components", "dist/LICENSES"],
-  "wren": "0.8.0",
+  "wren": "0.8.1",
   "frameworks": ["Frameworks/Sparkle.framework"],
   "infoPlist": {
     "SUEnableAutomaticChecks": true,
