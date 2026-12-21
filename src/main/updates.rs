@@ -1,9 +1,10 @@
 // The app's updates. The platform's updater (platform/updater.rs) checks
 // and downloads. Settings, Chromium's About page and each window's update
 // card show what it is doing. This answers Check for Updates…
-// and hands the relaunch to the updater, which installs the update before
-// it launches the app again. It is also told, as the app starts, whether the
-// version is new since the last run, which the windows show.
+// and, as the app quits, has the updater install the update, handing it the
+// relaunch, so it launches the app again once it has. It is also told, as
+// the app starts, whether the version is new since the last run, which the
+// windows show.
 //
 // A download shows in the card only when the card offered the update, or
 // the user asked by Check for Updates…: with Automatic Updates on, updates
@@ -202,17 +203,19 @@ impl Updates {
         }
     }
 
-    /// The quit can no longer be cancelled. A relaunch with an update ready
-    /// is the updater's: it installs the update, then launches the app. A
-    /// plain quit leaves the update to the updater too, which installs it
-    /// once the app has quit, without launching it.
+    /// The quit can no longer be cancelled. With an update ready, the
+    /// updater installs it once the app has quit, and on a relaunch, launches
+    /// the app again.
     pub fn quit_committed(&self, mt: MainThread) {
-        if let Some(updater) = &*self.updater.borrow()
-            && matches!(updater.state(), UpdaterState::Ready { .. })
-            && mt.is_relaunching()
-            && mt.leave_relaunch_to_app().is_ok()
-        {
-            updater.install_and_relaunch();
+        let Some(updater) = &*self.updater.borrow() else {
+            return;
+        };
+        let ready = matches!(updater.state(), UpdaterState::Ready { .. });
+        let install = quit_install(ready, mt.is_relaunching(), || {
+            mt.leave_relaunch_to_app().is_ok()
+        });
+        if let Some(relaunch) = install {
+            updater.install_as_app_quits(relaunch);
         }
     }
 
@@ -283,6 +286,24 @@ fn shown_for(
         progress,
         installed,
     }
+}
+
+// What the updater does with an update as the app quits: nothing (None), or
+// install it, and launch the app again (true) or not. The relaunch is taken
+// from Chromium (`take_relaunch`) only with an update ready. If it can't be,
+// Chromium launches this version again, and the update waits.
+fn quit_install(
+    ready: bool,
+    relaunching: bool,
+    take_relaunch: impl FnOnce() -> bool,
+) -> Option<bool> {
+    if !ready {
+        return None;
+    }
+    if !relaunching {
+        return Some(false);
+    }
+    take_relaunch().then_some(true)
 }
 
 fn options(settings: &Settings) -> UpdaterOptions {
@@ -441,6 +462,25 @@ mod tests {
         });
         assert_eq!(failed.status, UpdateStatus::Failed);
         assert_eq!(failed.message.as_deref(), Some("network"));
+    }
+
+    #[test]
+    fn quit_installs_a_ready_update_and_takes_the_relaunch_only_for_it() {
+        let taken = Cell::new(0);
+        let take = |ok: bool| {
+            let taken = &taken;
+            move || {
+                taken.set(taken.get() + 1);
+                ok
+            }
+        };
+        assert_eq!(quit_install(false, true, take(true)), None);
+        assert_eq!(quit_install(false, false, take(true)), None);
+        assert_eq!(quit_install(true, false, take(true)), Some(false));
+        assert_eq!(taken.get(), 0);
+        assert_eq!(quit_install(true, true, take(true)), Some(true));
+        assert_eq!(quit_install(true, true, take(false)), None);
+        assert_eq!(taken.get(), 2);
     }
 
     #[test]

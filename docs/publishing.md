@@ -183,7 +183,9 @@ The site builds the feed, in the wrenbrowser.com repository. It writes one item 
 
 ## Testing an update locally
 
-To try an update without publishing, serve a feed from your Mac:
+To try an update without publishing, serve a feed from your own machine.
+
+### On a Mac
 
 1. Make two builds at two versions. Bundle them outside the repository so they don't replace `Wren.app`, each from a copy of `wren-app.dev.json`, with a higher `version` and `build` in one.
 2. Zip the newer build into a folder, and write its feed with `Frameworks/bin/generate_appcast --account wren --download-url-prefix http://127.0.0.1:8123/ <folder>`.
@@ -200,6 +202,25 @@ done
 sqlite3 ~/Library/Application\ Support/Wren\ Dev/wren.sqlite \
   "UPDATE settings SET value = '\"0.1.0\"' WHERE key = 'lastVersion'"
 ```
+
+### On Windows
+
+Only a copy the installer put in place has an updater, so the test installs Wren. It is Stable, and it shares Stable's data.
+
+1. Build Stable with `bun run build --channel stable`, and pack it into a folder of its own with `bun run installer --output <folder>`.
+2. Run the folder's `dev.multibox.wren-stable-Setup.exe`, which installs that version and opens it. Quit it.
+3. Raise `version` in `wren-app.json` and `Cargo.toml`, then build and pack again into the same folder. `vpk` adds the newer full package to the folder's `releases.stable.json`, with a delta from the older one, and replaces `Setup.exe` with the newer version's. Put both versions back afterwards.
+4. Serve the folder with `python -m http.server 8123 --bind 127.0.0.1`.
+5. Open the older version, pointed at the feed, from PowerShell:
+
+   ```powershell
+   $env:WREN_UPDATE_URL = "http://127.0.0.1:8123/"
+   & "$env:LOCALAPPDATA\dev.multibox.wren\current\Wren.exe"
+   ```
+
+   It checks 10 seconds after it opens, or when you choose Check for Updates…. With Automatic Updates on, it downloads what it finds. Restart installs the update and opens the new version, and quitting installs it without opening it.
+
+The feed's `FileName`s can be bare names, as `vpk` writes them, or full URLs, as the site's are. To try a full URL, change one to `http://127.0.0.1:8123/<name>`. Afterwards, uninstall Wren in Settings › Apps, which keeps `%LOCALAPPDATA%\Wren\`.
 
 ## Updating Sparkle
 

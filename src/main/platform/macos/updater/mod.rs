@@ -115,7 +115,7 @@ impl Updater {
         let mtm = MainThreadMarker::new()?;
         let bundle = NSBundle::mainBundle();
         // The manifest's, or a user default's, to test against a feed of
-        // one's own (updates.md, "Testing an update on your Mac").
+        // one's own (docs/publishing.md, "Testing an update locally").
         let feed = bundle
             .objectForInfoDictionaryKey(ns_string!("SUFeedURL"))
             .is_some()
@@ -209,13 +209,15 @@ impl Updater {
         }
     }
 
-    pub fn install_and_relaunch(&self) -> bool {
-        let ready = self.shared.ready.borrow_mut().take();
-        let Some(reply) = ready else {
-            return false;
-        };
-        answer(reply, INSTALL);
-        true
+    pub fn install_as_app_quits(&self, relaunch: bool) {
+        // A plain quit leaves Sparkle's question unanswered, and Sparkle
+        // installs the update as the app quits, without launching it.
+        if !relaunch {
+            return;
+        }
+        if let Some(reply) = self.shared.ready.borrow_mut().take() {
+            answer(reply, INSTALL);
+        }
     }
 }
 

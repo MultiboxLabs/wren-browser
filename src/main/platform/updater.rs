@@ -1,6 +1,7 @@
-// The app's own updates, by the platform's updater (Sparkle on macOS). It
-// checks on a schedule of its own and draws nothing of its own: what it is
-// doing is an `UpdaterState`, which the app shows (updates.rs).
+// The app's own updates, by the platform's updater (Sparkle on macOS,
+// Velopack on Windows). It checks on a schedule of its own and draws
+// nothing of its own: what it is doing is an `UpdaterState`, which the app
+// shows (updates.rs).
 
 use serde::Serialize;
 use wren::MainThread;
@@ -8,13 +9,6 @@ use wren::MainThread;
 use super::current;
 
 /// What the updater is doing.
-#[cfg_attr(
-    target_os = "windows",
-    expect(
-        dead_code,
-        reason = "Windows has no updater yet (WINDOWS_CHECKLIST.md)"
-    )
-)]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "phase", rename_all = "camelCase")]
 pub enum UpdaterState {
@@ -31,8 +25,7 @@ pub enum UpdaterState {
         version: String,
         progress: Option<f32>,
     },
-    /// Downloaded: installed as the app quits, or by
-    /// `install_and_relaunch`.
+    /// Downloaded, to install as the app quits (`install_as_app_quits`).
     Ready {
         version: String,
     },
@@ -46,13 +39,6 @@ pub enum UpdaterState {
 }
 
 /// What the user chose in Settings.
-#[cfg_attr(
-    target_os = "windows",
-    expect(
-        dead_code,
-        reason = "Windows has no updater yet (WINDOWS_CHECKLIST.md)"
-    )
-)]
 #[derive(Clone, Copy, Debug)]
 pub struct UpdaterOptions {
     /// Downloads what it finds, without asking.
@@ -102,10 +88,11 @@ impl Updater {
         self.0.download();
     }
 
-    /// Installs the update that is ready, and launches the app again once it
-    /// has quit. Only as the app quits to relaunch (`App::quit_committed`),
-    /// once the relaunch is the app's. False if no update is ready.
-    pub fn install_and_relaunch(&self) -> bool {
-        self.0.install_and_relaunch()
+    /// Installs the update that is ready once the app has quit, and with
+    /// `relaunch`, launches the app again. Only as the quit is committed
+    /// (`App::quit_committed`), and with `relaunch` only once the relaunch is
+    /// the app's. Nothing if no update is ready.
+    pub fn install_as_app_quits(&self, relaunch: bool) {
+        self.0.install_as_app_quits(relaunch);
     }
 }

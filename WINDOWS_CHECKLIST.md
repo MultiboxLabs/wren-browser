@@ -172,7 +172,7 @@ Items deferred until after Plans 1–3 deliver a complete local Windows browser.
 ### Windows auto-updater (`src/main/platform/windows/updater/`, `.agent/plans/windows-updater.md`)
 
 - [x] Choose a Windows update mechanism: Velopack, pinned in `Cargo.toml` and packed by `scripts/velopack.ts`
-- [ ] Implement `Updater` (`start`, `state`, `set_options`, `check`, `download`, `install_and_relaunch`) supporting stable and beta channels plus About page status
+- [ ] Implement `Updater` (`start`, `state`, `set_options`, `check`, `download`, `install_as_app_quits`) supporting stable and beta channels plus About page status
 - [x] Add the chosen updater's licence to `scripts/notices.ts` and Settings Acknowledgements (the `velopack` crate's, through `crates()`, which `Update.exe` shares)
 
 ### Installer, code signing, and release publishing

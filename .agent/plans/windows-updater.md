@@ -2,13 +2,15 @@
 
 ## Progress and current state
 
-- **Status:** in progress, stage 1 done.
+- **Status:** in progress, stage 1 done, stage 2 written, with the Mac checks still to run.
+- **Stage 2, seen on the Windows laptop** (one `--quick` Stable build packed as 0.10.0, 0.10.1 and 0.10.2, served with full URLs): the check came 10 s after launch, and the delta downloaded and became the full package in about 85 s. A plain quit installed 0.10.1 without reopening Wren. The user clicked Restart on 0.10.2: it installed, and Velopack opened Wren again. Not seen: a session coming back after Restart, switching to Beta and back, About, and the full-package fallback.
 - **Commits:** `93b6d01` (Dev's own `bundleId`, which this plan needs), stage 1.
+- **Found in stage 2:** Velopack 1.2.161 names a downloaded package by its `FileName`, so decision 3's URLs would fail. Upstream's `local_package_path` fixes it, but isn't released. Until it is, `updater/feed.rs` hands Velopack the last part of each name and downloads from the URL. Implementing that source needs the crate's `public-utils` feature.
 - **Stage 1, seen on the Windows laptop** (a `--quick` Stable build): `Setup.exe` installed, ran the install hook in 3.1 s, and started Wren from `current\`. The shortcut carries `dev.multibox.wren`. The runtime granted both read capabilities on `current\`. Uninstalling removed the folder, shortcut and uninstall entry, and kept `%LOCALAPPDATA%\Wren\`. Not seen: the taskbar with Wren pinned.
 - **Found, not caused by this plan:**
   - **Unsandboxed network service.** It starts with `--service-sandbox-type=none`, from the uninstalled `Wren\` folder too, and even with `--enable-features=NetworkServiceSandbox`. A question for Wren Runtime.
-  - **Slow exit.** After its windows close, the browser process takes about 20.6 s to exit, about 15 s after its children (5.5 s). The crash handler exits with it. Stage 2 finds out why, since a relaunch for an update waits on it.
-- **Next step:** stage 2. Stages 1 to 4 don't wait on Wren Runtime. Where they would call what it is adding, the code has a `TODO(Wren Runtime)` comment instead. Stage 5 replaces each one, and the plan stays open until it has.
+  - **Slow exit.** After its windows close, the browser process took about 20.6 s to exit in stage 1, about 15 s after its children (5.5 s). In stage 2, on a profile with no tabs, it took 2.9 to 3.7 s. Watch for it on a profile in use, since a relaunch for an update waits on it.
+- **Next step:** run stage 2's checks on the Mac, and Check for Updates… against a local Sparkle feed. Then stage 3. Stages 1 to 4 don't wait on Wren Runtime. Where they would call what it is adding, the code has a `TODO(Wren Runtime)` comment instead. Stage 5 replaces each one, and the plan stays open until it has.
 
 ## Goal and non-goals
 
@@ -45,10 +47,10 @@ This plan adds:
 3. **The site serves the feed, in Velopack's format.** The URL is `https://wrenbrowser.com/updates/windows-x64/`, with the channels `stable` and `beta`. The architecture is in the path, so an arm64 build can get a folder of its own later.
    - **What the updater fetches.** `HttpSource` fetches `<base>/releases.<channel>.json?localVersion=…&id=…&stagingId=…`. The query can be ignored, so static files work.
    - **The site builds both files from `releases.ts`,** as it builds `appcast.xml`. Each is `{ "Assets": [ … ] }`, and each asset has `PackageId`, `Version` (semver, such as `1.2.0-beta.1`), `Type` (`Full` or `Delta`), `FileName`, `SHA1`, `SHA256`, `Size`, `NotesMarkdown` and `NotesHtml` (both can be empty).
-   - **`FileName` is the asset's absolute GitHub release URL.** `HttpSource` joins it to the base, so an absolute URL stands as it is. The local copy takes only the last part of the name (`local_package_path` in Velopack's `manager.rs`). So the site needs no redirects.
+   - **`FileName` is the asset's absolute GitHub release URL.** `HttpSource` joins it to the base, so an absolute URL stands as it is. The local copy takes only the last part of the name (`updater/feed.rs`, until Velopack's `local_package_path` is released). So the site needs no redirects.
    - **Pulling a release.** Removing an entry pulls the release, as on macOS.
 4. **Updates install only as Wren quits or relaunches.** Set `set_auto_apply_on_startup(false)`, as Sparkle never installs at launch. Otherwise, a launch with an update waiting would extract hundreds of megabytes before any window shows.
-5. **`Updater::install_and_relaunch()` becomes `install_as_app_quits(relaunch: bool) -> bool`.** Velopack has to be told about a plain quit, which Sparkle handles by itself. On macOS, `relaunch: false` returns true and does nothing. `updates::quit_committed` calls it whenever an update is ready, and passes `relaunch: true` only once `leave_relaunch_to_app` succeeds. If the relaunch can't be taken over, it installs nothing, because Chromium is relaunching the old copy.
+5. **`Updater::install_and_relaunch()` becomes `install_as_app_quits(relaunch: bool)`.** Velopack has to be told about a plain quit, which Sparkle handles by itself. It returns nothing, as no caller read the old `bool`. On macOS, `relaunch: false` does nothing. `updates::quit_committed` calls it whenever an update is ready, and passes `relaunch: true` only once `leave_relaunch_to_app` succeeds. If the relaunch can't be taken over, it installs nothing, because Chromium is relaunching the old copy.
 6. **Deltas form a chain, one link per release in each feed.** A Velopack delta has no "from" field. `check_for_updates` takes every delta newer than the installed version, up to the newest full release, and applies them in order. A copy five releases behind downloads five deltas, unless the full package is cheaper.
    - **That replaces macOS's three patches.** On macOS, each patch goes straight from one of the last three releases to the new one. Here no release-count limit is needed, as long as every link is in the feed.
    - **Stable feed:** each release's delta is from the previous stable release.
@@ -88,16 +90,17 @@ This plan adds:
 
 ## Where it lands
 
-- **`Cargo.toml`:** `velopack = "=1.2.161"` under `[target.'cfg(target_os = "windows")'.dependencies]`, the newest stable release, pinned to `vpk` 1.2.161, as the two must match. `vpk` is a .NET tool, so building the installer needs the .NET 8 SDK. `platform/README.md`: "A platform's crates stay in its folder".
+- **`Cargo.toml`:** `velopack = "=1.2.161"`, with `public-utils` for `feed.rs`, under `[target.'cfg(target_os = "windows")'.dependencies]`, the newest stable release, pinned to `vpk` 1.2.161, as the two must match. `vpk` is a .NET tool, so building the installer needs the .NET 8 SDK. `platform/README.md`: "A platform's crates stay in its folder".
 - **`src/main/platform/windows/updater/`,** replacing `updater.rs`. `platform/README.md`: "Each platform's implementation, under the same name in the platform's folder". It has these files:
   - `mod.rs`: `Updater` over `UpdateManager`.
-    - **Threads.** Blocking calls run on a worker thread, and results come back through `MainThread::later`.
-    - **Checks.** A daily check uses `MainThread::after`.
+    - **Threads.** Blocking calls run on a worker thread, and results come back through `wren::post_to_main_thread`.
+    - **Checks.** 10 s after start, then daily, by `MainThread::after`. An update downloaded in an earlier run shows as ready at start.
     - **Channel.** `ExplicitChannel` comes from `UpdaterOptions::beta`.
-    - **When it's `None`.** `start` answers `None` for a Dev build, or when `UpdateManager::new` fails because the copy isn't installed. That keeps `bun run build` output updater-free, as it is today.
+    - **When it's `None`.** `start` answers `None` when `UpdateManager::new` fails because the copy isn't installed, which a Dev build never is. That keeps `bun run build` output updater-free, as it is today.
     - **Feed.** The URL is a constant, with the `WREN_UPDATE_URL` environment variable to test against a local feed.
+  - `feed.rs`: decision 3's feed, until Velopack names local packages by the last part itself.
   - `hooks.rs`: the install, update and uninstall hooks. They will call the runtime's register, unregister and shortcut calls (decision 2) and touch nothing else of the registry. Until stage 5, each call is a `TODO(Wren Runtime)` comment naming the function, and the hooks do nothing.
-- **`src/main/platform/updater.rs`:** `install_as_app_quits` (decision 5), and `windows_installer_hooks()`, prefixed as a Windows-only hook. It returns whether the process should exit now, and macOS answers false. `src/main/lib.rs` `run()` calls it first. Remove the `expect(dead_code)` attributes on `UpdaterState` and `UpdaterOptions`, which then fail as intended.
+- **`src/main/platform/updater.rs`:** `install_as_app_quits` (decision 5), and `windows_installer_hooks()`, prefixed as a Windows-only hook. A hook's launch ends inside it, and macOS's does nothing. `src/main/lib.rs` `run()` calls it first. Remove the `expect(dead_code)` attributes on `UpdaterState` and `UpdaterOptions`, which then fail as intended.
 - **`src/main/updates.rs`:** `quit_committed` per decision 5. Nothing else changes, as Settings, About and the update card already work from `UpdaterState`.
 - **`scripts/velopack.ts`:** installs the pinned `vpk` and runs `vpk pack`, as `scripts/sparkle.ts` does for Sparkle. Its `pack` options:
   - `--packId` from the manifest's `bundleId`, the version, `--packDir Wren` and `--mainExe Wren.exe`;
@@ -138,7 +141,7 @@ This plan adds:
 
 - **On the Windows laptop, every stage:** `bun run check`, `bun run test:cargo`, `bun run format`.
 - **Stage 2, on the Mac:** the same checks, because `macos/updater/` changes, plus Check for Updates… against a local Sparkle feed.
-- **Unit tests:** the quit decision in `updates.rs`, the mapping from Velopack's progress to `UpdaterState`, and the ordering of versions such as `1.2.0-beta.10` after `1.2.0-beta.9`.
+- **Unit tests:** the quit decision in `updates.rs`, Velopack's progress as a fraction, and `feed.rs`'s file names. Stage 4 tests that the versions it writes, such as `1.2.0-beta.10`, sort after `1.2.0-beta.9`, since the comparison is Velopack's semver.
 - **The user tries,** as each stage allows: install, run, quit, update and uninstall; an update that is a delta and one that is the full package; switching to Beta and back to Stable; and stage 5's list.
 - **Measure:** how long an install takes on quit, how long a relaunch with an update takes, and the delta size for a release with no Chromium change.
 - **Unverified until tried:**

@@ -15,10 +15,13 @@ const STAMP = `${FOLDER}/vpk-version`;
 // Where `dotnet tool` looks for vpk, which a new SDK may not have set up.
 const NUGET = "https://api.nuget.org/v3/index.json";
 
-/** The velopack crate's version, as Cargo.toml pins it (`velopack = "=1.2.3"`). */
+/**
+ * The velopack crate's version, as Cargo.toml pins it: `velopack = "=1.2.3"`,
+ * or `version = "=1.2.3"` in its table.
+ */
 async function pinnedVersion() {
   const cargo = await Bun.file("Cargo.toml").text();
-  const version = /^velopack = "=([^"]+)"$/m.exec(cargo)?.[1];
+  const version = /^velopack = (?:\{[^}\n]*\bversion = )?"=([^"]+)"/m.exec(cargo)?.[1];
   if (!version) throw new Error('Cargo.toml pins no velopack version, as velopack = "=1.2.3".');
   return version;
 }
