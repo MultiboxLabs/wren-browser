@@ -294,6 +294,13 @@ fn fraction(percent: i16) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
+    use velopack::VelopackAssetFeed;
+    use velopack::bundle::Manifest;
+    use velopack::locator::VelopackLocatorConfig;
+    use velopack::sources::UpdateSource;
+
     use super::*;
 
     #[test]
@@ -303,5 +310,92 @@ mod tests {
         assert_eq!(fraction(100), 1.0);
         assert_eq!(fraction(-1), 0.0);
         assert_eq!(fraction(140), 1.0);
+    }
+
+    /// The versions `bun run publish` writes (scripts/publish/release.ts)
+    /// sort as Velopack compares them, by semver: a beta's number as a
+    /// number, and a release after its betas.
+    #[test]
+    fn velopack_takes_the_newest_version_publish_writes() {
+        let feed = ["1.1.0", "1.2.0-beta.9", "1.2.0-beta.10"];
+        assert_eq!(
+            offered("1.2.0-beta.9", &feed).as_deref(),
+            Some("1.2.0-beta.10")
+        );
+        let feed = ["1.2.0-beta.9", "1.2.0-beta.10", "1.2.0"];
+        assert_eq!(offered("1.2.0-beta.10", &feed).as_deref(), Some("1.2.0"));
+        assert_eq!(offered("1.2.0", &feed), None);
+    }
+
+    /// The version Velopack offers a copy on `installed`, from a feed of full
+    /// packages of `versions`.
+    fn offered(installed: &str, versions: &[&str]) -> Option<String> {
+        struct Fixed(VelopackAssetFeed);
+        impl UpdateSource for Fixed {
+            fn get_release_feed(
+                &self,
+                _: &str,
+                _: &Manifest,
+                _: &str,
+            ) -> Result<VelopackAssetFeed, velopack::Error> {
+                Ok(self.0.clone())
+            }
+            fn download_release_entry(
+                &self,
+                _: &VelopackAsset,
+                _: &Path,
+                _: Option<mpsc::Sender<i16>>,
+            ) -> Result<(), velopack::Error> {
+                unreachable!("the test only checks")
+            }
+        }
+
+        // An install as Velopack finds one: Update.exe, and the current
+        // package's manifest.
+        let root =
+            std::env::temp_dir().join(format!("wren-velopack-{}-{installed}", std::process::id()));
+        let current = root.join("current");
+        std::fs::create_dir_all(&current).unwrap();
+        std::fs::write(root.join("Update.exe"), "").unwrap();
+        let manifest = current.join("sq.version");
+        std::fs::write(
+            &manifest,
+            format!(
+                "<package><metadata><id>dev.multibox.wren</id><version>{installed}</version>\
+                 <mainExe>Wren.exe</mainExe></metadata></package>"
+            ),
+        )
+        .unwrap();
+        let locator = VelopackLocatorConfig {
+            RootAppDir: root.clone(),
+            UpdateExePath: root.join("Update.exe"),
+            PackagesDir: root.join("packages"),
+            ManifestPath: manifest,
+            CurrentBinaryDir: current,
+            IsPortable: false,
+        };
+        let feed = VelopackAssetFeed {
+            Assets: versions
+                .iter()
+                .map(|version| VelopackAsset {
+                    PackageId: "dev.multibox.wren".into(),
+                    Version: (*version).into(),
+                    Type: "Full".into(),
+                    FileName: format!("Wren-{version}-full.nupkg"),
+                    ..VelopackAsset::default()
+                })
+                .collect(),
+        };
+        let options = UpdateOptions {
+            ExplicitChannel: Some("beta".into()),
+            ..UpdateOptions::default()
+        };
+        let manager = UpdateManager::new(Fixed(feed), Some(options), Some(locator)).unwrap();
+        let check = manager.check_for_updates().unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        match check {
+            UpdateCheck::UpdateAvailable(info) => Some(info.TargetFullRelease.Version),
+            UpdateCheck::NoUpdateAvailable | UpdateCheck::RemoteIsEmpty => None,
+        }
     }
 }

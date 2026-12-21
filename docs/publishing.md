@@ -1,6 +1,6 @@
 # Publishing a release
 
-One command builds, signs, notarises and publishes a release of Wren:
+One command builds, signs, notarises and publishes a release of Wren. Run it on the Mac, then on the Windows laptop, which adds Windows' files to the same release ([Publishing on Windows](#publishing-on-windows)):
 
 ```sh
 bun run publish --version 1.2.0
@@ -16,6 +16,8 @@ People are offered it once its entry is added to wrenbrowser.com and the site de
 4. Every Stable and Beta copy of Wren checks the feed once a day, when Check for Updates… is chosen, and when Chromium's settings open. General shows the result in Settings. With Automatic Updates on, Wren downloads the update in the background and shows the sidebar's card once it's ready. With it off, Settings and the card offer the download. Restarting from either installs it. Quitting installs it without opening Wren again.
 
 Sparkle never shows a window of its own. Wren draws all of it, in `src/main/updates.rs` and `src/main/platform/macos/updater/`.
+
+On Windows, a copy installed with `Setup.exe` updates in the same way, with Velopack in place of Sparkle (`src/main/platform/windows/updater/`), from feeds of its own ([Windows updates](#windows-updates)). A copy that wasn't installed, such as a `Wren\` folder from `bun run build`, has no updater.
 
 ## One-time setup
 
@@ -124,6 +126,40 @@ $env:WREN_WINDOWS_SIGN_COMMAND = 'signtool sign /fd SHA256 /tr http://timestamp.
 
 `bun run build --identity` signs with a certificate in your store instead, so the two can't both be set. To check a command without signing anything, point it at a script that writes down its arguments, such as a `log.cmd` holding `echo %*>> "%~dp0signed.log"`, and run `bun run build --channel stable` and `bun run installer`.
 
+## Publishing on Windows
+
+Once the Mac's run has published the release, publish its Windows half on the Windows laptop, from a clean `main`, or the same `release/` branch:
+
+```powershell
+bun run publish --version 1.2.0 --dry-run   # everything but the upload
+bun run publish --version 1.2.0
+```
+
+It needs the .NET 8 SDK, for `vpk` (`winget install Microsoft.DotNet.SDK.8`), and `gh` signed in, as on the Mac. Set `WREN_WINDOWS_SIGN_COMMAND` to sign it ([Signing on Windows](#signing-on-windows)). Without it, the release goes out unsigned, and the script warns at its start and its end.
+
+The script refuses to start unless the working tree is clean, the branch is `main` or starts with `release/`, `gh` is signed in, the tag `v<version>` is on GitHub, and its release is published. Then it:
+
+1. Checks out the tag in this checkout, builds the channel's app with `bun run build`, packs it with `vpk`, and goes back to the branch.
+2. Leaves in `target/publish/` the installer, `Wren-<version>-windows-x64-Setup.exe`, and the full package, `Wren-<version>-windows-x64-full.nupkg`.
+3. Makes the deltas ([Windows updates](#windows-updates)), each `Wren-<version>-windows-x64-from-<version>.nupkg`. It downloads each older release's full package from GitHub and checks it against that release's `.json`. Then it patches that package with the delta, to check that the new package comes out.
+4. Writes `Wren-<version>-windows-x64.json`, the block for the site, and uploads them all to the release, the `.json` last.
+5. Prints the release's `windows-x64` block for its entry in `releases.ts` ([The feed](#the-feed)). Add it to the entry the Mac's run printed, and push the site.
+
+An entry without a `windows-x64` block offers nothing on Windows. So the Mac's half can go out first, and a Windows half that fails can run again later. Run again, the script uploads what `target/publish/` holds, as long as the `.json` and its files match, without building again. Once the release has the `.json`, the script only prints the entry again.
+
+A dry run uploads nothing. It needs neither the tag nor the release: before the tag is made, it builds from this checkout with the version written in, as the Mac's does, and puts the manifests back.
+
+## Windows updates
+
+Velopack's feeds are `https://wrenbrowser.com/updates/windows-x64/releases.stable.json` and `releases.beta.json`, which the site builds from `releases.ts` ([The feed](#the-feed)). Each copy reads its channel's feed 10 seconds after it opens, once a day, and when Check for Updates… is chosen, and updates to the newest full package in it.
+
+A Velopack delta doesn't say which release it starts from. A copy downloads every delta in its feed newer than itself, up to the newest release, and applies them in turn. So each feed has one delta for each release, from the release before it in that feed:
+
+- **Stable's feed** lists the stable releases, each with a delta from the stable release before it.
+- **Beta's feed** lists every release, each with a delta from the release of any kind before it. So a stable release that follows a beta has a second delta, from that beta, listed only in Beta's feed.
+
+Only releases with Windows files count. If a release's Windows half never ran, the next release's delta starts from the release before it. If a delta can't be made, the script stops, as a feed with a link missing would patch some copies from the wrong release. A copy with no package of its own to patch takes the full package. Between two builds that differ only in their version, the delta was 315 KB, against a full package of 223 MB, and a copy patched it in 9 seconds.
+
 ## Delta updates
 
 A delta update is a patch from one release to another, which Sparkle downloads in place of the whole zip. From 0.5.0 to 0.6.0 the zip is 182 MB and the patch is 5 MB. A release that moves to a newer Chromium makes a much larger patch, since most of the app is Chromium.
@@ -168,35 +204,50 @@ Dev builds have no feed and no updater, and their Check for Updates… is greyed
 
 ## Pulling a bad release
 
-Remove its entry from the site's `releases.ts` and push. Once the site has deployed, no copy is offered the release, and its notes page goes too. Copies that already installed it stay on it, so publish a fix with a higher version.
+Add `pulled: true` to its entry in the site's `releases.ts` and push, and never delete the entry. Once the site has deployed, the appcast and both Windows feeds stop offering the release, and its notes page goes too. Copies that already installed it stay on it, so publish a fix with a higher version.
+
+The Windows feeds still list a pulled release's deltas, without its full package. The fix's delta starts from the pulled release, and without them it would be applied to copies on the release before it. A new release's deltas start from a pulled release as from any other.
 
 ## The feed
 
-The site builds the feed, in the wrenbrowser.com repository. It writes one item for each entry in `releases.ts`. An entry is the `.json` the script wrote, plus a `date`:
+The site builds the feeds, in the wrenbrowser.com repository, from `releases` in `src/app/releases/releases.ts`. Each release has one entry, newest first, with the fields both platforms share and a block for each platform it came out on. Each half of `bun run publish` prints its block:
 
-```json
+```ts
 {
-  "version": "1020099",
-  "shortVersion": "1.2.0",
-  "edSignature": "…",
-  "length": 244214129,
-  "minimumSystemVersion": "13.0",
-  "hardwareRequirements": "arm64",
-  "deltas": [{ "from": "1010099", "edSignature": "…", "length": 5120321 }]
+  version: "1.2.0",
+  date: "2026-12-21",
+  "macos-arm64": {
+    build: "1020099",
+    edSignature: "…",
+    length: 183688133,
+    minimumSystemVersion: "13.0",
+    deltas: [{ from: "1010099", edSignature: "…", length: 55537982 }],
+  },
+  "windows-x64": {
+    setup: "Wren-1.2.0-windows-x64-Setup.exe",
+    full: { fileName: "Wren-1.2.0-windows-x64-full.nupkg", sha1: "…", sha256: "…", size: 223283754 },
+    deltas: [
+      { from: "1.1.0", fileName: "Wren-1.2.0-windows-x64-from-1.1.0.nupkg", sha1: "…", sha256: "…", size: 314808 },
+    ],
+  },
 }
 ```
 
-| Feed item                                   | From                                         |
-| ------------------------------------------- | -------------------------------------------- |
-| `sparkle:version`                           | `version`                                    |
-| `sparkle:shortVersionString`                | `shortVersion`                               |
-| `enclosure` `url`                           | the zip's GitHub download URL                |
-| `enclosure` `sparkle:edSignature`, `length` | `edSignature`, `length`                      |
-| `sparkle:minimumSystemVersion`              | `minimumSystemVersion`                       |
-| `sparkle:hardwareRequirements`              | `hardwareRequirements` (Apple silicon only)  |
-| `<sparkle:channel>beta</sparkle:channel>`   | the version has `-beta` in it                |
-| `sparkle:fullReleaseNotesLink`              | the release's page on wrenbrowser.com        |
-| `sparkle:deltas`, an `enclosure` for each   | `deltas`, with `from` as `sparkle:deltaFrom` |
+The Mac's run prints the whole entry, and the Windows run prints its block to add to that entry. A release out on one platform has only that platform's block. A Mac delta's `from` is the older release's build, and a Windows delta's is its version.
+
+The site puts `https://github.com/MultiboxLabs/wren-browser/releases/download/v<version>/` in front of each Windows file name, and works out the Mac's from the version (`Wren-<version>.zip`, `Wren-<version>.dmg`, `Wren-<version>-from-<build>.delta`). So each file must be on the release under that name.
+
+| Feed                                        | Lists                                                      |
+| ------------------------------------------- | ---------------------------------------------------------- |
+| `/appcast.xml`, Sparkle's                   | every release with a `macos-arm64` block, a beta on `beta` |
+| `/updates/windows-x64/releases.stable.json` | every stable release with a `windows-x64` block            |
+| `/updates/windows-x64/releases.beta.json`   | every release with a `windows-x64` block                   |
+
+Velopack's feeds are `{ "Assets": [ … ] }`, with `PackageId` `dev.multibox.wren`, which must be the `bundleId` the installer is packed with. For each feed, the site takes each release's delta from the release before it in that feed ([Windows updates](#windows-updates)), and fails to build if one is missing. A delta it has no use for is left out.
+
+In the appcast, `sparkle:version` is `build`, `sparkle:shortVersionString` is `version`, the `enclosure` is the zip with its `edSignature` and `length`, and `sparkle:deltas` has an `enclosure` for each delta, with `from` as `sparkle:deltaFrom`. The key `macos-arm64` gives `sparkle:hardwareRequirements` `arm64`, and `sparkle:fullReleaseNotesLink` is the release's page on wrenbrowser.com.
+
+For downloads, the site offers each platform's newest stable release that isn't pulled: the Mac's disk image, and Windows' `setup`.
 
 ## Testing an update locally
 
