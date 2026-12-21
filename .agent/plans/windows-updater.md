@@ -65,7 +65,7 @@ This plan adds:
 
 ## Wren Runtime
 
-**Coming in a runtime release** (none built yet; breaking for existing Windows installs, which are only development machines):
+**In runtime 0.8.1** (breaking for existing Windows installs, which are only development machines):
 
 1. **`Wren_WindowsRegisterApp()` and `Wren_WindowsUnregisterApp(flags)`,** with Rust equivalents. They work before `Wren_Main`, open no window and return quickly. Unregister removes everything register wrote, and the Jump List. It keeps the state key unless a flag says the data is going too, which ours never passes (decision 1).
 2. **Only what the manifest lists.** The registration claims exactly `urlSchemes` and `documentTypes`. Wren is offered as a browser only because `urlSchemes` has `http` and `https`. `documentTypes` maps to extensions through `importedTypes` and `exportedTypes` or a built-in list, so ours (`public.html`, `public.xhtml`) gives Open With for HTML only. Whether to add PDF and others is stage 5's question.
@@ -100,7 +100,7 @@ This plan adds:
     - **When it's `None`.** `start` answers `None` when `UpdateManager::new` fails because the copy isn't installed, which a Dev build never is. That keeps `bun run build` output updater-free, as it is today.
     - **Feed.** The URL is a constant, with the `WREN_UPDATE_URL` environment variable to test against a local feed.
   - `feed.rs`: decision 3's feed, until Velopack names local packages by the last part itself.
-  - `hooks.rs`: the install, update and uninstall hooks. They will call the runtime's register, unregister and shortcut calls (decision 2) and touch nothing else of the registry. Until stage 5, each call is a `TODO(Wren Runtime)` comment naming the function, and the hooks do nothing.
+  - `hooks.rs`: the install, update and uninstall hooks. Install and update call `wren::windows::register_app`, uninstall `unregister_app(false)`, and they touch nothing else of the registry. A failure is logged, as Velopack goes on regardless.
 - **`src/main/platform/updater.rs`:** `install_as_app_quits` (decision 5), and `windows_installer_hooks()`, prefixed as a Windows-only hook. A hook's launch ends inside it, and macOS's does nothing. `src/main/lib.rs` `run()` calls it first. Remove the `expect(dead_code)` attributes on `UpdaterState` and `UpdaterOptions`, which then fail as intended.
 - **`src/main/updates.rs`:** `quit_committed` per decision 5. Nothing else changes, as Settings, About and the update card already work from `UpdaterState`.
 - **`scripts/velopack.ts`:** installs the pinned `vpk` and runs `vpk pack`, as `scripts/sparkle.ts` does for Sparkle. Its `pack` options:
@@ -138,6 +138,7 @@ This plan adds:
    - Move to the release and do "To adopt it" under "Wren Runtime". Replace every `TODO(Wren Runtime)`: register on install and update, unregister on uninstall. Settle which `documentTypes` Windows should open.
    - Commit: `feat: register Wren with Windows on install`.
    - Ends with: no `TODO(Wren Runtime)` left in the code. A fresh install is listed in Default Apps and Open With, and choosing it there makes `default_browser_state` say yes. An `.html` file opens in Wren, a link clicked while Wren is closed opens, and a pinned Wren shows one taskbar icon. Clicking a notification after quitting opens Wren. After uninstalling, Wren is gone from Default Apps.
+   - Seen: a silent install writes `RegisteredApplications`, `StartMenuInternet`, the URL and HTML ProgIDs, `OpenWithProgids` and the notification CLSID, and a silent uninstall removes them all, keeping the state key and `%LOCALAPPDATA%\Wren\`.
 
 ## Verification
 

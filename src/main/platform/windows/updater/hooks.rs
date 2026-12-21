@@ -5,6 +5,11 @@
 // the version never reaches a running copy as a link to open, and no
 // Chromium starts.
 //
+// The hooks register Wren with Windows (Wren Runtime's `register_app`), from
+// the manifest: Default Apps, Open With, Windows' list of browsers, and the
+// name and icon its notifications show. Velopack goes on whatever a hook
+// does, so a failure is only logged.
+//
 // On any other launch of an installed copy, Velopack sets the process's
 // taskbar ID to the one its shortcuts carry (`vpk pack --aumid`) and removes
 // packages older than the version running. A copy that isn't installed,
@@ -19,18 +24,25 @@ pub fn windows_installer_hooks() {
         // An update installs as Wren quits or relaunches, never as it
         // launches, which would unpack it before any window shows.
         .set_auto_apply_on_startup(false)
-        .on_after_install_fast_callback(|_version| {
-            // TODO(Wren Runtime): register with Windows (Wren_WindowsRegisterApp).
-            // Velopack starts the app only after this hook, so its notifications
-            // show its icon from the first.
-        })
-        .on_after_update_fast_callback(|_version| {
-            // TODO(Wren Runtime): register again (Wren_WindowsRegisterApp), which
-            // takes up a new name, description or icon.
-        })
+        // Velopack starts the app only after this hook, and Windows keeps the
+        // name and icon of an app's first notification, so registering here
+        // shows them from the first.
+        .on_after_install_fast_callback(|_version| register())
+        // Again, which replaces the last registration, for a new name,
+        // description or icon.
+        .on_after_update_fast_callback(|_version| register())
+        // Keeping the registry key of Chromium's state, as uninstalling keeps
+        // Wren's data.
         .on_before_uninstall_fast_callback(|_version| {
-            // TODO(Wren Runtime): unregister (Wren_WindowsUnregisterApp), keeping
-            // the state key, as uninstalling keeps Wren's data.
+            if let Err(error) = wren::windows::unregister_app(false) {
+                eprintln!("Wren could not remove its registration with Windows: {error}");
+            }
         })
         .run();
+}
+
+fn register() {
+    if let Err(error) = wren::windows::register_app() {
+        eprintln!("Wren could not register with Windows: {error}");
+    }
 }

@@ -9,6 +9,7 @@
   },
   "copyright": "Copyright © 2026 Multibox Labs.",
   "company": "Multibox Labs",
+  "description": "A small browser for big lives.",
   "urlSchemes": [
     {
       "name": "Web site URL",
