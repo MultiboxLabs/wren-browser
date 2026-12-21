@@ -5,7 +5,7 @@
 // by profile), and the default browser's card under it (default-browser.tsx).
 
 import { ArrowDownToLine, CircleUserRound, Orbit, Search, Settings } from "lucide-react";
-import { motion, useTransform } from "motion/react";
+import { motion, type MotionValue, useTransform } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Glyph, type Icon } from "@/components/ui/glyph";
@@ -59,6 +59,8 @@ export type LibraryProps = {
   width: number;
   /** Its steps in and out, which the sidebar and the window's buttons follow too. */
   motion: LibraryMotion;
+  /** How far above it the sidebar's floating panel shows, which its rail lines (sidebar/motion.ts). */
+  overhang: MotionValue<number>;
   /** The last request to show Downloads. */
   reveal: LibraryReveal | null;
 };
@@ -66,7 +68,7 @@ export type LibraryProps = {
 /** Each request is a new object, even for the same download. */
 export type LibraryReveal = { download: string | null };
 
-export function Library({ open, onClose, width, motion: steps, reveal }: LibraryProps) {
+export function Library({ open, onClose, width, motion: steps, overhang, reveal }: LibraryProps) {
   const [section, setSection] = useState<Section>(DEFAULT_SECTION);
   // The download it was opened at, until another section is chosen.
   const [revealed, setRevealed] = useState<string | null>(null);
@@ -83,6 +85,7 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
   const { startNewSpace } = useSpace();
   const shown = sections.find(({ id }) => id === section)!;
   const railX = useTransform(() => railShift(steps));
+  const railTop = useTransform(() => -overhang.get());
   const listX = useTransform(() => listShift(steps));
   // Out past the window's edge, it is hidden: its panel's edge would show.
   const railVisibility = useTransform(() => (steps.rail.get() === 0 ? "hidden" : "visible"));
@@ -131,7 +134,8 @@ export function Library({ open, onClose, width, motion: steps, reveal }: Library
           padding, a little lighter than the window. */}
       <motion.nav
         aria-label={strings.library.panel.label}
-        style={{ x: railX, visibility: railVisibility, width: LIBRARY_RAIL + 8 }}
+        // Up to the panel's top, with its buttons left where they are.
+        style={{ x: railX, visibility: railVisibility, width: LIBRARY_RAIL + 8, top: railTop, paddingTop: overhang }}
         className="absolute inset-y-0 -left-2 flex flex-col bg-fill/45"
       >
         {/* Room for movable native window buttons on macOS. */}

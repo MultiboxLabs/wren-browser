@@ -209,6 +209,7 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
                   onClose={() => sidebar.library.setOpen(false)}
                   width={sidebar.width}
                   motion={sidebar.library.motion}
+                  overhang={sidebar.motion.overhang}
                   reveal={sidebar.library.reveal}
                 />
               </div>

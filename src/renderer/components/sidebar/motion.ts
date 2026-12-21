@@ -98,10 +98,14 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
   // As wide as it is shown: the docked width, and the Library's rail.
   const shownWidth = useTransform(() => sidebarWidth.get() + LIBRARY_RAIL * rail.get());
   const floatingInset = useTransform(() => FLOATING_INSET * floating.get());
-  // Where a caption bar sits above the content area (Windows), the floating
-  // panel reaches up by FLOATING_INSET to mirror its overhang past the page's
-  // left and bottom edges while staying clear of the 28px caption buttons.
-  const floatingTop = useTransform(() => (nativeButtons ? FLOATING_INSET : -FLOATING_INSET) * floating.get());
+  // Where a caption bar sits above the content area (Windows), no toolbar row
+  // keeps the content off the panel's top, so the panel starts above it, by
+  // as much as it pads its sides. It floats FLOATING_INSET above the page, to
+  // mirror its overhang past the page's left and bottom edges while staying
+  // clear of the 28px caption buttons. The content moves with it, as one
+  // piece: padding that came and went would stretch them apart.
+  const overhang = nativeButtons ? 0 : PADDING;
+  const floatingTop = useTransform(() => (nativeButtons ? FLOATING_INSET : overhang - FLOATING_INSET) * floating.get());
   // Floating, it is as wide again as its left padding, to pad its right:
   // as its fill is, at once, over the gap the page takes as it floats.
   const padding = useTransform(() => PADDING * fill.get());
@@ -123,7 +127,12 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
       width: useTransform(() => shownWidth.get() + padding.get()),
       paddingRight: padding
     },
+    /** How far above the box the panel's fill shows: what lines the panel reaches up as far. */
+    overhang: useTransform(() => overhang * fill.get()),
     panel: {
+      // Not while it is off: its box moves the window (index.css), and would
+      // reach over the bottom of the caption's buttons.
+      top: useTransform(() => (fill.get() === 0 ? 0 : -overhang)),
       opacity: fill,
       // Off, it is hidden rather than transparent: its blur costs either way.
       visibility: useTransform(() => (fill.get() === 0 ? "hidden" : "visible")),
