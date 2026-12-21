@@ -26,6 +26,7 @@ import {
   app,
   appBinary,
   bundleArgs,
+  bundleIcon,
   cargoArtifact,
   cargoBuildTarget,
   isWindows,
@@ -64,7 +65,8 @@ await withSigningManifest(
       artifact: cargoArtifact(profile),
       manifest: bundled,
       output: app,
-      signing
+      signing,
+      iconOut: bundleIcon()
     });
     return $`wren ${bundle}`;
   }

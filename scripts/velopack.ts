@@ -6,7 +6,7 @@
 // Frameworks/vpk.
 import { $ } from "bun";
 import { rm } from "node:fs/promises";
-import { executable, windowsSignCommand } from "./platform";
+import { bundleIcon, executable, windowsSignCommand } from "./platform";
 
 const FOLDER = "Frameworks/vpk";
 const VPK = `${FOLDER}/vpk.exe`;
@@ -58,7 +58,7 @@ function signTemplate() {
 }
 
 export type Pack = {
-  /** The folder `wren bundle` made. */
+  /** The folder `wren bundle` made, with its icon beside it (platform.ts's bundleIcon). */
   app: string;
   /** Its manifest's fields that name the install. */
   manifest: { bundleId: string; displayName: string; company: string };
@@ -83,6 +83,8 @@ export async function pack({ app, manifest, version, channel, output }: Pack) {
     ["--mainExe", executable],
     ["--packTitle", manifest.displayName],
     ["--packAuthors", manifest.company],
+    // Setup.exe's, which is Velopack's otherwise.
+    ["--icon", bundleIcon(app)],
     ["--channel", channel],
     // Wren builds for the machine it's built on (platform.ts's
     // hostTargetTriple), and vpk would take it for x86 otherwise.

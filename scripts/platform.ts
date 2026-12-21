@@ -34,6 +34,11 @@ export function appBinary(bundle = app): string {
   return isWindows ? join(bundle, executable) : join(bundle, "Contents", "MacOS", executable);
 }
 
+/** The bundle's icon as a `.ico`, which a Windows build leaves beside it for the installer. */
+export function bundleIcon(bundle = app): string {
+  return `${resolve(bundle)}.ico`;
+}
+
 /** A file inside the bundle whose stat changes whenever the bundle is rebuilt or replaced. */
 export function bundleSentinel(bundle = app): string {
   return isWindows ? appBinary(bundle) : join(bundle, "Contents", "Info.plist");
@@ -83,12 +88,15 @@ export function bundleArgs({
   manifest,
   output = app,
   signing = [],
+  iconOut,
   incremental = false
 }: {
   artifact: string;
   manifest: string;
   output?: string;
   signing?: string[];
+  /** Where to also write the app's icon as a `.ico` (Windows only). */
+  iconOut?: string;
   incremental?: boolean;
 }): string[] {
   const flag = isWindows ? "--dll" : "--executable";
@@ -101,6 +109,7 @@ export function bundleArgs({
     "--output",
     output,
     ...signing,
+    ...(iconOut && isWindows ? ["--icon-out", iconOut] : []),
     ...(incremental && isMac ? ["--incremental"] : [])
   ];
 }
