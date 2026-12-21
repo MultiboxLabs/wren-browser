@@ -102,7 +102,8 @@ impl PageWindow {
     /// A window of `web_view` (`Page::web_view`), of `kind`, not shown yet.
     /// Its content is as `size` says, and fills the window: the title bar is
     /// the page's to draw, and it places the window's buttons
-    /// (`macos_set_buttons`). `should_close` answers the window's close button.
+    /// (`macos_set_buttons`), and has the keyboard as the window is shown,
+    /// unless a tab was given it. `should_close` answers the window's close button.
     pub fn open(
         web_view: WebView,
         title: &str,
@@ -146,7 +147,6 @@ impl PageWindow {
                 show();
             }
         })));
-        let _ = web_view.focus();
 
         PageWindow {
             web_view,

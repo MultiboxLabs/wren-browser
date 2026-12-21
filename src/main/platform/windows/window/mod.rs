@@ -7,6 +7,7 @@
 // - messages.rs: the window's and its content area's window procedures;
 // - backdrop.rs: the system backdrop, or a solid colour where there is none;
 // - caption.rs: top resize-border overlay and WM_NCCALCSIZE border helper;
+// - focus.rs: the keyboard, passed from a window to the view that had it last;
 // - frame.rs: sizing, DPI conversion, cascading, placement, and SavedFrame;
 // - full_screen.rs: borderless monitor full screen and style/placement restore;
 // - state.rs: minimised, maximised, and normal state transitions;
@@ -17,6 +18,7 @@
 mod backdrop;
 mod caption;
 mod devtools;
+mod focus;
 mod frame;
 mod full_screen;
 mod key_window;
@@ -26,7 +28,7 @@ mod state;
 
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::Once;
 
 use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
@@ -41,7 +43,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetActiveWindow, GetFocus, SetFocus};
+use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{BOOL, HSTRING, PCWSTR, w};
 use wren::{MainThread, WebView};
@@ -52,6 +54,7 @@ use caption::{
     CAPTION_CLASS, MAXIMISE, TOP_EDGE, arrange, caption_procedure, fixed_border_x, fixed_border_y,
     resize_border_x, resize_border_y,
 };
+use focus::LastFocus;
 use full_screen::FullScreenRestore;
 use messages::{content_procedure, window_procedure};
 use pointer::{POINTER_TIMER_ID, PointerWatch};
@@ -116,7 +119,8 @@ struct State {
     pending_minimize: Cell<bool>,
     full_screen: Cell<Option<FullScreenRestore>>,
     full_screen_allowed: Cell<bool>,
-    focus: Cell<HWND>,
+    web_view: Weak<WebView>,
+    focus: LastFocus,
     dark: Cell<bool>,
     backdrop: Cell<Backdrop>,
     dwm_backdrop: Cell<bool>,
@@ -326,18 +330,12 @@ fn show_hwnd(hwnd: HWND) {
     if state.shown.replace(true) {
         return;
     }
-    let command = if state.pending_minimize.replace(false) {
-        SW_SHOWMINNOACTIVE
+    if state.pending_minimize.replace(false) {
+        let _ = unsafe { ShowWindow(hwnd, SW_SHOWMINNOACTIVE) };
     } else if state.pending_maximize.replace(false) {
-        SW_SHOWMAXIMIZED
+        state.focus.show(hwnd, SW_SHOWMAXIMIZED);
     } else {
-        SW_SHOW
-    };
-    unsafe {
-        let _ = ShowWindow(hwnd, command);
-        if command != SW_SHOWMINNOACTIVE {
-            let _ = SetForegroundWindow(hwnd);
-        }
+        state.focus.show(hwnd, SW_SHOW);
     }
 }
 
@@ -390,7 +388,8 @@ impl PageWindow {
                     ..
                 }
             )),
-            focus: Cell::new(HWND::default()),
+            web_view: Rc::downgrade(web_view),
+            focus: LastFocus::default(),
             dark: Cell::new(false),
             backdrop: Cell::new(Backdrop::Window),
             dwm_backdrop: Cell::new(false),

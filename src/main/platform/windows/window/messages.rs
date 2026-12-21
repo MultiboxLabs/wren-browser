@@ -109,20 +109,17 @@ pub(super) unsafe extern "system" fn window_procedure(
             }
         }
         WM_ACTIVATE => {
-            let focus = unsafe { GetFocus() };
-            let inside = |window: HWND| unsafe {
-                !window.is_invalid()
-                    && IsWindow(Some(window)).as_bool()
-                    && IsChild(hwnd, window).as_bool()
-            };
-            if (wparam.0 & 0xffff) as u32 == WA_INACTIVE {
-                if inside(focus) {
-                    state.focus.set(focus);
-                }
-            } else if !inside(unsafe { GetFocus() }) && inside(state.focus.get()) {
-                let _ = unsafe { SetFocus(Some(state.focus.get())) };
-            }
+            state.focus.activate(hwnd, wparam);
             notify_activation_changed();
+            return LRESULT(0);
+        }
+        WM_SETFOCUS => {
+            if let Some(web_view) = state.web_view.upgrade() {
+                let view = HWND(web_view.view().as_ptr());
+                state.focus.pass_on(hwnd, view, || {
+                    let _ = web_view.focus();
+                });
+            }
             return LRESULT(0);
         }
         WM_ACTIVATEAPP => {

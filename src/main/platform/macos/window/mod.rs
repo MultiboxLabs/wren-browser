@@ -210,6 +210,9 @@ impl PageWindow {
         let failed = window.clone();
         delegate.on_full_screen_failed(move || lay_out(Some(is_full_screen(&failed))));
 
+        // AppKit keeps it as the window's first responder until it is shown.
+        let _ = web_view.focus();
+
         PageWindow {
             window,
             backdrop,

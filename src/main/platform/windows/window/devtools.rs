@@ -10,11 +10,11 @@ use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForSystem, MDT_EFFECTIVE_DPI};
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, w};
 use wren::{Browser, NativeView};
 
+use super::focus::LastFocus;
 use super::{children, client_rect, detach, executable_icon, fill, follow_size, instance};
 
 const DEVTOOLS_CLASS: PCWSTR = w!("WrenBrowserDevTools");
@@ -23,7 +23,7 @@ const DEVTOOLS_CONTENT_CLASS: PCWSTR = w!("WrenBrowserDevToolsContent");
 struct DevToolsState {
     browser: Browser,
     content: Cell<HWND>,
-    focus: Cell<HWND>,
+    focus: LastFocus,
 }
 
 fn register_devtools_classes() {
@@ -84,18 +84,16 @@ unsafe extern "system" fn devtools_procedure(
             }
         }
         WM_ACTIVATE => {
-            let focus = unsafe { GetFocus() };
-            let inside = |window: HWND| unsafe {
-                !window.is_invalid()
-                    && IsWindow(Some(window)).as_bool()
-                    && IsChild(hwnd, window).as_bool()
-            };
-            if (wparam.0 & 0xffff) as u32 == WA_INACTIVE {
-                if inside(focus) {
-                    state.focus.set(focus);
-                }
-            } else if !inside(unsafe { GetFocus() }) && inside(state.focus.get()) {
-                let _ = unsafe { SetFocus(Some(state.focus.get())) };
+            state.focus.activate(hwnd, wparam);
+            return LRESULT(0);
+        }
+        WM_SETFOCUS => {
+            if let Some(tab) = state.browser.active_tab()
+                && let Some(view) = tab.view()
+            {
+                state.focus.pass_on(hwnd, HWND(view.as_ptr()), || {
+                    let _ = tab.focus();
+                });
             }
             return LRESULT(0);
         }
@@ -178,7 +176,7 @@ impl DevToolsWindow {
         let raw_state = Box::into_raw(Box::new(DevToolsState {
             browser: browser.clone(),
             content: Cell::new(HWND::default()),
-            focus: Cell::new(HWND::default()),
+            focus: LastFocus::default(),
         }));
         let hwnd = unsafe {
             CreateWindowExW(
@@ -228,9 +226,8 @@ impl DevToolsWindow {
             content,
         };
         window.show_active_tab();
-        unsafe {
-            let _ = ShowWindow(hwnd, SW_SHOW);
-            let _ = SetForegroundWindow(hwnd);
+        if let Some(state) = devtools_state(hwnd) {
+            state.focus.show(hwnd, SW_SHOW);
         }
         window
     }
