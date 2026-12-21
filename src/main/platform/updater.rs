@@ -58,9 +58,10 @@ pub fn windows_installer_hooks() {
 pub struct Updater(current::updater::Updater);
 
 impl Updater {
-    /// The updater, started, or none if the app has no feed or the
-    /// platform's updater is missing. `changed` hears each new state, and is
-    /// never called from inside a call to the updater.
+    /// The updater, started, or none if this copy can't update: it has no
+    /// feed, or the platform's updater is missing or didn't install it.
+    /// `changed` hears each new state, and is never called from inside a
+    /// call to the updater.
     pub fn start(
         mt: MainThread,
         options: UpdaterOptions,

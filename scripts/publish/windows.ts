@@ -25,8 +25,8 @@ import {
   fail,
   MANIFESTS,
   OUT,
-  parseVersion,
-  publishedVersions,
+  publishedReleases,
+  type Published,
   REPOSITORY,
   type Release,
   restoreVersion,
@@ -57,9 +57,6 @@ const jsonOf = (shortVersion: string) => nameOf(shortVersion, ".json");
 const fullOf = (shortVersion: string) => nameOf(shortVersion, "-full.nupkg");
 const setupOf = (shortVersion: string) => nameOf(shortVersion, "-Setup.exe");
 const deltaOf = (shortVersion: string, from: string) => nameOf(shortVersion, `-from-${from}.nupkg`);
-
-/** A published release, with the names of its files. */
-export type Published = { version: Version; files: string[] };
 
 /**
  * The releases this one's deltas start from, one for each feed's chain: in
@@ -97,7 +94,8 @@ export async function publishWindows(release: Release) {
   if (tagged && !dryRun && !published) fail(`${tag} has no published release yet: finish its Mac half first.`);
   if (tagged && JSON.parse(await $`git show ${`${tag}:${MANIFESTS[0]}`}`.text()).version !== shortVersion)
     fail(`The tag ${tag} is not on ${shortVersion}'s commit.`);
-  if (!tagged) checkNewer(release, await publishedVersions(tag));
+  const out = releases.map(({ version }) => version);
+  if (!tagged) checkNewer(release, out);
   if (published?.files.includes(jsonOf(shortVersion))) {
     console.log(`${tag} has its Windows files already.`);
     const windows = await $`gh release download ${tag} -R ${REPOSITORY} -p ${jsonOf(shortVersion)} -O -`.json();
@@ -197,7 +195,7 @@ async function make(release: Release, releases: Published[], json: string) {
  * what each starts from, so a feed with a link missing would patch some
  * copies from the wrong release.
  */
-export async function makeDelta(base: string, full: string, path: string) {
+async function makeDelta(base: string, full: string, path: string) {
   const folder = join(OUT, `base-${base}`);
   await rm(folder, { recursive: true, force: true });
   try {
@@ -213,7 +211,7 @@ export async function makeDelta(base: string, full: string, path: string) {
 }
 
 /** Writes the delta from `base` to `full` at `path`, and patches `base` with it in `scratch` to check it. */
-export async function deltaBetween(base: string, full: string, path: string, scratch: string) {
+async function deltaBetween(base: string, full: string, path: string, scratch: string) {
   const vpkPath = await vpk();
   await $`${vpkPath} delta generate --base ${base} --new ${full} --output ${path}`.quiet();
   const patched = join(scratch, "patched.nupkg");
@@ -248,16 +246,4 @@ async function made(shortVersion: string, json: string) {
     if (!(await Bun.file(path).exists()) || (await packageOf(path)).sha256 !== sha256) return false;
   }
   return true;
-}
-
-/** Every published release, with the names of its files. */
-async function publishedReleases(): Promise<Published[]> {
-  const lines =
-    await $`gh api ${`repos/${REPOSITORY}/releases`} --paginate --jq ${".[] | select(.draft | not) | {tag: .tag_name, files: [.assets[].name]}"}`.text();
-  return lines
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as { tag: string; files: string[] })
-    .map(({ tag, files }) => ({ version: parseVersion(tag.replace(/^v/, "")), files }))
-    .filter((release): release is Published => release.version !== null);
 }

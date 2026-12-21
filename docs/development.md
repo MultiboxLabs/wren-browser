@@ -49,7 +49,7 @@ bun run build
 - `--quick` for a build for your own use, optimised a crate at a time rather than across them. It builds in seconds rather than a minute, but is larger and a little slower.
 - `--channel stable|beta|dev` for a channel.
 
-On Windows, `bun run installer` then packs a Stable or Beta `Wren\` folder into `target/publish/`: the installer `dev.multibox.wren-<channel>-Setup.exe`, its full update package, and the channel's feed. It installs Wren for your user only, into `%LOCALAPPDATA%\dev.multibox.wren\`, and uninstalling keeps Wren's data. It packs with Velopack's `vpk`, which it installs into `Frameworks/vpk` the first time, so it needs the .NET 8 SDK (`winget install Microsoft.DotNet.SDK.8`).
+On Windows, `bun run installer` then packs a Stable or Beta `Wren\` folder into `target/publish/`: the installer `dev.multibox.wren-<channel>-Setup.exe`, its full update package, and the channel's feed. It installs Wren for your user only, into `%LOCALAPPDATA%\dev.multibox.wren\`, and registers it with Windows from the manifest: as a browser in Default Apps, in Open With for HTML files, and for notifications. An update registers it again, and uninstalling removes the registration and keeps Wren's data. It packs with Velopack's `vpk`, which it installs into `Frameworks/vpk` the first time, so it needs the .NET 8 SDK (`winget install Microsoft.DotNet.SDK.8`).
 
 ```sh
 bun run build --channel stable
@@ -111,7 +111,7 @@ bun run build --identity "Apple Development: …" --provisioning-profile .local/
 
 `bun run dev` bundles with `--incremental`, which only signs ad hoc, so it can't embed a profile.
 
-Each manifest names the app's display name and icon. The build script sets `WREN_CHANNEL` at compile time, and `src/main/app/channel.rs` picks the data folder, the Keychain item and Chromium's branding from it. The icons are `branding/mac/<channel>.icon`, with a PNG logo of each in `branding/common/` for Chromium. When you change an icon, export its PNG again at 256 pixels or larger.
+Each manifest names the app's display name and icon. The build script sets `WREN_CHANNEL` at compile time, and `src/main/app/channel.rs` picks the data folder, the Keychain item and Chromium's branding from it. The icons are `branding/mac/<channel>.icon`, and `branding/win/<channel>.png` on Windows, with a PNG logo of each in `branding/common/` for Chromium. When you change an icon, export its PNG again at 256 pixels or larger.
 
 ## The app's own pages
 

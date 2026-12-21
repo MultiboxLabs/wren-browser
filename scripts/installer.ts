@@ -13,15 +13,16 @@ import { resolve } from "node:path";
 import { parseArgs } from "util";
 import { app, channels, manifestOf } from "./channel";
 import { appBinary, isWindows } from "./platform";
-import { pack } from "./velopack";
+import { type Pack, pack } from "./velopack";
 
 const OUT = "target/publish";
 
-type Manifest = { bundleId: string; displayName: string; company: string; version: string };
+type Manifest = Pack["manifest"] & { version: string };
 
 /** The display name and version `wren bundle` stamped into the app's executable. */
 async function stampOf(folder: string) {
-  const exe = resolve(appBinary(folder));
+  // Quoted for PowerShell, which doubles a single quote inside one.
+  const exe = resolve(appBinary(folder)).replaceAll("'", "''");
   const info =
     await $`powershell -NoProfile -Command ${`$v = (Get-Item -LiteralPath '${exe}').VersionInfo; $v.ProductName; $v.ProductVersion`}`.text();
   const [displayName, version] = info.trim().split(/\r?\n/);

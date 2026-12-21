@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { parseVersion, shortVersionOf } from "./release";
-import { deltaBases, type Published } from "./windows";
+import { parseVersion, type Published, shortVersionOf } from "./release";
+import { deltaBases } from "./windows";
 
 const ARCH = `windows-${process.arch}`;
 

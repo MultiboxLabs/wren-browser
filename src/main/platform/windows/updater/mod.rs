@@ -228,8 +228,10 @@ impl Updater {
                 Ok(manager) => *self.shared.manager.borrow_mut() = manager,
                 Err(error) => eprintln!("Wren's updater could not change channel: {error}"),
             }
-            // An update found on the other channel, not yet downloaded, is
-            // dropped, so leaving Beta never downloads a beta.
+            // An update found on the other channel and not yet downloading
+            // is dropped, so leaving Beta starts no beta's download. One
+            // downloading or downloaded already stays, and installs as the
+            // app quits.
             if self.shared.found.borrow_mut().take().is_some() {
                 self.shared.check();
             }

@@ -24,7 +24,7 @@ import {
   fail,
   MANIFESTS,
   OUT,
-  publishedVersions,
+  publishedReleases,
   REPOSITORY,
   type Release,
   restoreVersion,
@@ -73,7 +73,7 @@ export async function publishMac(release: Release) {
     console.log(`The tag ${tag} is there already; resuming with ${zip}.`);
   }
 
-  const out = await publishedVersions(tag);
+  const out = (await publishedReleases()).map(({ version }) => version);
   checkNewer(release, out);
 
   if (!resuming) {

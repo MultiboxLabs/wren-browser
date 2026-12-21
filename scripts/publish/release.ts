@@ -57,23 +57,29 @@ export function fail(message: string): never {
   process.exit(1);
 }
 
-/** The versions of the releases published already, but `tag`'s. */
-export async function publishedVersions(tag: string) {
-  const published = (await $`gh release list -R ${REPOSITORY} --exclude-drafts --limit 1000 --json tagName`.json()) as {
-    tagName: string;
-  }[];
-  return published
-    .filter(({ tagName }) => tagName !== tag)
-    .map(({ tagName }) => parseVersion(tagName.replace(/^v/, "")))
-    .filter((version): version is Version => version !== null);
+/** A published release, with the names of its files. */
+export type Published = { version: Version; files: string[] };
+
+/** Every release published, drafts left out, with the names of its files. */
+export async function publishedReleases(): Promise<Published[]> {
+  const lines =
+    await $`gh api ${`repos/${REPOSITORY}/releases`} --paginate --jq ${".[] | select(.draft | not) | {tag: .tag_name, files: [.assets[].name]}"}`.text();
+  return lines
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as { tag: string; files: string[] })
+    .map(({ tag, files }) => ({ version: parseVersion(tag.replace(/^v/, "")), files }))
+    .filter((release): release is Published => release.version !== null);
 }
 
 /**
- * Stops unless the release is newer than what is out: a stable release than
- * the last stable one, and a beta than any, as Beta takes both.
+ * Stops unless the release is newer than what is out, itself left aside: a
+ * stable release than the last stable one, and a beta than any, as Beta
+ * takes both.
  */
 export function checkNewer({ shortVersion, build, channel }: Release, out: Version[]) {
   const newest = out
+    .filter((version) => buildOf(version) !== build)
     .filter((version) => channel === "beta" || version.beta === null)
     .map(buildOf)
     .reduce((a, b) => Math.max(a, b), 0);

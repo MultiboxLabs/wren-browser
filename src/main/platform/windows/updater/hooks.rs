@@ -1,9 +1,10 @@
 // What Velopack's installer asks of a launch of Wren.exe. It runs the app
 // with `--veloapp-install`, `--veloapp-updated` or `--veloapp-uninstall` and
 // a version, and waits for the process to end: 30 s on an install, 15 s on
-// an update. Each hook runs before Wren_Main and ends the process itself, so
-// the version never reaches a running copy as a link to open, and no
-// Chromium starts.
+// an update. Starting files just unpacked can take 8 s of that, so a hook
+// has little time to spare. Each hook runs before Wren_Main and ends the
+// process itself, so the version never reaches a running copy as a link to
+// open, and no Chromium starts.
 //
 // The hooks register Wren with Windows (Wren Runtime's `register_app`), from
 // the manifest: Default Apps, Open With, Windows' list of browsers, and the
