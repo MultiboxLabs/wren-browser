@@ -87,8 +87,9 @@ async function bundleIsCurrent() {
   return stamp !== null && stamp === (await bundleInputs().catch(() => null));
 }
 
-// Vite starts first, so it comes up while the app is built.
-const vite = Bun.spawn(["bunx", "vite"], {
+// Vite starts first, so it comes up while the app is built. It is started
+// without bunx: on Windows, killing bunx leaves the Vite it started running.
+const vite = Bun.spawn([Bun.which("node") ?? process.execPath, "node_modules/vite/bin/vite.js"], {
   stdout: "inherit",
   stderr: "inherit",
   env: { ...process.env, WREN_PAGE_PLATFORM: platform && pagePlatforms[platform] }
