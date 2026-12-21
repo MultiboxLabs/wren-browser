@@ -1,10 +1,11 @@
 // The release channel this build is: its data and its logo. Its name is Wren
 // in every channel.
 //
-// Every channel is the same app (one name and bundle ID), so a person can
-// move between them and update in place. Stable and Beta share a data folder;
-// Dev keeps its own. The build script names the channel (WREN_CHANNEL, at
-// compile time), and a build that is not told is Dev.
+// Stable and Beta are the same app (one name, bundle ID and data folder), so
+// a person can move between them and update in place. Dev has a bundle ID
+// and a data folder of its own, so the system treats a Dev build as a
+// separate app from an installed Wren. The build script names the channel
+// (WREN_CHANNEL, at compile time), and a build that is not told is Dev.
 
 use serde::Serialize;
 use wren::{Keychain, Startup};

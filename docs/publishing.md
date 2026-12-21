@@ -188,14 +188,14 @@ To try an update without publishing, serve a feed from your Mac:
 1. Make two builds at two versions. Bundle them outside the repository so they don't replace `Wren.app`, each from a copy of `wren-app.dev.json`, with a higher `version` and `build` in one.
 2. Zip the newer build into a folder, and write its feed with `Frameworks/bin/generate_appcast --account wren --download-url-prefix http://127.0.0.1:8123/ <folder>`.
 3. Serve the folder with `python3 -m http.server 8123 --bind 127.0.0.1`.
-4. Point Wren at it with `defaults write dev.multibox.wren SUFeedURL http://127.0.0.1:8123/appcast.xml`. Dev builds have no feed of their own, so they take this one.
+4. Point Wren at it with `defaults write dev.multibox.wren.dev SUFeedURL http://127.0.0.1:8123/appcast.xml`. Dev builds have no feed of their own, so they take this one.
 5. Quit any other Wren on the same channel, because the test build shares its data. Then open the older build and choose Check for Updates….
 
 Afterwards, delete Sparkle's settings and put Dev's last version back, or the next `bun run dev` shows Update Complete!:
 
 ```sh
-for key in $(defaults read dev.multibox.wren 2>/dev/null | grep -oE '^ *"?SU[A-Za-z]+' | tr -d ' "'); do
-  defaults delete dev.multibox.wren "$key"
+for key in $(defaults read dev.multibox.wren.dev 2>/dev/null | grep -oE '^ *"?SU[A-Za-z]+' | tr -d ' "'); do
+  defaults delete dev.multibox.wren.dev "$key"
 done
 sqlite3 ~/Library/Application\ Support/Wren\ Dev/wren.sqlite \
   "UPDATE settings SET value = '\"0.1.0\"' WHERE key = 'lastVersion'"

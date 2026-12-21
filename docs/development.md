@@ -92,11 +92,11 @@ bun run start --channel beta --debug
 | Beta    | `wren-app.beta.json` | `Wren`                                                                                |
 | Dev     | `wren-app.dev.json`  | `Wren Dev`                                                                            |
 
-Every channel builds `Wren.app` with the bundle ID `dev.multibox.wren`, so building one channel replaces the last. Stable and Beta share their browsing data, and Dev keeps its own.
+Every channel builds `Wren.app`, so building one channel replaces the last. Stable and Beta are one app, with the bundle ID `dev.multibox.wren` and shared browsing data. Dev is an app of its own, `dev.multibox.wren.dev`, with its own data, so macOS treats a Dev build as a separate app and asks it for permissions separately.
 
 Stable and Beta keep the key that encrypts cookies and saved passwords in the login Keychain, as "Wren Safe Storage". Dev keeps a fixed key in memory instead. A local build is signed ad hoc, and its signature changes with every build, so a local Stable or Beta build asks for the Keychain again each time it's rebuilt. Use Dev unless you're testing a channel.
 
-Passkeys need the entitlement `com.apple.developer.web-browser.public-key-credential`, which Apple grants only through a provisioning profile. Every manifest asks for it, and names `branding/wren.provisionprofile`, the profile made for the Developer ID that signs releases. A build signed ad hoc leaves out the profile and the entitlement, as `wren bundle` prints, and passkeys don't work in it. To try them locally, sign with your Apple Development certificate, and pass a development profile made for it and the bundle ID `dev.multibox.wren` in place of the manifest's:
+Passkeys need the entitlement `com.apple.developer.web-browser.public-key-credential`, which Apple grants only through a provisioning profile. Every manifest asks for it. Stable's and Beta's name `branding/wren.provisionprofile`, the profile made for the Developer ID that signs releases, and Dev's names none, as that profile is for another bundle ID. A build signed ad hoc leaves out the profile and the entitlement, as `wren bundle` prints, and passkeys don't work in it. To try them locally, sign with your Apple Development certificate, and pass a development profile made for it and the build's bundle ID (`dev.multibox.wren.dev` for Dev, the default):
 
 ```sh
 bun run build --identity "Apple Development: …" --provisioning-profile .local/dev.provisionprofile

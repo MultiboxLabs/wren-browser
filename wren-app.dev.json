@@ -1,7 +1,7 @@
 {
   "name": "Wren",
   "displayName": "Wren (Dev)",
-  "bundleId": "dev.multibox.wren",
+  "bundleId": "dev.multibox.wren.dev",
   "version": "0.10.0",
   "icon": {
     "mac": "branding/mac/dev.icon",
@@ -21,7 +21,6 @@
       "types": ["public.html", "public.xhtml"]
     }
   ],
-  "provisioningProfile": "branding/wren.provisionprofile",
   "entitlements": [
     "com.apple.security.device.audio-input",
     "com.apple.security.device.bluetooth",
