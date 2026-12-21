@@ -82,7 +82,7 @@ thread_local! {
 // Wider than macOS's, for NavigationView's proportions and longer shortcut
 // labels, and resized freely in both directions and maximised.
 pub const SETTINGS_WINDOW_SIZE: WindowSize = WindowSize::Resizable {
-    size: (820.0, 620.0),
+    size: (820.0, 660.0),
     min: (640.0, 400.0),
     fixed_width: false,
 };

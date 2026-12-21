@@ -16,6 +16,7 @@
     "shortcuts": "Shortcuts",
     "privacy": "Privacy & Security",
     "autofill": "Autofill & Passwords",
+    "extensions": "Extensions",
     "about": "About",
     "debug": "Debug"
   },
@@ -87,6 +88,10 @@
   "formAutofill": {
     "name": "Form Autofill",
     "about": "Fill in addresses and payment details. Turning this off keeps your saved information."
+  },
+  "extensions": {
+    "manage": "Manage Extensions",
+    "add": "Add Extensions"
   },
   "automaticUpdates": {
     "name": "Automatic Updates"

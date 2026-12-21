@@ -45,6 +45,8 @@ export type Settings = {
 export type Versions = { app: string; runtime: string; chromium: string };
 export type SettingsLink =
   | "chromium"
+  | "extensions"
+  | "chromeWebStore"
   | "releaseNotes"
   | "reportProblem"
   | "repository"

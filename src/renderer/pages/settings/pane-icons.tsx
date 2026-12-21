@@ -1,8 +1,10 @@
 // The Settings window's panes' icons, as tile icons (components/tile-icon.tsx):
 // each a glyph of its own in white on a square of colour, drawn here in its
 // 100 units. Privacy & Security and Autofill & Passwords take onboarding's
-// shield and key (components/option-icons.tsx).
+// shield and key (components/option-icons.tsx), and Extensions the puzzle piece
+// its page has in tabs (components/page-icon.tsx).
 
+import { PAGE_GLYPHS } from "@/components/page-icon";
 import { CUT, TileIcon } from "@/components/tile-icon";
 
 type Props = { size?: number };
@@ -96,6 +98,23 @@ export function ShortcutsIcon({ size = 20 }: Props) {
           strokeWidth="6"
           strokeLinejoin="round"
         />
+      )}
+    </TileIcon>
+  );
+}
+
+/**
+ * Extensions shows its page's puzzle piece, drawn smaller to leave the tile's
+ * margin. It sits up and to the right, so its knobs do not push its body off
+ * centre.
+ */
+export function ExtensionsIcon({ size = 20 }: Props) {
+  return (
+    <TileIcon tone="teal" size={size}>
+      {(id) => (
+        <g fill="#fff" transform="translate(54.5 45.5) scale(0.66) translate(-50 -50)">
+          {PAGE_GLYPHS.extensions(id)}
+        </g>
       )}
     </TileIcon>
   );

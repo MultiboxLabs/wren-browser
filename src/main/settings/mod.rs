@@ -88,6 +88,8 @@ fn changed(change: &SettingsChange) -> Vec<(Setting, Value)> {
 #[serde(rename_all = "camelCase")]
 pub enum Link {
     Chromium,
+    Extensions,
+    ChromeWebStore,
     ReleaseNotes,
     ReportProblem,
     Repository,
@@ -99,10 +101,13 @@ pub enum Link {
 }
 
 pub fn open_link(state: &Rc<State>, mt: MainThread, link: Link) {
-    // More Settings can reuse an open settings tab. About always opens a
-    // new tab so it never takes someone back to an issue they were writing.
+    // More Settings and Manage Extensions can reuse a tab open on their page.
+    // The rest always open a new tab, so none takes someone back to an issue
+    // they were writing.
     let url = match link {
         Link::Chromium => return windows::show_page(state, mt, "chrome://settings/"),
+        Link::Extensions => return windows::show_page(state, mt, "chrome://extensions/"),
+        Link::ChromeWebStore => "https://chromewebstore.google.com",
         Link::ReleaseNotes => "https://wrenbrowser.com/releases",
         Link::ReportProblem => {
             "https://github.com/MultiboxLabs/wren-browser/issues/new?template=bug_report.yml"

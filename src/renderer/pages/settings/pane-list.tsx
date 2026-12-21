@@ -9,11 +9,20 @@ import { preferenceOptions, SHORTCUT_GROUPS } from "@/state/shortcuts";
 import { strings } from "@/strings";
 import { aboutLinks, acknowledgementGroups } from "./links";
 import type { Pane } from "./pane";
-import { AboutIcon, AppearanceIcon, DebugIcon, GeneralIcon, ShortcutsIcon, TabsIcon } from "./pane-icons";
+import {
+  AboutIcon,
+  AppearanceIcon,
+  DebugIcon,
+  ExtensionsIcon,
+  GeneralIcon,
+  ShortcutsIcon,
+  TabsIcon
+} from "./pane-icons";
 import { AboutPane } from "./panes/about";
 import { AppearancePane } from "./panes/appearance";
 import { AutofillPane } from "./panes/autofill";
 import { DebugPane } from "./panes/debug";
+import { ExtensionsPane } from "./panes/extensions";
 import { GeneralPane } from "./panes/general";
 import { PrivacyPane } from "./panes/privacy";
 import { ShortcutsPane } from "./panes/shortcuts";
@@ -76,6 +85,13 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Icon: KeyIcon,
         Content: AutofillPane,
         settings: [strings.settings.passwordManager, strings.settings.formAutofill]
+      },
+      {
+        id: "extensions",
+        name: strings.settings.panes.extensions,
+        Icon: ExtensionsIcon,
+        Content: ExtensionsPane,
+        settings: [{ name: strings.settings.extensions.manage }, { name: strings.settings.extensions.add }]
       }
     ]
   },

@@ -86,7 +86,7 @@ pub struct PageWindow {
 
 // macOS's settings windows keep System Settings' fixed width.
 pub const SETTINGS_WINDOW_SIZE: WindowSize = WindowSize::Resizable {
-    size: (660.0, 560.0),
+    size: (660.0, 600.0),
     min: (660.0, 400.0),
     fixed_width: true,
 };
