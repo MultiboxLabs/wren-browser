@@ -122,7 +122,9 @@
 /* The colour under a tab's page (`--page-under`), only until its page draws
    in its <wren-view>, which then matches `:state(drawn)`: the same shape as
    the page, a fill left under it would show through its smoothed corners as
-   a dark ring. A peek's (peek/peek.css) has a colour of its own. */
+   a dark ring. A peek's (peek/peek.css) has a colour of its own. Wren
+   Runtime sets the state a few frames before the page shows, so it stays
+   while `data-held` too (page-under.tsx). */
 .page-under {
   --page-under: black;
   position: absolute;
@@ -130,6 +132,6 @@
   border-radius: inherit;
   background: var(--page-under);
 }
-.page-under:has(~ wren-view:state(drawn)) {
+.page-under:not([data-held]):has(~ wren-view:state(drawn)) {
   display: none;
 }
