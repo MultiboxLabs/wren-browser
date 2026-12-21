@@ -41,29 +41,67 @@ const FEED_VARIABLE: &str = "WREN_UPDATE_URL";
 const FIRST_CHECK: Duration = Duration::from_secs(10);
 const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
+/// Where the updater is. What it shows, an `UpdaterState`, is worked out
+/// from this, so the two never disagree.
+enum Phase {
+    Idle,
+    Checking,
+    UpToDate,
+    /// Found, to download once `download` is called: Automatic Updates is
+    /// off.
+    Found(Box<UpdateInfo>),
+    Downloading {
+        version: String,
+        progress: Option<f32>,
+    },
+    /// Downloaded, to install as the app quits.
+    Ready(VelopackAsset),
+    Failed(String),
+}
+
+impl Phase {
+    fn shown(&self) -> UpdaterState {
+        match self {
+            Phase::Idle => UpdaterState::Idle,
+            Phase::Checking => UpdaterState::Checking,
+            Phase::UpToDate => UpdaterState::UpToDate,
+            Phase::Found(info) => UpdaterState::Available {
+                version: info.TargetFullRelease.Version.clone(),
+            },
+            Phase::Downloading { version, progress } => UpdaterState::Downloading {
+                version: version.clone(),
+                progress: *progress,
+            },
+            Phase::Ready(asset) => UpdaterState::Ready {
+                version: asset.Version.clone(),
+            },
+            Phase::Failed(message) => UpdaterState::Failed {
+                message: message.clone(),
+            },
+        }
+    }
+}
+
 struct Shared {
     mt: MainThread,
     options: Cell<UpdaterOptions>,
     /// Velopack's, for the channel `options` chose.
     manager: RefCell<UpdateManager>,
-    state: RefCell<UpdaterState>,
-    /// A check or a download is under way.
-    busy: Cell<bool>,
-    /// The update found, until `download`.
-    found: RefCell<Option<UpdateInfo>>,
-    /// The update downloaded, to install as the app quits.
-    ready: RefCell<Option<VelopackAsset>>,
+    /// Counts up each time `manager` changes channel. A check carries it, so
+    /// an answer from the channel left is dropped.
+    channel: Cell<u64>,
+    phase: RefCell<Phase>,
     changed: Box<dyn Fn(&UpdaterState)>,
     /// A change is to be told.
     telling: Cell<bool>,
 }
 
 impl Shared {
-    fn set(self: &Rc<Self>, state: UpdaterState) {
-        if *self.state.borrow() == state {
+    fn set(self: &Rc<Self>, phase: Phase) {
+        let before = self.phase.replace(phase).shown();
+        if before == self.phase.borrow().shown() {
             return;
         }
-        *self.state.borrow_mut() = state;
         // Told once the call the app is in is over, never inside it, and
         // once for all that changed in between.
         if !self.telling.replace(true) {
@@ -73,57 +111,64 @@ impl Shared {
                     return;
                 };
                 shared.telling.set(false);
-                let state = shared.state.borrow().clone();
+                let state = shared.phase.borrow().shown();
                 (shared.changed)(&state);
             });
         }
     }
 
+    /// Checks, unless a check or a download is under way, or an update waits.
     fn check(self: &Rc<Self>) {
-        if self.busy.get() || self.found.borrow().is_some() || self.ready.borrow().is_some() {
+        if !matches!(
+            *self.phase.borrow(),
+            Phase::Idle | Phase::UpToDate | Phase::Failed(_)
+        ) {
             return;
         }
-        self.busy.set(true);
-        self.set(UpdaterState::Checking);
+        self.set(Phase::Checking);
         let manager = self.manager.borrow().clone();
+        let channel = self.channel.get();
         let shared = MainOnce::new(Rc::downgrade(self));
         std::thread::spawn(move || {
             let found = match manager.check_for_updates() {
-                Ok(UpdateCheck::UpdateAvailable(info)) => Ok(Some(*info)),
+                Ok(UpdateCheck::UpdateAvailable(info)) => Ok(Some(info)),
                 Ok(UpdateCheck::NoUpdateAvailable | UpdateCheck::RemoteIsEmpty) => Ok(None),
                 Err(error) => Err(error.to_string()),
             };
             let _ = wren::post_to_main_thread(move |_| {
                 if let Some(shared) = shared.take().and_then(|shared| shared.upgrade()) {
-                    shared.checked(found);
+                    shared.checked(channel, found);
                 }
             });
         });
     }
 
-    fn checked(self: &Rc<Self>, found: Result<Option<UpdateInfo>, String>) {
-        self.busy.set(false);
+    fn checked(self: &Rc<Self>, channel: u64, found: Result<Option<Box<UpdateInfo>>, String>) {
+        if channel != self.channel.get() {
+            // Settings changed channel while it checked: ask the new one.
+            self.set(Phase::Idle);
+            self.check();
+            return;
+        }
         match found {
-            Ok(Some(info)) => {
-                let version = info.TargetFullRelease.Version.clone();
-                *self.found.borrow_mut() = Some(info);
-                if self.options.get().automatic {
-                    self.download();
-                } else {
-                    self.set(UpdaterState::Available { version });
-                }
-            }
-            Ok(None) => self.set(UpdaterState::UpToDate),
-            Err(message) => self.set(UpdaterState::Failed { message }),
+            Ok(Some(info)) if self.options.get().automatic => self.begin_download(info),
+            Ok(Some(info)) => self.set(Phase::Found(info)),
+            Ok(None) => self.set(Phase::UpToDate),
+            Err(message) => self.set(Phase::Failed(message)),
         }
     }
 
+    /// Downloads the update found, if one waits.
     fn download(self: &Rc<Self>) {
-        let Some(info) = self.found.borrow_mut().take() else {
-            return;
+        let info = match &*self.phase.borrow() {
+            Phase::Found(info) => info.clone(),
+            _ => return,
         };
-        self.busy.set(true);
-        self.set(UpdaterState::Downloading {
+        self.begin_download(info);
+    }
+
+    fn begin_download(self: &Rc<Self>, info: Box<UpdateInfo>) {
+        self.set(Phase::Downloading {
             version: info.TargetFullRelease.Version.clone(),
             progress: None,
         });
@@ -159,26 +204,21 @@ impl Shared {
     }
 
     fn progressed(self: &Rc<Self>, percent: i16) {
-        let version = match &*self.state.borrow() {
-            UpdaterState::Downloading { version, .. } => version.clone(),
+        let version = match &*self.phase.borrow() {
+            Phase::Downloading { version, .. } => version.clone(),
             _ => return,
         };
-        self.set(UpdaterState::Downloading {
+        self.set(Phase::Downloading {
             version,
             progress: Some(fraction(percent)),
         });
     }
 
     fn downloaded(self: &Rc<Self>, ready: Result<VelopackAsset, String>) {
-        self.busy.set(false);
-        match ready {
-            Ok(asset) => {
-                let version = asset.Version.clone();
-                *self.ready.borrow_mut() = Some(asset);
-                self.set(UpdaterState::Ready { version });
-            }
-            Err(message) => self.set(UpdaterState::Failed { message }),
-        }
+        self.set(match ready {
+            Ok(asset) => Phase::Ready(asset),
+            Err(message) => Phase::Failed(message),
+        });
     }
 }
 
@@ -195,21 +235,16 @@ impl Updater {
         // Fails for a copy Velopack didn't install.
         let manager = manager(options).ok()?;
         // Downloaded before an earlier quit that didn't install it.
-        let ready = manager.get_update_pending_restart();
-        let state = match &ready {
-            Some(asset) => UpdaterState::Ready {
-                version: asset.Version.clone(),
-            },
-            None => UpdaterState::Idle,
+        let phase = match manager.get_update_pending_restart() {
+            Some(asset) => Phase::Ready(asset),
+            None => Phase::Idle,
         };
         let shared = Rc::new(Shared {
             mt,
             options: Cell::new(options),
             manager: RefCell::new(manager),
-            state: RefCell::new(state),
-            busy: Cell::new(false),
-            found: RefCell::default(),
-            ready: RefCell::new(ready),
+            channel: Cell::new(0),
+            phase: RefCell::new(phase),
             changed,
             telling: Cell::new(false),
         });
@@ -218,27 +253,32 @@ impl Updater {
     }
 
     pub fn state(&self) -> UpdaterState {
-        self.shared.state.borrow().clone()
+        self.shared.phase.borrow().shown()
     }
 
     pub fn set_options(&self, options: UpdaterOptions) {
-        let before = self.shared.options.replace(options);
+        let shared = &self.shared;
+        let before = shared.options.replace(options);
         if options.beta != before.beta {
             match manager(options) {
-                Ok(manager) => *self.shared.manager.borrow_mut() = manager,
+                Ok(manager) => {
+                    *shared.manager.borrow_mut() = manager;
+                    shared.channel.set(shared.channel.get() + 1);
+                    // An update found on the channel left and not yet
+                    // downloading is dropped, so leaving Beta starts no
+                    // beta's download. One downloading or downloaded
+                    // already stays, and installs as the app quits.
+                    if matches!(*shared.phase.borrow(), Phase::Found(_)) {
+                        shared.set(Phase::Idle);
+                        shared.check();
+                    }
+                }
                 Err(error) => eprintln!("Wren's updater could not change channel: {error}"),
-            }
-            // An update found on the other channel and not yet downloading
-            // is dropped, so leaving Beta starts no beta's download. One
-            // downloading or downloaded already stays, and installs as the
-            // app quits.
-            if self.shared.found.borrow_mut().take().is_some() {
-                self.shared.check();
             }
         }
         // Turned on while an update waits to download: it downloads.
         if options.automatic {
-            self.shared.download();
+            shared.download();
         }
     }
 
@@ -252,8 +292,9 @@ impl Updater {
     }
 
     pub fn install_as_app_quits(&self, relaunch: bool) {
-        let Some(asset) = self.shared.ready.borrow_mut().take() else {
-            return;
+        let asset = match &*self.shared.phase.borrow() {
+            Phase::Ready(asset) => asset.clone(),
+            _ => return,
         };
         // Silent: the app's windows are gone, and nothing asks anything.
         let manager = self.shared.manager.borrow();
