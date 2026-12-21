@@ -45,6 +45,7 @@ export function PopUpButton<Id extends string>({
   const Trigger = isMac() ? ChevronsTrigger : ComboBoxTrigger;
   return (
     <Menu
+      disabled={disabled}
       checked={chosen}
       onSelect={onChoose}
       align="end"
@@ -56,7 +57,6 @@ export function PopUpButton<Id extends string>({
         <Trigger
           valueId={valueId}
           label={options.find(({ id }) => id === chosen)?.label}
-          disabled={disabled}
           // Its row's name, then the choice, as VoiceOver says the platform's.
           aria-labelledby={labelledBy ? `${labelledBy} ${valueId}` : undefined}
           aria-describedby={describedBy}

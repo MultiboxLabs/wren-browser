@@ -193,13 +193,13 @@ function OpenButton({ disabled, target }: { disabled: boolean; target: string })
       </Button>
       {choosing && (
         <Menu
+          disabled={disabled}
           trigger={
             <Button
               variant="filled"
               icon={ChevronDown}
               iconSize={14}
               label={strings.miniWren.toolbar.openInAnotherSpace}
-              disabled={disabled}
               className="w-5.5 rounded-l-none rounded-r-mini-wren-bar"
             />
           }

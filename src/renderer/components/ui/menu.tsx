@@ -23,6 +23,7 @@ export type MenuCommand = { label: string; onSelect: () => void };
 
 export function Menu<Id extends string>({
   trigger,
+  disabled,
   items,
   checked,
   onSelect,
@@ -31,6 +32,8 @@ export function Menu<Id extends string>({
 }: {
   /** Opens the menu; it must take a ref (a DOM element). */
   trigger: ReactNode;
+  /** Disables the trigger too. Set on the trigger alone, a press would still open the menu. */
+  disabled?: boolean;
   items: MenuItem<Id>[];
   /** The item checked; none leaves out the column of checks, for a menu that chooses nothing that stays. */
   checked?: Id;
@@ -45,7 +48,9 @@ export function Menu<Id extends string>({
   const checks = checked !== undefined;
   return (
     <DropdownMenu.Root modal={false} onOpenChange={setOpen}>
-      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <DropdownMenu.Trigger asChild disabled={disabled}>
+        {trigger}
+      </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align={align}

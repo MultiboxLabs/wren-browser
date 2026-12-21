@@ -110,8 +110,9 @@ function LandingMenu({
     landing.kind === "new" ? strings.import.landing.newShort({ profile: landing.name }) : landingName(landing, context);
   return (
     <Menu
+      disabled={disabled}
       trigger={
-        <Button variant="plain" className="text-[13px] text-(--fg-faint)" disabled={disabled}>
+        <Button variant="plain" className="text-[13px] text-(--fg-faint)">
           {label}
           <Glyph icon={ChevronsUpDown} size={12} />
         </Button>
