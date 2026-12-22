@@ -15,10 +15,10 @@ import { type ExtensionAction, extensions } from "@/ipc";
 import { Anchor } from "@/components/ui/anchor";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
-import { hasNativeWindowButtons } from "@/utils/platform";
 import { cn } from "@/utils/cn";
 import { address, isNewTab } from "@/utils/url";
 import { useExtensionActions, useShowing } from "@/state/browser";
+import { useTopBar } from "@/state/top-bar";
 import { strings } from "@/strings";
 import { ExtensionIcon, PageInfoButton } from "./page-info";
 import type { Tab } from "@/state/space";
@@ -44,6 +44,7 @@ export function AddressField({
   // A button is pressed while what it opens is open: one of Chromium's
   // bubbles hanging off its mark.
   const showing = useShowing();
+  const topBar = useTopBar();
   return (
     // Lit while its address is hovered or pressed, as a favourite is; its own
     // buttons light themselves.
@@ -51,7 +52,8 @@ export function AddressField({
       ref={ref}
       className={cn(
         "no-drag flex h-9 shrink-0 items-center rounded-field bg-fill pr-1 text-fg-2 has-[>[role=button]:hover]:bg-hover has-[>[role=button]:active]:bg-pressed",
-        hasNativeWindowButtons() && "mt-0.5"
+        // Below the sidebar's top row, where it has one.
+        topBar !== "fixed" && "mt-0.5"
       )}
     >
       <div

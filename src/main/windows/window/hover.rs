@@ -1,9 +1,9 @@
-// Whether the pointer is over a window's floating sidebar, or at the edge
-// that brings it out. The app works it out from each move it sees
-// (`PageWindow::watch_pointer`), as the page cannot: it hears no move beyond
-// the window, and a quick one may cross a thin edge between two of its
-// events. The page gives the regions, and is told when the answer changes
-// (ipc/sidebar.rs).
+// Whether the pointer is over something that floats out from a window's edge
+// as it is pointed at, or at the edge that brings it out: the sidebar. The
+// app works it out from each move it sees (`PageWindow::watch_pointer`), as
+// the page cannot: it hears no move beyond the window, and a quick one may
+// cross a thin edge between two of its events. The page gives the regions,
+// and is told when the answer changes (ipc/sidebar.rs).
 
 use std::cell::{Cell, RefCell};
 
@@ -11,16 +11,16 @@ use serde::Deserialize;
 
 use crate::platform::PageWindow;
 
-/// Where the pointer counts, in points from the page's top left, as the
-/// page gives it.
+/// Where the pointer counts for one of them, in points from the page's top
+/// left, as the page gives it.
 #[derive(Default, Deserialize)]
-pub struct SidebarRegions {
-    /// Where it brings the sidebar out.
+pub struct HoverRegions {
+    /// Where it brings it out.
     reveal: Vec<Region>,
-    /// Where it keeps the sidebar out, once it is.
+    /// Where it keeps it out, once it is.
     keep: Vec<Region>,
-    /// Whether the sidebar is out for something other than the pointer:
-    /// docked, or held out by what it opened.
+    /// Whether it is out for something other than the pointer, as a sidebar
+    /// docked, or held out by what it opened, is.
     out: bool,
 }
 
@@ -39,18 +39,20 @@ impl Region {
     }
 }
 
+/// What one thing that floats out keeps: its regions, and whether the
+/// pointer is over it.
 #[derive(Default)]
-pub struct SidebarHover {
-    regions: RefCell<SidebarRegions>,
+pub struct EdgeHover {
+    regions: RefCell<HoverRegions>,
     over: Cell<bool>,
 }
 
-impl SidebarHover {
+impl EdgeHover {
     pub fn is_over(&self) -> bool {
         self.over.get()
     }
 
-    pub fn set_regions(&self, regions: SidebarRegions) {
+    pub fn set_regions(&self, regions: HoverRegions) {
         *self.regions.borrow_mut() = regions;
     }
 
@@ -77,8 +79,8 @@ impl SidebarHover {
             return None;
         }
         let regions = self.regions.borrow();
-        // Once the pointer is over, the sidebar is out, though the page has
-        // not drawn it yet: what keeps it out counts from then.
+        // Once the pointer is over, it is out, though the page has not
+        // drawn it yet: what keeps it out counts from then.
         let counted = match self.over.get() || regions.out {
             true => &regions.keep,
             false => &regions.reveal,
@@ -93,7 +95,7 @@ impl SidebarHover {
 mod tests {
     use super::*;
 
-    fn regions(out: bool) -> SidebarRegions {
+    fn regions(out: bool) -> HoverRegions {
         serde_json::from_value(serde_json::json!({
             "reveal": [{ "x": 0.0, "y": 0.0, "width": 8.0, "height": 600.0 }],
             "keep": [{ "x": 0.0, "y": 0.0, "width": 240.0, "height": 600.0 }],
@@ -119,7 +121,7 @@ mod tests {
 
     #[test]
     fn hover_uses_reveal_until_open_then_keep_with_press_hold() {
-        let hover = SidebarHover::default();
+        let hover = EdgeHover::default();
         hover.set_regions(regions(false));
 
         // Inside keep-only zone does not open while hidden.
@@ -148,7 +150,7 @@ mod tests {
 
     #[test]
     fn hover_uses_keep_when_already_out_and_requires_window_ownership() {
-        let hover = SidebarHover::default();
+        let hover = EdgeHover::default();
         hover.set_regions(regions(true));
 
         // Window does not own pointer: stays false.

@@ -12,6 +12,7 @@ import {
 import { useEffect, useLayoutEffect } from "react";
 import { appWindow, hasApp } from "@/ipc";
 import { useWindowMargins } from "@/state/margins";
+import { useTopBar } from "@/state/top-bar";
 import { LIBRARY_RAIL, type LibraryMotion, windowButtonsShift } from "@/components/library/motion";
 import { EASE_SLIDE } from "@/utils/motion";
 import { hasNativeWindowButtons } from "@/utils/platform";
@@ -94,7 +95,7 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
     to(shown, presentation === "hidden" ? 0 : 1);
   }, [presentation]);
 
-  const nativeButtons = hasNativeWindowButtons();
+  const underBar = useTopBar() === "fixed";
   // As wide as it is shown: the docked width, and the Library's rail.
   const shownWidth = useTransform(() => sidebarWidth.get() + LIBRARY_RAIL * rail.get());
   const floatingInset = useTransform(() => FLOATING_INSET * floating.get());
@@ -104,8 +105,8 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
   // mirror its overhang past the page's left and bottom edges while staying
   // clear of the 28px caption buttons. The content moves with it, as one
   // piece: padding that came and went would stretch them apart.
-  const overhang = nativeButtons ? 0 : PADDING;
-  const floatingTop = useTransform(() => (nativeButtons ? FLOATING_INSET : overhang - FLOATING_INSET) * floating.get());
+  const overhang = underBar ? PADDING : 0;
+  const floatingTop = useTransform(() => (underBar ? overhang - FLOATING_INSET : FLOATING_INSET) * floating.get());
   // Floating, it is as wide again as its left padding, to pad its right:
   // as its fill is, at once, over the gap the page takes as it floats.
   const padding = useTransform(() => PADDING * fill.get());

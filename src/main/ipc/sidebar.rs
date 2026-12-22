@@ -2,8 +2,8 @@ use wren::WebView;
 
 use super::{WindowRef, with_window};
 use crate::db::SidebarState;
-use crate::sidebar::{self, hover::SidebarRegions};
-use crate::windows::BrowserWindow;
+use crate::sidebar;
+use crate::windows::{BrowserWindow, HoverRegions};
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
     // The sidebar's state as it was saved, or null; the page saves it when
@@ -21,11 +21,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     });
 
     // Where the pointer brings the sidebar out and keeps it out
-    // (sidebar/hover.rs), as the window's size or the sidebar change.
+    // (windows/window/hover.rs), as the window's size or the sidebar change.
     // Answers whether the pointer is over now; "sidebar.hovered" says when
     // that changes.
     let weak = window.clone();
-    let _ = web_view.handle("sidebar.setHoverRegions", move |regions: SidebarRegions| {
+    let _ = web_view.handle("sidebar.setHoverRegions", move |regions: HoverRegions| {
         with_window(&weak, |window| {
             let hover = &window.sidebar_hover;
             hover.set_regions(regions);

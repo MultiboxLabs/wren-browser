@@ -16,6 +16,7 @@ import { useShowWindow, useWindowBlocked, useWindowMiniWren, useWindowTheme } fr
 import { useSpaceBlend } from "@/state/space-blend";
 import { useWindowMargins, useWindowMarginsSetting, WindowMarginsContext } from "@/state/margins";
 import { useWindowCorner, useWindowRadiusOffsetSetting } from "@/state/window-corner";
+import { useTopBar } from "@/state/top-bar";
 import { AddressBarContext, useAddressBar, useAddressBarSetting } from "@/state/address-bar";
 import { Omnibox } from "@/components/omnibox/omnibox";
 import { useOpenWithoutActiveTab, useShownOmnibox } from "@/components/omnibox/shown";
@@ -35,7 +36,6 @@ import { TabSwitcher } from "@/components/tab-switcher/tab-switcher";
 import { Updated } from "@/components/updated";
 import { cn } from "@/utils/cn";
 import { MiniWrenWindow } from "./mini-wren";
-import { hasNativeWindowButtons } from "@/utils/platform";
 
 // Waits for the sidebar's saved state, so it opens as it was left, for
 // whether the window is a Mini Wren, which has none (mini-wren.tsx), and for
@@ -128,7 +128,7 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
     if (blocked) omnibox.done();
   }, [blocked]);
   const sidebar = useSidebarPresentation(saved, omnibox.shown !== null && omnibox.shown.place !== "center", fullScreen);
-  const windowsCaption = !hasNativeWindowButtons() && !fullScreen;
+  const windowsCaption = useTopBar() === "fixed" && !fullScreen;
   // The gap above the page: none under the caption bar, which is one.
   const insetTop = windowsCaption ? 0 : inset;
 

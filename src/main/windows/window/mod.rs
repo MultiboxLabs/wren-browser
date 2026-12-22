@@ -11,9 +11,11 @@
 // on its profile's place. It is never kept, and is not a tabbed window
 // (`windows::Kind`).
 
+mod hover;
 mod place;
 mod tag;
 
+pub use hover::HoverRegions;
 pub use place::Place;
 pub use tag::Tag;
 
@@ -28,10 +30,11 @@ use crate::db::SpaceId;
 use crate::ipc::Told;
 use crate::perf::PageCounts;
 use crate::platform::{PageWindow, PopupContent};
-use crate::sidebar::hover::SidebarHover;
 use crate::tabs::input::{self, InputLock, WindowInputLocks};
 use crate::tabs::placeholder;
 use crate::tabs::top_colour::TopColours;
+
+use hover::EdgeHover;
 
 /// The page's mark on its page info button, which the site's bubbles (page
 /// info, permission prompts, its QR code, casting it), the extensions menu
@@ -89,7 +92,7 @@ pub struct BrowserWindow {
     pub page: PageWindow,
     /// Whether the pointer is over the floating sidebar, or at the edge
     /// that brings it out.
-    pub sidebar_hover: SidebarHover,
+    pub sidebar_hover: EdgeHover,
     /// What its page has been told, of its tabs and its downloads
     /// (ipc/told.rs).
     pub told: Told,
@@ -148,7 +151,7 @@ impl BrowserWindow {
             id,
             key,
             page,
-            sidebar_hover: SidebarHover::default(),
+            sidebar_hover: EdgeHover::default(),
             told: Told::default(),
             input_locks: WindowInputLocks::default(),
             top_colours: TopColours::default(),

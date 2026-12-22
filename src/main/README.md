@@ -20,7 +20,7 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | [`windows/`](windows/README.md)       | The windows that hold Chromium's Browsers, Mini Wren among them                                                                |
 | `spaces.rs`                           | The spaces. Finding the one a window opens on, making, changing, ordering and deleting them, and what follows a change to them |
-| [`sidebar/`](sidebar/README.md)       | The sidebar. Its saved state, the pointer over it, and what a drop or an item's menu does                                      |
+| [`sidebar/`](sidebar/README.md)       | The sidebar. Its saved state, and what a drop or an item's menu does                                                           |
 | [`tabs/`](tabs/README.md)             | What Wren does to a Browser's tabs, and what each tab is                                                                       |
 | [`pins/`](pins/README.md)             | Favourites and pins, and the tabs open for them                                                                                |
 | [`peeks/`](peeks/README.md)           | The peeks, the tabs another tab opens in front of it until they are closed, expanded or split                                  |

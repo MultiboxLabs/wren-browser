@@ -40,7 +40,7 @@ import { useItems } from "@/state/items";
 import { usePins } from "@/state/pins";
 import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/state/space";
 import { SLIDE, spacing } from "@/state/space-slide";
-import { hasNativeWindowButtons } from "@/utils/platform";
+import { useTopBar } from "@/state/top-bar";
 
 export type SidebarProps = {
   /** Docked beside the page: its button hides it, rather than keeps it. */
@@ -320,11 +320,11 @@ export function Sidebar({
 
   const themeEditor = useSpaceThemeEditor(libraryOpen);
 
-  const nativeButtons = hasNativeWindowButtons();
+  const topBar = useTopBar();
 
   return (
     <div ref={area} className="relative flex h-full flex-col">
-      {nativeButtons && (
+      {topBar === "none" && (
         <div className="flex h-10 shrink-0 items-center">
           <div className="w-[max(0px,calc(var(--window-buttons)-8px))] shrink-0" />
           <Button

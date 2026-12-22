@@ -65,7 +65,7 @@ pub use switch::{
     cancel_new_space, foreground_requested, leave_gone_profiles, leave_gone_spaces, new_space,
     show_space, switch_space,
 };
-pub use window::{BrowserWindow, MiniWren, Place, Tag, WindowId, marks};
+pub use window::{BrowserWindow, HoverRegions, MiniWren, Place, Tag, WindowId, marks};
 
 use std::rc::Rc;
 

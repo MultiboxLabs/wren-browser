@@ -22,6 +22,19 @@ export type WindowProfile = { id: string; offTheRecord: boolean };
 /** Client-relative logical DIP rectangle for Windows' layered Snap Layouts maximise overlay. */
 export type MaximizeButtonRect = { x: number; y: number; width: number; height: number };
 
+/** A rectangle in points from the window's top left; it may reach beyond the window. */
+export type HoverRegion = { x: number; y: number; width: number; height: number };
+
+/** Where the pointer counts as over what floats out from the window's edge. */
+export type HoverRegions = {
+  /** Where it brings it out. */
+  reveal: HoverRegion[];
+  /** Where it keeps it out, once it is. */
+  keep: HoverRegion[];
+  /** Whether it is out for something other than the pointer. */
+  out: boolean;
+};
+
 export const appWindow = {
   /**
    * Shows the window, once the page has drawn what it shows. Until then it is

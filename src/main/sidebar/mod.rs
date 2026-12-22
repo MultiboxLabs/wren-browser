@@ -1,9 +1,7 @@
-// The sidebar: saving its state, whether the pointer is over a window's
-// floating one (hover.rs), and what a drop or an item's menu does to a tab,
-// a group or a pin (items/). Its saved state is kept by db/sidebar.rs, and
+// The sidebar: saving its state, and what a drop or an item's menu does to
+// a tab, a group or a pin (items/). Its saved state is kept by db/sidebar.rs, and
 // the page's calls are ipc/sidebar.rs's and ipc/items.rs's.
 
-pub mod hover;
 pub mod items;
 
 use std::path::Path;
