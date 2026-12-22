@@ -96,6 +96,7 @@ pub enum Link {
     UBlockOrigin,
     KagiBangs,
     Sparkle,
+    Velopack,
     HenrikRuscon,
     RadianBrowser,
 }
@@ -116,6 +117,7 @@ pub fn open_link(state: &Rc<State>, mt: MainThread, link: Link) {
         Link::UBlockOrigin => "https://github.com/gorhill/uBlock",
         Link::KagiBangs => "https://github.com/kagisearch/bangs",
         Link::Sparkle => "https://github.com/sparkle-project/Sparkle",
+        Link::Velopack => "https://github.com/velopack/velopack",
         Link::HenrikRuscon => "https://x.com/henrikruscon",
         Link::RadianBrowser => "https://x.com/oleksiibe",
     };

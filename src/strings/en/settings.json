@@ -191,9 +191,11 @@
     "kagiBangsAbout": "Wren uses its bangs list to power the bangs feature in its command bar.",
     "sparkle": "Sparkle",
     "sparkleAbout": "Powers Wren’s updates on macOS.",
+    "velopack": "Velopack",
+    "velopackAbout": "Powers Wren’s updates on Windows.",
     "henrikRuscon": "Henrik Ruscon",
-    "henrikRusconAbout": "His Mac apps inspired the layout of Settings.",
-    "radianBrowser": "Radian",
-    "radianBrowserAbout": "Radian inspired the layout of Wren’s Settings and its native Sign in with Apple feature."
+    "henrikRusconAbout": "Inspiration for the Settings Layout on macOS.",
+    "radianBrowser": "Radian Browser",
+    "radianBrowserAbout": "Radian inspired the design of Wren’s macOS Settings and its native Sign in with Apple feature."
   }
 }

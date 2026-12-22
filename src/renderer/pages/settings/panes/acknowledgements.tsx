@@ -8,10 +8,11 @@ import { strings } from "@/strings";
 import { isMac } from "@/utils/platform";
 
 function AcknowledgementsPage() {
-  // What Wren ships on macOS alone, such as its updater, only there.
-  const mac = isMac();
+  // One platform's credits, such as its updater's, show on it alone.
+  const current = isMac() ? "macos" : "windows";
   return acknowledgementGroups.map(({ title, links }) => {
-    const visible = mac ? links : links.filter((link) => !link.macosOnly);
+    const visible = links.filter(({ platform }) => !platform || platform.includes(current));
+    if (visible.length === 0) return null;
     return (
       <Group key={title} title={title}>
         {visible.map(({ id, name, about }) => (

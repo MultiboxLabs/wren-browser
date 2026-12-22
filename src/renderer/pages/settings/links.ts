@@ -8,7 +8,13 @@ export const aboutLinks: { id: SettingsLink; name: string }[] = [
   { id: "repository", name: strings.settings.about.repository }
 ];
 
-type AcknowledgementLink = { id: SettingsLink; name: string; about: string; macosOnly?: true };
+type AcknowledgementLink = {
+  id: SettingsLink;
+  name: string;
+  about: string;
+  /** The platforms that credit it; every platform without this. */
+  platform?: ("macos" | "windows")[];
+};
 
 /** About's Acknowledgements page: whose work inspired Wren, then what Wren ships from others. */
 export const acknowledgementGroups: { title: string; links: AcknowledgementLink[] }[] = [
@@ -18,12 +24,14 @@ export const acknowledgementGroups: { title: string; links: AcknowledgementLink[
       {
         id: "henrikRuscon",
         name: strings.settings.acknowledgements.henrikRuscon,
-        about: strings.settings.acknowledgements.henrikRusconAbout
+        about: strings.settings.acknowledgements.henrikRusconAbout,
+        platform: ["macos"]
       },
       {
         id: "radianBrowser",
         name: strings.settings.acknowledgements.radianBrowser,
-        about: strings.settings.acknowledgements.radianBrowserAbout
+        about: strings.settings.acknowledgements.radianBrowserAbout,
+        platform: ["macos"]
       }
     ]
   },
@@ -44,7 +52,13 @@ export const acknowledgementGroups: { title: string; links: AcknowledgementLink[
         id: "sparkle",
         name: strings.settings.acknowledgements.sparkle,
         about: strings.settings.acknowledgements.sparkleAbout,
-        macosOnly: true
+        platform: ["macos"]
+      },
+      {
+        id: "velopack",
+        name: strings.settings.acknowledgements.velopack,
+        about: strings.settings.acknowledgements.velopackAbout,
+        platform: ["windows"]
       }
     ]
   }

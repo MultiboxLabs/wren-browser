@@ -55,6 +55,7 @@ export type SettingsLink =
   | "uBlockOrigin"
   | "kagiBangs"
   | "sparkle"
+  | "velopack"
   | "henrikRuscon"
   | "radianBrowser";
 export type QuitWarning = { supported: boolean; on: boolean; managed: boolean };
