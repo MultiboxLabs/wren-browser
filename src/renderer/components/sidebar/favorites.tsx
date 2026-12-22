@@ -1,7 +1,7 @@
 // The favourites over the space's tabs: their tiles (favorite.tsx), three to
-// five to a row, as the sidebar has the width, fewer filling the row
-// between them. While there are none, a box, outlined in dashes, says where
-// they go, until its cross puts it away for good (the app's
+// five to a row, as the setting says or the sidebar has the width, fewer
+// filling the row between them. While there are none, a box, outlined in
+// dashes, says where they go, until its cross puts it away for good (the app's
 // `favoritesTipDismissed`); it fades in and out. Their room eases to them as
 // they change (`EasedHeight`). What is dropped on either lands among them
 // (item-landing.ts); on the box, last, as it lights up.
@@ -11,6 +11,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
+import type { FavoritesPerRow } from "@/ipc";
 import type { SettingsState } from "@/state/settings";
 import type { TabItem } from "@/state/items";
 import { useSpaceList } from "@/state/space";
@@ -22,6 +23,16 @@ import type { ItemActions } from "./item-actions";
 import { useItemDrop } from "./item-drop";
 import { gridLandingAt } from "./item-landing";
 import { listOrder, REORDER, TILE_IN, TILE_OUT } from "./row-motion";
+
+// `auto`: as many to a row as fit at 72px, which is three in the narrowest
+// sidebar (`SIDEBAR_WIDTH`), but never more than five: none is narrower than
+// a fifth of the row, less its four gaps. A number: that many at any width.
+const COLUMNS: Record<FavoritesPerRow, string> = {
+  auto: "grid-cols-[repeat(auto-fit,minmax(max(72px,(100%-32px)/5),1fr))]",
+  "3": "grid-cols-[repeat(auto-fit,minmax(calc((100%-16px)/3),1fr))]",
+  "4": "grid-cols-[repeat(auto-fit,minmax(calc((100%-24px)/4),1fr))]",
+  "5": "grid-cols-[repeat(auto-fit,minmax(calc((100%-32px)/5),1fr))]"
+};
 
 /**
  * `read`: whether the favourites have been read, before which the box is
@@ -82,10 +93,7 @@ export function Favorites({
         {...drop.handlers}
         className={cn(
           "relative -m-1 mt-1 grid shrink-0 gap-2 rounded-[calc(var(--radius-favorite)+4px)] p-1 transition-colors duration-120",
-          // As many to a row as fit at 72px, which is three in the narrowest
-          // sidebar (`SIDEBAR_WIDTH`), but never more than five: none is
-          // narrower than a fifth of the row, less its four gaps.
-          "grid-cols-[repeat(auto-fit,minmax(max(72px,(100%-32px)/5),1fr))]",
+          COLUMNS[settings.values.favoritesPerRow],
           drop.over && "bg-hover"
         )}
       >

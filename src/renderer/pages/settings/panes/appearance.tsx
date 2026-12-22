@@ -2,14 +2,15 @@
 // (window-preview.tsx) also shows what Window Margins and Auto-Hide Window Top
 // Bar do, the second of which shows only where Wren draws that bar, as on
 // Windows. Match Page Colour is for the address bar above the page, so it
-// shows with that chosen. Window Radius Offset says what radius Wren expects,
-// for people to adjust from.
+// shows with that chosen. Favourites per Row is how many tiles the sidebar
+// puts across. Window Radius Offset says what radius Wren expects, for people
+// to adjust from.
 
 import { PreviewChoices } from "@/components/settings/controls";
-import { Group, SliderRow, SwitchRow } from "@/components/settings/group";
+import { ChoiceRow, Group, SliderRow, SwitchRow } from "@/components/settings/group";
 import type { SliderTick } from "@/components/ui/slider";
 import type { PaneProps } from "@/pages/settings/pane";
-import { addressBarOptions } from "@/state/settings";
+import { addressBarOptions, DEFAULT_FAVORITES_PER_ROW, favoritesPerRowOptions } from "@/state/settings";
 import { expectedWindowRadius, MAX_WINDOW_RADIUS_OFFSET } from "@/state/window-corner";
 import { strings } from "@/strings";
 import { hasNativeWindowButtons } from "@/utils/platform";
@@ -55,6 +56,14 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
           onChange={(matchPageColour) => update({ matchPageColour })}
         />
       )}
+      <ChoiceRow
+        label={strings.settings.favouritesPerRow.name}
+        description={strings.settings.favouritesPerRow.about}
+        options={favoritesPerRowOptions}
+        chosen={values.favoritesPerRow}
+        byDefault={DEFAULT_FAVORITES_PER_ROW}
+        onChoose={(favoritesPerRow) => update({ favoritesPerRow })}
+      />
       <SwitchRow
         label={strings.settings.windowMargins.name}
         description={strings.settings.windowMargins.about}

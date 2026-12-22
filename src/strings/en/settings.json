@@ -69,6 +69,12 @@
     "name": "Match Page Colour",
     "about": "Give the address bar the colour at the top of the page."
   },
+  "favouritesPerRow": {
+    "name": "Favourites per Row",
+    "about": "Auto fits them to the width of the sidebar.",
+    "auto": "Auto",
+    "count": "{count} per row"
+  },
   "openUrlsIn": {
     "name": "Open External Links in",
     "about": "Choose where to open links from other apps.",

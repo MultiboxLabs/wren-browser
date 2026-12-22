@@ -18,6 +18,9 @@ pub struct Settings {
     /// The user closed the box that shows where favourites go while there
     /// are none.
     pub favorites_tip_dismissed: bool,
+    /// How many favourites the sidebar puts in a row
+    /// (components/sidebar/favorites.tsx).
+    pub favorites_per_row: FavoritesPerRow,
     /// The user closed the card under the Library's list that offers to
     /// make Wren the default browser.
     pub default_browser_card_dismissed: bool,
@@ -71,6 +74,7 @@ impl Default for Settings {
         Settings {
             archive_after: ArchiveAfter::default(),
             favorites_tip_dismissed: false,
+            favorites_per_row: FavoritesPerRow::default(),
             default_browser_card_dismissed: false,
             automatic_updates: true,
             beta_updates: Channel::current() == Channel::Beta,
@@ -96,6 +100,7 @@ impl Default for Settings {
 pub struct SettingsChange {
     pub archive_after: Option<ArchiveAfter>,
     pub favorites_tip_dismissed: Option<bool>,
+    pub favorites_per_row: Option<FavoritesPerRow>,
     pub default_browser_card_dismissed: Option<bool>,
     pub automatic_updates: Option<bool>,
     pub beta_updates: Option<bool>,
@@ -130,6 +135,21 @@ pub enum LinksFromApps {
     #[default]
     MiniWren,
     Tab,
+}
+
+/// How many favourites go in a row of the sidebar: as many as its width has
+/// room for, or a number of the user's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub enum FavoritesPerRow {
+    #[default]
+    #[serde(rename = "auto")]
+    Auto,
+    #[serde(rename = "3")]
+    Three,
+    #[serde(rename = "4")]
+    Four,
+    #[serde(rename = "5")]
+    Five,
 }
 
 /// How long a tab goes unused before it is archived.
@@ -174,6 +194,9 @@ impl Db {
             favorites_tip_dismissed: self
                 .setting("favoritesTipDismissed")?
                 .unwrap_or(defaults.favorites_tip_dismissed),
+            favorites_per_row: self
+                .setting("favoritesPerRow")?
+                .unwrap_or(defaults.favorites_per_row),
             default_browser_card_dismissed: self
                 .setting("defaultBrowserCardDismissed")?
                 .unwrap_or(defaults.default_browser_card_dismissed),
@@ -222,6 +245,9 @@ impl Db {
         }
         if let Some(dismissed) = change.favorites_tip_dismissed {
             set(&transaction, "favoritesTipDismissed", &dismissed)?;
+        }
+        if let Some(per_row) = change.favorites_per_row {
+            set(&transaction, "favoritesPerRow", &per_row)?;
         }
         if let Some(dismissed) = change.default_browser_card_dismissed {
             set(&transaction, "defaultBrowserCardDismissed", &dismissed)?;
@@ -457,6 +483,14 @@ mod tests {
         assert_eq!(
             db.update_settings(change).unwrap().links_from_apps,
             LinksFromApps::Tab
+        );
+        // Favourites fit the sidebar's width until given a number, which
+        // the page sends and reads as a string.
+        assert_eq!(settings.favorites_per_row, FavoritesPerRow::Auto);
+        let change: SettingsChange = serde_json::from_str(r#"{"favoritesPerRow":"3"}"#).unwrap();
+        assert_eq!(
+            db.update_settings(change).unwrap().favorites_per_row,
+            FavoritesPerRow::Three
         );
         // A change that sets nothing changes nothing.
         let settings = db.update_settings(SettingsChange::default()).unwrap();

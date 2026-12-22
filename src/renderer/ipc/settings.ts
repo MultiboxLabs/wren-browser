@@ -1,6 +1,9 @@
 /** How long a tab goes unused before it is archived. */
 export type ArchiveAfter = "12h" | "24h" | "7d" | "30d";
 
+/** How many favourites go in a row of the sidebar: `auto`, as many as its width has room for. */
+export type FavoritesPerRow = "auto" | "3" | "4" | "5";
+
 /** Where the page's address shows: atop the sidebar, or atop the page. */
 export type AddressBar = "sidebar" | "top";
 
@@ -15,6 +18,8 @@ export type Settings = {
   archiveAfter: ArchiveAfter;
   /** The user closed the box that shows where favourites go while there are none. */
   favoritesTipDismissed: boolean;
+  /** How many favourites the sidebar puts in a row. */
+  favoritesPerRow: FavoritesPerRow;
   /** The user closed the card under the Library's list that offers to make Wren the default browser. */
   defaultBrowserCardDismissed: boolean;
   /** New versions of Wren download by themselves, to install as it restarts or quits. */

@@ -10,6 +10,7 @@ import {
   type Channel,
   type DefaultBrowser,
   defaultBrowser,
+  type FavoritesPerRow,
   follow,
   hasApp,
   type LinksFromApps,
@@ -24,12 +25,23 @@ import { logFailure } from "@/utils/log";
 export const DEFAULT_ARCHIVE_AFTER: ArchiveAfter = "12h";
 
 /** The app's own (db/settings.rs). */
+export const DEFAULT_FAVORITES_PER_ROW: FavoritesPerRow = "auto";
+
+/** The app's own (db/settings.rs). */
 export const DEFAULT_LINKS_FROM_APPS: LinksFromApps = "miniWren";
 
 /** Where the page's address can show, as the previews in Appearance name each place. */
 export const addressBarOptions: { id: AddressBar; label: string }[] = [
   { id: "sidebar", label: strings.settings.addressBar.sidebar },
   { id: "top", label: strings.settings.addressBar.abovePage }
+];
+
+/** How many favourites a row can be set to hold, as the menu names each. */
+export const favoritesPerRowOptions: { id: FavoritesPerRow; label: string }[] = [
+  { id: "auto", label: strings.settings.favouritesPerRow.auto },
+  { id: "3", label: strings.settings.favouritesPerRow.count({ count: 3 }) },
+  { id: "4", label: strings.settings.favouritesPerRow.count({ count: 4 }) },
+  { id: "5", label: strings.settings.favouritesPerRow.count({ count: 5 }) }
 ];
 
 /** Where a link from another app can open, as the menu names each place. */
@@ -63,6 +75,7 @@ export function useSettings() {
   const [shown, setShown] = useState<Settings>({
     archiveAfter: DEFAULT_ARCHIVE_AFTER,
     favoritesTipDismissed: false,
+    favoritesPerRow: DEFAULT_FAVORITES_PER_ROW,
     defaultBrowserCardDismissed: false,
     automaticUpdates: true,
     betaUpdates: false,
