@@ -82,7 +82,7 @@ pub enum Event {
     SidebarToggled {
         docked: bool,
     },
-    /// The tab switcher was used.
+    /// The tab switcher was opened, once however many steps it took.
     TabSwitcherUsed,
     /// The user opened the find bar.
     FindOpened,

@@ -50,7 +50,6 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
         {
             state.tab_switcher.open.set(None);
         }
-        state.analytics.record(Event::TabSwitcherUsed);
         Ok(())
     });
 }
@@ -76,6 +75,10 @@ pub fn step_tab_switcher(state: &State, step: SwitcherStep, held: ShortcutModifi
     let Some(window) = window else {
         return false;
     };
+    // Counted as it opens, however it closes, and not for each step.
+    if open.is_none_or(|open| open.window != window.id) {
+        state.analytics.record(Event::TabSwitcherUsed);
+    }
     let by = match step {
         SwitcherStep::Forward => 1,
         SwitcherStep::Back => -1,
