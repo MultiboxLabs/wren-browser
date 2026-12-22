@@ -441,14 +441,12 @@ function SpaceContent({ omnibox, address, settings, shown, marked }: SpaceConten
   return (
     <>
       {/* Atop the page instead, as the setting may say (tab-view.tsx). What
-          comes first below leaves a gap for the field. Without it, that gap
-          would add to the room under the toolbar's buttons, so the content
-          is pulled up, as far below the sidebar button's icon as favourites
-          are apart. */}
+          comes first below leaves a gap for the field, so without it, the
+          content is pulled up by as much. */}
       {addressBar === "sidebar" ? (
         <AddressField tab={current} ref={address} marked={marked} onOpenCommandBar={() => omnibox.toggle("current")} />
       ) : (
-        hasNativeWindowButtons() && <div aria-hidden className="-mt-2 shrink-0" />
+        <div aria-hidden className="-mt-2 shrink-0" />
       )}
       <MarkingProvider value={marking}>
         <ArrivalScope key={read}>
