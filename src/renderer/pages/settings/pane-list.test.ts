@@ -18,6 +18,13 @@ describe("searchSettings", () => {
     expect(result.sections.flatMap((section) => section.panes.map((pane) => pane.id))).toEqual(["general"]);
   });
 
+  test("matches Appearance for Auto-Hide Window Top Bar only where Wren draws a top bar", () => {
+    const query = strings.settings.windowsAutoHideTopbar.name;
+    const drawn = searchSettings(query, "stable", true, true);
+    expect(drawn.sections.flatMap((section) => section.panes.map((pane) => pane.id))).toEqual(["appearance"]);
+    expect(searchSettings(query, "stable", true, false).sections).toEqual([]);
+  });
+
   test("finds Appearance by what Window Radius Offset is for", () => {
     const result = searchSettings("corners", "stable");
     expect(result.sections.flatMap((section) => section.panes.map((pane) => pane.id))).toEqual(["appearance"]);

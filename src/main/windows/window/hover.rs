@@ -1,9 +1,11 @@
 // Whether the pointer is over something that floats out from a window's edge
-// as it is pointed at, or at the edge that brings it out: the sidebar. The
-// app works it out from each move it sees (`PageWindow::watch_pointer`), as
-// the page cannot: it hears no move beyond the window, and a quick one may
-// cross a thin edge between two of its events. The page gives the regions,
-// and is told when the answer changes (ipc/sidebar.rs).
+// as it is pointed at, or at the edge that brings it out: the sidebar, and
+// the top bar Wren draws on Windows. The app works it out from each move it
+// sees (`PageWindow::watch_pointer`), as the page cannot: it hears no move
+// beyond the window or over what the platform lays on its page, as Windows'
+// resize edge and maximise button are, and a quick one may cross a thin edge
+// between two of its events. The page gives the regions, and is told when
+// the answer changes (ipc/sidebar.rs, ipc/window.rs).
 
 use std::cell::{Cell, RefCell};
 

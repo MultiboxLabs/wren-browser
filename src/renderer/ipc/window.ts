@@ -75,6 +75,13 @@ export const appWindow = {
   onMaximizeHovered: (listener: (hovered: boolean) => void) => wren.on<boolean>("window.maximizeHovered", listener),
   /** Shows the native Win32 window system menu at client coordinates. */
   showSystemMenu: (x: number, y: number) => wren.invoke<null>("window.showSystemMenu", { x, y }),
+  /**
+   * Where the pointer brings out the top bar that hides by itself, and keeps
+   * it out, as `sidebar.setHoverRegions` does for the sidebar. Answers
+   * whether it is over now; `onTopBarHovered` says when that changes.
+   */
+  setTopBarRegions: (regions: HoverRegions) => wren.invoke<boolean>("window.setTopBarRegions", regions),
+  onTopBarHovered: (listener: (over: boolean) => void) => wren.on<boolean>("window.topBarHovered", listener),
   /** Takes the keyboard from the tab that has it, for a field the user did not press into. */
   takeKeyboard: () => wren.invoke<null>("window.takeKeyboard"),
   /** Gives the keyboard back to the active tab's page. */

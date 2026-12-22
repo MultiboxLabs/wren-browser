@@ -8,7 +8,7 @@ use crate::app::State;
 use crate::db::SpaceId;
 use crate::platform::{self, PageWindow};
 use crate::tabs::input::{self, InputLock};
-use crate::windows::{self, BrowserWindow, Place};
+use crate::windows::{self, BrowserWindow, HoverRegions, Place};
 
 /// The space the page draws for a window on a profile, made up, as no space
 /// of the database has ID 0. Its tabs are this space's.
@@ -89,6 +89,19 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("window.openAsTab", move |space: Option<SpaceId>| {
         windows::mini_wren::open_as_tab(&weak.state()?, mt, weak.id, space)
+    });
+
+    // Where the pointer brings out the top bar that hides by itself, and
+    // keeps it out (windows/window/hover.rs). Answers whether the pointer is
+    // over now; "window.topBarHovered" says when that changes.
+    let weak = window.clone();
+    let _ = web_view.handle("window.setTopBarRegions", move |regions: HoverRegions| {
+        with_window(&weak, |window| {
+            let hover = &window.top_bar_hover;
+            hover.set_regions(regions);
+            hover.check(&window.page);
+            Ok(hover.is_over())
+        })
     });
 
     // The page takes the keyboard from the tab that has it, for a field of
@@ -425,6 +438,15 @@ pub fn show_active(window: &PageWindow, active: bool) {
     window.set_active(active);
     // Fails only while the page is loading; it asks first once it is there.
     let _ = window.web_view.send("window.active", &active);
+}
+
+/// Checks whether the pointer is over the window's top bar, as it moves or
+/// the window comes into use or goes out of it, and tells the page if that
+/// changed.
+pub fn check_top_bar_hover(window: &BrowserWindow) {
+    if let Some(over) = window.top_bar_hover.check(&window.page) {
+        let _ = window.page.web_view.send("window.topBarHovered", &over);
+    }
 }
 
 /// Tells the page whether one of Chromium's dialogs blocks it, as one opens

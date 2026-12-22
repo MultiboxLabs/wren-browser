@@ -1,18 +1,27 @@
 use wren::{MainThread, WebView};
 
-use super::{MenuPoint, WindowRef, with_window};
+use super::{MenuPoint, WindowRef, asked};
 use crate::menus;
 use crate::windows::BrowserWindow;
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // The main menu, as a popup at a point in the page, where there is no
-    // menu bar (menus/main_menu/popup.rs).
+    // menu bar (menus/main_menu/popup.rs). Answers as the menu closes. A
+    // menu that is not shown drops the call, which fails it.
     let weak = window.clone();
-    let _ = web_view.handle("menu.showMainMenu", move |at: MenuPoint| {
-        with_window(&weak, |found| {
-            let state = weak.state()?;
-            menus::main_menu::show_popup(&state, mt, found, (at.x, at.y))
-        })
+    let _ = web_view.handle_call("menu.showMainMenu", move |call| {
+        let Some((at, state, call)) = asked::<MenuPoint>(&weak, call) else {
+            return;
+        };
+        let Some(window) = state.windows.get(weak.id) else {
+            return;
+        };
+        let shown = menus::main_menu::show_popup(&state, mt, &window, (at.x, at.y), move || {
+            let _ = call.answer(&());
+        });
+        if let Err(error) = shown {
+            eprintln!("Wren showed no main menu: {error}");
+        }
     });
 }
 

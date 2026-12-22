@@ -93,6 +93,9 @@ pub struct BrowserWindow {
     /// Whether the pointer is over the floating sidebar, or at the edge
     /// that brings it out.
     pub sidebar_hover: EdgeHover,
+    /// Whether the pointer is over the top bar that hides by itself, or at
+    /// the edge that brings it out.
+    pub top_bar_hover: EdgeHover,
     /// What its page has been told, of its tabs and its downloads
     /// (ipc/told.rs).
     pub told: Told,
@@ -152,6 +155,7 @@ impl BrowserWindow {
             key,
             page,
             sidebar_hover: EdgeHover::default(),
+            top_bar_hover: EdgeHover::default(),
             told: Told::default(),
             input_locks: WindowInputLocks::default(),
             top_colours: TopColours::default(),

@@ -1,0 +1,7 @@
+/* The caption bar that hides by itself (window-caption.tsx), a floating panel
+   (sidebar/sidebar.css) that hangs from the window's top edge: its edge line
+   is along its bottom alone. */
+.floating-caption::after {
+  box-shadow: inset 0 -1px 0 0 var(--floating-edge);
+  pointer-events: none;
+}

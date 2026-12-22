@@ -13,7 +13,7 @@ import { useHolds } from "@/components/ui/hold";
 import type { LibraryReveal } from "@/components/library/library";
 import { LIBRARY_RAIL, useLibraryMotion } from "@/components/library/motion";
 import { useSidebarHover } from "./hover";
-import { type Presentation, useSidebarMotion, useWindowButtons } from "./motion";
+import { dockedRight, floatingRight, type Presentation, useSidebarMotion, useWindowButtons } from "./motion";
 import { useSaveSidebar } from "./state";
 
 /** The docked sidebar's width, its left padding in it. */
@@ -71,11 +71,12 @@ export function useSidebarPresentation(saved: SidebarState | null, omniboxOnAddr
   // be empty; a page that has the window keeps it away.
   const empty = ready && active === null && !pageFullScreen;
   const held = opened || bubbleOpen || omniboxOnAddress || making || libraryOpen || empty;
+  const shownWidth = width + (libraryOpen ? LIBRARY_RAIL : 0);
   // Whether the pointer is over it, or at the window's left edge, which
   // brings it out.
   const pointer = useSidebarHover({
     out: docked || held,
-    width: width + (libraryOpen ? LIBRARY_RAIL : 0),
+    width: shownWidth,
     enabled: !pageFullScreen
   });
   // Floating, it is out while either keeps it out, and goes once neither does.
@@ -87,6 +88,9 @@ export function useSidebarPresentation(saved: SidebarState | null, omniboxOnAddr
 
   return {
     presentation,
+    /** Its right edge from the window's left, the gap to the page in it as it is docked; 0 while it is away. */
+    right:
+      presentation === "hidden" ? 0 : presentation === "anchored" ? dockedRight(shownWidth) : floatingRight(shownWidth),
     /** Docked beside the page. */
     open: docked,
     width,

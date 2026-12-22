@@ -4,13 +4,24 @@
 // buttons at its top left; on Windows, cropped at the bottom alone, its
 // buttons at the end of a title bar that the sidebar and the page sit
 // under, the page clipped to the window so it never spills past its frame.
+// With that bar hidden (Auto-Hide Window Top Bar), the page reaches up to
+// where it was, and the sidebar's field stays below the sidebar's own row.
 
 import { useId } from "react";
 import type { AddressBar } from "@/ipc";
 import { strings } from "@/strings";
 import { isMac } from "@/utils/platform";
 
-export function WindowPreview({ address, margins }: { address: AddressBar; margins: boolean }) {
+export function WindowPreview({
+  address,
+  margins,
+  topBar = true
+}: {
+  address: AddressBar;
+  margins: boolean;
+  /** Whether the title bar shows, where the window has one of Wren's. */
+  topBar?: boolean;
+}) {
   const Window = isMac() ? MacWindow : WindowsWindow;
   return (
     <svg aria-hidden viewBox="0 0 188 104" className="w-full overflow-hidden rounded-[inherit] bg-[#2433bc]">
@@ -23,13 +34,13 @@ export function WindowPreview({ address, margins }: { address: AddressBar; margi
         <path d="M-20 100Q20 70 72 122M105 134Q169 99 215 24" stroke="#7eacff" strokeWidth="32" />
       </g>
       <g fill="white">
-        <Window sidebar={address === "sidebar"} margins={margins} />
+        <Window sidebar={address === "sidebar"} margins={margins} topBar={topBar} />
       </g>
     </svg>
   );
 }
 
-type WindowProps = { sidebar: boolean; margins: boolean };
+type WindowProps = { sidebar: boolean; margins: boolean; topBar: boolean };
 
 function MacWindow({ sidebar, margins }: WindowProps) {
   const pageTop = margins ? 24 : 18;
@@ -81,11 +92,12 @@ const BUTTONS_INSET = 11;
 const BUTTONS_Y = FRAME.y + BUTTONS_INSET + 3;
 const CLOSE_X = RIGHT - BUTTONS_INSET - 3;
 
-function WindowsWindow({ sidebar, margins }: WindowProps) {
+function WindowsWindow({ sidebar, margins, topBar }: WindowProps) {
   const id = useId().replace(/[^\w-]/g, "");
+  const top = topBar ? TITLE_BAR : FRAME.y;
   const page = margins
-    ? { x: SIDEBAR_END, y: FIELD.y, width: RIGHT - GAP - SIDEBAR_END, radius: FIELD.radius }
-    : { x: SIDEBAR_END, y: TITLE_BAR, width: RIGHT - SIDEBAR_END, radius: 0 };
+    ? { x: SIDEBAR_END, y: top + GAP, width: RIGHT - GAP - SIDEBAR_END, radius: FIELD.radius }
+    : { x: SIDEBAR_END, y: top, width: RIGHT - SIDEBAR_END, radius: 0 };
   return (
     <>
       <defs>
@@ -107,11 +119,13 @@ function WindowsWindow({ sidebar, margins }: WindowProps) {
         stroke="white"
         strokeOpacity=".18"
       />
-      <g fill="none" stroke="white" strokeOpacity=".46" strokeWidth="1.2" strokeLinecap="round">
-        <path d={`M${CLOSE_X - 27} ${BUTTONS_Y}h6`} />
-        <rect x={CLOSE_X - 15} y={BUTTONS_Y - 3} width="6" height="6" rx="1.2" />
-        <path d={`M${CLOSE_X - 3} ${BUTTONS_Y - 3}l6 6m0 -6l-6 6`} />
-      </g>
+      {topBar && (
+        <g fill="none" stroke="white" strokeOpacity=".46" strokeWidth="1.2" strokeLinecap="round">
+          <path d={`M${CLOSE_X - 27} ${BUTTONS_Y}h6`} />
+          <rect x={CLOSE_X - 15} y={BUTTONS_Y - 3} width="6" height="6" rx="1.2" />
+          <path d={`M${CLOSE_X - 3} ${BUTTONS_Y - 3}l6 6m0 -6l-6 6`} />
+        </g>
+      )}
       <g clipPath={`url(#${id}-window)`}>
         <g clipPath={`url(#${id}-page)`}>
           <rect x={page.x} y={page.y} width={page.width} height={FRAME.height} opacity=".1" />

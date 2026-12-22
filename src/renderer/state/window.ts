@@ -89,7 +89,9 @@ export function useFullScreen() {
 
 /** Whether the window is maximised, which on macOS is zoomed. */
 export function useMaximized() {
-  const [maximized, setMaximized] = useState(false);
+  // What is drawn later, as a title bar that comes and goes, starts as the
+  // window already is, which `useThemedWindow` has on <html>.
+  const [maximized, setMaximized] = useState(() => document.documentElement.hasAttribute("data-maximized"));
   useEffect(() => (hasApp ? follow(appWindow.maximized, appWindow.onMaximized, setMaximized) : undefined), []);
   return maximized;
 }

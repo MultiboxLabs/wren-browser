@@ -16,7 +16,14 @@ export type PaneProps = { settings: SettingsState; quitWarning: QuitWarningState
 export type Page = { id: string; name: string; Content: ComponentType<PaneProps> };
 
 /** A setting's text, as its row shows it, which the sidebar's search finds a pane by. */
-type PaneSetting = { name: string; about?: string; options?: { label: string }[]; quitWarningOnly?: boolean };
+type PaneSetting = {
+  name: string;
+  about?: string;
+  options?: { label: string }[];
+  quitWarningOnly?: boolean;
+  /** Its row shows only where Wren draws a top bar of its own, as on Windows. */
+  topBarOnly?: boolean;
+};
 
 export type Pane = Page & {
   Icon: ComponentType<{ size?: number }>;

@@ -142,13 +142,14 @@ pub(super) fn open_page_window(
         }
         ipc::show_active(&window.page, active);
     });
-    // Whether the pointer is over the sidebar, as it moves, and as the
+    // Whether the pointer is over the sidebar or the top bar, as it moves, and as the
     // window comes into use or goes out of it.
     let weak = Rc::downgrade(state);
     page.watch_pointer(mt, move || {
         let Some(state) = weak.upgrade() else { return };
         if let Some(window) = state.windows.get(id) {
             ipc::check_sidebar_hover(&window);
+            ipc::check_top_bar_hover(&window);
         }
     });
     count_crashes(state, &page);

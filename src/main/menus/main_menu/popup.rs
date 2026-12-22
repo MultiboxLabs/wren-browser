@@ -138,12 +138,14 @@ const DEVELOPER: &[Slot] = &[
 ];
 
 /// Shows the main menu's popup at `point` in `window`'s page, and runs the
-/// command chosen, as the menu bar would.
+/// command chosen, as the menu bar would. `closed` runs as the menu closes,
+/// before the command.
 pub fn show_popup(
     state: &Rc<State>,
     mt: MainThread,
     window: &BrowserWindow,
     point: (f64, f64),
+    closed: impl FnOnce() + 'static,
 ) -> Result<(), String> {
     let browser = window.browser();
     let items = popup(state, browser.as_ref());
@@ -152,6 +154,7 @@ pub fn show_popup(
     let state = state.clone();
     let chosen_browser = browser.clone();
     platform::show_context_menu(mt, owner, point, &items, browser, style, move |chosen| {
+        closed();
         if let Some(id) = chosen {
             app::commands::menu_command(&state, mt, &id, chosen_browser);
         }

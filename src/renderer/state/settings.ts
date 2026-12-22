@@ -72,6 +72,7 @@ export function useSettings() {
     passwordManager: true,
     autofill: true,
     windowMargins: true,
+    windowsAutoHideTopbar: false,
     windowRadiusOffset: 0,
     addressBar: "sidebar",
     matchPageColour: true,

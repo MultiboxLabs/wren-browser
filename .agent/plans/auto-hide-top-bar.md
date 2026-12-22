@@ -2,8 +2,8 @@
 
 ## Progress and current state
 
-- **Status:** in progress, approved. The switch exists, uncommitted: Auto-Hide Window Top Bar in Appearance (`windowsAutoHideTopbar`), off by default, shown on Windows only. Nothing follows it.
-- **Next step:** stage 1.
+- **Status:** in progress, approved. Both stages are built and committed: `410c109c`, and the `feat:` commit that updated this line. Checks and unit tests pass on the Mac, and the page was driven in headless Chrome, drawn as Windows, with its own pointer events in place of the app's.
+- **Next step:** the checks on Windows, then the user's try there (Verification). Nothing has been seen in a real window yet.
 
 ## Goal and non-goals
 
@@ -29,7 +29,7 @@ Off, nothing changes. Not in scope: macOS, Mini Wren, the Settings and onboardin
 1. **Settled: Windows only.** The switch shows only where Wren draws the bar.
 2. **The app watches the pointer, not the page.** Recommended. On Windows two transparent windows lie over the page, one along the top resize edge and one over Maximise (Snap Layouts). Both take the pointer from the page, so the page's own hover events would miss the edge and would close the bar as Maximise is pointed at. The floating sidebar's hover already works from the app and has the hysteresis this needs.
 3. **That hover code moves from `sidebar/` to `windows/`.** Recommended. It becomes one type that a window holds twice, for the sidebar and for the bar. A second copy, or a bar that calls the sidebar's, is the alternative. `sidebar/README.md` and `windows/README.md` each change by the line that says who has it.
-4. **The bar starts right of a docked sidebar.** Recommended. The docked sidebar has its own row at that height, so pointing at Back must not bring the bar out over it. A floating sidebar is in front of the bar.
+4. **The bar starts right of the sidebar, docked or floating.** The sidebar has its own row at that height, so pointing at Back must not bring the bar out over it. With the sidebar away, it starts at the window's left edge.
 
 ## Where it lands
 
@@ -43,8 +43,9 @@ Off, nothing changes. Not in scope: macOS, Mini Wren, the Settings and onboardin
 | `useTopBar()`: `"none"` (macOS), `"fixed"` or `"autoHide"`            | `src/renderer/state/top-bar.ts`                                           | Beside `margins.ts`, and read once per window as it is                                                            |
 | The Wren menu, the sidebar's button and navigation, as one component  | `components/window-caption.tsx`, used by the bar and by the sidebar's row | One source for the row in both places                                                                             |
 | The bar that comes out                                                | `components/window-caption.tsx`                                           | It is the caption bar, drawn another way                                                                          |
+| The bar's regions, with their test                                    | `components/window-caption-hover.ts`                                      | Beside the bar, as `sidebar/hover.ts` is beside the sidebar                                                       |
 
-`useTopBar()` is the one place that says whether the sidebar has a top row. `motion.ts`, `hover.ts`, `sidebar.tsx`, `library.tsx`, `address/field.tsx` and `app.tsx` ask it where they now ask `hasNativeWindowButtons()` for that reason. What truly depends on native buttons (`useWindowButtons`, `--window-buttons`) keeps asking the platform.
+`useTopBar()` is the one place that says whether the sidebar has a top row. `motion.ts`, `sidebar.tsx`, `address/field.tsx` and `app.tsx` ask it. What depends on the platform's own buttons (`useWindowButtons`, `--window-buttons`, the room for them in the Library's rail, and the strip at the top left that brings the sidebar out) asks the platform.
 
 How the bar behaves:
 

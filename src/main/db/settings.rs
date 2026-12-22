@@ -45,6 +45,10 @@ pub struct Settings {
     /// A gap is left round the page, between it and the window's edges; off,
     /// the page fills the window (pages/ui/app.tsx).
     pub window_margins: bool,
+    /// The top bar Wren draws on Windows hides until the window's top edge is
+    /// pointed at, and its buttons but the window's own are in the sidebar
+    /// (state/top-bar.ts). Settings shows it only there.
+    pub windows_auto_hide_topbar: bool,
     /// How much rounder, in CSS pixels, the window's corners are than Wren
     /// expects on this platform, or less round below 0. The page's corners
     /// follow it (state/window-corner.ts).
@@ -76,6 +80,7 @@ impl Default for Settings {
             password_manager: true,
             autofill: true,
             window_margins: true,
+            windows_auto_hide_topbar: false,
             window_radius_offset: 0,
             address_bar: AddressBar::default(),
             match_page_colour: true,
@@ -99,6 +104,7 @@ pub struct SettingsChange {
     pub password_manager: Option<bool>,
     pub autofill: Option<bool>,
     pub window_margins: Option<bool>,
+    pub windows_auto_hide_topbar: Option<bool>,
     pub window_radius_offset: Option<i8>,
     pub address_bar: Option<AddressBar>,
     pub match_page_colour: Option<bool>,
@@ -189,6 +195,9 @@ impl Db {
             window_margins: self
                 .setting("windowMargins")?
                 .unwrap_or(defaults.window_margins),
+            windows_auto_hide_topbar: self
+                .setting("windowsAutoHideTopbar")?
+                .unwrap_or(defaults.windows_auto_hide_topbar),
             window_radius_offset: self
                 .setting("windowRadiusOffset")?
                 .unwrap_or(defaults.window_radius_offset),
@@ -237,6 +246,9 @@ impl Db {
         }
         if let Some(on) = change.window_margins {
             set(&transaction, "windowMargins", &on)?;
+        }
+        if let Some(on) = change.windows_auto_hide_topbar {
+            set(&transaction, "windowsAutoHideTopbar", &on)?;
         }
         if let Some(offset) = change.window_radius_offset {
             set(&transaction, "windowRadiusOffset", &offset)?;
@@ -405,6 +417,13 @@ mod tests {
             ..SettingsChange::default()
         };
         assert!(!db.update_settings(change).unwrap().autofill);
+        // The window's top bar stays until set to hide.
+        assert!(!settings.windows_auto_hide_topbar);
+        let change = SettingsChange {
+            windows_auto_hide_topbar: Some(true),
+            ..SettingsChange::default()
+        };
+        assert!(db.update_settings(change).unwrap().windows_auto_hide_topbar);
         // The window's corners are as expected until adjusted, either way.
         assert_eq!(settings.window_radius_offset, 0);
         let change = SettingsChange {

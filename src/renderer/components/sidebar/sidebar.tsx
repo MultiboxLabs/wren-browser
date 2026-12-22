@@ -11,6 +11,8 @@ import { useAddressBar } from "@/state/address-bar";
 import { LibraryIcon, SidebarIcon } from "@/components/icons";
 import { Navigation } from "@/components/address/navigation";
 import type { OmniboxState } from "@/components/omnibox/shown";
+import { WindowsBarButtons } from "@/components/window-caption";
+import { onTitleBarContextMenu } from "@/components/window-controls";
 import { cn } from "@/utils/cn";
 import { withKeys } from "@/utils/shortcut";
 import { DownloadFlights } from "@/components/downloads/flight";
@@ -337,6 +339,13 @@ export function Sidebar({
           <div className="flex-1" />
           {/* Atop the page with the address, as the setting may say (address/page-bar.tsx). */}
           {addressBar === "sidebar" && <Navigation tab={active} className="gap-1.5" />}
+        </div>
+      )}
+
+      {topBar === "autoHide" && (
+        // As far in from the window's edge as in the caption bar.
+        <div onContextMenu={onTitleBarContextMenu} className="-ml-0.5 flex h-10 shrink-0 items-center gap-1">
+          <WindowsBarButtons open={open} onToggle={onToggle} />
         </div>
       )}
 

@@ -6,7 +6,7 @@ import { HoldContext } from "@/components/ui/hold";
 import { TabInputLockContext } from "@/components/ui/tab-input-lock";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ResizeHandle } from "@/components/ui/resize-handle";
-import { WindowsCaptionBar } from "@/components/window-caption";
+import { AutoHideCaptionBar, WindowsCaptionBar } from "@/components/window-caption";
 import { BrowserProvider, useSidePanel, useTabShape } from "@/state/browser";
 import { DownloadsProvider } from "@/state/downloads";
 import { PinsProvider } from "@/state/pins";
@@ -16,7 +16,7 @@ import { useShowWindow, useWindowBlocked, useWindowMiniWren, useWindowTheme } fr
 import { useSpaceBlend } from "@/state/space-blend";
 import { useWindowMargins, useWindowMarginsSetting, WindowMarginsContext } from "@/state/margins";
 import { useWindowCorner, useWindowRadiusOffsetSetting } from "@/state/window-corner";
-import { useTopBar } from "@/state/top-bar";
+import { TopBarContext, useTopBar, useTopBarSetting } from "@/state/top-bar";
 import { AddressBarContext, useAddressBar, useAddressBarSetting } from "@/state/address-bar";
 import { Omnibox } from "@/components/omnibox/omnibox";
 import { useOpenWithoutActiveTab, useShownOmnibox } from "@/components/omnibox/shown";
@@ -39,14 +39,15 @@ import { MiniWrenWindow } from "./mini-wren";
 
 // Waits for the sidebar's saved state, so it opens as it was left, for
 // whether the window is a Mini Wren, which has none (mini-wren.tsx), and for
-// Window Margins, Window Radius Offset and Address Bar, so the page opens
-// where it stays, its corners as they stay.
+// Window Margins, Window Radius Offset, Address Bar and Auto-Hide Window Top
+// Bar, so the page opens where it stays, its corners as they stay.
 export function App() {
   const saved = useSavedSidebar();
   const miniWren = useWindowMiniWren();
   const margins = useWindowMarginsSetting();
   const radiusOffset = useWindowRadiusOffsetSetting();
   const addressBar = useAddressBarSetting();
+  const topBar = useTopBarSetting();
   useWindowCorner(radiusOffset);
   return (
     // With Reduced Motion, Motion keeps what fades, and leaves out what moves
@@ -67,10 +68,13 @@ export function App() {
                     {saved !== undefined &&
                       margins !== undefined &&
                       radiusOffset !== undefined &&
-                      addressBar !== undefined && (
+                      addressBar !== undefined &&
+                      topBar !== undefined && (
                         <WindowMarginsContext value={margins}>
                           <AddressBarContext value={addressBar}>
-                            <BrowserWindow saved={saved} />
+                            <TopBarContext value={topBar}>
+                              <BrowserWindow saved={saved} />
+                            </TopBarContext>
                           </AddressBarContext>
                         </WindowMarginsContext>
                       )}
@@ -128,7 +132,8 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
     if (blocked) omnibox.done();
   }, [blocked]);
   const sidebar = useSidebarPresentation(saved, omnibox.shown !== null && omnibox.shown.place !== "center", fullScreen);
-  const windowsCaption = useTopBar() === "fixed" && !fullScreen;
+  const topBar = useTopBar();
+  const windowsCaption = topBar === "fixed" && !fullScreen;
   // The gap above the page: none under the caption bar, which is one.
   const insetTop = windowsCaption ? 0 : inset;
 
@@ -248,6 +253,9 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
           <div className="absolute inset-x-0" style={{ top: insetTop - inset }}>
             <BrowserToast belowBar={pageBar} />
           </div>
+          {topBar === "autoHide" && (
+            <AutoHideCaptionBar left={sidebar.right} enabled={!fullScreen} space={space} toward={toward} />
+          )}
           <QuitDialog />
           <ProfileMoveDialog />
           <TabSwitcher />

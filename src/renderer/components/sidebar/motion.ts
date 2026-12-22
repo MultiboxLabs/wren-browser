@@ -50,6 +50,11 @@ export function floatingRight(width: number) {
   return FLOATING_INSET + width + PADDING;
 }
 
+/** The page's left edge, from the window's, beside the docked sidebar of this width. */
+export function dockedRight(width: number) {
+  return width + PADDING;
+}
+
 /**
  * The sidebar's movement, from three values that each go from 0 to 1: how
  * docked it is (the room the page leaves it), how shown (on screen, or slid

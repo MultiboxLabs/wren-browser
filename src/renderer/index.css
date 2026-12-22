@@ -530,6 +530,7 @@ body,
    wins a tie, so a file moves only with care. */
 @import "./components/space-background.css";
 @import "./components/sidebar/sidebar.css";
+@import "./components/window-caption.css";
 @import "./components/sidebar/favorite.css";
 @import "./components/ui/button-group.css";
 @import "./components/ui/button-glass.css";

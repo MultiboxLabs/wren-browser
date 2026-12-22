@@ -7,6 +7,7 @@ import type { Channel } from "@/ipc";
 import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions, updateChannels } from "@/state/settings";
 import { preferenceOptions, SHORTCUT_GROUPS } from "@/state/shortcuts";
 import { strings } from "@/strings";
+import { hasNativeWindowButtons } from "@/utils/platform";
 import { aboutLinks, acknowledgementGroups } from "./links";
 import type { Pane } from "./pane";
 import {
@@ -54,6 +55,7 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Content: AppearancePane,
         settings: [
           strings.settings.windowMargins,
+          { ...strings.settings.windowsAutoHideTopbar, topBarOnly: true },
           {
             name: strings.settings.windowRadiusOffset.name,
             about: strings.settings.windowRadiusOffset.about({ radius: "" })
@@ -152,14 +154,19 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
 ];
 
 /** Keep a whole section when its heading matches, and omit empty sections. */
-export function searchSettings(query: string, channel: Channel | undefined, hasQuitWarning = true) {
+export function searchSettings(
+  query: string,
+  channel: Channel | undefined,
+  hasQuitWarning = true,
+  hasTopBar = !hasNativeWindowButtons()
+) {
   const search = query.trim().toLowerCase();
   const sections = SECTIONS.map(({ label, panes }) => {
     const all = !search || label?.toLowerCase().includes(search);
     return {
       label,
       panes: panes.filter(
-        (pane) => (!pane.devOnly || channel === "dev") && (all || finds(pane, search, hasQuitWarning))
+        (pane) => (!pane.devOnly || channel === "dev") && (all || finds(pane, search, hasQuitWarning, hasTopBar))
       )
     };
   }).filter(({ panes }) => panes.length > 0);
@@ -168,13 +175,14 @@ export function searchSettings(query: string, channel: Channel | undefined, hasQ
 }
 
 /** Searches a pane and its settings, including the choices hidden in menus. */
-function finds(pane: Pane, query: string, hasQuitWarning: boolean) {
+function finds(pane: Pane, query: string, hasQuitWarning: boolean, hasTopBar: boolean) {
   const matches = (text: string) => text.toLowerCase().includes(query);
   return (
     matches(pane.name) ||
     pane.settings.some(
-      ({ name, about, options, quitWarningOnly }) =>
+      ({ name, about, options, quitWarningOnly, topBarOnly }) =>
         (!quitWarningOnly || hasQuitWarning) &&
+        (!topBarOnly || hasTopBar) &&
         (matches(name) || (about && matches(about)) || options?.some(({ label }) => matches(label)))
     )
   );

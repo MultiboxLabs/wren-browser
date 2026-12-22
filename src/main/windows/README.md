@@ -8,7 +8,7 @@ A part. It is the windows that hold Chromium's Browsers. [The main process](../R
 - Opening, closing and restoring windows, and getting each Browser into its window.
 - Switching a window between its spaces, and moving tabs from one of its spaces to another.
 - Mini Wren, which is a kind of window, and the plain window of Chromium's undocked DevTools.
-- Whether the pointer is over what floats out from a window's edge, such as the sidebar.
+- Whether the pointer is over what floats out from a window's edge, such as the sidebar and Windows' top bar.
 - What Chromium asks of a window, such as to move, resize or go full screen for a page.
 
 ## What goes elsewhere

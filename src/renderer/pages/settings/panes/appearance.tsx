@@ -1,7 +1,9 @@
 // Appearance shows both positions of the address bar. Each preview
-// (window-preview.tsx) also shows what Window Margins does. Match Page Colour
+// (window-preview.tsx) also shows what Window Margins and Auto-Hide Window Top
+// Bar do. Match Page Colour
 // is for the address bar above the page, so it shows with that chosen. Window
 // Radius Offset says what radius Wren expects, for people to adjust from.
+// Auto-Hide Window Top Bar shows only where Wren draws that bar, as on Windows.
 
 import { PreviewChoices } from "@/components/settings/controls";
 import { Group, SliderRow, SwitchRow } from "@/components/settings/group";
@@ -10,6 +12,7 @@ import type { PaneProps } from "@/pages/settings/pane";
 import { addressBarOptions } from "@/state/settings";
 import { expectedWindowRadius, MAX_WINDOW_RADIUS_OFFSET } from "@/state/window-corner";
 import { strings } from "@/strings";
+import { hasNativeWindowButtons } from "@/utils/platform";
 import { WindowPreview } from "./window-preview";
 
 // An offset says which way it goes: +2, 0, -2.
@@ -40,7 +43,9 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
         options={addressBarOptions}
         chosen={values.addressBar}
         onChoose={(addressBar) => update({ addressBar })}
-        preview={(address) => <WindowPreview address={address} margins={values.windowMargins} />}
+        preview={(address) => (
+          <WindowPreview address={address} margins={values.windowMargins} topBar={!values.windowsAutoHideTopbar} />
+        )}
       />
       {values.addressBar === "top" && (
         <SwitchRow
@@ -56,6 +61,14 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
         checked={values.windowMargins}
         onChange={(windowMargins) => update({ windowMargins })}
       />
+      {!hasNativeWindowButtons() && (
+        <SwitchRow
+          label={strings.settings.windowsAutoHideTopbar.name}
+          description={strings.settings.windowsAutoHideTopbar.about}
+          checked={values.windowsAutoHideTopbar}
+          onChange={(windowsAutoHideTopbar) => update({ windowsAutoHideTopbar })}
+        />
+      )}
       <SliderRow
         label={strings.settings.windowRadiusOffset.name}
         description={strings.settings.windowRadiusOffset.about({ radius })}

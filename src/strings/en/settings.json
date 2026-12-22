@@ -49,6 +49,10 @@
     "name": "Window Margins",
     "about": "Leave a small gap around the page."
   },
+  "windowsAutoHideTopbar": {
+    "name": "Auto-Hide Window Top Bar",
+    "about": "Show the window’s buttons only when you point to its top edge."
+  },
   "windowRadiusOffset": {
     "name": "Window Radius Offset",
     "about": "Match your window’s corners. The default radius is {radius} px.",
