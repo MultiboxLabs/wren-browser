@@ -4,10 +4,10 @@
    follow the window's. */
 :root {
   --peek-corner: 6px;
-  --peek-edge: 0.12;
+  --peek-edge: 0.06;
 }
 :root[data-system-scheme="dark"] {
-  --peek-edge: 0.22;
+  --peek-edge: 0.11;
 }
 
 /* Dim both tabs of a split with the card's sweep. Applying the filter
@@ -53,14 +53,15 @@
   --page-under: var(--overlay);
 }
 
-/* The peek's edge: a hairline of light, stronger in dark mode, drawn over
-   the edge of its page, inside the card. Drawn round the card, under the
-   page, it showed as a bright arc where the page's corners are cut, so it
-   is drawn as the canvas draws it on the card's way (genie.ts). */
+/* The peek's edge: a faint line of light, stronger in dark mode, drawn over
+   the edge of its page, inside the card. A whole point wide, as a thinner,
+   brighter one looks jagged round the corners. Drawn round the card, under
+   the page, it showed as a bright arc where the page's corners are cut, so
+   it is drawn as the canvas draws it on the card's way (genie.ts). */
 .peek-edge {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / var(--peek-edge));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / var(--peek-edge));
   pointer-events: none;
 }

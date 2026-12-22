@@ -50,7 +50,8 @@ void main() {
   float outside = outsideOf((at - 0.5) * size);
   float pixel = max(fwidth(outside), 1e-4);
   float inside = clamp(0.5 - outside / pixel, 0.0, 1.0);
-  float line = clamp(1.0 - abs(outside + 0.5 * pixel) / pixel, 0.0, 1.0) * edge;
+  // A point wide, as .peek-edge is.
+  float line = clamp((outside + 1.0) / pixel + 0.5, 0.0, 1.0) * edge;
   vec3 page = mix(texture(picture, at).rgb, cover.rgb, cover.a);
   vec3 drawn = mix(page, vec3(1.0), line);
   float alpha = inside * opacity;
