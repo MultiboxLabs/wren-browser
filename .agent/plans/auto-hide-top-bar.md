@@ -2,8 +2,8 @@
 
 ## Progress and current state
 
-- **Status:** in progress, approved. Both stages are built and committed: `410c109c`, and the `feat:` commit that updated this line. Checks and unit tests pass on the Mac, and the page was driven in headless Chrome, drawn as Windows, with its own pointer events in place of the app's.
-- **Next step:** the checks on Windows, then the user's try there (Verification). Nothing has been seen in a real window yet.
+- **Status:** in progress, approved. Both stages are committed: `410c109c` and `3b03adfe`. Two looks were turned down: a panel over the page, with a tint, an edge and a shadow, and a `clip-path` over the cards, which cut their shadows. The third, where the cards make way, is the one the user approved, in the `fix:` commit that updated this line. Checks and unit tests pass on the Mac, and the page was driven in headless Chrome, drawn as Windows, with its own pointer events in place of the app's.
+- **Next step:** the checks on Windows, and the user's try there (Verification).
 
 ## Goal and non-goals
 
@@ -14,7 +14,7 @@ With the setting on:
 - **The bar takes no room.** The page moves up into it once, as the setting changes: to the 10px gap of Window Margins, or to the window's edge without them.
 - **Its left buttons are the sidebar's top row,** docked and floating, as the toolbar is on macOS. They come and go with the floating sidebar.
 - **Pointing at the window's top edge brings the bar out.** It expands down over the page to 40px, with minimise, maximise and close at its right, and the rest of it moves the window. It goes once the pointer leaves it.
-- **The page never changes size or place as the bar comes or goes.** The bar is drawn over it.
+- **The webpage never changes size as the bar comes or goes.** Its card's top goes down for the bar, and the page with it, its bottom clipped by the card. So the bar looks as the fixed one does: part of the window, not a panel over the page. The page kept its place too at first, with its top clipped, until the user chose to push it down.
 
 Off, nothing changes. Not in scope: macOS, Mini Wren, the Settings and onboarding windows, a key that brings the bar out, and full screen, which has no bar today.
 
@@ -43,16 +43,16 @@ Off, nothing changes. Not in scope: macOS, Mini Wren, the Settings and onboardin
 | `useTopBar()`: `"none"` (macOS), `"fixed"` or `"autoHide"`            | `src/renderer/state/top-bar.ts`                                           | Beside `margins.ts`, and read once per window as it is                                                            |
 | The Wren menu, the sidebar's button and navigation, as one component  | `components/window-caption.tsx`, used by the bar and by the sidebar's row | One source for the row in both places                                                                             |
 | The bar that comes out                                                | `components/window-caption.tsx`                                           | It is the caption bar, drawn another way                                                                          |
-| The bar's regions, with their test                                    | `components/window-caption-hover.ts`                                      | Beside the bar, as `sidebar/hover.ts` is beside the sidebar                                                       |
+| The bar's regions and its motion, with a test                         | `components/auto-hide-caption.ts`                                         | Beside the bar, as `sidebar/hover.ts` and `sidebar/motion.ts` are beside the sidebar                              |
 
 `useTopBar()` is the one place that says whether the sidebar has a top row. `motion.ts`, `sidebar.tsx`, `address/field.tsx` and `app.tsx` ask it. What depends on the platform's own buttons (`useWindowButtons`, `--window-buttons`, the room for them in the Library's rail, and the strip at the top left that brings the sidebar out) asks the platform.
 
 How the bar behaves:
 
 - **Regions.** It comes out over the gap above the page, or 4px without margins. It stays while the pointer is in its 40px or beyond the window's top edge, and while a button is held, so dragging the window by it doesn't lose it.
-- **Motion.** 0.15s on the sidebar's curve, at once with Reduced Motion. It is unveiled downwards with `clip-path`, its buttons already in place, as Snap Layouts' window is placed from Maximise's bounds and nothing reports them again after a transform.
+- **Motion.** 0.15s on the sidebar's curve, at once with Reduced Motion. One value, how far down the bar reaches, lowers the cards, unveils the buttons, brings back the window's tint where the page had covered it, and moves the toasts down. The buttons are in place from the start, as Snap Layouts' window is placed from Maximise's bounds and nothing reports them again after a transform.
 - **Hidden, it is not laid out.** A clipped drag region still moves the window (`index.css`), so a bar left there would take presses from the page's top.
-- **Its fill** is the floating sidebar's: `SpaceBackground` with its material, and a shadow below. It is over toasts (`z-30`) and under the omnibox and dialogs (`z-40` up).
+- **It has no fill.** The cards that reach the window's top are lowered to its bottom (`--page-lowered`, `card.css`), with their own shadows, edges and corners, and an address bar atop the page goes down with them. Each page's `<wren-view>` reaches down past its card by as much, so it goes down at the size it has, as in the preview of a split. In whole points, or rounding would lay the page out again.
 
 ## Stages
 
@@ -65,7 +65,8 @@ How the bar behaves:
 - **Windows laptop:** `bun run check` and `bun run test:cargo`.
 - **For the user to try, on Windows:**
   - Point at the top edge, maximised and not, at 100% and 150% scaling, with Window Margins on and off. The page must not move.
+  - Watch a real page as the bar comes out: it must move with its card, smoothly and without laying itself out again, and its corners stay clean. A `<wren-view>`'s own rendering has not been seen in this.
   - Resize from the top edge, drag the window by the bar, right-click it, and double-click it.
   - **Snap Layouts, the main risk.** Its flyout is another program's window. As the pointer goes over to it, the bar may think it was left, hide, and take the flyout with it. If so, the bar has to stay out while the flyout is up, which is a change in `platform/windows/window/`.
   - Open the Wren menu from the floating sidebar, and the Library from both.
-  - Use Address Bar above the page. The bar covers that address bar while it is out, so its buttons are reached from below or once the bar has gone.
+  - Use Address Bar above the page, which goes down with the card and stays usable.

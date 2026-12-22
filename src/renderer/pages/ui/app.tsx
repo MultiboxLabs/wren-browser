@@ -1,11 +1,12 @@
-import { motion, MotionConfig } from "motion/react";
-import { type CSSProperties, useEffect, useRef } from "react";
+import { motion, MotionConfig, type MotionStyle, useTransform } from "motion/react";
+import { useEffect, useRef } from "react";
 import { hasApp, type SidebarState } from "@/ipc";
 import { AppleSignIn } from "@/components/apple-sign-in/apple-sign-in";
 import { HoldContext } from "@/components/ui/hold";
 import { TabInputLockContext } from "@/components/ui/tab-input-lock";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ResizeHandle } from "@/components/ui/resize-handle";
+import { CAPTION_HEIGHT, useAutoHideCaption } from "@/components/auto-hide-caption";
 import { AutoHideCaptionBar, WindowsCaptionBar } from "@/components/window-caption";
 import { BrowserProvider, useSidePanel, useTabShape } from "@/state/browser";
 import { DownloadsProvider } from "@/state/downloads";
@@ -136,6 +137,19 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
   const windowsCaption = topBar === "fixed" && !fullScreen;
   // The gap above the page: none under the caption bar, which is one.
   const insetTop = windowsCaption ? 0 : inset;
+  // The bar that hides by itself: as it comes out, the cards' tops go down to
+  // its bottom, and it is drawn on the window's background there. In whole
+  // points, so that what a card is lowered by and what its page makes up for
+  // (card.css) are never a fraction apart, which would lay the page out again.
+  const caption = useAutoHideCaption({ left: sidebar.right, enabled: topBar === "autoHide" && !fullScreen });
+  const lowered = useTransform(() => Math.max(0, Math.round(caption.reach.get()) - insetTop));
+  const pageLowered = useTransform(() => `${fullScreen ? 0 : lowered.get()}px`);
+  const covered = !margins && !windowsCaption && shown !== null;
+  const background = useTransform(() =>
+    covered ? Math.max(sidebar.motion.docked.get(), caption.reach.get() / CAPTION_HEIGHT) : 1
+  );
+  // As far in from the page's top as from its right, whatever is above it.
+  const toastTop = useTransform(() => insetTop + lowered.get() - inset);
 
   return (
     // The downloads the window lists, and the Library button's indicator.
@@ -144,11 +158,9 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
           With no margins and no caption bar, the page covers it but for the
           gaps between cards while the sidebar is away, which show the window's
           blur bare. It fades as the docked sidebar goes, which is drawn on it.
-          A caption bar is drawn on it too, so under one it stays. */}
-      <motion.div
-        style={{ opacity: !margins && !windowsCaption && shown !== null ? sidebar.motion.docked : 1 }}
-        className="fixed inset-0"
-      >
+          A caption bar is drawn on it too, so under one it stays, and it
+          comes with one that hides by itself. */}
+      <motion.div style={{ opacity: background }} className="fixed inset-0">
         <SpaceBackground space={space} toward={toward} className="absolute inset-0" />
       </motion.div>
       <div inert={blocked} className="drag relative flex h-full flex-col">
@@ -159,18 +171,20 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
 
           {/* The gap round the page, on its left too while the sidebar is away
               (`slot`), which its cards' corners take off the window's (card.css). */}
-          <main
+          <motion.main
             className="flex min-w-0 flex-1"
+            data-caption-out={caption.present && !fullScreen ? "" : undefined}
             data-window-margins={margins && !fullScreen ? "" : undefined}
             style={
-              fullScreen
-                ? undefined
-                : ({
-                    paddingTop: insetTop,
-                    paddingRight: inset,
-                    paddingBottom: inset,
-                    "--page-inset": `${inset}px`
-                  } as CSSProperties)
+              {
+                "--page-lowered": pageLowered,
+                ...(!fullScreen && {
+                  paddingTop: insetTop,
+                  paddingRight: inset,
+                  paddingBottom: inset,
+                  "--page-inset": `${inset}px`
+                })
+              } as MotionStyle
             }
           >
             <TabView
@@ -184,7 +198,7 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
               onOpenCommandBar={() => omnibox.toggle("current", true)}
             />
             {panelShown && <SidePanel browser={browser} panel={sidePanel} />}
-          </main>
+          </motion.main>
 
           {/* Where the pointer brings the hidden sidebar out, with no app to watch it (components/sidebar/hover.ts). */}
           {!hasApp && !sidebar.open && !fullScreen && (
@@ -249,13 +263,10 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
               onEnd={sidebar.endResize}
             />
           )}
-          {/* As far in from the page's top as from its right, whatever the gap above it. */}
-          <div className="absolute inset-x-0" style={{ top: insetTop - inset }}>
+          <motion.div className="absolute inset-x-0" style={{ top: toastTop }}>
             <BrowserToast belowBar={pageBar} />
-          </div>
-          {topBar === "autoHide" && (
-            <AutoHideCaptionBar left={sidebar.right} enabled={!fullScreen} space={space} toward={toward} />
-          )}
+          </motion.div>
+          {topBar === "autoHide" && !fullScreen && <AutoHideCaptionBar caption={caption} />}
           <QuitDialog />
           <ProfileMoveDialog />
           <TabSwitcher />

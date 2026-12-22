@@ -35,10 +35,15 @@ const SETTLED = 0.1;
 
 /**
  * The style of a page that keeps its size as its frame moves: the whole
- * box's, a size container, less the address bar atop it if `bar`.
+ * box's, a size container, less the address bar atop it if `bar`, and less
+ * what its card is lowered by, which its element makes up for (card.css).
  */
 export const keptPage = (bar: boolean) =>
-  ({ width: "100cqw", height: bar ? "calc(100cqh - var(--spacing-page-bar))" : "100cqh", flex: "none" }) as const;
+  ({
+    width: "100cqw",
+    height: `calc(100cqh - var(--card-down, 0px)${bar ? " - var(--spacing-page-bar)" : ""})`,
+    flex: "none"
+  }) as const;
 
 type Edge = "top" | "right" | "bottom" | "left";
 const EDGES: readonly Edge[] = ["top", "right", "bottom", "left"];

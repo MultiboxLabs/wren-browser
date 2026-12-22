@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { captionRegions } from "./window-caption-hover";
+import { captionRegions } from "./auto-hide-caption";
 
 describe("captionRegions", () => {
   test("comes out at the window's top edge, right of the sidebar, and stays over its whole height and past the edges", () => {

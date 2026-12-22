@@ -86,7 +86,7 @@ export function LoadingBar({ loading }: { loading: boolean }) {
   }, []);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-full flex h-2.5 items-center justify-center">
+    <div className="pointer-events-none absolute inset-x-0 bottom-[calc(100%-var(--card-down,0px))] flex h-2.5 items-center justify-center">
       {/* Small while it blinks, wider while it sweeps. */}
       <motion.div
         className="loading-bar"

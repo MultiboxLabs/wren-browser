@@ -31,13 +31,19 @@ import { logFailure } from "@/utils/log";
 // the box's width at each side, which leaves room for the buttons at its
 // right, and a little of its height at the top and bottom, never under 10
 // points. In whole points, as a page placed at a fraction blurs its text.
+// The height is the box's by `cqh`, as the box is a size container
+// (tab-view.tsx), so that `--slot-top` is the same length wherever it is used.
 const SIDE = "round(nearest, 9%, 1px)";
-const END = "round(nearest, max(10px, 1.2%), 1px)";
+const END = "round(nearest, max(10px, 1.2cqh), 1px)";
 
 /** Where a peek's card sits in the box of the tab behind it. */
-export const PEEK_FRAME: CSSProperties = { top: END, right: SIDE, bottom: END, left: SIDE };
-// The buttons' column: beside the card's right edge, a little below its top.
-const BUTTONS: CSSProperties = { top: `calc(${END} + 8px)`, left: `calc(100% - ${SIDE} + 14px)` };
+export const PEEK_FRAME = { top: END, right: SIDE, bottom: END, left: SIDE, "--slot-top": END } as CSSProperties;
+// The buttons' column: beside the card's right edge, a little below its top,
+// wherever the caption bar has it (`--page-lowered` in card.css).
+const BUTTONS: CSSProperties = {
+  top: `calc(max(${END}, var(--page-lowered, 0px)) + 8px)`,
+  left: `calc(100% - ${SIDE} + 14px)`
+};
 
 // The peeks this page has brought in. One shown again, as its tab is
 // selected again, is there at once, as a tab switched to is.
