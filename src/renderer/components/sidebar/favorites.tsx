@@ -1,9 +1,10 @@
 // The favourites over the space's tabs: their tiles (favorite.tsx), three to
-// a row, fewer filling the row between them. While there are none, a box,
-// outlined in dashes, says where they go, until its cross puts it away for
-// good (the app's `favoritesTipDismissed`); it fades in and out. Their room
-// eases to them as they change (`EasedHeight`). What is dropped on either
-// lands among them (item-landing.ts); on the box, last, as it lights up.
+// five to a row, as the sidebar has the width, fewer filling the row
+// between them. While there are none, a box, outlined in dashes, says where
+// they go, until its cross puts it away for good (the app's
+// `favoritesTipDismissed`); it fades in and out. Their room eases to them as
+// they change (`EasedHeight`). What is dropped on either lands among them
+// (item-landing.ts); on the box, last, as it lights up.
 
 import { Star, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -81,9 +82,12 @@ export function Favorites({
         {...drop.handlers}
         className={cn(
           "relative -m-1 mt-1 grid shrink-0 gap-2 rounded-[calc(var(--radius-favorite)+4px)] p-1 transition-colors duration-120",
+          // As many to a row as fit at 72px, which is three in the narrowest
+          // sidebar (`SIDEBAR_WIDTH`), but never more than five: none is
+          // narrower than a fifth of the row, less its four gaps.
+          "grid-cols-[repeat(auto-fit,minmax(max(72px,(100%-32px)/5),1fr))]",
           drop.over && "bg-hover"
         )}
-        style={{ gridTemplateColumns: `repeat(${Math.min(favorites.length, 3)}, minmax(0, 1fr))` }}
       >
         {/* A tile that goes fades where it is, out of the grid at once, so
             the others close up as it does. */}
