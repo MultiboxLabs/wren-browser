@@ -2,7 +2,7 @@
   "name": "Wren",
   "displayName": "Wren (Dev)",
   "bundleId": "dev.multibox.wren.dev",
-  "version": "0.11.0-beta.2",
+  "version": "0.11.0-beta.3",
   "icon": {
     "mac": "branding/mac/dev.icon",
     "windows": "branding/win/dev.png"
