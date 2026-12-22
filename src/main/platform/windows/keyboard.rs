@@ -1,6 +1,6 @@
 // Windows' side of platform/keyboard.rs: a main-thread WH_KEYBOARD hook sees
-// Ctrl+Tab, Ctrl+Shift+Tab, Escape and Ctrl release before Chromium, a page,
-// or Wren Runtime's own shortcut watch does.
+// Escape and the release of a modifier before Chromium, a page, or Wren
+// Runtime's own shortcut watch does.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -9,12 +9,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, VIRTUAL_KEY, VK_CONTROL, VK_ESCAPE, VK_LCONTROL, VK_LWIN, VK_MENU, VK_RCONTROL,
-    VK_RWIN, VK_SHIFT, VK_TAB,
+    VIRTUAL_KEY, VK_CONTROL, VK_ESCAPE, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_MENU, VK_RCONTROL,
+    VK_RMENU, VK_RSHIFT, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, HC_ACTION, HHOOK, SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD,
 };
+
+use wren::ShortcutModifiers;
 
 use crate::platform::Key;
 
@@ -64,39 +66,24 @@ impl Drop for KeyWatch {
     }
 }
 
-fn key_from_event(
-    vk: VIRTUAL_KEY,
-    key_up: bool,
-    control: bool,
-    shift: bool,
-    alt: bool,
-    meta: bool,
-) -> Option<Key> {
-    if key_up {
-        return matches!(vk, VK_CONTROL | VK_LCONTROL | VK_RCONTROL).then_some(Key::ControlUp);
+fn key_from_event(vk: VIRTUAL_KEY, key_up: bool) -> Option<Key> {
+    if !key_up {
+        return (vk == VK_ESCAPE).then_some(Key::Escape);
     }
-    match vk {
-        // Not with Alt or Win as well, which are other shortcuts.
-        VK_TAB if control && !alt && !meta => Some(Key::ControlTab { back: shift }),
-        VK_ESCAPE => Some(Key::Escape),
-        _ => None,
-    }
+    let modifier = match vk {
+        VK_CONTROL | VK_LCONTROL | VK_RCONTROL => ShortcutModifiers::PRIMARY,
+        VK_MENU | VK_LMENU | VK_RMENU => ShortcutModifiers::ALT,
+        VK_SHIFT | VK_LSHIFT | VK_RSHIFT => ShortcutModifiers::SHIFT,
+        _ => return None,
+    };
+    Some(Key::NotHeld(modifier))
 }
 
 unsafe extern "system" fn keyboard_procedure(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
         let key_up = (lparam.0 as usize & (1 << 31)) != 0;
         let vk = VIRTUAL_KEY(wparam.0 as u16);
-        let pressed = |key: VIRTUAL_KEY| unsafe { GetKeyState(i32::from(key.0)) } < 0;
-        let key = key_from_event(
-            vk,
-            key_up,
-            pressed(VK_CONTROL),
-            pressed(VK_SHIFT),
-            pressed(VK_MENU),
-            pressed(VK_LWIN) || pressed(VK_RWIN),
-        );
-        if let Some(key) = key {
+        if let Some(key) = key_from_event(vk, key_up) {
             let watches: Vec<TakeCallback> = WATCHES.with(|list| {
                 list.borrow()
                     .iter()
@@ -110,7 +97,7 @@ unsafe extern "system" fn keyboard_procedure(code: i32, wparam: WPARAM, lparam: 
                     break;
                 }
             }
-            if taken && key != Key::ControlUp {
+            if taken && !matches!(key, Key::NotHeld(_)) {
                 return LRESULT(1);
             }
         }
@@ -123,43 +110,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn maps_tab_switcher_keys() {
-        assert_eq!(
-            key_from_event(VK_TAB, false, true, false, false, false),
-            Some(Key::ControlTab { back: false })
-        );
-        assert_eq!(
-            key_from_event(VK_TAB, false, true, true, false, false),
-            Some(Key::ControlTab { back: true })
-        );
-        assert_eq!(
-            key_from_event(VK_TAB, false, true, false, true, false),
-            None
-        );
-        assert_eq!(
-            key_from_event(VK_TAB, false, true, false, false, true),
-            None
-        );
-        assert_eq!(
-            key_from_event(VK_TAB, false, false, false, false, false),
-            None
-        );
-        assert_eq!(
-            key_from_event(VK_ESCAPE, false, false, false, false, false),
-            Some(Key::Escape)
-        );
-        assert_eq!(
-            key_from_event(VK_ESCAPE, true, false, false, false, false),
-            None
-        );
-        assert_eq!(
-            key_from_event(VK_CONTROL, true, false, false, false, false),
-            Some(Key::ControlUp)
-        );
-        assert_eq!(
-            key_from_event(VK_CONTROL, false, true, false, false, false),
-            None
-        );
+    fn maps_escape_and_modifiers_let_go() {
+        assert_eq!(key_from_event(VK_ESCAPE, false), Some(Key::Escape));
+        assert_eq!(key_from_event(VK_ESCAPE, true), None);
+        for (vk, modifier) in [
+            (VK_CONTROL, ShortcutModifiers::PRIMARY),
+            (VK_MENU, ShortcutModifiers::ALT),
+            (VK_SHIFT, ShortcutModifiers::SHIFT),
+        ] {
+            assert_eq!(key_from_event(vk, true), Some(Key::NotHeld(modifier)));
+            assert_eq!(key_from_event(vk, false), None);
+        }
     }
 
     #[test]

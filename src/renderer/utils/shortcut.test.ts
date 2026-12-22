@@ -68,6 +68,9 @@ describe("formatModifiers & formatKeys", () => {
     expect(formatKeys({ key: "Enter", primary: true, shift: false, alt: false, control: false }, false)).toBe(
       "Ctrl+Enter"
     );
+    expect(formatKeys({ key: "PageDown", primary: true, shift: false, alt: false, control: false }, false)).toBe(
+      "Ctrl+Page Down"
+    );
     expect(formatKeys({ key: "F12", primary: false, shift: false, alt: false, control: false }, false)).toBe("F12");
     expect(formatKeys({ key: "F24", primary: true, shift: false, alt: false, control: false }, false)).toBe("Ctrl+F24");
   });

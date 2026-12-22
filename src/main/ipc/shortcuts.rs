@@ -11,7 +11,7 @@ use super::broadcast_with_settings_window;
 use super::window::PageRef;
 use crate::app::State;
 use crate::db::{Keys, Preference};
-use crate::shortcuts::{self, Row};
+use crate::shortcuts::{self, Fixed, Row};
 
 /// A command as the page shows it.
 #[derive(Serialize)]
@@ -23,8 +23,8 @@ struct Shortcut {
     default_preference: Preference,
     /// Its key or its preference differs from its default.
     changed: bool,
-    /// Its key works in every app, so it has no preference to choose.
-    in_every_app: bool,
+    /// Why it has no preference to choose, if it has none.
+    fixed: Option<Fixed>,
 }
 
 fn shortcuts_of(rows: Vec<Row>) -> Vec<Shortcut> {
@@ -35,7 +35,7 @@ fn shortcuts_of(rows: Vec<Row>) -> Vec<Shortcut> {
             keys: row.keys,
             preference: row.preference,
             default_preference: row.command.prefers,
-            in_every_app: row.command.in_every_app,
+            fixed: row.command.fixed,
         })
         .collect()
 }
@@ -118,7 +118,7 @@ mod tests {
             preference: Preference::Wren,
             default_preference: Preference::Site,
             changed: true,
-            in_every_app: false,
+            fixed: Some(Fixed::WhileHeld),
         };
         assert_eq!(
             serde_json::to_value(&shortcut).unwrap(),
@@ -134,7 +134,7 @@ mod tests {
                 "preference": "wren",
                 "defaultPreference": "site",
                 "changed": true,
-                "inEveryApp": false
+                "fixed": "whileHeld"
             })
         );
 

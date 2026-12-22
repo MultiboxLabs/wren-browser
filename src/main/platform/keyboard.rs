@@ -1,20 +1,20 @@
-// The keys the tab switcher answers (ipc/tab_switcher.rs), read from the
-// app's keyboard events before a page, Chromium or the menu sees them: ⌃Tab
-// is Chrome's Select Next Tab otherwise, and a page that has the keyboard
-// hears Control's release where the app would not. Each platform gives the
-// same `Key`s from its own events.
+// The keys that end the tab switcher (ipc/tab_switcher.rs), read from the
+// app's keyboard events before a page, Chromium or the menu sees them, as a
+// page that has the keyboard hears a modifier let go where the app would
+// not. The keys that open it are in Wren Runtime's list (shortcuts/). Each
+// platform gives the same `Key`s from its own events.
+
+use wren::ShortcutModifiers;
 
 use super::current;
 
 /// A key the tab switcher may take.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
-    /// ⌃Tab, or ⌃⇧Tab: `back`. Held, it repeats.
-    ControlTab {
-        back: bool,
-    },
-    /// Control is no longer held.
-    ControlUp,
+    /// A modifier changed, and these are not held, the one just let go of
+    /// among them. On Windows Control is PRIMARY alone, as in Wren
+    /// Runtime's list.
+    NotHeld(ShortcutModifiers),
     Escape,
 }
 
@@ -26,7 +26,7 @@ pub struct KeyWatch {
 
 impl KeyWatch {
     /// `take` hears each `Key`, and answers whether it took it: a key it
-    /// takes goes no further. Control's release always goes on, as it
+    /// takes goes no further. A modifier let go always goes on, as it
     /// would have.
     pub fn new(take: impl Fn(Key) -> bool + 'static) -> Option<KeyWatch> {
         current::keyboard::KeyWatch::new(take).map(|native| KeyWatch { _native: native })

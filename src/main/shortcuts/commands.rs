@@ -4,6 +4,7 @@
 // order is the one a command's keys go into Wren Runtime's list in, so of
 // two rows for one action, the first is the key its menu item shows.
 
+use serde::Serialize;
 use wren::ChromiumCommand as Chromium;
 
 use super::Platform;
@@ -23,6 +24,47 @@ pub enum Action {
     /// The space at this place, from 1, of the Spaces menu, whose item for
     /// it shows the key. Nothing while there are fewer spaces.
     Space(usize),
+    /// A step of the tab switcher, which `App::shortcut` hands to
+    /// ipc/tab_switcher.rs. No menu item shows it.
+    TabSwitcher(SwitcherStep),
+}
+
+/// Which way a key moves the tab switcher's selection.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SwitcherStep {
+    Forward,
+    Back,
+}
+
+impl SwitcherStep {
+    /// The ID of its command, which its entries in the list have too.
+    pub const fn id(self) -> &'static str {
+        match self {
+            SwitcherStep::Forward => "tab-switcher-forward",
+            SwitcherStep::Back => "tab-switcher-back",
+        }
+    }
+
+    /// The step whose command `id` names, if it is one's.
+    pub fn of(id: &str) -> Option<SwitcherStep> {
+        [SwitcherStep::Forward, SwitcherStep::Back]
+            .into_iter()
+            .find(|step| step.id() == id)
+    }
+}
+
+/// Why Wren always gets a command's key, so that it has no preference to
+/// choose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Fixed {
+    /// Its key works in every app, as Wren takes it from the system, so no
+    /// site ever gets it first (windows/mini_wren/from_apps.rs).
+    InEveryApp,
+    /// What it opens lasts while its key's modifiers are held, and a key a
+    /// site had first could come once they were let go
+    /// (ipc/tab_switcher.rs).
+    WhileHeld,
 }
 
 /// A command of the pane's: a key for one action.
@@ -35,24 +77,22 @@ pub struct Command {
     /// Its default key.
     pub keys: Keys,
     /// Who gets its key by default when a site uses it too. Wren for the
-    /// keys that open and close windows and tabs, as Chrome keeps those
-    /// from pages, and the site for the rest.
+    /// keys that open, close and switch windows and tabs, as Chrome keeps
+    /// those from pages, and the site for the rest.
     pub prefers: Preference,
     /// A text field uses its key too, as ⌘← moves the caret: preferring the
     /// site, it runs after text editing, and preferring Wren, it runs
     /// before the page in a tab's page alone (list.rs).
     pub text_editing: bool,
-    /// Its key works in every app, as Wren takes it from the system, so no
-    /// site ever gets it first and it has no preference to choose
-    /// (windows/mini_wren/from_apps.rs).
-    pub in_every_app: bool,
+    /// Why it has no preference to choose, if it has none.
+    pub fixed: Option<Fixed>,
     /// A second key it keeps, which no item shows, while it has its default
     /// key.
     pub also: Option<Keys>,
 }
 
-static MAC_COMMANDS: [Command; 43] = commands_for(Platform::Mac);
-static WINDOWS_COMMANDS: [Command; 43] = commands_for(Platform::Windows);
+static MAC_COMMANDS: [Command; 47] = commands_for(Platform::Mac);
+static WINDOWS_COMMANDS: [Command; 47] = commands_for(Platform::Windows);
 
 /// Every command, with `platform`'s default keys.
 pub fn all(platform: Platform) -> &'static [Command] {
@@ -67,7 +107,7 @@ pub fn command(id: &str, platform: Platform) -> Option<&'static Command> {
     all(platform).iter().find(|command| command.id == id)
 }
 
-const fn commands_for(platform: Platform) -> [Command; 43] {
+const fn commands_for(platform: Platform) -> [Command; 47] {
     let mac = matches!(platform, Platform::Mac);
     [
         item(menus::NEW_WINDOW, Keys::new("n").primary(), Wren),
@@ -85,7 +125,7 @@ const fn commands_for(platform: Platform) -> [Command; 43] {
             },
             Wren,
         )
-        .in_every_app(),
+        .fixed(Fixed::InEveryApp),
         item(menus::NEW_TAB, Keys::new("t").primary(), Wren),
         item(menus::OPEN_COMMAND_BAR, Keys::new("l").primary(), Site),
         item(menus::OPEN_AS_TAB, Keys::new("o").primary(), Site),
@@ -109,6 +149,42 @@ const fn commands_for(platform: Platform) -> [Command; 43] {
                 Keys::new("ArrowDown").alt().shift()
             },
             Site,
+        ),
+        tab_switcher(
+            SwitcherStep::Forward,
+            if mac {
+                Keys::new("Tab").control()
+            } else {
+                Keys::new("Tab").primary()
+            },
+        ),
+        tab_switcher(
+            SwitcherStep::Back,
+            if mac {
+                Keys::new("Tab").shift().control()
+            } else {
+                Keys::new("Tab").shift().primary()
+            },
+        ),
+        chromium(
+            "select-next-tab",
+            Chromium::SelectNextTab,
+            if mac {
+                Keys::new("ArrowRight").alt().primary()
+            } else {
+                Keys::new("PageDown").primary()
+            },
+            Wren,
+        ),
+        chromium(
+            "select-previous-tab",
+            Chromium::SelectPreviousTab,
+            if mac {
+                Keys::new("ArrowLeft").alt().primary()
+            } else {
+                Keys::new("PageUp").primary()
+            },
+            Wren,
         ),
         // Wren's Back, not Chromium's, as Chromium's can't return to the
         // tab's opener (tabs/back.rs).
@@ -255,7 +331,7 @@ impl Command {
             keys,
             prefers,
             text_editing: false,
-            in_every_app: false,
+            fixed: None,
             also: None,
         }
     }
@@ -271,8 +347,8 @@ impl Command {
         self
     }
 
-    const fn in_every_app(mut self) -> Command {
-        self.in_every_app = true;
+    const fn fixed(mut self, why: Fixed) -> Command {
+        self.fixed = Some(why);
         self
     }
 }
@@ -302,9 +378,14 @@ const fn chromium_with_also(
         keys,
         prefers,
         text_editing: false,
-        in_every_app: false,
+        fixed: None,
         also: Some(also),
     }
+}
+
+// The command for the tab switcher's `step`.
+const fn tab_switcher(step: SwitcherStep, keys: Keys) -> Command {
+    Command::new(step.id(), Action::TabSwitcher(step), keys, Wren).fixed(Fixed::WhileHeld)
 }
 
 // The command for the space at `place`, from 1 to 9, under `id`: ⌃ and

@@ -16,9 +16,11 @@ use std::rc::Rc;
 
 use serde::Serialize;
 use wren::{
-    BrowserType, MainThread, MenuItem, Shortcut, ShortcutEvent, ShortcutModifiers, ShortcutMoment,
+    BrowserType, MainThread, MenuItem, Shortcut, ShortcutAction, ShortcutEvent, ShortcutModifiers,
+    ShortcutMoment,
 };
 
+pub use commands::{Fixed, SwitcherStep};
 pub use rows::Row;
 
 use commands::Command;
@@ -173,7 +175,7 @@ fn refusal(
 }
 
 /// Sets who gets command `id`'s key when a site uses it too. Fails for a
-/// command whose key works in every app, which has no preference.
+/// command whose key Wren always gets, which has no preference.
 pub fn prefer(
     state: &Rc<State>,
     mt: MainThread,
@@ -181,7 +183,7 @@ pub fn prefer(
     preference: Preference,
 ) -> Result<(), String> {
     let command = commands::command(id, Platform::CURRENT)
-        .filter(|command| !command.in_every_app)
+        .filter(|command| command.fixed.is_none())
         .ok_or("No command with a preference has this ID.")?;
     let mut changes = state.db.shortcut_changes()?;
     changes.entry(id.to_owned()).or_default().preference =
@@ -234,6 +236,24 @@ pub fn set_list(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(Spa
     state.shortcuts.active.replace(list.entries);
 }
 
+/// The tab switcher's step the key of `event` asks for, if it is one of its
+/// commands' keys, and the modifiers the key holds.
+pub fn switcher_step(
+    state: &State,
+    event: &ShortcutEvent,
+) -> Option<(SwitcherStep, ShortcutModifiers)> {
+    let step = switcher_step_of(&event.action)?;
+    let held = state.shortcuts.active.borrow().get(event.index)?.modifiers;
+    Some((step, held))
+}
+
+fn switcher_step_of(action: &ShortcutAction) -> Option<SwitcherStep> {
+    match action {
+        ShortcutAction::App(id) => SwitcherStep::of(id),
+        ShortcutAction::Chromium(_) => None,
+    }
+}
+
 /// Whether the key of `event`, an entry of the list's, goes on as if it had
 /// none: to the page, or past it.
 /// - Every key goes on while the Settings window records one.
@@ -242,7 +262,8 @@ pub fn set_list(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(Spa
 /// - A key before the page waits for the page while a tab's page is in full
 ///   screen, or in an app's window, as Chrome lets a game have ⌘W there. The
 ///   page has it first, and the command's entry after the page runs if the
-///   page leaves it.
+///   page leaves it. The tab switcher's keys don't wait, as their modifiers
+///   could be let go meanwhile.
 pub fn passes_on(state: &State, event: &ShortcutEvent) -> bool {
     if state.shortcuts.recording.get() {
         return true;
@@ -251,6 +272,7 @@ pub fn passes_on(state: &State, event: &ShortcutEvent) -> bool {
         return true;
     }
     event.moment == ShortcutMoment::BeforePage
+        && switcher_step_of(&event.action).is_none()
         && event.browser.as_ref().is_some_and(|browser| {
             browser.fullscreen_tab().is_some()
                 || matches!(

@@ -39,11 +39,13 @@ pub const DIGITS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 /// The keys that print no character a command may have, as a page's
 /// `KeyboardEvent.key` names them, besides the function keys.
-const NAMED: [&str; 6] = [
+const NAMED: [&str; 8] = [
     "ArrowUp",
     "ArrowDown",
     "ArrowLeft",
     "ArrowRight",
+    "PageUp",
+    "PageDown",
     "Tab",
     "Enter",
 ];
@@ -279,6 +281,8 @@ mod tests {
     fn a_shortcut_needs_a_modifier_but_a_function_key() {
         assert!(is_shortcut(&Keys::new("k").primary()));
         assert!(is_shortcut(&Keys::new("ArrowUp").alt()));
+        assert!(is_shortcut(&Keys::new("PageDown").primary()));
+        assert!(!is_shortcut(&Keys::new("PageDown")));
         assert!(is_shortcut(&Keys::new("F1")));
         assert!(is_shortcut(&Keys::new("F5")));
         assert!(is_shortcut(&Keys::new("F12")));

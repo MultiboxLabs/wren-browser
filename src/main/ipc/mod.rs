@@ -84,7 +84,7 @@ pub use side_panel::send_side_panel;
 pub use sidebar::check_sidebar_hover;
 pub use site::send_site;
 pub use spaces::broadcast_spaces;
-pub use tab_switcher::{TabSwitcher, watch_tab_switcher_keys};
+pub use tab_switcher::{TabSwitcher, step_tab_switcher, watch_tab_switcher_keys};
 pub use tabs::{TabChanges, send_no_tabs_for, send_tabs};
 pub use toast::{OwnToast, send_toast, show_requested_toast, show_toast, show_zoom_bubble};
 pub use told::Told;

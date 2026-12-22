@@ -52,10 +52,10 @@ impl List {
         } else {
             ShortcutMoment::AfterPage
         };
-        // Wren keeps the key from pages as Chrome keeps the keys that open
-        // and close its tabs and windows, and has it after the page too, for
-        // when a page has it first (`passes_on`). A text field's key stays
-        // the field's in Wren's own pages.
+        // Wren keeps the key from pages as Chrome keeps the keys that open,
+        // close and switch its tabs and windows, and has it after the page
+        // too, for when a page has it first (`passes_on`). A text field's key
+        // stays the field's in Wren's own pages.
         if row.preference == Preference::Wren {
             let before = entry(keys, action.clone(), ShortcutMoment::BeforePage, platform);
             self.push(before, text_editing);
@@ -115,7 +115,7 @@ pub fn build(
         .iter()
         .filter_map(|row| match row.command.action {
             Action::Chromium(command) => Some(ShortcutAction::Chromium(command)),
-            Action::Item(_) | Action::Space(_) => None,
+            Action::Item(_) | Action::Space(_) | Action::TabSwitcher(_) => None,
         })
         .collect();
     for entry in chrome {
@@ -164,6 +164,7 @@ fn listed_action(action: Action, spaces: &[(SpaceId, String)]) -> Option<Shortcu
     Some(match action {
         Action::Item(id) => ShortcutAction::App(id.into()),
         Action::Chromium(command) => ShortcutAction::Chromium(command),
+        Action::TabSwitcher(step) => ShortcutAction::App(step.id().into()),
         Action::Space(place) => ShortcutAction::App(menus::space_item(spaces.get(place - 1)?.0)),
     })
 }
@@ -224,12 +225,12 @@ mod tests {
             // Every command, nine spaces' among them, the default `also`
             // keys (Primary+= for Zoom In, plus F12 for Developer Tools on
             // Windows), nine favourites, Escape, and F11 for full screen on
-            // Windows, with the seven that prefer Wren listed twice.
+            // Windows, with the eleven that prefer Wren listed twice.
             let extra = match platform {
                 Platform::Mac => 1,
                 Platform::Windows => 3,
             };
-            assert_eq!(list.entries.len(), 43 + 7 + extra + 9 + 1, "{platform:?}");
+            assert_eq!(list.entries.len(), 47 + 11 + extra + 9 + 1, "{platform:?}");
         }
     }
 
@@ -354,7 +355,9 @@ mod tests {
                 .entries
                 .iter()
                 .position(|entry| {
-                    entry.key == "ArrowLeft" && entry.moment == ShortcutMoment::BeforePage
+                    entry.key == "ArrowLeft"
+                        && entry.action == ShortcutAction::App(menus::BACK.into())
+                        && entry.moment == ShortcutMoment::BeforePage
                 })
                 .unwrap();
             assert!(list.tab_only.contains(&before), "{platform:?}");

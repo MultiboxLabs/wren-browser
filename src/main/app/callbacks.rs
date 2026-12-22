@@ -178,7 +178,7 @@ impl App for Wren {
         commands::menu_command(&self.state, mt, id, browser);
     }
 
-    // A main menu command's key (commands.rs).
+    // A key of the shortcut list's (commands.rs).
     fn shortcut(&self, mt: MainThread, event: &ShortcutEvent) -> ShortcutAnswer {
         commands::shortcut(&self.state, mt, event)
     }

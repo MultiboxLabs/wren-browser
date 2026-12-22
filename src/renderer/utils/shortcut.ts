@@ -27,6 +27,8 @@ const MAC_NAMES: Record<string, string> = {
   ArrowDown: "↓",
   ArrowLeft: "←",
   ArrowRight: "→",
+  PageUp: "⇞",
+  PageDown: "⇟",
   Tab: "⇥",
   Enter: "↩"
 };
@@ -35,6 +37,8 @@ const OTHER_NAMES: Record<string, string> = {
   ArrowDown: "Down",
   ArrowLeft: "Left",
   ArrowRight: "Right",
+  PageUp: "Page Up",
+  PageDown: "Page Down",
   Tab: "Tab",
   Enter: "Enter"
 };

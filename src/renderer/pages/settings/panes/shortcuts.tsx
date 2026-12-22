@@ -4,9 +4,9 @@
 // row has what changes it at its end: a button that restores its default once
 // it differs, its keys, which a press records again, and who gets them when a
 // site uses them too, a globe for the site and the wren for Wren, whose menu
-// changes it, or a greyed-out wren for a key that works in every app. The
-// main process keeps each change and runs the keys, and says when it can't
-// give a command the keys recorded.
+// changes it, or a greyed-out wren for a key Wren always gets. The main
+// process keeps each change and runs the keys, and says when it can't give
+// a command the keys recorded.
 
 import { Globe, RotateCcw } from "lucide-react";
 import { type ReactElement, useState } from "react";
@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
 import { Tooltip } from "@/components/ui/tooltip";
-import { hasApp, type Keys, type Owner, type Preference, type Shortcut, shortcuts } from "@/ipc";
+import { type Fixed, hasApp, type Keys, type Owner, type Preference, type Shortcut, shortcuts } from "@/ipc";
 import {
   commandName,
   groupOf,
@@ -171,7 +171,7 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
               labelledBy={labelId}
               describedBy={descriptionId}
             />
-            {shortcut.inEveryApp ? <InEveryApp /> : <PreferenceMenu shortcut={shortcut} />}
+            {shortcut.fixed ? <FixedPreference why={shortcut.fixed} /> : <PreferenceMenu shortcut={shortcut} />}
           </span>
         ) : (
           // Until the main process says, the room the controls will take.
@@ -182,15 +182,21 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
   );
 }
 
+/** What the greyed-out wren says of each reason. */
+const FIXED_LABELS: Record<Fixed, string> = {
+  inEveryApp: strings.settings.shortcuts.inEveryApp,
+  whileHeld: strings.settings.shortcuts.alwaysWren
+};
+
 /**
- * In place of the preference of a command whose key works in every app, so
- * that no site gets it first: the wren, greyed out as a control that can't
- * change, in the column of the others' icons.
+ * In place of the preference of a command whose key Wren always gets: the
+ * wren, greyed out as a control that can't change, in the column of the
+ * others' icons.
  */
-function InEveryApp() {
+function FixedPreference({ why }: { why: Fixed }) {
   return (
-    <Tooltip label={strings.settings.shortcuts.inEveryApp}>
-      <span role="img" aria-label={strings.settings.shortcuts.inEveryApp} className={cn(ICON_BUTTON, "glyph-4")}>
+    <Tooltip label={FIXED_LABELS[why]}>
+      <span role="img" aria-label={FIXED_LABELS[why]} className={cn(ICON_BUTTON, "glyph-4")}>
         <WrenMark size={ICON} />
       </span>
     </Tooltip>

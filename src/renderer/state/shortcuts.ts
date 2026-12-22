@@ -52,6 +52,15 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ]
   },
   {
+    title: strings.settings.shortcuts.tabSwitching,
+    commands: [
+      { id: "tab-switcher-forward", name: strings.settings.shortcutCommands.tabSwitcherForward },
+      { id: "tab-switcher-back", name: strings.settings.shortcutCommands.tabSwitcherBack },
+      { id: "select-next-tab", name: strings.menus.chromium.selectNextTab },
+      { id: "select-previous-tab", name: strings.menus.chromium.selectPreviousTab }
+    ]
+  },
+  {
     title: strings.settings.shortcuts.spaces,
     // The space at each place in the Spaces menu, which follows the Library's order.
     commands: [

@@ -8,6 +8,9 @@ export type Keys = { key: string; primary?: boolean; shift?: boolean; alt?: bool
 /** Who gets a command's key when a site uses it too. */
 export type Preference = "site" | "wren";
 
+/** Why Wren always gets a command's key: it works in every app, or what it opens lasts while the key's modifiers are held. */
+export type Fixed = "inEveryApp" | "whileHeld";
+
 /** A command, by its ID, as it is now. */
 export type Shortcut = {
   id: string;
@@ -17,8 +20,8 @@ export type Shortcut = {
   defaultPreference: Preference;
   /** Its key or its preference differs from its default. */
   changed: boolean;
-  /** Its key works in every app, so no site gets it first, and it has no preference to choose. */
-  inEveryApp: boolean;
+  /** Why Wren always gets its key, so that it has no preference to choose, or null if it has one. */
+  fixed: Fixed | null;
 };
 
 /** What became of the keys asked for a command: it has them, another command `by` has them, or Wren keeps them for itself. */

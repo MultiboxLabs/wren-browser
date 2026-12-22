@@ -1,4 +1,5 @@
-// The tab switcher (ipc/tab_switcher.rs hears its keys): ⌃Tab shows the
+// The tab switcher (ipc/tab_switcher.rs hears its keys, ⌃Tab and ⌃⇧Tab
+// unless Settings changed them, as they are called here): ⌃Tab shows the
 // five tabs used last in a row over the window, the last used first, with
 // the one used before the active tab selected, or the active tab while it
 // is the only one. A split's two tabs are one card, as they are one row in
@@ -6,10 +7,10 @@
 // the tab behind it are one card too, drawn as the window draws them and
 // named as the tab behind's row in the sidebar is, and choosing it shows
 // the peek. ⌃Tab again selects the next, ⌃⇧Tab the one before, and letting
-// go of Control shows the tab selected. A quick ⌃Tab goes back to the last
-// tab without the switcher showing at all, as a quick ⌘Tab does. Escape,
-// leaving the window or switching spaces closes it, and the active tab
-// stays.
+// go of its modifier shows the tab selected. A quick ⌃Tab goes back to the
+// last tab without the switcher showing at all, as a quick ⌘Tab does.
+// Escape, leaving the window or switching spaces closes it, and the active
+// tab stays.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { browser, hasApp, previewUrl, tabSwitcher } from "@/ipc";
@@ -23,7 +24,7 @@ import { strings } from "@/strings";
 import { useRecentTabs } from "./recent";
 import { logFailure } from "@/utils/log";
 
-// How long Control is held before the switcher shows.
+// How long the modifier is held before the switcher shows.
 const SHOW_AFTER = 150;
 
 type Switching = {
@@ -82,7 +83,7 @@ export function TabSwitcher() {
     return () => off.forEach((off) => off());
   }, []);
 
-  // It shows once Control has been held a moment.
+  // It shows once the modifier has been held a moment.
   const [visible, setVisible] = useState(false);
   const key = shown?.key;
   useEffect(() => {

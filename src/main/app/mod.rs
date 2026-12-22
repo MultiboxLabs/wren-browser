@@ -83,7 +83,7 @@ pub struct State {
     pub perf: Option<Perf>,
     /// The warning before quitting a window's page shows (ipc/quit.rs).
     pub quit_prompt: RefCell<Option<ipc::OpenQuitPrompt>>,
-    /// The tab switcher, while ⌃ is held, and what hears its keys
+    /// The tab switcher, while it is open, and what hears the keys that end it
     /// (ipc/tab_switcher.rs).
     pub tab_switcher: TabSwitcher,
     /// The window whose shelf shows for Chromium's download bubble

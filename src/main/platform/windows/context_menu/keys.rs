@@ -28,6 +28,8 @@ pub(super) fn format(key: &str, modifiers: ShortcutModifiers) -> String {
         "ArrowDown" => "Down".into(),
         "ArrowLeft" => "Left".into(),
         "ArrowRight" => "Right".into(),
+        "PageUp" => "Page Up".into(),
+        "PageDown" => "Page Down".into(),
         "Escape" => "Esc".into(),
         other if other.len() == 1 => other.to_uppercase(),
         other => other.into(),
@@ -46,6 +48,10 @@ mod tests {
         assert_eq!(format("t", ShortcutModifiers::PRIMARY), "Ctrl+T");
         assert_eq!(format("n", primary_shift), "Ctrl+Shift+N");
         assert_eq!(format("ArrowLeft", ShortcutModifiers::ALT), "Alt+Left");
+        assert_eq!(
+            format("PageDown", ShortcutModifiers::PRIMARY),
+            "Ctrl+Page Down"
+        );
         assert_eq!(format("Escape", ShortcutModifiers::empty()), "Esc");
     }
 }

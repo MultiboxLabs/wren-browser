@@ -23,14 +23,23 @@ use crate::windows::{self, Kind};
 // What Development's Open Peek Tab opens.
 const PEEK_TAB_URL: &str = "https://wrenbrowser.com";
 
-// A key of the main menu's ran (shortcuts/list.rs). Chromium runs its own
-// commands. One of the app's runs as its item's click does, once Chromium's
+// A key of the shortcut list's ran (shortcuts/list.rs). Chromium runs its own
+// commands, and the tab switcher steps at once (ipc/tab_switcher.rs). Any
+// other of the app's runs as its item's click does, once Chromium's
 // call is over. A key the list leaves to go on (`shortcuts::passes_on`), or
 // whose item is greyed out, goes on as if it had none: to the page, or past
 // it.
 pub(super) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent) -> ShortcutAnswer {
     if shortcuts::passes_on(state, event) {
         return ShortcutAnswer::Pass;
+    }
+    // Not in `later`, as its modifiers may be let go of before it runs.
+    if let Some((step, held)) = shortcuts::switcher_step(state, event) {
+        return if ipc::step_tab_switcher(state, step, held) {
+            ShortcutAnswer::Handled
+        } else {
+            ShortcutAnswer::Pass
+        };
     }
     let ShortcutAction::App(id) = &event.action else {
         return ShortcutAnswer::Handled;

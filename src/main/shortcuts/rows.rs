@@ -49,7 +49,7 @@ pub fn resolve(changes: &ShortcutChanges, platform: Platform) -> Vec<Row> {
             keys: chosen(command).is_none().then(|| command.keys.clone()),
             preference: change(command)
                 .and_then(|change| change.preference)
-                .filter(|_| !command.in_every_app)
+                .filter(|_| command.fixed.is_none())
                 .unwrap_or(command.prefers),
             platform,
         })
@@ -256,20 +256,23 @@ mod tests {
     }
 
     #[test]
-    fn a_key_in_every_app_has_no_preference() {
+    fn a_key_wren_always_gets_has_no_preference() {
         for platform in Platform::ALL {
             let mut changes = ShortcutChanges::new();
-            changes.insert(
-                "new-mini-wren".into(),
-                ShortcutChange {
-                    keys: None,
-                    preference: Some(Preference::Site),
-                },
-            );
-            assert_eq!(
-                row(&resolve(&changes, platform), "new-mini-wren").preference,
-                Preference::Wren
-            );
+            for id in ["new-mini-wren", "tab-switcher-forward"] {
+                changes.insert(
+                    id.into(),
+                    ShortcutChange {
+                        keys: None,
+                        preference: Some(Preference::Site),
+                    },
+                );
+                assert_eq!(
+                    row(&resolve(&changes, platform), id).preference,
+                    Preference::Wren,
+                    "{platform:?}: {id}"
+                );
+            }
         }
     }
 

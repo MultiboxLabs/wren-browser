@@ -121,6 +121,7 @@
   "shortcuts": {
     "windows": "Windows",
     "tabs": "Tabs",
+    "tabSwitching": "Tab Switching",
     "spaces": "Spaces",
     "page": "Page",
     "none": "None",
@@ -128,6 +129,7 @@
     "taken": "{keys} is already used by {command}.",
     "reserved": "{keys} is reserved.",
     "inEveryApp": "Works in Every App",
+    "alwaysWren": "Wren Always Gets This Shortcut",
     "search": "Search Shortcuts",
     "searchPlaceholder": "Search Shortcuts…",
     "searchByKey": "Search by Key",
@@ -137,6 +139,8 @@
     "restoreDefault": "Restore Default"
   },
   "shortcutCommands": {
+    "tabSwitcherForward": "Tab Switcher (Forward)",
+    "tabSwitcherBack": "Tab Switcher (Back)",
     "openCommandBar": "Open Command Bar",
     "goBack": "Go Back",
     "goBackAlternate": "Go Back (Alternate)",
