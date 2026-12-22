@@ -175,7 +175,8 @@ body,
   --window-corner: var(--window-corner-restored);
   /* Floor for rounded cards when Window Margins are on (Windows 11's 8px
      window corner is smaller than the 10px margin, so concentric subtraction
-     would collapse card corners to 0px). */
+     would collapse card corners to 0px). On Windows, a little under the
+     window's. */
   --card-margin-corner: 0px;
 }
 
@@ -214,7 +215,10 @@ body,
 :root[data-platform="windows"] {
   /* Windows 11 rounded window corners (WinUI 3). */
   --window-corner-expected: 8px;
-  --card-margin-corner: var(--window-corner-restored);
+  --card-margin-corner: max(0px, calc(var(--window-corner-restored) - 4px));
+  /* Parallel to the window's corner, 3px, the floating sidebar looked
+     nearly square. */
+  --radius-panel: max(0px, calc(var(--window-corner-restored) - 3px));
 }
 /* Full screen, the screen has no rounded corners, and nor has a maximised
    window on Windows; a zoomed one on macOS keeps its own. On macOS full
