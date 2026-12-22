@@ -23,6 +23,7 @@ import { closePeek, enterPeek, expandPeek, type PeekParts, stop } from "./motion
 import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
 import { hasApp, type Peek, peeks } from "@/ipc";
+import { pageInset } from "@/state/margins";
 import { cn } from "@/utils/cn";
 import { drawsGlass } from "@/utils/glass";
 import { logFailure } from "@/utils/log";
@@ -36,8 +37,19 @@ import { logFailure } from "@/utils/log";
 const SIDE = "round(nearest, 9%, 1px)";
 const END = "round(nearest, max(10px, 1.2cqh), 1px)";
 
-/** Where a peek's card sits in the box of the tab behind it. */
-export const PEEK_FRAME = { top: END, right: SIDE, bottom: END, left: SIDE, "--slot-top": END } as CSSProperties;
+/**
+ * Where a peek's card sits in the box of the tab behind it. Its corners are
+ * worked out from the gap round a page with Window Margins on, whether or
+ * not they are (card.css).
+ */
+export const PEEK_FRAME = {
+  top: END,
+  right: SIDE,
+  bottom: END,
+  left: SIDE,
+  "--slot-top": END,
+  "--page-inset": `${pageInset(true)}px`
+} as CSSProperties;
 // The buttons' column: beside the card's right edge, a little below its top,
 // wherever the caption bar has it (`--page-lowered` in card.css).
 const BUTTONS: CSSProperties = {
