@@ -1,13 +1,16 @@
 // The calls that act on the window's tabs, and what the app says of a tab
-// beside the list: the link under the pointer and its picture.
-// The tabs themselves, as the page draws them, are in tabs.ts, and what
-// moves them in items.ts.
+// beside the list: the link under the pointer, its picture and the colour
+// along its page's top. The tabs themselves, as the page draws them, are in
+// tabs.ts, and what moves them in items.ts.
 
 /** The address of the link under the pointer in a tab's page, or of the link with the keyboard; null for none. */
 export type TabStatus = { tab: number; link: string | null };
 
 /** A new picture of a tab's page: the ID it is served at (`previewUrl`). */
 export type TabPreviewChanged = { tab: number; preview: string };
+
+/** The colour along the top of a tab's page, as "#rrggbb". */
+export type TabTopColour = { tab: number; colour: string };
 
 export const browser = {
   /** The address of the link under the pointer in a tab's page, or null. */
@@ -26,6 +29,9 @@ export const browser = {
   /** A new picture of a tab's page, taken as `preview` asked. */
   onPreviewChanged: (listener: (changed: TabPreviewChanged) => void) =>
     wren.on<TabPreviewChanged>("tabs.previewChanged", listener),
+  /** Follows the colour along the top of the tab's page, or stops; `onTopColour` says it, soon after and as it changes. */
+  followTopColour: (id: number, follow: boolean) => wren.invoke<null>("tabs.followTopColour", { id, follow }),
+  onTopColour: (listener: (top: TabTopColour) => void) => wren.on<TabTopColour>("tabs.topColour", listener),
   close: (id: number) => wren.invoke<null>("tabs.close", id),
   /** Closes the tab and the other of its split, if it is in one. */
   closeRow: (id: number) => wren.invoke<null>("tabs.closeRow", id),

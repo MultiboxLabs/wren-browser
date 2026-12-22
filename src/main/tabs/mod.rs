@@ -23,6 +23,7 @@ pub mod placeholder;
 pub mod previews;
 mod recreate;
 pub mod roles;
+pub mod top_colour;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

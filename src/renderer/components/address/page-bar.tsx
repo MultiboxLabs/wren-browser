@@ -2,19 +2,21 @@
 // reload at its left, the page's host in its middle, which a click edits in
 // the omnibox, and at its right the extensions pinned to it, then page info,
 // then, atop a side of a split, a button that closes that side's tab. A
-// hairline parts it from the page. It shows while the Address Bar setting
+// hairline parts it from the page, whose top's colour it takes, with text and
+// icons that read on it (utils/ink.ts). It shows while the Address Bar setting
 // puts the address atop the page, atop each side of a split (tab-view.tsx).
 // Only the active tab's bar carries Chromium's marks (field.tsx). The
 // omnibox it opens is the one in the middle of the window, not one over the
 // bar.
 
 import { Search } from "lucide-react";
-import { useRef } from "react";
+import { type CSSProperties, useRef } from "react";
 import { browser, type BrowserTab } from "@/ipc";
 import { CloseIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { useExtensionActions, useShowing } from "@/state/browser";
+import { inkOn } from "@/utils/ink";
 import { address, isNewTab } from "@/utils/url";
 import { strings } from "@/strings";
 import { PinnedAction } from "./field";
@@ -26,6 +28,7 @@ export function PageAddressBar({
   tab,
   active,
   split,
+  topColour,
   onOpenCommandBar
 }: {
   tab: BrowserTab;
@@ -33,6 +36,8 @@ export function PageAddressBar({
   active: boolean;
   /** Its tab is a side of a split, which its close button closes, leaving the other side. */
   split: boolean;
+  /** The colour along its page's top, as "#rrggbb"; null while there is none, and the bar is the card's. */
+  topColour: string | null;
   /** A click on the address, once its tab is the active one: the omnibox for it. */
   onOpenCommandBar: () => void;
 }) {
@@ -46,6 +51,7 @@ export function PageAddressBar({
   // the close button, which names its tab and needs no side made active.
   const close = useRef<HTMLButtonElement>(null);
   const activate = () => (active ? Promise.resolve(null) : browser.activate(tab.id));
+  const ink = topColour === null ? undefined : inkOn(topColour);
   return (
     // A handle for the window, as a toolbar is, where a press misses its
     // buttons and its address.
@@ -53,7 +59,18 @@ export function PageAddressBar({
       onPointerDownCapture={(event) => {
         if (!(event.target instanceof Node && close.current?.contains(event.target))) void activate().catch(logFailure);
       }}
-      className="drag flex h-page-bar shrink-0 items-center gap-1 border-b border-page-bar-edge bg-page-bar px-1.5"
+      data-content-scheme={ink?.scheme}
+      style={
+        ink
+          ? ({
+              "--page-bar": topColour,
+              "--glyph-2": ink.second,
+              "--glyph-3": ink.third,
+              "--glyph-4": ink.fourth
+            } as CSSProperties)
+          : undefined
+      }
+      className="page-bar drag flex h-page-bar shrink-0 items-center gap-1 border-b border-page-bar-edge bg-page-bar px-1.5"
     >
       {/* Its two sides as wide, so the host is in the bar's middle while
           both have room. */}

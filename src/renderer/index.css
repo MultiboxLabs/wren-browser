@@ -122,6 +122,29 @@ body,
   initial-value: transparent;
 }
 
+/* The glyphs' colour and tones, so that the address bar atop a page can tween
+   them, and all that is made from them (address/page-bar.css). */
+@property --glyph {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: black;
+}
+@property --glyph-2 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --glyph-3 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --glyph-4 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 :root {
   transition: --space 0.2s ease-out;
   /* The window's space's colour (state/window.ts), mixed with the one the
@@ -515,6 +538,7 @@ body,
 @import "./components/tab-switcher/tab-switcher.css";
 @import "./components/link-status.css";
 @import "./components/card.css";
+@import "./components/address/page-bar.css";
 @import "./components/peek/peek.css";
 @import "./components/split-drop.css";
 @import "./components/loading-bar.css";

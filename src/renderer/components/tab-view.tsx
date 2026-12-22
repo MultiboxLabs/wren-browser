@@ -32,6 +32,7 @@ import { appWindow, browser, type BrowserTab, hasApp, type Peek, type SplitSide,
 import { useAddressBar } from "@/state/address-bar";
 import { useTab, useWindowPeeks, useWindowSplits, useWindowTabIds } from "@/state/browser";
 import { useWindowMargins } from "@/state/margins";
+import { useTopColour } from "@/state/top-colour";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 
@@ -422,6 +423,8 @@ const TabSlot = memo(function TabSlot({
 }) {
   const ownSlot = useRef<HTMLDivElement>(null);
   const slot = slotRef ?? ownSlot;
+  // Kept here, as the slot outlasts its bar, which goes while the tab is hidden.
+  const topColour = useTopColour(id, bar && !hidden);
   // Its page keeps its size as its frame slides into its half and back,
   // clipped there, so it is not laid out again.
   const keepsSize = useDropFrame(
@@ -467,6 +470,7 @@ const TabSlot = memo(function TabSlot({
                 id={id}
                 active={active}
                 split={splitSide !== undefined}
+                topColour={topColour}
                 onOpenCommandBar={onOpenCommandBar}
               />
             )
@@ -501,16 +505,25 @@ function TabAddressBar({
   id,
   active,
   split,
+  topColour,
   onOpenCommandBar
 }: {
   id: number;
   active: boolean;
   split: boolean;
+  topColour: string | null;
   onOpenCommandBar: () => void;
 }) {
   const tab = useTab(id);
   return tab ? (
-    <PageAddressBar tab={tab} active={active} split={split} onOpenCommandBar={onOpenCommandBar} />
+    <PageAddressBar
+      tab={tab}
+      active={active}
+      split={split}
+      // A crashed tab shows Wren's own page, not the one the colour was read from.
+      topColour={tab.crashed ? null : topColour}
+      onOpenCommandBar={onOpenCommandBar}
+    />
   ) : (
     <div className="h-page-bar shrink-0" />
   );

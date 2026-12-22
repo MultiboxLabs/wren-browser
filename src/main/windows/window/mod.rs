@@ -31,6 +31,7 @@ use crate::platform::{PageWindow, PopupContent};
 use crate::sidebar::hover::SidebarHover;
 use crate::tabs::input::{self, InputLock, WindowInputLocks};
 use crate::tabs::placeholder;
+use crate::tabs::top_colour::TopColours;
 
 /// The page's mark on its page info button, which the site's bubbles (page
 /// info, permission prompts, its QR code, casting it), the extensions menu
@@ -94,6 +95,9 @@ pub struct BrowserWindow {
     pub told: Told,
     /// The locks it holds on all its tabs' input (tabs/input.rs).
     pub input_locks: WindowInputLocks,
+    /// The tabs whose page's top colour its page follows
+    /// (tabs/top_colour.rs).
+    pub top_colours: TopColours,
     places: RefCell<HashMap<Place, Slot>>,
     // A window on a profile has only that place in front, ever.
     front: RefCell<Front>,
@@ -147,6 +151,7 @@ impl BrowserWindow {
             sidebar_hover: SidebarHover::default(),
             told: Told::default(),
             input_locks: WindowInputLocks::default(),
+            top_colours: TopColours::default(),
             places: RefCell::default(),
             front: RefCell::new(place.map_or(Front::Waiting, Front::Place)),
             framed: Cell::new(framed),

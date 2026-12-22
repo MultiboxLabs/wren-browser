@@ -157,6 +157,7 @@ pub(super) fn open_page_window(
         let Some(state) = weak.upgrade() else { return };
         if let Some(window) = state.windows.get(id) {
             tabs::input::page_gone(&state, &window);
+            tabs::top_colour::page_gone(&window);
         }
         tabs::divider::let_go(&state);
     });

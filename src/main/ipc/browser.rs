@@ -1,7 +1,8 @@
 // The calls a page makes that act on its Browser's tabs: open, switch and
 // close, and what the app says of a tab beside the list: the link
-// under the pointer and its picture. The tabs themselves, as the page draws
-// them, are in tabs.rs, and what moves them in items.rs.
+// under the pointer, its picture and the colour along its page's top. The
+// tabs themselves, as the page draws them, are in tabs.rs, and what moves
+// them in items.rs.
 
 use serde::{Deserialize, Serialize};
 use wren::{Browser, BrowserTab, MainThread, TabStatus, WebView};
@@ -17,6 +18,21 @@ struct PreviewChanged {
     tab: i32,
     /// The ID it is served at (`previewUrl`).
     preview: String,
+}
+
+/// What "tabs.topColour" says: the colour along the top of a tab's page.
+#[derive(Serialize)]
+struct TopColour {
+    tab: i32,
+    /// As "#rrggbb".
+    colour: String,
+}
+
+/// A tab whose page's top colour to follow, or to follow no longer.
+#[derive(Deserialize)]
+struct FollowTopColour {
+    id: i32,
+    follow: bool,
 }
 
 /// The address of the link under the pointer in a tab's page, or of the
@@ -81,6 +97,37 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 tab(mt, browser, id)?,
                 taken,
             ))
+        })
+    });
+
+    // Follows the colour along the top of a tab's page, or stops
+    // (tabs/top_colour.rs); "tabs.topColour" says it, soon and as it changes.
+    // Any of the window's Browsers can have the tab, as the window can switch
+    // spaces before its page hears of it.
+    let weak = window.clone();
+    let _ = web_view.handle("tabs.followTopColour", move |call: FollowTopColour| {
+        with_window(&weak, |window| {
+            if !call.follow {
+                tabs::top_colour::unwatch(window, call.id);
+                return Ok(());
+            }
+            let tab = window
+                .browsers()
+                .iter()
+                .find_map(|browser| tab(mt, browser, call.id).ok())
+                .ok_or("There is no such tab.")?;
+            let asking = weak.clone();
+            tabs::top_colour::watch(window, tab, move |colour| {
+                let _ = with_window(&asking, |window| {
+                    let top = TopColour {
+                        tab: call.id,
+                        colour,
+                    };
+                    let _ = window.page.web_view.send("tabs.topColour", &top);
+                    Ok(())
+                });
+            })
+            .map_err(failed)
         })
     });
 

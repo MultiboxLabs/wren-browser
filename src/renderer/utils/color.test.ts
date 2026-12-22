@@ -20,4 +20,9 @@ describe("color helpers", () => {
     expect(schemeFor("#9e9e9e")).toBe("dark");
     expect(schemeFor("#a6a6a6")).toBe("light");
   });
+
+  test("schemeFor takes a lighter colour for dark with leeway", () => {
+    expect(schemeFor("#a6a6a6", 0.06)).toBe("dark");
+    expect(schemeFor("#b4b4b4", 0.06)).toBe("light");
+  });
 });
