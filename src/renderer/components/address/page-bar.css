@@ -11,10 +11,11 @@
   --spacing-page-bar: 36px;
 }
 
-/* Until the colour along its page's top is known, it is the card's colour
-   while light, with a separator below it; while dark, a grey a few steps
-   lighter, which parts it from a dark page below it as a toolbar does, with a
-   faint dark edge rather than a light line. */
+/* While it has no colour of its page's, as before that is known or with Match
+   Page Colour off, it follows the space: the card's colour while light, with a
+   separator below it; while dark, a grey a few steps lighter, which parts it
+   from a dark page below it as a toolbar does, with a faint dark edge rather
+   than a light line. */
 :root[data-scheme="light"],
 :root[data-system-scheme="light"] [data-scheme="system"] {
   --page-bar: var(--card);
@@ -26,21 +27,22 @@
   --page-bar-edge: rgb(0 0 0 / 0.35);
 }
 
-/* Once it is known, the bar is that colour (`--page-bar`, set on it), and
-   light or dark as that is (`data-content-scheme`), with a hairline faint
-   enough that the two read as one. Its text and icons are neutral, as the
-   card's, not the space's ink, and are made from `--glyph` and its tones. */
+/* With one, the bar is that colour (`--page-bar`, set on it), and light or dark
+   as that is (`data-content-scheme`), with a hairline faint enough that the two
+   read as one. Its text and icons are neutral, as the card's, not the space's
+   ink, and are made from `--glyph` and its tones. */
 .page-bar {
   --fg: var(--glyph);
 }
-/* It tweens as the page changes. Black turns to white as the bar passes the
-   middle, and not as slowly as the bar does, or the two would be the same grey
-   on the way and the address would go.
+/* It tweens as the page changes, and only with its page's colour: the space's
+   tweens by itself (`--space`, index.css). Black turns to white as the bar
+   passes the middle, and not as slowly as the bar does, or the two would be the
+   same grey on the way and the address would go.
 
    Selected past the rule that stops a space's content tweening as the user
    picks its colour (`data-space-picked`, index.css), which the bar's
    `data-content-scheme` would have it follow: its colour is its page's. */
-:root[data-scheme] .page-bar {
+:root[data-scheme] .page-bar[data-content-scheme] {
   transition:
     background-color 0.2s ease-out,
     border-color 0.2s ease-out,

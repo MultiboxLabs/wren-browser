@@ -2,12 +2,12 @@
 // reload at its left, the page's host in its middle, which a click edits in
 // the omnibox, and at its right the extensions pinned to it, then page info,
 // then, atop a side of a split, a button that closes that side's tab. A
-// hairline parts it from the page, whose top's colour it takes, with text and
-// icons that read on it (utils/ink.ts). It shows while the Address Bar setting
-// puts the address atop the page, atop each side of a split (tab-view.tsx).
-// Only the active tab's bar carries Chromium's marks (field.tsx). The
-// omnibox it opens is the one in the middle of the window, not one over the
-// bar.
+// hairline parts it from the page, whose top's colour it takes unless Match
+// Page Colour is off, with text and icons that read on it (utils/ink.ts). It
+// shows while the Address Bar setting puts the address atop the page, atop
+// each side of a split (tab-view.tsx). Only the active tab's bar carries
+// Chromium's marks (field.tsx). The omnibox it opens is the one in the middle
+// of the window, not one over the bar.
 
 import { Search } from "lucide-react";
 import { type CSSProperties, useRef } from "react";
@@ -36,7 +36,7 @@ export function PageAddressBar({
   active: boolean;
   /** Its tab is a side of a split, which its close button closes, leaving the other side. */
   split: boolean;
-  /** The colour along its page's top, as "#rrggbb"; null while there is none, and the bar is the card's. */
+  /** The colour along its page's top, as "#rrggbb"; null while it has none, and the bar follows the space. */
   topColour: string | null;
   /** A click on the address, once its tab is the active one: the omnibox for it. */
   onOpenCommandBar: () => void;

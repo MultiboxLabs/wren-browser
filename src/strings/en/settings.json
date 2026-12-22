@@ -55,6 +55,10 @@
     "abovePage": "Above Page",
     "example": "example.com"
   },
+  "matchPageColour": {
+    "name": "Match Page Colour",
+    "about": "Give the address bar the colour at the top of the page."
+  },
   "openUrlsIn": {
     "name": "Open External Links in",
     "about": "Choose where to open links from other apps.",

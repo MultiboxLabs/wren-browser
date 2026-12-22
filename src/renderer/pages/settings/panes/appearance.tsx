@@ -1,5 +1,6 @@
 // Appearance shows both positions of the address bar. Each preview
-// (window-preview.tsx) also shows what Window Margins does.
+// (window-preview.tsx) also shows what Window Margins does. Match Page Colour
+// is for the address bar above the page, so it shows with that chosen.
 
 import { PreviewChoices } from "@/components/settings/controls";
 import { Group, SwitchRow } from "@/components/settings/group";
@@ -18,6 +19,14 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
         onChoose={(addressBar) => update({ addressBar })}
         preview={(address) => <WindowPreview address={address} margins={values.windowMargins} />}
       />
+      {values.addressBar === "top" && (
+        <SwitchRow
+          label={strings.settings.matchPageColour.name}
+          description={strings.settings.matchPageColour.about}
+          checked={values.matchPageColour}
+          onChange={(matchPageColour) => update({ matchPageColour })}
+        />
+      )}
       <SwitchRow
         label={strings.settings.windowMargins.name}
         description={strings.settings.windowMargins.about}

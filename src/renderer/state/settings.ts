@@ -73,6 +73,7 @@ export function useSettings() {
     autofill: true,
     windowMargins: true,
     addressBar: "sidebar",
+    matchPageColour: true,
     askBeforeProfileMove: true,
     linksFromApps: DEFAULT_LINKS_FROM_APPS
   });

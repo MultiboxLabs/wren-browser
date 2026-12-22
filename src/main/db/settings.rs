@@ -48,6 +48,9 @@ pub struct Settings {
     /// Where the page's address shows: atop the sidebar, or atop the page,
     /// in its card (components/tab-view.tsx).
     pub address_bar: AddressBar,
+    /// The address bar atop the page takes the colour along the page's top
+    /// (tabs/top_colour.rs); off, it has the space's light or dark look.
+    pub match_page_colour: bool,
     /// Wren asks before tabs go to another profile's space, where they are
     /// made again without their history (sidebar/items/crossing.rs).
     pub ask_before_profile_move: bool,
@@ -70,6 +73,7 @@ impl Default for Settings {
             autofill: true,
             window_margins: true,
             address_bar: AddressBar::default(),
+            match_page_colour: true,
             ask_before_profile_move: true,
             links_from_apps: LinksFromApps::default(),
         }
@@ -91,6 +95,7 @@ pub struct SettingsChange {
     pub autofill: Option<bool>,
     pub window_margins: Option<bool>,
     pub address_bar: Option<AddressBar>,
+    pub match_page_colour: Option<bool>,
     pub ask_before_profile_move: Option<bool>,
     pub links_from_apps: Option<LinksFromApps>,
 }
@@ -179,6 +184,9 @@ impl Db {
                 .setting("windowMargins")?
                 .unwrap_or(defaults.window_margins),
             address_bar: self.setting("addressBar")?.unwrap_or(defaults.address_bar),
+            match_page_colour: self
+                .setting("matchPageColour")?
+                .unwrap_or(defaults.match_page_colour),
             ask_before_profile_move: self
                 .setting("askBeforeProfileMove")?
                 .unwrap_or(defaults.ask_before_profile_move),
@@ -223,6 +231,9 @@ impl Db {
         }
         if let Some(place) = change.address_bar {
             set(&transaction, "addressBar", &place)?;
+        }
+        if let Some(on) = change.match_page_colour {
+            set(&transaction, "matchPageColour", &on)?;
         }
         if let Some(asks) = change.ask_before_profile_move {
             set(&transaction, "askBeforeProfileMove", &asks)?;
@@ -392,6 +403,13 @@ mod tests {
             db.update_settings(change).unwrap().address_bar,
             AddressBar::Top
         );
+        // Atop the page, it matches the page until turned off.
+        assert!(settings.match_page_colour);
+        let change = SettingsChange {
+            match_page_colour: Some(false),
+            ..SettingsChange::default()
+        };
+        assert!(!db.update_settings(change).unwrap().match_page_colour);
         // Links from other apps open in Mini Wren until changed.
         assert_eq!(settings.links_from_apps, LinksFromApps::MiniWren);
         let change = SettingsChange {

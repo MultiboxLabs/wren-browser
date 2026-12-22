@@ -35,6 +35,8 @@ export type Settings = {
   windowMargins: boolean;
   /** Where the page's address shows, and Chromium's bubbles hang off: atop the sidebar, or atop the page (each side's, in a split). */
   addressBar: AddressBar;
+  /** The address bar atop the page takes the colour along the page's top; off, it has the space's light or dark look. */
+  matchPageColour: boolean;
   /** Wren asks before tabs go to another profile's space, where they are made again without their history. */
   askBeforeProfileMove: boolean;
   /** Where a link from another app opens. */

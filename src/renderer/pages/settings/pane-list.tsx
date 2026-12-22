@@ -54,7 +54,8 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Content: AppearancePane,
         settings: [
           strings.settings.windowMargins,
-          { name: strings.settings.addressBar.name, options: addressBarOptions }
+          { name: strings.settings.addressBar.name, options: addressBarOptions },
+          strings.settings.matchPageColour
         ]
       },
       {

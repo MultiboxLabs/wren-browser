@@ -29,7 +29,7 @@ import { keptPage, useDropFrame } from "./split-drop-frame";
 import { Button } from "./ui/button";
 import { ResizeHandle } from "./ui/resize-handle";
 import { appWindow, browser, type BrowserTab, hasApp, type Peek, type SplitSide, splits, type TabSplit } from "@/ipc";
-import { useAddressBar } from "@/state/address-bar";
+import { useAddressBar, useMatchPageColour } from "@/state/address-bar";
 import { useTab, useWindowPeeks, useWindowSplits, useWindowTabIds } from "@/state/browser";
 import { useWindowMargins } from "@/state/margins";
 import { useTopColour } from "@/state/top-colour";
@@ -80,6 +80,7 @@ export function TabView({
   const windowSplits = useWindowSplits();
   const windowPeeks = useWindowPeeks();
   const setting = useAddressBar();
+  const matchPageColour = useMatchPageColour();
   const margins = useWindowMargins();
   const box = useRef<HTMLDivElement>(null);
   // The user's drag of the shown split's divider, ahead of Chromium's word on it.
@@ -171,6 +172,7 @@ export function TabView({
             active={visible && id === active}
             surface={surface}
             bar={bar}
+            tinted={bar && matchPageColour}
             join={join}
             splitSide={tabSplit?.side}
             splitStacked={stacked}
@@ -389,6 +391,7 @@ const TabSlot = memo(function TabSlot({
   active,
   surface,
   bar,
+  tinted,
   join,
   splitSide,
   splitStacked,
@@ -411,6 +414,8 @@ const TabSlot = memo(function TabSlot({
   surface: Surface;
   /** The address bar sits atop the page (reserves its height while hidden too). */
   bar: boolean;
+  /** The bar takes the colour along its page's top, as Match Page Colour in Settings says. */
+  tinted: boolean;
   /** The card's edges that meet another card: the split's other side, or the side panel. */
   join?: string;
   splitSide?: Half;
@@ -424,7 +429,7 @@ const TabSlot = memo(function TabSlot({
   const ownSlot = useRef<HTMLDivElement>(null);
   const slot = slotRef ?? ownSlot;
   // Kept here, as the slot outlasts its bar, which goes while the tab is hidden.
-  const topColour = useTopColour(id, bar && !hidden);
+  const topColour = useTopColour(id, tinted && !hidden);
   // Its page keeps its size as its frame slides into its half and back,
   // clipped there, so it is not laid out again.
   const keepsSize = useDropFrame(
@@ -470,7 +475,7 @@ const TabSlot = memo(function TabSlot({
                 id={id}
                 active={active}
                 split={splitSide !== undefined}
-                topColour={topColour}
+                topColour={tinted ? topColour : null}
                 onOpenCommandBar={onOpenCommandBar}
               />
             )
