@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import type { NewSpace, ProfileEntry, SpaceEntry } from "@/ipc";
 import { Button } from "@/components/ui/button";
 import { press } from "@/components/ui/press";
+import { EditSpaceDialog, useDeleteSpace } from "@/components/space-dialogs";
 import { SpaceIcon } from "@/components/space-icon";
 import { ThemeSwatch } from "@/components/theme-swatch";
 import { cn } from "@/utils/cn";
@@ -16,7 +17,6 @@ import { EASE_OUT } from "@/utils/motion";
 import { contentScheme } from "@/utils/theme";
 import { strings } from "@/strings";
 import { Empty, type ListProps, Loading, LoadFailed, matches } from "./rows";
-import { CannotDeleteSpaceAlert, DeleteSpaceDialog, EditSpaceDialog } from "./space-dialogs";
 
 export type SpacesProps = {
   /** Null until the app has listed them. */
@@ -49,17 +49,11 @@ export function Spaces({
     failed: boolean;
     onReload: () => void;
   }) {
-  // The dialog up for a space, which stays set as the dialog closes, for its
-  // exit; `serial` makes each opening a dialog of its own.
-  const [asked, setAsked] = useState<{
-    kind: "edit" | "delete" | "last";
-    space: SpaceEntry;
-    open: boolean;
-    serial: number;
-  } | null>(null);
+  // The space edited, which stays set as its dialog closes, for its exit;
+  // `serial` makes each opening a dialog of its own.
+  const [editing, setEditing] = useState<{ space: SpaceEntry; open: boolean; serial: number } | null>(null);
   const serial = useRef(0);
-  const ask = (kind: "edit" | "delete" | "last", space: SpaceEntry) =>
-    setAsked({ kind, space, open: true, serial: ++serial.current });
+  const deletion = useDeleteSpace(spaces?.length ?? 0, onDeleteSpace);
   if (!profiles || !spaces)
     return failed ? <LoadFailed message={strings.library.spaces.loadFailed} onRetry={onReload} /> : <Loading />;
   const groups = profiles
@@ -71,7 +65,6 @@ export function Spaces({
     }))
     .filter((group) => group.shown.length > 0);
   if (groups.length === 0) return <Empty>{strings.library.spaces.noResults}</Empty>;
-  const dialog = (open: boolean) => ({ open, onOpenChange: (next: boolean) => setAsked({ ...asked!, open: next }) });
   return (
     <div className="flex flex-col gap-2">
       {groups.map(({ profile, shown }) => (
@@ -85,23 +78,23 @@ export function Spaces({
                 selected={String(space.id) === selected}
                 // Pressed again, it is let go, and its actions with it.
                 onPress={() => onSelect(String(space.id) === selected ? null : String(space.id))}
-                onEdit={() => ask("edit", space)}
-                // The app's last space stays: say so, rather than ask.
-                onDelete={() => ask(spaces.length <= 1 ? "last" : "delete", space)}
+                onEdit={() => setEditing({ space, open: true, serial: ++serial.current })}
+                onDelete={() => deletion.ask(space)}
               />
             ))}
           </div>
         </section>
       ))}
-      {asked?.kind === "edit" && (
-        <EditSpaceDialog key={asked.serial} space={asked.space} onSave={onUpdateSpace} {...dialog(asked.open)} />
+      {editing && (
+        <EditSpaceDialog
+          key={editing.serial}
+          space={editing.space}
+          open={editing.open}
+          onOpenChange={(open) => setEditing({ ...editing, open })}
+          onSave={onUpdateSpace}
+        />
       )}
-      {asked?.kind === "delete" && (
-        <DeleteSpaceDialog key={asked.serial} space={asked.space} onDelete={onDeleteSpace} {...dialog(asked.open)} />
-      )}
-      {asked?.kind === "last" && (
-        <CannotDeleteSpaceAlert key={asked.serial} space={asked.space} {...dialog(asked.open)} />
-      )}
+      {deletion.dialog}
     </div>
   );
 }

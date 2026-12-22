@@ -3,17 +3,14 @@
 // Pressed, it opens in place, or selects its tab; while its tab is away
 // from its page, a double click takes it back.
 // A right click shows its menu, and it is renamed in a popover hanging off
-// it (item-actions.tsx): Return or a click elsewhere keeps the name, and
-// Escape leaves it as it was.
+// it (item-actions.tsx, rename-popover.tsx).
 // Selected, it has a light fill with a soft shadow, the icon's colours
 // glowing faintly through it, and a thin ring of the same colours, which
 // fills the gap between a split's halves (see favorite.css).
 
 import { motion, useReducedMotion } from "motion/react";
-import { type CSSProperties, type Ref, useId, useRef } from "react";
+import { type CSSProperties, type Ref, useId } from "react";
 import { Button } from "@/components/ui/button";
-import { Popover } from "@/components/ui/popover";
-import { TextField } from "@/components/ui/text-field";
 import { itemKey, itemTitle, type TabItem, useSelectedOf, useSides } from "@/state/items";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
@@ -24,6 +21,7 @@ import type { ItemActions } from "./item-actions";
 import { useItemDrag } from "./item-drag";
 import { identitiesOf, SideIcon } from "./item-row";
 import { PeekMark } from "./peek-mark";
+import { RenamePopover } from "./rename-popover";
 import { REORDER, TILE_IN, TILE_OUT, useStrike } from "./row-motion";
 import { pressHandlers } from "./rows";
 
@@ -138,13 +136,6 @@ export function Favorite({
       <PeekMark item={item} placement="tile" />
     </div>
   );
-  // The name as it is edited, once it is: a click elsewhere, which closes
-  // the popover, keeps it, and Escape leaves it.
-  const draft = useRef<string | null>(null);
-  const keep = (name: string | null) => {
-    draft.current = null;
-    actions.onRename(item, name === title ? null : name);
-  };
   return (
     // Comes and goes as the list's rows do, scaling up a little as it fades
     // in; one moving here from elsewhere slides here whole instead. One that
@@ -160,33 +151,14 @@ export function Favorite({
       transition={{ layout: REORDER }}
       className="grid"
     >
-      <Popover
-        anchored
+      <RenamePopover
         open={renaming}
-        onOpenChange={(open) => !open && keep(draft.current)}
-        onEscape={() => (draft.current = null)}
+        name={title}
+        onRename={(name) => actions.onRename(item, name)}
         label={strings.sidebar.favourites.rename}
+        fieldLabel={strings.sidebar.favourites.name}
         trigger={tile}
-      >
-        {renaming && (
-          <form
-            className="p-2.5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              keep(draft.current);
-            }}
-          >
-            <TextField
-              autoFocus
-              defaultValue={title}
-              aria-label={strings.sidebar.favourites.name}
-              onChange={(event) => (draft.current = event.currentTarget.value)}
-              onFocus={(event) => event.currentTarget.select()}
-              className="w-52"
-            />
-          </form>
-        )}
-      </Popover>
+      />
     </motion.div>
   );
 }

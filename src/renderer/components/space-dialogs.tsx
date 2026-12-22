@@ -1,18 +1,18 @@
-// The dialogs of a space's actions in the Library: editing it (its icon,
-// name and theme), and deleting it. A space is made in the sidebar
-// (sidebar/new-space.tsx). As the profile dialogs do, each asks, and the
+// The dialogs of a space's actions: editing it (its icon, name and theme),
+// which the Library shows, and deleting it, which the space switcher's menu
+// shows too. A space is made in the sidebar (sidebar/new-space.tsx). As the profile dialogs do, each asks, and the
 // space is changed once the app says it is done; if the app can't, the
 // dialog stays up, and says so in place of its description.
 
-import { useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { NewSpace, SpaceEntry, SpaceTheme } from "@/ipc";
-import { IconPopover, ThemePopover } from "@/components/space-fields";
-import { SpaceIcon } from "@/components/space-icon";
-import { ThemeSwatch } from "@/components/theme-swatch";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { TextField } from "@/components/ui/text-field";
 import { strings } from "@/strings";
+import { IconPopover, ThemePopover } from "./space-fields";
+import { SpaceIcon } from "./space-icon";
+import { ThemeSwatch } from "./theme-swatch";
+import { Button } from "./ui/button";
+import { Dialog } from "./ui/dialog";
+import { TextField } from "./ui/text-field";
 
 type DialogProps = {
   open: boolean;
@@ -80,7 +80,35 @@ export function EditSpaceDialog({
   );
 }
 
-export function DeleteSpaceDialog({
+/**
+ * Asks before a space is deleted, or says why it can't be if it is the only
+ * one of the app's `count`: `ask` opens the dialog, to draw with what asks.
+ * `onDelete` deletes the space, and rejects if it can't be deleted.
+ */
+export function useDeleteSpace(
+  count: number,
+  onDelete: (id: number) => Promise<void>
+): { ask: (space: SpaceEntry) => void; dialog: ReactNode } {
+  // Kept as the dialog closes, for its exit, as is whether the space was the
+  // last; `serial` makes each opening a dialog of its own.
+  const [asked, setAsked] = useState<{ space: SpaceEntry; last: boolean; open: boolean; serial: number } | null>(null);
+  const serial = useRef(0);
+  const ask = (space: SpaceEntry) => setAsked({ space, last: count <= 1, open: true, serial: ++serial.current });
+  if (!asked) return { ask, dialog: null };
+  const props = {
+    space: asked.space,
+    open: asked.open,
+    onOpenChange: (open: boolean) => setAsked({ ...asked, open })
+  };
+  const dialog = asked.last ? (
+    <CannotDeleteSpaceAlert key={asked.serial} {...props} />
+  ) : (
+    <DeleteSpaceDialog key={asked.serial} {...props} onDelete={onDelete} />
+  );
+  return { ask, dialog };
+}
+
+function DeleteSpaceDialog({
   space,
   open,
   onOpenChange,
@@ -109,8 +137,8 @@ export function DeleteSpaceDialog({
   );
 }
 
-/** Says why a profile's last space is not deleted; it has nothing to ask. */
-export function CannotDeleteSpaceAlert({
+/** Says why the app's last space is not deleted; it has nothing to ask. */
+function CannotDeleteSpaceAlert({
   space,
   open,
   onOpenChange

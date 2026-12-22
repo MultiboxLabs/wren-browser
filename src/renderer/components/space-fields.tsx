@@ -1,6 +1,7 @@
-// What a space's editors share, the Library's dialog and the sidebar's form
-// for a new one: the popovers that choose its icon and its theme, each opened
-// by a control of the editor's own.
+// What a space's editors share, the Library's dialog, the sidebar's form for
+// a new one and the space switcher's menu: the popovers that choose its icon
+// and its theme, each opened by a control of the editor's own, or by the
+// editor itself (`opened`).
 
 import { type ReactNode, useState } from "react";
 import type { SpaceTheme } from "@/ipc";
@@ -9,6 +10,15 @@ import { IconPicker } from "./icon-picker/icon-picker";
 import { ThemePicker } from "./theme-picker/theme-picker";
 import { Popover } from "./ui/popover";
 
+/** Whether a popover is open, for one its editor opens: its `trigger` only marks what it hangs off. */
+type Opened = { open: boolean; onOpenChange: (open: boolean) => void };
+
+// What says whether a popover is open: its editor, or else its trigger.
+function useOpened(opened: Opened | undefined): Opened & { anchored: boolean } {
+  const [open, onOpenChange] = useState(false);
+  return opened ? { ...opened, anchored: true } : { open, onOpenChange, anchored: false };
+}
+
 /**
  * The icon picker, below `trigger`, a `Button` (ui/button.tsx), which keeps
  * still as it opens it. A choice closes it.
@@ -16,19 +26,21 @@ import { Popover } from "./ui/popover";
 export function IconPopover({
   icon,
   onChange,
-  trigger
+  trigger,
+  opened
 }: {
   icon: string;
   onChange: (icon: string) => void;
   trigger: ReactNode;
+  opened?: Opened;
 }) {
-  const [open, setOpen] = useState(false);
+  const popover = useOpened(opened);
   const choose = (next: string) => {
     onChange(next);
-    setOpen(false);
+    popover.onOpenChange(false);
   };
   return (
-    <Popover open={open} onOpenChange={setOpen} label={strings.library.editSpace.icon} trigger={trigger}>
+    <Popover {...popover} label={strings.library.editSpace.icon} trigger={trigger}>
       <IconPicker value={icon} onChange={choose} />
     </Popover>
   );
@@ -41,17 +53,18 @@ export function IconPopover({
 export function ThemePopover({
   theme,
   onChange,
-  trigger
+  trigger,
+  opened
 }: {
   theme: SpaceTheme;
   onChange: (theme: SpaceTheme) => void;
   trigger: ReactNode;
+  opened?: Opened;
 }) {
-  const [open, setOpen] = useState(false);
+  const popover = useOpened(opened);
   return (
     <Popover
-      open={open}
-      onOpenChange={setOpen}
+      {...popover}
       label={strings.library.editSpace.theme}
       // Beside what it is in: it is taller than there is room for above or below it.
       side="right"

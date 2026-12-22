@@ -61,12 +61,12 @@ export type LibraryProps = {
   motion: LibraryMotion;
   /** How far above it the sidebar's floating panel shows, which its rail lines (sidebar/motion.ts). */
   overhang: MotionValue<number>;
-  /** The last request to show Downloads. */
+  /** The last request to open it at a section. */
   reveal: LibraryReveal | null;
 };
 
-/** Each request is a new object, even for the same download. */
-export type LibraryReveal = { download: string | null };
+/** A section to open at, and of the downloads, one of them. Each request is a new object, even for the same section. */
+export type LibraryReveal = { section: "spaces" } | { section: "downloads"; download: string | null };
 
 export function Library({ open, onClose, width, motion: steps, overhang, reveal }: LibraryProps) {
   const [section, setSection] = useState<Section>(DEFAULT_SECTION);
@@ -116,8 +116,8 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
   };
   useEffect(() => {
     if (!reveal) return;
-    choose("downloads");
-    setRevealed(reveal.download);
+    choose(reveal.section);
+    if (reveal.section === "downloads") setRevealed(reveal.download);
   }, [reveal]);
 
   return (

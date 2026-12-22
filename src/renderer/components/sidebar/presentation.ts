@@ -56,7 +56,7 @@ export function useSidebarPresentation(saved: SidebarState | null, omniboxOnAddr
   useEffect(() => {
     if (!hasApp) return;
     return downloads.onReveal((download) => {
-      setReveal({ download });
+      setReveal({ section: "downloads", download });
       setLibraryOpen(true);
     });
   }, []);
