@@ -52,8 +52,10 @@ export function AddressField({
       ref={ref}
       className={cn(
         "no-drag flex h-9 shrink-0 items-center rounded-field bg-fill pr-1 text-fg-2 has-[>[role=button]:hover]:bg-hover has-[>[role=button]:active]:bg-pressed",
-        // Below the sidebar's top row, where it has one.
-        topBar !== "fixed" && "mt-0.5"
+        // Off the row the platform's own window buttons are in. Under Wren's
+        // bar or, as that hides, the sidebar's row in its place, it starts at
+        // the same height, so nothing moves as the setting changes.
+        topBar === "none" && "mt-0.5"
       )}
     >
       <div
