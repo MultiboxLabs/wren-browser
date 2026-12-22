@@ -31,6 +31,8 @@ export type HoverRegions = {
   reveal: HoverRegion[];
   /** Where it keeps it out, once it is. */
   keep: HoverRegion[];
+  /** Whether it comes out while a button is held, as the sidebar does for a tab dragged to it. */
+  revealWhilePressed: boolean;
   /** Whether it is out for something other than the pointer. */
   out: boolean;
 };

@@ -6,6 +6,7 @@ describe("captionRegions", () => {
     expect(captionRegions(300, 1200, 10)).toEqual({
       reveal: [{ x: 300, y: 0, width: 900, height: 10 }],
       keep: [{ x: 300, y: -100, width: 1000, height: 140 }],
+      revealWhilePressed: false,
       out: false
     });
   });

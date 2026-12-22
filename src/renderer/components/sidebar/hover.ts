@@ -27,6 +27,8 @@ export function useSidebarHover({ out, width, enabled }: { out: boolean; width: 
             reveal: revealRegions(edge, height),
             // The sidebar as it floats, and the edge beside it.
             keep: [hoverBox(-BEYOND, floatingRight(width), 0, height)],
+            // For a tab dragged to it.
+            revealWhilePressed: true,
             out
           }
         : { ...NO_REGIONS, out },

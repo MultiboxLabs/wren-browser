@@ -16,11 +16,15 @@ use crate::platform::PageWindow;
 /// Where the pointer counts for one of them, in points from the page's top
 /// left, as the page gives it.
 #[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HoverRegions {
     /// Where it brings it out.
     reveal: Vec<Region>,
     /// Where it keeps it out, once it is.
     keep: Vec<Region>,
+    /// Whether it comes out while a button is held, as the sidebar does for a
+    /// tab dragged to it.
+    reveal_while_pressed: bool,
     /// Whether it is out for something other than the pointer, as a sidebar
     /// docked, or held out by what it opened, is.
     out: bool,
@@ -81,6 +85,10 @@ impl EdgeHover {
             return None;
         }
         let regions = self.regions.borrow();
+        // Checked again as the button comes up.
+        if pointer_pressed && !regions.reveal_while_pressed {
+            return None;
+        }
         // Once the pointer is over, it is out, though the page has not
         // drawn it yet: what keeps it out counts from then.
         let counted = match self.over.get() || regions.out {
@@ -101,6 +109,7 @@ mod tests {
         serde_json::from_value(serde_json::json!({
             "reveal": [{ "x": 0.0, "y": 0.0, "width": 8.0, "height": 600.0 }],
             "keep": [{ "x": 0.0, "y": 0.0, "width": 240.0, "height": 600.0 }],
+            "revealWhilePressed": true,
             "out": out
         }))
         .unwrap()
@@ -148,6 +157,26 @@ mod tests {
             Some(false)
         );
         assert!(!hover.is_over());
+    }
+
+    #[test]
+    fn a_held_button_reveals_only_what_says_so() {
+        let hover = EdgeHover::default();
+        hover.set_regions(regions(false));
+        assert_eq!(hover.evaluate(Some((4.0, 100.0)), true, true), Some(true));
+
+        let hover = EdgeHover::default();
+        hover.set_regions(HoverRegions {
+            reveal_while_pressed: false,
+            ..regions(false)
+        });
+        // A drag to the edge leaves it away, until the button comes up there.
+        assert_eq!(hover.evaluate(Some((4.0, 100.0)), true, true), None);
+        assert!(!hover.is_over());
+        assert_eq!(hover.evaluate(Some((4.0, 100.0)), true, false), Some(true));
+        // Out, a held button keeps it, as anything else.
+        assert_eq!(hover.evaluate(Some((400.0, 100.0)), true, true), None);
+        assert!(hover.is_over());
     }
 
     #[test]

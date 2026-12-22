@@ -44,11 +44,17 @@ export function AutoHideCaptionBar({ caption }: { caption: AutoHideCaption }) {
     <>
       {/* Where the pointer brings it out, with no app to watch it (state/edge-hover.ts). */}
       {!hasApp && (
-        <div className="no-drag absolute top-0 right-0" style={{ left, height: edge }} onPointerEnter={enter} />
+        <div
+          className="no-drag absolute top-0 right-0"
+          style={{ left, height: edge }}
+          onPointerEnter={enter}
+          onPointerLeave={leave}
+        />
       )}
       {present && (
         <motion.header
           onContextMenu={onTitleBarContextMenu}
+          onPointerEnter={enter}
           onPointerLeave={leave}
           style={{ left, height: CAPTION_HEIGHT, clipPath }}
           className="drag absolute top-0 right-0 flex justify-end"

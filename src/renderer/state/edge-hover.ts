@@ -19,7 +19,7 @@ export const BEYOND = 100;
 export const EDGE = 4;
 
 /** The regions of what nothing may bring out. */
-export const NO_REGIONS: HoverRegions = { reveal: [], keep: [], out: false };
+export const NO_REGIONS: HoverRegions = { reveal: [], keep: [], revealWhilePressed: false, out: false };
 
 /** The calls that give the app the regions of one thing that floats out, and say as the pointer comes over it or leaves. */
 export type HoverCalls = {

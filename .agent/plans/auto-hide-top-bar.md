@@ -49,7 +49,7 @@ Off, nothing changes. Not in scope: macOS, Mini Wren, the Settings and onboardin
 
 How the bar behaves:
 
-- **Regions.** It comes out over the gap above the page, or 4px without margins. It stays while the pointer is in its 40px or beyond the window's top edge, and while a button is held, so dragging the window by it doesn't lose it.
+- **Regions.** It comes out over the gap above the page, or 4px without margins. It stays while the pointer is in its 40px or beyond the window's top edge, and while a button is held, so dragging the window by it doesn't lose it. It waits 50ms either way, so a pointer that brushes the edge, or slips off the bar and back, moves nothing. A held button doesn't bring it out, so a dragged tab or a selection never moves the page.
 - **Motion.** 0.15s on the sidebar's curve, at once with Reduced Motion. One value, how far down the bar reaches, lowers the cards, unveils the buttons, brings back the window's tint where the page had covered it, and moves the toasts down. The buttons are in place from the start, as Snap Layouts' window is placed from Maximise's bounds and nothing reports them again after a transform.
 - **Hidden, it is not laid out.** A clipped drag region still moves the window (`index.css`), so a bar left there would take presses from the page's top.
 - **It has no fill.** The cards that reach the window's top are lowered to its bottom (`--page-lowered`, `card.css`), with their own shadows, edges and corners, and an address bar atop the page goes down with them. Each page's `<wren-view>` reaches down past its card by as much, so it goes down at the size it has, as in the preview of a split. In whole points, or rounding would lay the page out again.
