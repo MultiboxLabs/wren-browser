@@ -1,10 +1,12 @@
 // The native menus, a file or folder for each: the main menu (main_menu/), whose
 // keys are shortcuts/'s, the app icon's (icon.rs), Chromium's page context menu
 // (page.rs), and the menus Wren's own pages ask for, an item's of the sidebar
-// (item.rs), the page info popover's (site.rs) and a download's
-// (download.rs). Each lists its menu, which `platform::show_context_menu`
-// shows, with the style and icons below. What is chosen is done by the part
-// the menu is about, or by app/ for the main menu and a page's context menu.
+// (item.rs), a space's in the space switcher (space.rs), the page info
+// popover's (site.rs) and a download's (download.rs). Each lists its menu,
+// which `platform::show_context_menu` shows, with the style and icons below.
+// What is chosen is done by the part the menu is about, by the page that asked
+// where it has the UI for it, or by app/ for the main menu and a page's
+// context menu.
 
 pub mod download;
 mod icon;
@@ -12,6 +14,7 @@ pub mod item;
 pub mod main_menu;
 pub mod page;
 pub mod site;
+pub mod space;
 
 use wren::MenuItem;
 
@@ -24,6 +27,7 @@ pub use icon::set_icon_menu;
 pub use item::item_menu;
 pub use main_menu::*;
 pub use site::{permission_menu_items, site_menu_items};
+pub use space::space_menu_items;
 
 /// How a context menu shows its items: `look`, the keys of the shortcut
 /// list, and the icons below.
@@ -48,9 +52,9 @@ fn icon(id: &str) -> Option<MenuIcon> {
         item::MUTE => MenuIcon::Mute,
         item::PIN_TAB => MenuIcon::Pin,
         item::ADD_FAVORITE | item::TO_FAVORITES => MenuIcon::Favourite,
-        item::RENAME => MenuIcon::Rename,
+        item::RENAME | space::RENAME => MenuIcon::Rename,
         item::NEW_FOLDER => MenuIcon::NewFolder,
-        item::DELETE_FOLDER | download::REMOVE => MenuIcon::Delete,
+        item::DELETE_FOLDER | space::DELETE | download::REMOVE => MenuIcon::Delete,
         item::CLOSE | CLOSE_TAB => MenuIcon::Close,
         download::SHOW => MenuIcon::ShowInFolder,
         download::OPEN => MenuIcon::Open,

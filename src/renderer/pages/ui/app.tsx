@@ -214,6 +214,8 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
                     omnibox={omnibox}
                     address={address}
                     onOpenLibrary={() => sidebar.library.setOpen(true)}
+                    onManageSpaces={() => sidebar.library.openAt({ section: "spaces" })}
+                    libraryOpen={sidebar.library.open}
                     visible={sidebar.presentation !== "hidden" && !sidebar.library.open}
                   />
                 </MakesWay>

@@ -3,8 +3,8 @@
 // the theme changes (another space is shown, or this one's is changed), each
 // of its colours tweens from the last theme's, as the space's colour does
 // (space-background.css): one set of layers, drawn as any other box is, with
-// no second set fading over the first. The space being made is drawn at
-// once, as the user picks its theme (`data-space-picked`).
+// no second set fading over the first. A theme the user is picking, for a
+// space being made or one there is, is drawn at once (`data-space-picked`).
 //
 // The theme is see-through, made to be over the window's blur, which macOS
 // tints light or dark as the theme is. A box over something else (the

@@ -13,3 +13,26 @@
     animation: none;
   }
 }
+
+/* The picker's controls, which scroll where the window is too short for them
+   all: they fade out at the bottom while there are more below, and less as
+   the last come in. Where they all fit there is no scroll to follow, so no
+   animation, and no fade. */
+@property --picker-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.picker-scroll {
+  mask-image: linear-gradient(to top, transparent, black var(--picker-fade));
+  animation: picker-fade linear both;
+  animation-timeline: scroll(self);
+}
+@keyframes picker-fade {
+  from {
+    --picker-fade: 28px;
+  }
+  to {
+    --picker-fade: 0px;
+  }
+}

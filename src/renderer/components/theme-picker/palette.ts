@@ -23,6 +23,9 @@ export function pickerPalette(scheme: "light" | "dark"): CSSProperties {
     "--picker-symbol": of(ink, 0.5),
     "--picker-chevron": of(ink, 0.6),
     "--picker-glyph": of(ink, 0.35),
+    // The button that keeps the theme, and its text.
+    "--picker-solid": of(ink, scheme === "light" ? 0.8 : 0.95),
+    "--picker-on-solid": scheme === "light" ? "rgb(255 255 255)" : "rgb(0 0 0 / 0.85)",
     // Under the knobs and thumbs: faint, and light on a dark theme.
     "--picker-shadow": of(ink, 0.08)
   } as CSSProperties;

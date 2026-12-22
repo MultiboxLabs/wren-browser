@@ -28,6 +28,7 @@ import { SpaceColours } from "./space-colours";
 import { useSpaceSwipe } from "./space-swipe";
 import { FOOTER_BUTTON, FooterPlus } from "./footer";
 import { SpaceSwitcher } from "./space-switcher";
+import { useSpaceThemeEditor } from "./space-theme";
 import { ListBelowContext } from "./list-edge";
 import { TabList } from "./tab-list";
 import { UpdateCard } from "./update";
@@ -50,6 +51,10 @@ export type SidebarProps = {
   /** For the address field, whose box the omnibox for the active tab opens over. */
   address: RefObject<HTMLDivElement | null>;
   onOpenLibrary: () => void;
+  /** Opens the Library at the spaces. */
+  onManageSpaces: () => void;
+  /** The Library is open in its place. */
+  libraryOpen: boolean;
   /** It is out, and not the Library in its place: the downloads' shelf may show by itself. */
   visible: boolean;
 };
@@ -182,7 +187,16 @@ function SpacePage({
   );
 }
 
-export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visible }: SidebarProps) {
+export function Sidebar({
+  open,
+  onToggle,
+  omnibox,
+  address,
+  onOpenLibrary,
+  onManageSpaces,
+  libraryOpen,
+  visible
+}: SidebarProps) {
   const {
     space,
     spaces,
@@ -304,6 +318,8 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
     drawnAhead
   );
 
+  const themeEditor = useSpaceThemeEditor(libraryOpen);
+
   const nativeButtons = hasNativeWindowButtons();
 
   return (
@@ -388,7 +404,13 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
           </div>
         )}
         <div className="flex min-w-0 flex-1 justify-center px-1">
-          <SpaceSwitcher />
+          <SpaceSwitcher
+            onEditTheme={themeEditor.edit}
+            onManage={() => {
+              shelf.hide();
+              onManageSpaces();
+            }}
+          />
         </div>
         {/* A window on a profile never switches, so makes no space. */}
         {!profile && !newSpace && (
@@ -401,6 +423,7 @@ export function Sidebar({ open, onToggle, omnibox, address, onOpenLibrary, visib
           />
         )}
       </div>
+      {themeEditor.popover}
     </div>
   );
 }

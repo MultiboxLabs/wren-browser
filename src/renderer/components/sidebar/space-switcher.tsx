@@ -10,12 +10,14 @@
 // A space is dragged along the row to another place: the others make way as
 // it passes, and letting it go asks the app to move it there. One that comes
 // or goes opens or closes its place in the row, which the others slide from.
+// A right click shows its menu (space-actions.tsx).
 //
 // An item of the sidebar dragged onto a space moves there, and held over
 // it, the window switches to it (space-drop.ts says which items).
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { SpaceEntry } from "@/ipc";
 import { Button } from "@/components/ui/button";
 import { Faint, FaintEmojiFilter } from "@/components/faint";
 import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/components/space-icon";
@@ -25,6 +27,7 @@ import { EASE_SLIDE, scaleTo } from "@/utils/motion";
 import { strings } from "@/strings";
 import { FOOTER_BUTTON } from "./footer";
 import { fit, GAP } from "./space-fit";
+import { useSpaceActions } from "./space-actions";
 import { useSpaceDrop } from "./space-drop";
 import { useSpaceReorder } from "./space-reorder";
 
@@ -42,7 +45,14 @@ const HIDDEN = "opacity-0 scale-50";
 const REVEAL = "group-hover/button:opacity-100 group-hover/button:scale-100";
 const CONCEAL = "group-hover/button:opacity-0 group-hover/button:scale-50";
 
-export function SpaceSwitcher() {
+type SpaceSwitcherProps = {
+  /** Opens the picker of a space's theme. */
+  onEditTheme: (space: SpaceEntry) => void;
+  /** Opens the Library at the spaces. */
+  onManage: () => void;
+};
+
+export function SpaceSwitcher({ onEditTheme, onManage }: SpaceSwitcherProps) {
   const { space, spaces, profile, newSpace } = useSpace();
   if (profile) return null;
   // Before the app has said, the space shown alone.
@@ -57,10 +67,10 @@ export function SpaceSwitcher() {
       />
     );
   }
-  return <SpaceRow />;
+  return <SpaceRow onEditTheme={onEditTheme} onManage={onManage} />;
 }
 
-function SpaceRow() {
+function SpaceRow({ onEditTheme, onManage }: SpaceSwitcherProps) {
   const { space, spaces, newSpace, moveSpace, show } = useSpace();
   const box = useRef<HTMLDivElement>(null);
   // The room the row has, read before it is first drawn.
@@ -86,6 +96,7 @@ function SpaceRow() {
   const reorder = useSpaceReorder(box, listed, listed.slice(from, to), moveSpace);
   const drop = useSpaceDrop();
   const shown = reorder.order.slice(from, to);
+  const actions = useSpaceActions({ entries: spaces, drawn: shown, onEditTheme, onManage });
 
   return (
     <div ref={box} className="flex min-w-0 flex-1 justify-center">
@@ -99,22 +110,30 @@ function SpaceRow() {
               const here = id === space.id;
               return (
                 <Appear key={id}>
-                  <motion.div
-                    data-space-slot={id}
-                    style={reorder.styleOf(id)}
-                    onPointerDown={reorder.onPointerDown(id)}
-                    {...drop.handlersOf(id)}
-                    className="flex shrink-0 items-center"
-                  >
-                    <SpaceButton
-                      icon={entry.icon}
-                      label={entry.name}
-                      current={here}
-                      dot={dots && !here}
-                      pressed={drop.over === id}
-                      onClick={() => show(id)}
-                    />
-                  </motion.div>
+                  <div className="relative flex shrink-0 items-center">
+                    <motion.div
+                      data-space-slot={id}
+                      style={reorder.styleOf(id)}
+                      onPointerDown={reorder.onPointerDown(id)}
+                      {...drop.handlersOf(id)}
+                      onContextMenu={(event) => {
+                        event.preventDefault();
+                        actions.onMenu(entry, event.clientX, event.clientY);
+                      }}
+                      className="flex shrink-0 items-center"
+                    >
+                      <SpaceButton
+                        icon={entry.icon}
+                        label={entry.name}
+                        current={here}
+                        dot={dots && !here}
+                        pressed={drop.over === id || actions.editing === id}
+                        onClick={() => show(id)}
+                      />
+                    </motion.div>
+                    {/* Beside the slot, not in it, where a press in the popover would drag the space. */}
+                    {actions.popoverOf(entry)}
+                  </div>
                 </Appear>
               );
             })}
@@ -129,6 +148,7 @@ function SpaceRow() {
           )}
         </AnimatePresence>
       </div>
+      {actions.dialog}
     </div>
   );
 }
@@ -147,8 +167,9 @@ type SpaceButtonProps = {
 /**
  * A space's button: its icon, or a dot where there isn't room for it, as a
  * square of its own size. Under the pointer, or with a tab dragged over it
- * (`pressed`), a dot grows a little and shows its icon, and the others make
- * room. The icon and the dot fade into each other, in the same place.
+ * or a popover open on it (`pressed`), a dot grows a little and shows its
+ * icon, and the others make room. The icon and the dot fade into each other,
+ * in the same place.
  */
 function SpaceButton({ icon, label, current, dot, pressed, onClick }: SpaceButtonProps) {
   const grown = !dot || pressed;

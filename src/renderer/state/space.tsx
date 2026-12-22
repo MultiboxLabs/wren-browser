@@ -9,7 +9,9 @@
 
 import {
   createContext,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
   startTransition,
   useContext,
   useEffect,
@@ -78,7 +80,12 @@ export type Space = {
    * over the window (menus, popovers, the omnibox) takes the system's.
    */
   scheme: "light" | "dark";
+  /** Its theme is one the user is picking for it, not yet saved. */
+  picking?: boolean;
 };
+
+/** A theme being picked for a space, which its window draws it with until it is saved or let go. */
+export type PickedTheme = { id: number; theme: SpaceTheme };
 
 /** The ID the space being made is drawn with, and has its place by, after the last space. */
 export const NEW_SPACE = -1;
@@ -86,9 +93,11 @@ export const NEW_SPACE = -1;
 /**
  * What the window's colours tween with as it changes: its theme, as another
  * space's is shown or the shown one's is changed. The space being made keeps
- * one, as its colours are drawn at once as the user picks them.
+ * one, and so does one whose theme is being picked, as the colours are drawn
+ * at once as the user picks them.
  */
-export const themeKey = ({ id, theme }: Space) => (id === NEW_SPACE ? "new-space" : JSON.stringify(theme));
+export const themeKey = ({ id, theme, picking }: Space) =>
+  id === NEW_SPACE ? "new-space" : picking ? `picking ${id}` : JSON.stringify(theme);
 
 export const personal: Space = {
   id: 0,
@@ -159,6 +168,12 @@ type SpaceState = {
   startNewSpace: (profile?: string) => void;
   /** Moves a space to `index` among every space; rejects if the app can't. */
   moveSpace: (id: number, index: number) => Promise<void>;
+  /** The theme being picked for one of the spaces, which this window alone draws it with; null for none. */
+  pickedTheme: PickedTheme | null;
+  /** Draws a space with a theme as it is picked, or with null, each as it is saved. */
+  pickTheme: Dispatch<SetStateAction<PickedTheme | null>>;
+  /** Saves the theme being picked, which is then the space's own; rejects if the app can't, and it is still being picked. */
+  savePickedTheme: () => Promise<void>;
   /** Brings a space forward in the window, the content gliding to it, drawn beside the old one's. */
   show: (id: number) => void;
   /** Brings a space forward at once: a swipe, whose fingers slid the old one out. */
@@ -194,7 +209,7 @@ export function SpaceProvider({
   miniWren?: WindowMiniWren | null;
   children: ReactNode;
 }) {
-  const { spaces: entries, move: moveSpace } = useSpaces(true);
+  const { spaces: entries, move: moveSpace, update: updateSpace } = useSpaces(true);
   const { profiles: listed } = useProfiles(true);
   const [onSpace, setOnSpace] = useState<WindowSpace | null>(null);
   useEffect(() => (hasApp ? follow(appWindow.space, appWindow.onSpace, setOnSpace) : undefined), []);
@@ -213,7 +228,19 @@ export function SpaceProvider({
   // Each space as the window draws it, the same object as long as the space
   // is, so what draws a space's content isn't drawn again as the content
   // moves between spaces.
-  const drawnSpaces = useMemo(() => new Map(spaces.map((entry) => [entry.id, spaceOf(entry)])), [spaces]);
+  const savedSpaces = useMemo(() => new Map(spaces.map((entry) => [entry.id, spaceOf(entry)])), [spaces]);
+  const [pickedTheme, pickTheme] = useState<PickedTheme | null>(null);
+  const drawnSpaces = useMemo(() => {
+    const picked = pickedTheme && spaces.find(({ id }) => id === pickedTheme.id);
+    if (!picked) return savedSpaces;
+    const space = { ...spaceOf({ ...picked, theme: pickedTheme.theme }), picking: true };
+    return new Map(savedSpaces).set(picked.id, space);
+  }, [savedSpaces, spaces, pickedTheme]);
+  const savePickedTheme = async () => {
+    if (!pickedTheme) return;
+    await updateSpace(pickedTheme.id, { theme: pickedTheme.theme });
+    pickTheme(null);
+  };
   const entry = spaces.find(({ id }) => id === current);
   const listedSpace = entry && drawnSpaces.get(entry.id);
   const profileEntry = profile ? listed?.find(({ id }) => id === profile.id) : undefined;
@@ -295,6 +322,9 @@ export function SpaceProvider({
         newSpace: newSpace.state,
         startNewSpace,
         moveSpace,
+        pickedTheme,
+        pickTheme,
+        savePickedTheme,
         show,
         showNow,
         slide,

@@ -77,9 +77,12 @@ export function useSpaces(open: boolean) {
     if (open && hasApp) refresh();
   }, [open]);
   useEffect(() => (open && hasApp ? spaces.onChanged(() => void refresh()) : undefined), [open]);
-  // The app tells every window of a change, this one too, which reads it again.
+  // The app tells every window of a change, this one too, which reads it
+  // again. An edit is in the list by the time it is done, so what previewed
+  // it can go without the space showing as it was.
   const update = async (id: number, change: Partial<NewSpace>) => {
-    await spaces.update(id, change);
+    const updated = await spaces.update(id, change);
+    setList((list) => list && list.map((space) => (space.id === id ? updated : space)));
   };
   const move = async (id: number, index: number) => {
     await spaces.move(id, index);

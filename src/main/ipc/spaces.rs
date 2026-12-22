@@ -1,12 +1,14 @@
 // The user's spaces: listing, making, changing, ordering and deleting them,
-// each done by spaces.rs. The Library shows them.
+// each done by spaces.rs, and the menu of one. The Library and the sidebar's
+// space switcher show them.
 
 use serde::Deserialize;
 use wren::{MainThread, WebView};
 
-use super::WindowRef;
+use super::{MenuPoint, WindowRef, asked, with_window};
 use crate::app::State;
 use crate::db::{NewSpace, SpaceChange, SpaceId};
+use crate::menus;
 use crate::spaces;
 
 /// A space to make: whose it is, then what it has.
@@ -61,19 +63,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // last.
     let weak = window.clone();
     let _ = web_view.handle_call("spaces.delete", move |call| {
-        let state = match weak.state() {
-            Ok(state) => state,
-            Err(error) => {
-                let _ = call.fail(error);
-                return;
-            }
-        };
-        let id = match call.value::<SpaceId>() {
-            Ok(id) => id,
-            Err(error) => {
-                let _ = call.fail(&error.to_string());
-                return;
-            }
+        let Some((id, state, call)) = asked::<SpaceId>(&weak, call) else {
+            return;
         };
         spaces::delete(&state, id, move |result| {
             let _ = match result {
@@ -81,6 +72,26 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 Err(error) => call.fail(&error),
             };
         });
+    });
+
+    // A space's menu, at a point in the page; answers with the item chosen,
+    // which the page does. It needs no Browser, as a space may have none. A
+    // menu that is not shown drops the call, which fails it.
+    let weak = window.clone();
+    let _ = web_view.handle_call("spaces.menu", move |call| {
+        let Some((at, state, call)) = asked::<MenuPoint>(&weak, call) else {
+            return;
+        };
+        let shown = with_window(&weak, |found| {
+            let items = menus::space_menu_items();
+            let done = move |chosen: Option<String>| {
+                let _ = call.answer(&chosen);
+            };
+            super::show_menu(&state, mt, found, (at.x, at.y), &items, None, done)
+        });
+        if let Err(error) = shown {
+            eprintln!("Wren showed no menu: {error}");
+        }
     });
 }
 

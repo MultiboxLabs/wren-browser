@@ -3,7 +3,8 @@
     "personal": "Personal",
     "incognito": "Incognito",
     "newSpace": "New Space",
-    "untitled": "Space"
+    "untitled": "Space",
+    "rename": "Rename Space"
   },
   "tabs": {
     "clear": "Clear",

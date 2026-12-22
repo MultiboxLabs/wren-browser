@@ -90,6 +90,13 @@
     "ungroup": "Ungroup",
     "closeGroup": "Close Group"
   },
+  "space": {
+    "changeIcon": "Change Space Icon…",
+    "rename": "Rename Space…",
+    "editTheme": "Edit Space Theme…",
+    "manage": "Manage Spaces",
+    "delete": "Delete Space…"
+  },
   "tabGroups": {
     "untitled": "{colour} Group",
     "grey": "Grey",

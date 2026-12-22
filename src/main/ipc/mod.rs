@@ -187,6 +187,32 @@ pub fn send_no_browser(window: &BrowserWindow) {
     send_space(window);
 }
 
+// What a call asks, the app's state, and the call to answer. A call that
+// asks nothing the app can read, or comes as the app closes, is failed.
+fn asked<V: DeserializeOwned>(
+    window: &WindowRef,
+    call: PageCall,
+) -> Option<(V, Rc<State>, PageCall)> {
+    let found = call
+        .value::<V>()
+        .map_err(|error| error.to_string())
+        .and_then(|value| Ok((value, window.state()?)));
+    match found {
+        Ok((value, state)) => Some((value, state, call)),
+        Err(error) => {
+            let _ = call.fail(&error);
+            None
+        }
+    }
+}
+
+/// Where a menu that is for nothing in particular goes: the point in the page.
+#[derive(Deserialize)]
+struct MenuPoint {
+    x: f64,
+    y: f64,
+}
+
 /// Where a context menu goes: what it is for (a download's ID, or a
 /// permission's), and the point in the page.
 #[derive(Deserialize)]

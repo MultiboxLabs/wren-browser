@@ -49,16 +49,18 @@ export function useSidebarPresentation(saved: SidebarState | null, omniboxOnAddr
   const [opened, hold] = useHolds();
   // The Library, which takes the sidebar's place while it is open, so it is
   // out from the render that opens it: not inert by the time the Library
-  // takes the keyboard. A request opens it at the downloads (Window ▸
-  // Downloads, or Chromium asking for them).
+  // takes the keyboard. A request opens it at a section: the downloads
+  // (Window ▸ Downloads, or Chromium asking for them), or the spaces (Manage
+  // Spaces, in a space's menu).
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [reveal, setReveal] = useState<LibraryReveal | null>(null);
+  const openLibraryAt = (reveal: LibraryReveal) => {
+    setReveal(reveal);
+    setLibraryOpen(true);
+  };
   useEffect(() => {
     if (!hasApp) return;
-    return downloads.onReveal((download) => {
-      setReveal({ section: "downloads", download });
-      setLibraryOpen(true);
-    });
+    return downloads.onReveal((download) => openLibraryAt({ section: "downloads", download }));
   }, []);
   const { active, ready } = useTabShape();
   const showing = useShowing();
@@ -92,7 +94,7 @@ export function useSidebarPresentation(saved: SidebarState | null, omniboxOnAddr
     /** A drag of its edge is over: the width it left is kept. */
     endResize: () => save({ open: docked, width }),
     motion,
-    library: { open: libraryOpen, setOpen: setLibraryOpen, motion: library, reveal },
+    library: { open: libraryOpen, setOpen: setLibraryOpen, openAt: openLibraryAt, motion: library, reveal },
     toggle,
     /** The pointer came over it, or to the window's left edge, by the page's own events (no app only). */
     enter: pointer.enter,

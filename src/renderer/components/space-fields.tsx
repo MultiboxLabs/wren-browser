@@ -48,18 +48,21 @@ export function IconPopover({
 
 /**
  * The theme picker, beside `trigger`, a `Button` (ui/button.tsx), which keeps
- * still as it opens it.
+ * still as it opens it. `answers` are the buttons that keep the theme or leave
+ * it, under the picker.
  */
 export function ThemePopover({
   theme,
   onChange,
   trigger,
-  opened
+  opened,
+  answers
 }: {
   theme: SpaceTheme;
   onChange: (theme: SpaceTheme) => void;
   trigger: ReactNode;
   opened?: Opened;
+  answers?: ReactNode;
 }) {
   const popover = useOpened(opened);
   return (
@@ -72,9 +75,12 @@ export function ThemePopover({
       arrow={false}
       trigger={trigger}
     >
-      <div className="max-h-(--radix-popover-content-available-height) overflow-y-auto rounded-surface-large scrollbar-none">
-        <ThemePicker value={theme} onChange={onChange} className="rounded-none" />
-      </div>
+      <ThemePicker
+        value={theme}
+        onChange={onChange}
+        answers={answers}
+        className="max-h-(--radix-popover-content-available-height) rounded-surface-large"
+      />
     </Popover>
   );
 }

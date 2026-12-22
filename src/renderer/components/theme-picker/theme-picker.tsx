@@ -10,7 +10,7 @@
 // ⌘Z / ⇧⌘Z on macOS and Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y elsewhere, a gesture
 // being one step.
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { SpaceTheme } from "@/ipc";
 import { cn } from "@/utils/cn";
 import { modifiersOf } from "@/utils/shortcut";
@@ -29,13 +29,16 @@ export function ThemePicker({
   value,
   onChange,
   bare = false,
+  answers,
   className
 }: {
   value: SpaceTheme;
   onChange: (theme: SpaceTheme) => void;
   /** Its controls alone, on what shows the theme already. */
   bare?: boolean;
-  /** For its box: its corners, when it sits in another. */
+  /** Under its controls, on the theme too: the buttons that keep the theme or leave it (answers.tsx). */
+  answers?: ReactNode;
+  /** For its box: its corners, and the most height it takes, past which its controls scroll. */
   className?: string;
 }) {
   const [doc, setDoc] = useState<Doc>(() => ({ theme: value, editor: editorFor(value) }));
@@ -88,11 +91,9 @@ export function ThemePicker({
     return () => removeEventListener("keydown", undo);
   }, []);
 
+  const palette = pickerPalette(contentScheme(doc.theme));
   const controls = (
-    <div
-      className={cn("flex flex-col items-center gap-4", !bare && "p-2")}
-      style={pickerPalette(contentScheme(doc.theme))}
-    >
+    <div className={cn("flex flex-col items-center gap-4", !bare && "p-2", answers && "pb-0")} style={palette}>
       <ColorPad doc={doc} edit={edit} end={end} />
       <PresetRow doc={doc} edit={edit} page={page} onPage={setPage} />
       <div className="flex items-center gap-4 px-2 pb-1">
@@ -107,9 +108,10 @@ export function ThemePicker({
       as="div"
       theme={doc.theme}
       className={cn("rounded-[16px] backdrop-blur-2xl", className)}
-      contentClassName="w-full"
+      contentClassName="flex max-h-[inherit] w-full flex-col"
     >
-      {controls}
+      <div className="picker-scroll min-h-0 overflow-y-auto scrollbar-none">{controls}</div>
+      {answers && <div style={palette}>{answers}</div>}
     </ThemeSwatch>
   );
 }

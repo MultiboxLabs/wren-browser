@@ -1,15 +1,8 @@
-use serde::Deserialize;
 use wren::{MainThread, WebView};
 
-use super::{WindowRef, with_window};
+use super::{MenuPoint, WindowRef, with_window};
 use crate::menus;
 use crate::windows::BrowserWindow;
-
-#[derive(Deserialize)]
-struct MenuPoint {
-    x: f64,
-    y: f64,
-}
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // The main menu, as a popup at a point in the page, where there is no
