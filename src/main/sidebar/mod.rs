@@ -1,6 +1,8 @@
 // The sidebar: saving its state, and what a drop or an item's menu does to
-// a tab, a group or a pin (items/). Its saved state is kept by db/sidebar.rs, and
-// the page's calls are ipc/sidebar.rs's and ipc/items.rs's.
+// a tab, a group or a pin (items/). Its saved state is kept by
+// db/sidebar.rs, and the page's calls are ipc/sidebar.rs's and
+// ipc/items.rs's. Whether the pointer is over a floating one is the
+// window's (windows/window/hover.rs).
 
 pub mod items;
 

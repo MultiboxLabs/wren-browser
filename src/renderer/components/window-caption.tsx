@@ -1,3 +1,9 @@
+// The bar across a browser window's top on Windows, which has the window's
+// buttons (window-controls.tsx): always there, with Wren's own buttons too
+// (`WindowsCaptionBar`), or, as Auto-Hide Window Top Bar in Settings says
+// (state/top-bar.ts), out only as the window's top edge is pointed at
+// (`AutoHideCaptionBar`), with Wren's in the sidebar's top row.
+
 import { motion, useTransform } from "motion/react";
 import type { MouseEvent } from "react";
 import { hasApp, menu } from "@/ipc";

@@ -8,15 +8,17 @@
 import { useEffect, useState } from "react";
 import { hasApp, type HoverRegion, type HoverRegions } from "@/ipc";
 import { logFailure } from "@/utils/log";
+import { pageInset, useWindowMargins } from "./margins";
 
 /**
- * How far beyond the window's edge the pointer counts, while the window is in
- * use: one that slips off the edge does not send away what is out.
+ * How far beyond the window's edge the pointer counts for what is out, while
+ * the window is in use: one that slips off the edge does not send it away.
  */
 export const BEYOND = 100;
 
-/** How far in from the window's edge the pointer counts, at least: with no gap round the page, a strip over it. */
-export const EDGE = 4;
+// How far in from the window's edge the pointer brings something out, at
+// least: with no gap round the page, a strip over it.
+const EDGE = 4;
 
 /** The regions of what nothing may bring out. */
 export const NO_REGIONS: HoverRegions = { reveal: [], keep: [], revealWhilePressed: false, out: false };
@@ -53,6 +55,9 @@ export function useEdgeHover(calls: HoverCalls, regions: HoverRegions) {
     leave: () => !hasApp && setOver(false)
   };
 }
+
+/** How far in from the window's edge the pointer brings something out: the gap round the page, or a strip over it if that is wider. */
+export const useRevealEdge = () => Math.max(pageInset(useWindowMargins()), EDGE);
 
 /** The region between these edges. */
 export function hoverBox(left: number, right: number, top: number, bottom: number): HoverRegion {

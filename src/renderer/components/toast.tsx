@@ -24,7 +24,7 @@ const icons: Record<string, Icon> = {
 };
 
 /**
- * It is placed from the nearest positioned box, which a window starts below
+ * It is placed from the nearest positioned box, which a window keeps below
  * its caption buttons, where they are at the top right (Windows).
  * `belowBar`: the page there has its address bar atop it, which the toast
  * would cover.

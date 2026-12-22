@@ -54,11 +54,19 @@ pub struct EdgeHover {
 }
 
 impl EdgeHover {
-    pub fn is_over(&self) -> bool {
+    /// Takes the regions `page` gives, and answers whether the pointer is
+    /// over now.
+    pub fn follow(&self, page: &PageWindow, regions: HoverRegions) -> bool {
+        self.set_regions(regions);
+        self.check(page);
+        self.is_over()
+    }
+
+    fn is_over(&self) -> bool {
         self.over.get()
     }
 
-    pub fn set_regions(&self, regions: HoverRegions) {
+    fn set_regions(&self, regions: HoverRegions) {
         *self.regions.borrow_mut() = regions;
     }
 

@@ -13,7 +13,7 @@ import { useHolds } from "@/components/ui/hold";
 import type { LibraryReveal } from "@/components/library/library";
 import { LIBRARY_RAIL, useLibraryMotion } from "@/components/library/motion";
 import { useSidebarHover } from "./hover";
-import { dockedRight, floatingRight, type Presentation, useSidebarMotion, useWindowButtons } from "./motion";
+import { type Presentation, rightEdge, useSidebarMotion, useWindowButtons } from "./motion";
 import { useSaveSidebar } from "./state";
 
 /** The docked sidebar's width, its left padding in it. */
@@ -88,9 +88,8 @@ export function useSidebarPresentation(saved: SidebarState | null, omniboxOnAddr
 
   return {
     presentation,
-    /** Its right edge from the window's left, the gap to the page in it as it is docked; 0 while it is away. */
-    right:
-      presentation === "hidden" ? 0 : presentation === "anchored" ? dockedRight(shownWidth) : floatingRight(shownWidth),
+    /** Where what is beside it starts, from the window's left. */
+    right: rightEdge(presentation, shownWidth),
     /** Docked beside the page. */
     open: docked,
     width,

@@ -142,8 +142,8 @@ pub(super) fn open_page_window(
         }
         ipc::show_active(&window.page, active);
     });
-    // Whether the pointer is over the sidebar or the top bar, as it moves, and as the
-    // window comes into use or goes out of it.
+    // Whether the pointer is over the sidebar or the top bar, as it moves,
+    // and as the window comes into use or goes out of it.
     let weak = Rc::downgrade(state);
     page.watch_pointer(mt, move || {
         let Some(state) = weak.upgrade() else { return };

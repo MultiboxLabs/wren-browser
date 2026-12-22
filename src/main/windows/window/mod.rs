@@ -5,7 +5,8 @@
 // closed, or the window has not opened a tab in it. A window of spaces can
 // also be on no space, while the user makes one, with every Browser in the
 // background. Each Browser carries the window's key and its place in its
-// session tag, so a restore puts it back (tag.rs).
+// session tag, so a restore puts it back (tag.rs). Whether the pointer is
+// over what floats out from the window's edge is hover.rs's.
 //
 // A Mini Wren shows one Browser that is not a tabbed window (`MiniWren`),
 // on its profile's place. It is never kept, and is not a tabbed window

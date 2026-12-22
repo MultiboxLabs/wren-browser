@@ -97,10 +97,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("window.setTopBarRegions", move |regions: HoverRegions| {
         with_window(&weak, |window| {
-            let hover = &window.top_bar_hover;
-            hover.set_regions(regions);
-            hover.check(&window.page);
-            Ok(hover.is_over())
+            Ok(window.top_bar_hover.follow(&window.page, regions))
         })
     });
 

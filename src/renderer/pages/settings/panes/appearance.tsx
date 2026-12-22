@@ -1,9 +1,9 @@
 // Appearance shows both positions of the address bar. Each preview
 // (window-preview.tsx) also shows what Window Margins and Auto-Hide Window Top
-// Bar do. Match Page Colour
-// is for the address bar above the page, so it shows with that chosen. Window
-// Radius Offset says what radius Wren expects, for people to adjust from.
-// Auto-Hide Window Top Bar shows only where Wren draws that bar, as on Windows.
+// Bar do, the second of which shows only where Wren draws that bar, as on
+// Windows. Match Page Colour is for the address bar above the page, so it
+// shows with that chosen. Window Radius Offset says what radius Wren expects,
+// for people to adjust from.
 
 import { PreviewChoices } from "@/components/settings/controls";
 import { Group, SliderRow, SwitchRow } from "@/components/settings/group";

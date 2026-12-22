@@ -103,14 +103,14 @@
 }
 
 /* The cards make way for the caption bar that hides by itself
-   (auto-hide-caption.ts): `--page-lowered`, on the page's box
-   (pages/ui/app.tsx), is how far down their tops are for it. A tab's slot
-   keeps its place and lowers its card by `--card-down`, which is less by how
-   far down in the box it is already (`--slot-top`, tab-view.tsx). A page's
-   element reaches down past its card by as much, so the page goes down with
-   the card at the size it has, its bottom clipped, and is never laid out
-   again, as in a half a dragged tab would make (split-drop-frame.ts). Hidden tabs stay as they are, as their pages are the
-   same size either way. */
+   (auto-hide-caption.ts). `--page-lowered`, on the page's box
+   (pages/ui/app.tsx), is how far down it puts their tops. A tab's slot keeps
+   its place and lowers its card by `--card-down`, which is less by how far
+   down in the box the slot is already (`--slot-top`: a peek's, or the lower
+   half's of a split). The page's element reaches as far down past its card,
+   so the page goes down with the card at the size it has, its bottom clipped,
+   and is never laid out again. A hidden tab's slot stays as it is, as its
+   page is the same size either way. */
 .tab-slot[data-shown] {
   --card-down: max(0px, calc(var(--page-lowered, 0px) - var(--slot-top, 0px)));
   padding-top: var(--card-down);

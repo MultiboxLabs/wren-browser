@@ -1,4 +1,4 @@
-import { motion, MotionConfig, type MotionStyle, useTransform } from "motion/react";
+import { motion, MotionConfig, type MotionStyle, useMotionTemplate, useTransform } from "motion/react";
 import { useEffect, useRef } from "react";
 import { hasApp, type SidebarState } from "@/ipc";
 import { AppleSignIn } from "@/components/apple-sign-in/apple-sign-in";
@@ -15,7 +15,7 @@ import { lockTabInput } from "@/state/tab-input-lock";
 import { SpaceProvider, useSpace } from "@/state/space";
 import { useShowWindow, useWindowBlocked, useWindowMiniWren, useWindowTheme } from "@/state/window";
 import { useSpaceBlend } from "@/state/space-blend";
-import { useWindowMargins, useWindowMarginsSetting, WindowMarginsContext } from "@/state/margins";
+import { pageInset, useWindowMargins, useWindowMarginsSetting, WindowMarginsContext } from "@/state/margins";
 import { useWindowCorner, useWindowRadiusOffsetSetting } from "@/state/window-corner";
 import { TopBarContext, useTopBar, useTopBarSetting } from "@/state/top-bar";
 import { AddressBarContext, useAddressBar, useAddressBarSetting } from "@/state/address-bar";
@@ -25,7 +25,6 @@ import { SidePanel } from "@/components/side-panel";
 import { SpaceBackground } from "@/components/space-background";
 import { Sidebar } from "@/components/sidebar/sidebar";
 import { Library, MakesWay } from "@/components/library/library";
-import { pageInset } from "@/components/sidebar/motion";
 import { SIDEBAR_WIDTH, useSidebarPresentation } from "@/components/sidebar/presentation";
 import { useSavedSidebar } from "@/components/sidebar/state";
 import { TabView } from "@/components/tab-view";
@@ -142,8 +141,9 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
   // points, so that what a card is lowered by and what its page makes up for
   // (card.css) are never a fraction apart, which would lay the page out again.
   const caption = useAutoHideCaption({ left: sidebar.right, enabled: topBar === "autoHide" && !fullScreen });
-  const lowered = useTransform(() => Math.max(0, Math.round(caption.reach.get()) - insetTop));
-  const pageLowered = useTransform(() => `${fullScreen ? 0 : lowered.get()}px`);
+  const lowered = useTransform(() => (fullScreen ? 0 : Math.max(0, Math.round(caption.reach.get()) - insetTop)));
+  const pageLowered = useMotionTemplate`${lowered}px`;
+  // Whether the page has the whole window but for the docked sidebar.
   const covered = !margins && !windowsCaption && shown !== null;
   const background = useTransform(() =>
     covered ? Math.max(sidebar.motion.docked.get(), caption.reach.get() / CAPTION_HEIGHT) : 1

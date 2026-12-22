@@ -2,17 +2,15 @@
 // out, as the app sees the pointer at the window's top edge
 // (state/edge-hover.ts), and how it comes and goes.
 //
-// It is no panel over the page. The cards make way for it, so they keep
-// their own shadows and corners, and it is on the window itself, as the
-// fixed bar is. The pages go down with them at the size they have,
-// clipped at the bottom, so Chromium never lays them out again (card.css).
+// It is no panel over the page. It is on the window itself, as the fixed bar
+// is, and the cards make way for it with their own shadows and corners. Their
+// pages go down with them at the size they have, clipped at the bottom, so
+// Chromium never lays them out again (card.css).
 
 import { animate, type MotionValue, useMotionValue, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { appWindow, type HoverRegions } from "@/ipc";
-import { pageInset } from "@/components/sidebar/motion";
-import { BEYOND, EDGE, hoverBox, NO_REGIONS, useEdgeHover, useWindowExtent } from "@/state/edge-hover";
-import { useWindowMargins } from "@/state/margins";
+import { BEYOND, hoverBox, NO_REGIONS, useEdgeHover, useRevealEdge, useWindowExtent } from "@/state/edge-hover";
 import { EASE_SLIDE } from "@/utils/motion";
 
 /** The caption bar's height, as `h-10`. */
@@ -49,8 +47,7 @@ export type AutoHideCaption = {
  */
 export function useAutoHideCaption({ left, enabled }: { left: number; enabled: boolean }): AutoHideCaption {
   const width = useWindowExtent("innerWidth");
-  // The gap above the page, if wider.
-  const edge = Math.max(pageInset(useWindowMargins()), EDGE);
+  const edge = useRevealEdge();
   const regions = useMemo(
     () => (enabled ? captionRegions(left, width, edge) : NO_REGIONS),
     [left, width, edge, enabled]

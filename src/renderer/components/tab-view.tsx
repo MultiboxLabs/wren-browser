@@ -314,8 +314,8 @@ function splitExtent(ratio: number) {
   return `round(nearest, calc((100% - ${DIVIDER}px) * ${ratio}), 1px)`;
 }
 
-// A half with another above it, which never makes way for what is atop the
-// window (`--slot-top` in card.css): further down than that reaches.
+// For a half with another above it: too far down for the caption bar to reach,
+// so its card never makes way for it (`--slot-top` in card.css).
 const BELOW = { "--slot-top": "100cqh" } as CSSProperties;
 
 // An even split's half as insets from the box's sides, the same box as
@@ -324,10 +324,9 @@ function halfInsets(half: Half, stacked: boolean): CSSProperties {
   const first = splitExtent(0.5);
   const [start, end] = stacked ? (["top", "bottom"] as const) : (["left", "right"] as const);
   const across = stacked ? { left: 0, right: 0 } : { top: 0, bottom: 0 };
-  const below = stacked ? BELOW : undefined;
   return half === "first"
     ? { ...across, [start]: 0, [end]: `calc(100% - ${first})` }
-    : { ...across, ...below, [start]: `calc(${first} + ${DIVIDER}px)`, [end]: 0 };
+    : { ...across, ...(stacked && BELOW), [start]: `calc(${first} + ${DIVIDER}px)`, [end]: 0 };
 }
 
 function slotStyle(side: Half | undefined, stacked: boolean, ratio: number | undefined): CSSProperties | undefined {

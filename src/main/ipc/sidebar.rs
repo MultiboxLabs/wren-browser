@@ -27,10 +27,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("sidebar.setHoverRegions", move |regions: HoverRegions| {
         with_window(&weak, |window| {
-            let hover = &window.sidebar_hover;
-            hover.set_regions(regions);
-            hover.check(&window.page);
-            Ok(hover.is_over())
+            Ok(window.sidebar_hover.follow(&window.page, regions))
         })
     });
 }

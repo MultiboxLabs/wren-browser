@@ -3,9 +3,8 @@
 
 import { useMemo } from "react";
 import { type HoverRegion, sidebar } from "@/ipc";
-import { BEYOND, EDGE, hoverBox, NO_REGIONS, useEdgeHover, useWindowExtent } from "@/state/edge-hover";
-import { useWindowMargins } from "@/state/margins";
-import { floatingRight, pageInset, WINDOW_BUTTONS } from "./motion";
+import { BEYOND, hoverBox, NO_REGIONS, useEdgeHover, useRevealEdge, useWindowExtent } from "@/state/edge-hover";
+import { floatingRight, WINDOW_BUTTONS } from "./motion";
 import { hasNativeWindowButtons } from "@/utils/platform";
 
 const calls = { setRegions: sidebar.setHoverRegions, onHovered: sidebar.onHovered };
@@ -18,8 +17,7 @@ const calls = { setRegions: sidebar.setHoverRegions, onHovered: sidebar.onHovere
  */
 export function useSidebarHover({ out, width, enabled }: { out: boolean; width: number; enabled: boolean }) {
   const height = useWindowExtent("innerHeight");
-  // The gap round the page, if wider.
-  const edge = Math.max(pageInset(useWindowMargins()), EDGE);
+  const edge = useRevealEdge();
   const regions = useMemo(
     () =>
       enabled
@@ -39,7 +37,7 @@ export function useSidebarHover({ out, width, enabled }: { out: boolean; width: 
 
 /**
  * Regions that bring out the floating sidebar when the pointer enters them:
- * the window's left edge (and beyond it), plus the top-left strip above the
+ * the window's left edge (and beyond it, for one that slips off it), plus the top-left strip above the
  * page on platforms with movable native window buttons there.
  */
 export function revealRegions(

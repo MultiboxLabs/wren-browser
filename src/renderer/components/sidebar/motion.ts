@@ -11,7 +11,7 @@ import {
 } from "motion/react";
 import { useEffect, useLayoutEffect } from "react";
 import { appWindow, hasApp } from "@/ipc";
-import { useWindowMargins } from "@/state/margins";
+import { pageInset, useWindowMargins } from "@/state/margins";
 import { useTopBar } from "@/state/top-bar";
 import { LIBRARY_RAIL, type LibraryMotion, windowButtonsShift } from "@/components/library/motion";
 import { EASE_SLIDE } from "@/utils/motion";
@@ -27,12 +27,6 @@ export type Presentation = "anchored" | "floating" | "hidden";
 /** How far in from the window's edges the sidebar floats. */
 export const FLOATING_INSET = 5;
 
-/**
- * The gap round the page, between it and the window's edges, and left of it
- * while the sidebar is away; none with Window Margins off
- * (state/margins.ts). The docked sidebar keeps its own gap to the page.
- */
-export const pageInset = (margins: boolean) => (margins ? 10 : 0);
 // The sidebar's padding: left of its content, right of it as it floats, and
 // the gap after it to the page as it is docked.
 const PADDING = 8;
@@ -50,9 +44,10 @@ export function floatingRight(width: number) {
   return FLOATING_INSET + width + PADDING;
 }
 
-/** The page's left edge, from the window's, beside the docked sidebar of this width. */
-export function dockedRight(width: number) {
-  return width + PADDING;
+/** Where what is beside the sidebar starts, from the window's left: past the gap to the page as it is docked, and 0 while it is away. */
+export function rightEdge(presentation: Presentation, width: number) {
+  if (presentation === "hidden") return 0;
+  return presentation === "anchored" ? width + PADDING : floatingRight(width);
 }
 
 /**
