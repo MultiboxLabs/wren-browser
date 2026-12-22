@@ -225,12 +225,12 @@ mod tests {
             // Every command, nine spaces' among them, the default `also`
             // keys (Primary+= for Zoom In, plus F12 for Developer Tools on
             // Windows), nine favourites, Escape, and F11 for full screen on
-            // Windows, with the eleven that prefer Wren listed twice.
+            // Windows, with the twelve that prefer Wren listed twice.
             let extra = match platform {
                 Platform::Mac => 1,
                 Platform::Windows => 3,
             };
-            assert_eq!(list.entries.len(), 47 + 11 + extra + 9 + 1, "{platform:?}");
+            assert_eq!(list.entries.len(), 47 + 12 + extra + 9 + 1, "{platform:?}");
         }
     }
 

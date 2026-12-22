@@ -78,7 +78,7 @@ pub struct Command {
     pub keys: Keys,
     /// Who gets its key by default when a site uses it too. Wren for the
     /// keys that open, close and switch windows and tabs, as Chrome keeps
-    /// those from pages, and the site for the rest.
+    /// those from pages, and for Toggle Sidebar's; the site for the rest.
     pub prefers: Preference,
     /// A text field uses its key too, as ⌘← moves the caret: preferring the
     /// site, it runs after text editing, and preferring Wren, it runs
@@ -221,7 +221,7 @@ const fn commands_for(platform: Platform) -> [Command; 47] {
         ),
         chromium("stop", Chromium::Stop, Keys::new(".").primary(), Site),
         item(menus::COPY_URL, Keys::new("c").shift().primary(), Site),
-        item(menus::TOGGLE_SIDEBAR, Keys::new("s").primary(), Site),
+        item(menus::TOGGLE_SIDEBAR, Keys::new("s").primary(), Wren),
         item(
             menus::TOGGLE_ADDRESS_BAR,
             Keys::new("d").shift().primary(),
