@@ -2,7 +2,7 @@
   "name": "Wren",
   "displayName": "Wren",
   "bundleId": "dev.multibox.wren",
-  "version": "0.11.0-beta.1",
+  "version": "0.11.0-beta.2",
   "icon": {
     "mac": "branding/mac/stable.icon",
     "windows": "branding/win/stable.png"
@@ -43,5 +43,5 @@
     "SUFeedURL": "https://wrenbrowser.com/appcast.xml",
     "SUPublicEDKey": "kEZrQqbLLPVKtljsOUhqiv5nxePqryA63mGLClcYy10="
   },
-  "build": "110001"
+  "build": "110002"
 }
