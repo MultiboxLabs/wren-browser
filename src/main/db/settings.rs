@@ -45,6 +45,10 @@ pub struct Settings {
     /// A gap is left round the page, between it and the window's edges; off,
     /// the page fills the window (pages/ui/app.tsx).
     pub window_margins: bool,
+    /// How much rounder, in CSS pixels, the window's corners are than Wren
+    /// expects on this platform, or less round below 0. The page's corners
+    /// follow it (state/window-corner.ts).
+    pub window_radius_offset: i8,
     /// Where the page's address shows: atop the sidebar, or atop the page,
     /// in its card (components/tab-view.tsx).
     pub address_bar: AddressBar,
@@ -72,6 +76,7 @@ impl Default for Settings {
             password_manager: true,
             autofill: true,
             window_margins: true,
+            window_radius_offset: 0,
             address_bar: AddressBar::default(),
             match_page_colour: true,
             ask_before_profile_move: true,
@@ -94,6 +99,7 @@ pub struct SettingsChange {
     pub password_manager: Option<bool>,
     pub autofill: Option<bool>,
     pub window_margins: Option<bool>,
+    pub window_radius_offset: Option<i8>,
     pub address_bar: Option<AddressBar>,
     pub match_page_colour: Option<bool>,
     pub ask_before_profile_move: Option<bool>,
@@ -183,6 +189,9 @@ impl Db {
             window_margins: self
                 .setting("windowMargins")?
                 .unwrap_or(defaults.window_margins),
+            window_radius_offset: self
+                .setting("windowRadiusOffset")?
+                .unwrap_or(defaults.window_radius_offset),
             address_bar: self.setting("addressBar")?.unwrap_or(defaults.address_bar),
             match_page_colour: self
                 .setting("matchPageColour")?
@@ -228,6 +237,9 @@ impl Db {
         }
         if let Some(on) = change.window_margins {
             set(&transaction, "windowMargins", &on)?;
+        }
+        if let Some(offset) = change.window_radius_offset {
+            set(&transaction, "windowRadiusOffset", &offset)?;
         }
         if let Some(place) = change.address_bar {
             set(&transaction, "addressBar", &place)?;
@@ -393,6 +405,13 @@ mod tests {
             ..SettingsChange::default()
         };
         assert!(!db.update_settings(change).unwrap().autofill);
+        // The window's corners are as expected until adjusted, either way.
+        assert_eq!(settings.window_radius_offset, 0);
+        let change = SettingsChange {
+            window_radius_offset: Some(-6),
+            ..SettingsChange::default()
+        };
+        assert_eq!(db.update_settings(change).unwrap().window_radius_offset, -6);
         // The address is atop the sidebar until moved.
         assert_eq!(settings.address_bar, AddressBar::Sidebar);
         let change = SettingsChange {

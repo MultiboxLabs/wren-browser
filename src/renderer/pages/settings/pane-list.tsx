@@ -54,6 +54,10 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Content: AppearancePane,
         settings: [
           strings.settings.windowMargins,
+          {
+            name: strings.settings.windowRadiusOffset.name,
+            about: strings.settings.windowRadiusOffset.about({ radius: "" })
+          },
           { name: strings.settings.addressBar.name, options: addressBarOptions },
           strings.settings.matchPageColour
         ]

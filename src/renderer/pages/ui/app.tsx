@@ -15,6 +15,7 @@ import { SpaceProvider, useSpace } from "@/state/space";
 import { useShowWindow, useWindowBlocked, useWindowMiniWren, useWindowTheme } from "@/state/window";
 import { useSpaceBlend } from "@/state/space-blend";
 import { useWindowMargins, useWindowMarginsSetting, WindowMarginsContext } from "@/state/margins";
+import { useWindowCorner, useWindowRadiusOffsetSetting } from "@/state/window-corner";
 import { AddressBarContext, useAddressBar, useAddressBarSetting } from "@/state/address-bar";
 import { Omnibox } from "@/components/omnibox/omnibox";
 import { useOpenWithoutActiveTab, useShownOmnibox } from "@/components/omnibox/shown";
@@ -38,12 +39,15 @@ import { hasNativeWindowButtons } from "@/utils/platform";
 
 // Waits for the sidebar's saved state, so it opens as it was left, for
 // whether the window is a Mini Wren, which has none (mini-wren.tsx), and for
-// Window Margins and Address Bar, so the page opens where it stays.
+// Window Margins, Window Radius Offset and Address Bar, so the page opens
+// where it stays, its corners as they stay.
 export function App() {
   const saved = useSavedSidebar();
   const miniWren = useWindowMiniWren();
   const margins = useWindowMarginsSetting();
+  const radiusOffset = useWindowRadiusOffsetSetting();
   const addressBar = useAddressBarSetting();
+  useWindowCorner(radiusOffset);
   return (
     // With Reduced Motion, Motion keeps what fades, and leaves out what moves
     // or scales. What it does not know of (a height, a width, a value of
@@ -60,13 +64,16 @@ export function App() {
                 miniWren === null && (
                   // Its spaces' pins are read while the sidebar's state is.
                   <PinsProvider>
-                    {saved !== undefined && margins !== undefined && addressBar !== undefined && (
-                      <WindowMarginsContext value={margins}>
-                        <AddressBarContext value={addressBar}>
-                          <BrowserWindow saved={saved} />
-                        </AddressBarContext>
-                      </WindowMarginsContext>
-                    )}
+                    {saved !== undefined &&
+                      margins !== undefined &&
+                      radiusOffset !== undefined &&
+                      addressBar !== undefined && (
+                        <WindowMarginsContext value={margins}>
+                          <AddressBarContext value={addressBar}>
+                            <BrowserWindow saved={saved} />
+                          </AddressBarContext>
+                        </WindowMarginsContext>
+                      )}
                   </PinsProvider>
                 )
               )}

@@ -1,9 +1,10 @@
 // A group of settings, separated by hairlines. Each row has a control at
-// its end or opens a page when pressed.
+// its end, or under its name, or opens a page when pressed.
 
 import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Glyph } from "@/components/ui/glyph";
+import { Slider, type SliderTick } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/utils/cn";
 import { PopUpButton, type SettingOption } from "./controls";
@@ -32,18 +33,19 @@ type RowText = {
 /** The IDs of a row's name and description, which name its control for VoiceOver. */
 type RowIds = { labelId: string; descriptionId?: string };
 
+function useRowIds(description?: string): RowIds {
+  const id = useId();
+  return { labelId: `${id}-label`, descriptionId: description ? `${id}-description` : undefined };
+}
+
 /** A row with its control at its end, named by the row (`RowIds`). */
 export function Row({ label, description, icon, control }: RowText & { control: (ids: RowIds) => ReactNode }) {
-  const id = useId();
-  const labelId = `${id}-label`;
-  const descriptionId = description ? `${id}-description` : undefined;
+  const ids = useRowIds(description);
   return (
     <div className="settings-row">
       {icon && <span className="grid shrink-0">{icon}</span>}
-      <RowLabel label={label} description={description} labelId={labelId} descriptionId={descriptionId} />
-      <span className="flex shrink-0 items-center gap-(--settings-control-gap)">
-        {control({ labelId, descriptionId })}
-      </span>
+      <RowLabel label={label} description={description} {...ids} />
+      <span className="flex shrink-0 items-center gap-(--settings-control-gap)">{control(ids)}</span>
     </div>
   );
 }
@@ -72,6 +74,52 @@ export function SwitchRow({
         )
       }
     />
+  );
+}
+
+/** A number in a range: its name, with what it is now at the row's end, over a slider as wide as the row. */
+export function SliderRow({
+  value,
+  min,
+  max,
+  ticks,
+  valueText,
+  onChange,
+  label,
+  description
+}: Omit<RowText, "icon"> & {
+  value: number;
+  min: number;
+  max: number;
+  ticks?: SliderTick[];
+  /** A value as the row shows it, with its unit. */
+  valueText: (value: number) => string;
+  onChange: (value: number) => void;
+}) {
+  const ids = useRowIds(description);
+  return (
+    <div className="settings-row">
+      <div className="flex min-w-0 flex-1 flex-col gap-(--settings-control-gap)">
+        <div className="flex gap-(--settings-row-gap)">
+          <RowLabel label={label} description={description} {...ids} />
+          {/* As wide for every value, so a drag never wraps the description
+              again. The slider says it to VoiceOver. */}
+          <span aria-hidden className="w-12 shrink-0 text-end text-(--settings-label-2) tabular-nums">
+            {valueText(value)}
+          </span>
+        </div>
+        <Slider
+          value={value}
+          min={min}
+          max={max}
+          ticks={ticks}
+          valueText={valueText}
+          onChange={onChange}
+          labelledBy={ids.labelId}
+          describedBy={ids.descriptionId}
+        />
+      </div>
+    </div>
   );
 }
 

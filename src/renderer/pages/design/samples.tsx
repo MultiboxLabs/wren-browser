@@ -11,6 +11,7 @@ import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Glyph, type GlyphWeight } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { TextField } from "@/components/ui/text-field";
 
@@ -154,6 +155,7 @@ function Buttons() {
 }
 
 function Controls() {
+  const [offset, setOffset] = useState(4);
   const [on, setOn] = useState(true);
   const [checked, setChecked] = useState(false);
   const [sort, setSort] = useState<Sort>("name");
@@ -164,6 +166,17 @@ function Controls() {
           <Switch checked={on} onCheckedChange={setOn} />
           Block Ads
         </label>
+        <div className="w-50">
+          <Slider
+            label="Offset"
+            value={offset}
+            min={-16}
+            max={16}
+            ticks={[{ value: -16, label: "Less" }, { value: 0 }, { value: 16, label: "More" }]}
+            valueText={String}
+            onChange={setOffset}
+          />
+        </div>
         <Checkbox checked={checked} onCheckedChange={setChecked}>
           Show Bookmarks
         </Checkbox>

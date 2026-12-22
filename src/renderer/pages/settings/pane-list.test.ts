@@ -17,4 +17,9 @@ describe("searchSettings", () => {
     const result = searchSettings(strings.settings.defaultBrowser.makeDefault, "stable", false);
     expect(result.sections.flatMap((section) => section.panes.map((pane) => pane.id))).toEqual(["general"]);
   });
+
+  test("finds Appearance by what Window Radius Offset is for", () => {
+    const result = searchSettings("corners", "stable");
+    expect(result.sections.flatMap((section) => section.panes.map((pane) => pane.id))).toEqual(["appearance"]);
+  });
 });

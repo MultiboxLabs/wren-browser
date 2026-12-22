@@ -1,0 +1,68 @@
+/* A slider (slider.tsx), as wide as what it is in: its track, filled from
+   its start to the knob, the ticks along it, and the labels under some of
+   them. Its sizes, its knob and its ticks' look are each platform's:
+   slider.mac.css and slider.windows.css. The fill is a switch's colour
+   while on (switch.css), as the two sit in one list.
+
+   The knob stops with its edge at the track's end, so its middle runs from
+   half its width in to as far from the other end. What marks a value is
+   placed along that run (--slider-at, 0 to 1), to meet the knob's middle. */
+.slider {
+  width: 100%;
+}
+.slider-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--slider-height);
+}
+.slider-fill,
+.slider-tick,
+.slider-labels > span {
+  --slider-place: calc(var(--slider-knob-width) / 2 + (100% - var(--slider-knob-width)) * var(--slider-at));
+}
+.slider-track {
+  position: relative;
+  flex: 1;
+  height: var(--slider-track-height);
+  border-radius: calc(var(--slider-track-height) / 2);
+  background: var(--slider-track);
+}
+.slider-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--slider-place);
+  border-start-start-radius: inherit;
+  border-end-start-radius: inherit;
+  background: var(--switch-on);
+}
+.slider-tick {
+  position: absolute;
+  left: var(--slider-place);
+  translate: -50% 0;
+  pointer-events: none;
+}
+.slider-knob {
+  position: relative;
+  display: block;
+  width: var(--slider-knob-width);
+  height: var(--slider-knob-height);
+  border-radius: calc(var(--slider-knob-height) / 2);
+}
+/* The value over the knob, only where the platform's sliders show one. */
+.slider-value {
+  display: none;
+}
+.slider-labels {
+  position: relative;
+  height: var(--slider-label-leading);
+  font-size: var(--slider-label-size);
+  line-height: var(--slider-label-leading);
+}
+.slider-labels > span {
+  position: absolute;
+  left: var(--slider-place);
+  translate: -50% 0;
+  white-space: nowrap;
+}

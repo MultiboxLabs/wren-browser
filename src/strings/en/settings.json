@@ -49,6 +49,12 @@
     "name": "Window Margins",
     "about": "Leave a small gap around the page."
   },
+  "windowRadiusOffset": {
+    "name": "Window Radius Offset",
+    "about": "Match your window’s corners. The default radius is {radius} px.",
+    "value": "{offset} px",
+    "byDefault": "Default"
+  },
   "addressBar": {
     "name": "Address Bar",
     "sidebar": "Sidebar",

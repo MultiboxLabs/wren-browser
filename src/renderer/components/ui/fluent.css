@@ -1,9 +1,10 @@
 /* Windows 11's own control palette, as WinUI 3's theme resources have it,
    for what Wren draws as the platform's controls on Windows: Settings
-   (components/settings/settings.css), menus (menu.css) and switches
-   (switch.css). Each is named for the resource it copies: --fluent-text-2
-   is TextFillColorSecondary, --fluent-card CardBackgroundFillColorDefault.
-   Light or dark as what it is drawn on is, as the palette in index.css is.
+   (components/settings/settings.css), menus (menu.css), switches
+   (switch.css) and sliders (slider.css). Each is named for the resource it
+   copies: --fluent-text-2 is TextFillColorSecondary, --fluent-card
+   CardBackgroundFillColorDefault. Light or dark as what it is drawn on is,
+   as the palette in index.css is.
 
    The accent is the system's, as the system shades it for controls: a
    step darker in light, and much lighter in dark, where its text turns
@@ -33,6 +34,7 @@
   --fluent-control-pressed: rgb(249 249 249 / 0.3);
   --fluent-control-disabled: rgb(249 249 249 / 0.3);
   --fluent-control-input: rgb(255 255 255);
+  --fluent-control-solid: rgb(255 255 255);
   --fluent-control-alt: rgb(0 0 0 / 0.024);
   --fluent-control-alt-hover: rgb(0 0 0 / 0.058);
   --fluent-control-alt-pressed: rgb(0 0 0 / 0.092);
@@ -74,6 +76,7 @@
   --fluent-control-pressed: rgb(255 255 255 / 0.033);
   --fluent-control-disabled: rgb(255 255 255 / 0.042);
   --fluent-control-input: rgb(30 30 30 / 0.7);
+  --fluent-control-solid: rgb(69 69 69);
   --fluent-control-alt: rgb(0 0 0 / 0.1);
   --fluent-control-alt-hover: rgb(255 255 255 / 0.042);
   --fluent-control-alt-pressed: rgb(255 255 255 / 0.07);

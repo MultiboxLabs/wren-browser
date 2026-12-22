@@ -1,0 +1,104 @@
+/* Windows 11's slider: a 4px track in the strong control colour, and a 22px
+   round knob with a dot of the fill's colour in it. Its ticks are lines on
+   both sides of the track. The value shows in a flyout over the knob while
+   the slider is pressed, or has the keyboard. The sizes, states and timing
+   are WinUI's (Slider_themeresources.xaml). */
+:root[data-platform="windows"] {
+  --slider-height: 32px;
+  --slider-track-height: 4px;
+  --slider-knob-width: 18px;
+  --slider-knob-height: 18px;
+  --slider-label-size: 12px;
+  --slider-label-leading: 16px;
+}
+:root[data-platform="windows"] .slider {
+  --slider-track: var(--fluent-stroke-strong);
+}
+/* The fill and the dot pale together, at once, under a mouse anywhere on the
+   slider, and more while it is pressed. In dark, the accent can be brighter
+   than sRGB holds, and would turn bluer as it pales, so it is held to that
+   range first. */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-platform="windows"] .slider-control:hover {
+    --slider-fill-opacity: 0.9;
+  }
+}
+:root[data-platform="windows"] .slider-control:active {
+  --slider-fill-opacity: 0.8;
+}
+:root[data-platform="windows"] .slider-fill,
+:root[data-platform="windows"] .slider-knob::before {
+  background: rgb(from var(--switch-on) clamp(0, r, 255) clamp(0, g, 255) clamp(0, b, 255));
+  opacity: var(--slider-fill-opacity, 1);
+}
+/* The knob's plate, drawn 2px past the knob's box on every side, so past the
+   track's ends too. */
+:root[data-platform="windows"] .slider-knob {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+:root[data-platform="windows"] .slider-knob::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border: 1px solid var(--fluent-stroke);
+  border-top-color: var(--fluent-border-top);
+  border-bottom-color: var(--fluent-border-bottom);
+  border-radius: 10px;
+  background: var(--fluent-control-solid);
+}
+/* The dot's size follows the knob alone, not the slider: it grows with the
+   mouse over the knob, and shrinks as the knob is dragged. A press on the
+   track moves the knob and leaves the dot as it is. */
+:root[data-platform="windows"] .slider-knob::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  scale: 0.86;
+  transition: scale 167ms cubic-bezier(0, 0, 0, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-platform="windows"] .slider-knob:hover::before {
+    scale: 1.167;
+    transition-duration: 250ms;
+  }
+}
+:root[data-platform="windows"] .slider-knob:active::before {
+  scale: 0.71;
+  transition-duration: 250ms;
+}
+/* Two 4px lines, 4px clear of the track above and below it. */
+:root[data-platform="windows"] .slider-tick {
+  top: calc(50% - 10px);
+  width: 1px;
+  height: 20px;
+  background: linear-gradient(var(--slider-track) 4px, transparent 4px 16px, var(--slider-track) 16px);
+}
+:root[data-platform="windows"] .slider-control:active .slider-value,
+:root[data-platform="windows"] .slider-knob:focus-visible .slider-value {
+  display: block;
+  position: absolute;
+  bottom: calc(100% + 22px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 5px 8px 7px;
+  border-radius: var(--fluent-radius);
+  background: var(--fluent-flyout-inactive);
+  box-shadow:
+    0 0 0 1px var(--fluent-flyout-stroke),
+    var(--fluent-flyout-shadow);
+  color: var(--fluent-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-platform="windows"] .slider-knob::before {
+    transition: none;
+  }
+}

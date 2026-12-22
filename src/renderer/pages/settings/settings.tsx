@@ -20,6 +20,7 @@ import { HistoryButtons } from "@/components/ui/history-buttons";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useQuitWarning, useSettings } from "@/state/settings";
 import { useShowWindow, useSystemWindowTheme } from "@/state/window";
+import { useWindowCorner } from "@/state/window-corner";
 import { strings } from "@/strings";
 import { openSettingsLink } from "./links";
 import type { Page, Pane } from "./pane";
@@ -47,6 +48,7 @@ export function SettingsWindow() {
   const settings = useSettings();
   const quitWarning = useQuitWarning();
   const theme = useSystemWindowTheme();
+  useWindowCorner(settings.values.windowRadiusOffset);
   const [{ visits, index, motion }, setHistory] = useState<History>({ visits: [{ pane: FIRST_PANE }], index: 0 });
   const { pane, page } = visits[index];
   const shown = page ?? pane;

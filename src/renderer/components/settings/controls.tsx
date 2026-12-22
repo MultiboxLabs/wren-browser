@@ -1,6 +1,7 @@
 // Controls for Settings (group.tsx). A choice can open a menu or show
 // previews side by side. Push buttons and menu triggers keep their size
-// when pressed. Switches use the shared control (ui/switch.tsx).
+// when pressed. Switches and sliders use the shared controls
+// (ui/switch.tsx, ui/slider.tsx).
 
 import { ChevronDown } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";

@@ -358,8 +358,8 @@
   background-color: var(--fluent-subtle-pressed);
 }
 
-/* Any other control the keyboard reaches, such as a switch. */
-:root[data-platform="windows"] [data-settings]:not([data-pointer]) [role="switch"]:focus-visible {
+/* Any other control the keyboard reaches: a switch or a slider's knob. */
+:root[data-platform="windows"] [data-settings]:not([data-pointer]) :is([role="switch"], [role="slider"]):focus-visible {
   outline: var(--settings-focus-ring);
   outline-offset: 2px;
 }

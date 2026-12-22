@@ -1,0 +1,44 @@
+/* The system's slider, as System Settings has it: a 6px capsule, a 20×16
+   white pill for a knob, which grows a little while pressed, faint 2px dots
+   for ticks, 3px under the track, and small labels under those. The sizes,
+   and the dark colours, are measured from it. */
+:root[data-platform="mac"] {
+  --slider-height: 24px;
+  --slider-track-height: 6px;
+  --slider-knob-width: 20px;
+  --slider-knob-height: 16px;
+  --slider-label-size: 11px;
+  --slider-label-leading: 14px;
+}
+:root:where([data-platform="mac"])[data-scheme="light"],
+:root:where([data-platform="mac"])[data-system-scheme="light"] [data-scheme="system"] {
+  --slider-track: rgb(0 0 0 / 0.1);
+  --slider-tick: rgb(0 0 0 / 0.25);
+}
+:root:where([data-platform="mac"])[data-scheme="dark"],
+:root:where([data-platform="mac"])[data-system-scheme="dark"] [data-scheme="system"] {
+  --slider-track: rgb(255 255 255 / 0.1);
+  --slider-tick: rgb(255 255 255 / 0.25);
+}
+:root[data-platform="mac"] .slider-knob {
+  background: white;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.06),
+    0 1px 4px rgb(0 0 0 / 0.2);
+  transition: scale 200ms var(--ease-out-strong);
+}
+:root[data-platform="mac"] .slider-control:active .slider-knob {
+  scale: 1.12;
+}
+:root[data-platform="mac"] .slider-tick {
+  top: calc(50% + var(--slider-track-height) / 2 + 3px);
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--slider-tick);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-platform="mac"] .slider-knob {
+    transition: none;
+  }
+}

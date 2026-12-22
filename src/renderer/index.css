@@ -160,10 +160,17 @@ body,
      components/space-background.tsx). To calm a saturated one, lower its
      chroma here: oklch(from var(--space) l calc(c * 0.8) h). */
   --space-shown: oklch(from var(--space) l calc(c * 0.92) h);
-  /* Room the window's own buttons take at the top left, and how round its
-     corners are. */
+  /* Room the window's own buttons take at the top left. */
   --window-buttons: 0px;
-  --window-corner: 0px;
+  /* How round the window's corners are: what Wren expects on the platform,
+     with Window Radius Offset from Settings (state/window-corner.ts) added,
+     are those of the window in its normal state (`-restored`).
+     `--window-corner` is what they are now: square in full screen, and
+     maximised on Windows. */
+  --window-corner-expected: 0px;
+  --window-corner-offset: 0px;
+  --window-corner-restored: max(0px, calc(var(--window-corner-expected) + var(--window-corner-offset)));
+  --window-corner: var(--window-corner-restored);
   /* Floor for rounded cards when Window Margins are on (Windows 11's 8px
      window corner is smaller than the 10px margin, so concentric subtraction
      would collapse card corners to 0px). */
@@ -200,12 +207,12 @@ body,
 :root[data-platform="mac"] {
   --window-buttons: 72px;
   /* The window's own corners, as the system draws them. */
-  --window-corner: 16px;
+  --window-corner-expected: 16px;
 }
 :root[data-platform="windows"] {
   /* Windows 11 rounded window corners (WinUI 3). */
-  --window-corner: 8px;
-  --card-margin-corner: 8px;
+  --window-corner-expected: 8px;
+  --card-margin-corner: var(--window-corner-restored);
 }
 /* Full screen, the screen has no rounded corners, and nor has a maximised
    window on Windows; a zoomed one on macOS keeps its own. On macOS full
@@ -554,6 +561,9 @@ body,
 @import "./components/ui/switch.css";
 @import "./components/ui/switch.mac.css";
 @import "./components/ui/switch.windows.css";
+@import "./components/ui/slider.css";
+@import "./components/ui/slider.mac.css";
+@import "./components/ui/slider.windows.css";
 @import "./components/settings/settings.css";
 @import "./components/settings/settings.mac.css";
 @import "./components/settings/settings.windows.css";

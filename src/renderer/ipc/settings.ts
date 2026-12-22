@@ -33,6 +33,8 @@ export type Settings = {
   autofill: boolean;
   /** A gap is left round the page, between it and the window's edges; off, the page fills the window. */
   windowMargins: boolean;
+  /** How much rounder, in CSS pixels, the window's corners are than Wren expects on this platform, or less round below 0. */
+  windowRadiusOffset: number;
   /** Where the page's address shows, and Chromium's bubbles hang off: atop the sidebar, or atop the page (each side's, in a split). */
   addressBar: AddressBar;
   /** The address bar atop the page takes the colour along the page's top; off, it has the space's light or dark look. */
