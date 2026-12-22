@@ -129,10 +129,14 @@ function BrowserWindow({ saved }: { saved: SidebarState | null }) {
     // The downloads the window lists, and the Library button's indicator.
     <DownloadsProvider>
       {/* Before the window's content, which is positioned so that it is over it.
-          With no margins, the page covers it but for the gaps between cards
-          while the sidebar is away, which show the window's blur bare. It
-          fades as the docked sidebar goes, which is drawn on it. */}
-      <motion.div style={{ opacity: !margins && shown !== null ? sidebar.motion.docked : 1 }} className="fixed inset-0">
+          With no margins and no caption bar, the page covers it but for the
+          gaps between cards while the sidebar is away, which show the window's
+          blur bare. It fades as the docked sidebar goes, which is drawn on it.
+          A caption bar is drawn on it too, so under one it stays. */}
+      <motion.div
+        style={{ opacity: !margins && !windowsCaption && shown !== null ? sidebar.motion.docked : 1 }}
+        className="fixed inset-0"
+      >
         <SpaceBackground space={space} toward={toward} className="absolute inset-0" />
       </motion.div>
       <div inert={blocked} className="drag relative flex h-full flex-col">
