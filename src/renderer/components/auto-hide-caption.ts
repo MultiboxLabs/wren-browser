@@ -8,7 +8,7 @@
 // clipped at the bottom, so Chromium never lays them out again (card.css).
 
 import { animate, type MotionValue, useMotionValue, useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { appWindow, type HoverRegions } from "@/ipc";
 import { pageInset } from "@/components/sidebar/motion";
 import { BEYOND, EDGE, hoverBox, NO_REGIONS, useEdgeHover, useWindowExtent } from "@/state/edge-hover";
@@ -21,10 +21,9 @@ export const CAPTION_HEIGHT = 40;
 // As brisk as the sidebar (sidebar/motion.ts).
 const transition = { duration: 0.15, ease: EASE_SLIDE } as const;
 
-// How long the pointer has to be at the edge, or off the bar, before the bar
-// follows, in milliseconds: the page moves with it, so one that only brushes
-// the edge, or slips off the bar and back, moves nothing.
-const WAIT = 50;
+// How far above the window the pointer still brings the bar out, for one that
+// overshoots its top edge. No further, as what is there is another window's.
+const ABOVE = 10;
 
 const calls = { setRegions: appWindow.setTopBarRegions, onHovered: appWindow.onTopBarHovered };
 
@@ -37,9 +36,9 @@ export type AutoHideCaption = {
   left: number;
   /** How far in from the window's top edge the pointer brings it out. */
   edge: number;
-  /** The pointer came to the edge or the bar, by the page's own events (no app only). */
+  /** The pointer came to the edge, by the page's own events (no app only). */
   enter: () => void;
-  /** It left them, by the page's own events (no app only). */
+  /** It left the bar, by the page's own events (no app only). */
   leave: () => void;
 };
 
@@ -58,14 +57,7 @@ export function useAutoHideCaption({ left, enabled }: { left: number; enabled: b
   );
   const { over, enter, leave } = useEdgeHover(calls, regions);
 
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    if (over === settled) return;
-    const wait = setTimeout(() => setSettled(over), WAIT);
-    return () => clearTimeout(wait);
-  }, [over, settled]);
-
-  const out = settled && enabled;
+  const out = over && enabled;
   const reach = useMotionValue(0);
   const [present, setPresent] = useState(false);
   if (out && !present) setPresent(true);
@@ -86,14 +78,14 @@ export function useAutoHideCaption({ left, enabled }: { left: number; enabled: b
 
 /**
  * Regions for the bar from `left` to the right of a window `width` wide. The
- * window's top edge brings it out, but not from beyond the window, where the
- * pointer is on its way to something else. Once out, it stays for a pointer
- * that slips off the window's top or right edge. A drag or a selection that
- * reaches the edge brings nothing out, as the page would move under it.
+ * window's top edge brings it out, from just above the window too. Once out,
+ * it stays for a pointer that slips off the window's top or right edge. A drag
+ * or a selection that reaches the edge brings nothing out, as the page would
+ * move under it.
  */
 export function captionRegions(left: number, width: number, edge: number): HoverRegions {
   return {
-    reveal: [hoverBox(left, width, 0, edge)],
+    reveal: [hoverBox(left, width, -ABOVE, edge)],
     keep: [hoverBox(left, width + BEYOND, -BEYOND, CAPTION_HEIGHT)],
     revealWhilePressed: false,
     out: false
