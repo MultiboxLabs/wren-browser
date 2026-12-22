@@ -5,11 +5,12 @@
 
    Its corners follow the window's own (`--radius-card`), less the gap round
    the page (`--page-inset`, pages/ui/app.tsx), so the two curves run side
-   by side. With Window Margins off, they are the window's. Its edge and a
-   shadow, faint close to it and soft and wide further out, lift it over the
-   window as a layer, the same on a light or dark window. The wide shadow
-   lets the card rest on the window rather than cut into it, most where the
-   window has no margin round the page. */
+   by side; with margins, they stay so in full screen and maximised, as the
+   card still stands in from the edges. With Window Margins off, they are
+   the window's. Its edge and a shadow, faint close to it and soft and wide
+   further out, lift it over the window as a layer, the same on a light or
+   dark window. The wide shadow lets the card rest on the window rather than
+   cut into it, most where the window has no margin round the page. */
 @theme inline {
   --color-card: var(--card);
 }
@@ -53,7 +54,7 @@
 [data-window-margins] .card {
   --card-edge-width: 0.5px;
   --card-lift: 0 1px 9px rgb(0 0 0 / 0.18);
-  border-radius: max(var(--card-margin-corner), calc(var(--radius-card) - var(--page-inset, 0px)));
+  border-radius: max(var(--card-margin-corner), calc(var(--window-corner-restored) - var(--page-inset, 0px)));
 }
 
 :root[data-scheme="dark"] [data-window-margins] .card {

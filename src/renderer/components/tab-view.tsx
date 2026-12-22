@@ -464,7 +464,8 @@ const TabSlot = memo(function TabSlot({
       {!hidden && surface === "card" && !inFront && <TabLoadingBar id={id} />}
       <div
         // Square where it meets another card only without margins (card.css).
-        data-join={join}
+        // A peek's card stands over the others, and meets none.
+        data-join={inFront ? undefined : join}
         // No fill of its own under its page's corners (card.css).
         data-page={surface === "card" ? "" : undefined}
         // A peek's card, which stands over the tabs behind (peek/peek.css).

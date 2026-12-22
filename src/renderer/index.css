@@ -47,8 +47,10 @@ body,
   --radius-tab: 10.5px;
   /* A list's rows, and the sidebar footer's buttons among them. */
   --radius-row: 9px;
-  /* The sidebar floating over the page. */
-  --radius-panel: 10px;
+  /* The sidebar floating over the page: the window's corner less the 5px it
+     floats in from the edge (FLOATING_INSET, sidebar/motion.ts). In full
+     screen and maximised too, it keeps the corners of the normal window. */
+  --radius-panel: max(0px, calc(var(--window-corner-restored) - 5px));
   /* The address field. */
   --radius-field: 11px;
   /* A Mini Wren's toolbar (pages/ui/mini-wren.tsx): its field and its button, 6px in

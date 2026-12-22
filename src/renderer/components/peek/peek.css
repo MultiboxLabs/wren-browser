@@ -1,9 +1,6 @@
 /* A peek in front of the tab behind it (peek.tsx). */
 
-/* How round the peek's card is: far less than a tab's card, whose corners
-   follow the window's. */
 :root {
-  --peek-corner: 6px;
   --peek-edge: 0.06;
 }
 :root[data-system-scheme="dark"] {
@@ -36,7 +33,6 @@
 :root [data-window-margins] .card[data-peek] {
   --card-edge: transparent;
   --card-lift: 0 6px 24px rgb(0 0 0 / 0.35);
-  border-radius: var(--peek-corner);
 }
 :root[data-system-scheme="dark"] .card[data-peek],
 :root[data-system-scheme="dark"] [data-window-margins] .card[data-peek] {
