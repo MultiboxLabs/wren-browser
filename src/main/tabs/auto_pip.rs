@@ -23,8 +23,8 @@ use crate::windows::BrowserWindow;
 /// How much of a window is covered as its video goes in Picture in Picture,
 /// and as it comes back. The gap keeps a window dragged past from sending it
 /// in and out.
-const COVERED: f64 = 0.4;
-const UNCOVERED: f64 = 0.25;
+const COVERED: f64 = 0.65;
+const UNCOVERED: f64 = 0.45;
 
 /// The tabs with a page that has a video, and those whose video Wren put in
 /// Picture in Picture.
@@ -244,10 +244,10 @@ mod tests {
 
     #[test]
     fn a_window_comes_back_less_covered_than_it_went_out_of_sight() {
-        assert!(!is_out_of_sight(false, 0.39));
-        assert!(is_out_of_sight(false, 0.4));
-        assert!(is_out_of_sight(true, 0.25));
-        assert!(!is_out_of_sight(true, 0.24));
+        assert!(!is_out_of_sight(false, 0.64));
+        assert!(is_out_of_sight(false, 0.65));
+        assert!(is_out_of_sight(true, 0.45));
+        assert!(!is_out_of_sight(true, 0.44));
     }
 
     #[test]
