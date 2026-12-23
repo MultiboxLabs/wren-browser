@@ -23,8 +23,9 @@ import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { parseArgs } from "util";
 import { budgets, type FramesDrawn, frameMs, type PerfResults } from "../src/renderer/perf/budgets";
-import { pageRun } from "./page-run";
+import { buildForRun, pageRun } from "./page-run";
 import { app, stopApp } from "./platform";
+import { startTestSite } from "./test-site";
 import { reportTrace, startTrace } from "./trace";
 import { reportUsage, type Snapshot, snapshot } from "./usage";
 
@@ -55,16 +56,18 @@ const TRACE_PORT = 9333;
 let tracing: ReturnType<typeof startTrace> | null = null;
 let traced: Promise<Parameters<typeof reportTrace>[0]> | null = null;
 const bundle = resolve(app);
+if (!values["no-build"]) await buildForRun();
+const site = startTestSite();
 const entries = await pageRun(
   {
     run: "perf",
     tabs,
+    url: site.url,
     seconds: Number(values.seconds),
     manual: values.manual,
     ...(values.trace ? { tracePort: TRACE_PORT } : {})
   },
   {
-    build: !values["no-build"],
     background: values.background,
     starting: `Opening ${tabs} tabs${values.manual ? "; quit Wren when you are done" : ""}…`,
     heard: (entry) => {
@@ -81,7 +84,7 @@ const entries = await pageRun(
       if (tracing && entry.name === "open:end") traced = tracing.then((trace) => trace.stop());
     }
   }
-);
+).finally(site.stop);
 if (values.manual) process.exit(0);
 const results = entries.find((entry) => entry.kind === "results")?.results;
 if (!results) {

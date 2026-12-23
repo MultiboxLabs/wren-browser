@@ -9,7 +9,8 @@
 //   --quick            pass --quick to `scripts/build.ts --channel dev`
 import { parseArgs } from "util";
 import { SCENARIOS, type ScenarioName } from "../src/renderer/e2e/catalog";
-import { pageRun } from "./page-run";
+import { buildForRun, pageRun } from "./page-run";
+import { startTestSite } from "./test-site";
 
 const { values } = parseArgs({
   args: process.argv.slice(2),
@@ -46,11 +47,11 @@ let wrong = 0;
 let known = 0;
 const completedScenarios = new Set<string>();
 
+if (!values["no-build"]) await buildForRun({ quick: values.quick });
+const site = startTestSite();
 await pageRun(
-  { run: "e2e", scenarios },
+  { run: "e2e", url: site.url, otherOrigin: site.otherOrigin, scenarios },
   {
-    build: !values["no-build"],
-    quick: values.quick,
     background: true,
     starting: `Running E2E scenarios: ${scenarios.join(", ")}…`,
     heard: (entry) => {
@@ -75,7 +76,7 @@ await pageRun(
       for (const name of entry.untried) console.log(`  – ${name}: not tried`);
     }
   }
-);
+).finally(site.stop);
 
 if (checked === 0) {
   console.error("The E2E run executed no checks.");
