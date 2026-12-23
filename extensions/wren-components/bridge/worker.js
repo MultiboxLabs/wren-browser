@@ -3,9 +3,7 @@
 // to the app's native host, which the main process answers
 // (src/main/extensions/bridge.rs).
 
-// The app's host, which only Wren Components may reach
-// (src/main/extensions/components.rs).
-const HOST = "dev.multibox.wren.components";
+import { HOST } from "../host.js";
 
 // The pages it relays for, by origin. The app keeps the same list.
 const PAGES = ["wren://migrate"];

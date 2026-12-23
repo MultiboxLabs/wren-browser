@@ -71,7 +71,8 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Content: TabsPane,
         settings: [
           { ...strings.settings.archiveTabsAfter, options: archiveAfterOptions },
-          strings.settings.askBeforeMovingTabs
+          strings.settings.askBeforeMovingTabs,
+          strings.settings.autoPictureInPicture
         ]
       }
     ]

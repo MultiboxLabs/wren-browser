@@ -6,6 +6,11 @@
 // calls, each answered, as `wren.invoke`'s are, and the app's messages to
 // it, as `wren.on` gets them. src/renderer/ipc/tab-page.ts is the page's
 // side, and ipc/<name>.rs registers each page's calls (`handle_call`).
+//
+// Any other site's page out of sight with a video being watched has a port
+// too (extensions/wren-components/auto-pip/), whose one message says which
+// tab it is in. It is open for as long as the page is out of sight, which
+// tabs/auto_pip.rs is told of.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -14,19 +19,27 @@ use std::rc::Rc;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use wren::{NativePort, NativePortEvent, Profile};
+use wren::{BrowserTab, NativePort, NativePortEvent, Profile};
 
 use crate::app::State;
 use crate::pages::{self, Page, SCHEME};
+use crate::tabs::auto_pip;
 
 /// The pages Wren Components relays, which bridge/worker.js lists too.
 const RELAYED: [&Page; 1] = [&pages::MIGRATE];
 
-/// A port, from when it opens to its page's word of which page it is.
+/// A port: from when it opens to its first message, then what that made it.
 #[derive(Clone, Copy)]
 enum Session {
     Waiting,
-    Open { page: &'static str, incognito: bool },
+    Open {
+        page: &'static str,
+        incognito: bool,
+    },
+    /// A page of this tab is out of sight, with a video being watched in it.
+    Left {
+        tab: BrowserTab,
+    },
 }
 
 type Handler = Rc<dyn Fn(Call)>;
@@ -149,7 +162,10 @@ pub fn serve(state: &State, port: NativePort, event: NativePortEvent) {
         }
         NativePortEvent::Message(json) => receive(state, port, &json),
         NativePortEvent::Closed => {
-            state.extensions.bridge.sessions.borrow_mut().remove(&port);
+            let closed = state.extensions.bridge.sessions.borrow_mut().remove(&port);
+            if let Some(Session::Left { tab }) = closed {
+                auto_pip::seen(state, tab);
+            }
         }
     }
 }
@@ -166,20 +182,24 @@ fn receive(state: &State, port: NativePort, json: &str) {
         .get(&port)
         .copied();
     match session {
-        // Its first message: which page it is.
-        Some(Session::Waiting) => match opened(&message) {
-            Some(open) => {
+        // Its first message: which page it is, or which tab's.
+        Some(Session::Waiting) => match opened(&message).or_else(|| left(state, &message)) {
+            Some(session) => {
                 state
                     .extensions
                     .bridge
                     .sessions
                     .borrow_mut()
-                    .insert(port, open);
+                    .insert(port, session);
+                if let Session::Left { tab } = session {
+                    auto_pip::left(state, tab);
+                }
             }
             None => refuse(state, port),
         },
         Some(Session::Open { page, incognito }) => call(state, port, page, incognito, message),
-        None => refuse(state, port),
+        // It has no more to say.
+        Some(Session::Left { .. }) | None => refuse(state, port),
     }
 }
 
@@ -195,6 +215,22 @@ fn opened(message: &Value) -> Option<Session> {
         page: page.host,
         incognito: open.get("incognito")?.as_bool()?,
     })
+}
+
+// The session of a page out of sight, by where Chromium told the service
+// worker its tab is. An extension's ID of a window is its Browser's.
+fn left(state: &State, message: &Value) -> Option<Session> {
+    let left = message.get("left")?;
+    let id = left.get("browser")?.as_i64()?;
+    let index = usize::try_from(left.get("index")?.as_u64()?).ok()?;
+    let browser = state
+        .windows
+        .all()
+        .iter()
+        .flat_map(|window| window.browsers())
+        .find(|browser| i64::from(browser.id()) == id)?;
+    let tab = browser.tab_at(index)?;
+    Some(Session::Left { tab })
 }
 
 fn call(state: &State, port: NativePort, page: &'static str, incognito: bool, message: Value) {

@@ -93,6 +93,10 @@
     "name": "Ask Before Moving Tabs",
     "about": "Ask before moving tabs to another profile."
   },
+  "autoPictureInPicture": {
+    "name": "Automatic Picture in Picture",
+    "about": "Keep a video in view when you leave its tab or cover its window."
+  },
   "adBlockerInNewProfiles": {
     "name": "Ad Blocker in New Profiles",
     "about": "Block ads in new profiles. To change this for an existing profile, open Profiles."

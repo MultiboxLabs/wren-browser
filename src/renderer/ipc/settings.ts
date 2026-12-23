@@ -48,6 +48,8 @@ export type Settings = {
   matchPageColour: boolean;
   /** Wren asks before tabs go to another profile's space, where they are made again without their history. */
   askBeforeProfileMove: boolean;
+  /** A video being watched plays in Picture in Picture while its page is out of sight. */
+  autoPictureInPicture: boolean;
   /** Where a link from another app opens. */
   linksFromApps: LinksFromApps;
 };

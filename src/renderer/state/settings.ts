@@ -90,6 +90,7 @@ export function useSettings() {
     addressBar: "sidebar",
     matchPageColour: true,
     askBeforeProfileMove: true,
+    autoPictureInPicture: true,
     linksFromApps: DEFAULT_LINKS_FROM_APPS
   });
   const [status, setStatus] = useState<"loading" | "read" | "failed">(hasApp ? "loading" : "read");

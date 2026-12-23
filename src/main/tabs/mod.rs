@@ -14,6 +14,7 @@
 // dialog holds on all its tabs (input.rs).
 
 pub mod archive;
+pub mod auto_pip;
 pub mod back;
 pub mod closes;
 pub mod divider;
@@ -44,7 +45,8 @@ use crate::sidebar::items;
 use crate::windows::Place;
 
 /// What `tabs/` keeps between calls: tab roles, placeholder tabs, divider drag
-/// state, preview capture tracking, input locks and pending close counts.
+/// state, preview capture tracking, input locks, pending close counts and the
+/// videos put in Picture in Picture.
 #[derive(Default)]
 pub struct Tabs {
     pub(crate) roles: roles::Roles,
@@ -53,6 +55,7 @@ pub struct Tabs {
     pub(crate) previews: previews::Previews,
     pub(crate) input: input::Input,
     pub(crate) closes: closes::Closes,
+    pub(crate) auto_pip: auto_pip::AutoPip,
 }
 
 /// What follows a change to `browser`'s tabs, to one of them, or to a split
@@ -78,8 +81,10 @@ pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) {
         closes::settle(state);
         roles::forget_closed(state);
         input::forget_closed(state);
+        auto_pip::forget_closed(state);
         items::carry::forget_gone(state);
     }
+    auto_pip::follow(state, change);
     placeholder::settle(state, browser);
     previews::follow_active(state, browser);
     if let Some(tab) = change.tab

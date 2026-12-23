@@ -235,6 +235,7 @@ pub enum OpensIn {
 #[serde(rename_all = "snake_case")]
 pub enum Setting {
     ArchiveAfter,
+    AutoPictureInPicture,
     AutomaticUpdates,
     BetaUpdates,
     LinksFromApps,

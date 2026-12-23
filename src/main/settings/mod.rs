@@ -66,6 +66,9 @@ fn changed(change: &SettingsChange) -> Vec<(Setting, Value)> {
             .archive_after
             .map(|after| (Setting::ArchiveAfter, value(after))),
         change
+            .auto_picture_in_picture
+            .map(|on| (Setting::AutoPictureInPicture, value(on))),
+        change
             .automatic_updates
             .map(|on| (Setting::AutomaticUpdates, value(on))),
         change

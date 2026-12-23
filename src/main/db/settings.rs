@@ -65,6 +65,9 @@ pub struct Settings {
     /// Wren asks before tabs go to another profile's space, where they are
     /// made again without their history (sidebar/items/crossing.rs).
     pub ask_before_profile_move: bool,
+    /// A video being watched plays in Picture in Picture while its page is out
+    /// of sight (tabs/auto_pip.rs).
+    pub auto_picture_in_picture: bool,
     /// Where a link from another app opens (windows/open_urls.rs).
     pub links_from_apps: LinksFromApps,
 }
@@ -89,6 +92,7 @@ impl Default for Settings {
             address_bar: AddressBar::default(),
             match_page_colour: true,
             ask_before_profile_move: true,
+            auto_picture_in_picture: true,
             links_from_apps: LinksFromApps::default(),
         }
     }
@@ -114,6 +118,7 @@ pub struct SettingsChange {
     pub address_bar: Option<AddressBar>,
     pub match_page_colour: Option<bool>,
     pub ask_before_profile_move: Option<bool>,
+    pub auto_picture_in_picture: Option<bool>,
     pub links_from_apps: Option<LinksFromApps>,
 }
 
@@ -231,6 +236,9 @@ impl Db {
             ask_before_profile_move: self
                 .setting("askBeforeProfileMove")?
                 .unwrap_or(defaults.ask_before_profile_move),
+            auto_picture_in_picture: self
+                .setting("autoPictureInPicture")?
+                .unwrap_or(defaults.auto_picture_in_picture),
             links_from_apps: self
                 .setting("linksFromApps")?
                 .unwrap_or(defaults.links_from_apps),
@@ -287,6 +295,9 @@ impl Db {
         }
         if let Some(asks) = change.ask_before_profile_move {
             set(&transaction, "askBeforeProfileMove", &asks)?;
+        }
+        if let Some(on) = change.auto_picture_in_picture {
+            set(&transaction, "autoPictureInPicture", &on)?;
         }
         if let Some(opens_in) = change.links_from_apps {
             set(&transaction, "linksFromApps", &opens_in)?;

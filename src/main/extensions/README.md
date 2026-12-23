@@ -5,7 +5,7 @@ A part. It is the extensions Wren ships. [The main process](../README.md) says w
 ## What belongs here
 
 - The ad blocker and Wren Components, and which profiles get them.
-- Answering the pages that Wren Components relays to the app.
+- Answering the pages that Wren Components relays to the app, and handing on what it says of other sites' pages.
 
 ## What goes elsewhere
 

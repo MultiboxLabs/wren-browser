@@ -3,8 +3,9 @@
 // code Wren runs inside pages. Only this file knows the extension; its
 // folder is extensions/wren-components, its parts one for each site (a
 // script, or a folder: chrome-pages/ restyles Chromium's own pages, bridge/
-// relays a page of Wren's own in a tab to the app, through the native host
-// declared here).
+// relays a page of Wren's own in a tab to the app, and auto-pip/ says when a
+// page with a video being watched is out of sight, both through the native
+// host declared here).
 
 use std::rc::Rc;
 
@@ -18,8 +19,8 @@ use crate::platform;
 /// (`wren extension-id extensions/wren-components`).
 const ID: &str = "mcijlkakinfeajlmhefinkikfdbkfpfe";
 
-/// The native host it relays pages to, which only it may reach; bridge/
-/// worker.js names it too.
+/// The native host it reaches the app at, which only it may reach; host.js
+/// names it too.
 const HOST: &str = "dev.multibox.wren.components";
 
 /// Lists it among the app's extensions, and declares its host. Its folder is

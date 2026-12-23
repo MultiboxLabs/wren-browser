@@ -44,6 +44,12 @@
       "world": "MAIN"
     },
     {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["auto-pip/page.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
       "matches": ["wren://migrate/*"],
       "js": ["bridge/page.js"],
       "run_at": "document_start"
