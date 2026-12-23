@@ -4,9 +4,9 @@
 // third-party.txt, the notices of what else the app ships: uBlock Origin,
 // Sparkle, Kagi's bangs, Instrument Serif and Geist (wren://migrate's type),
 // and the Rust crates and npm packages built into it.
-// Run by build.ts and dev.ts after `wren install` and sparkle(), which put
+// Run by build.ts and dev-server.ts after `wren install` and sparkle(), which put
 // the runtime and Sparkle in place. A file is written only when its text
-// changes, so dev.ts bundles again only when a notice changed.
+// changes, so dev-server.ts bundles again only when a notice changed.
 import { $ } from "bun";
 import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
