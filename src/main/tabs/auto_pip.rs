@@ -1,5 +1,5 @@
 // Picture in Picture for a tab out of sight. A page left with a video being
-// watched in it, for another tab or space or as other windows cover most of
+// watched in it, for another tab or space or as other windows cover much of
 // its own, plays the video in Picture in Picture, and takes it back once it is
 // seen again. Wren Components says which pages have one, and how each is
 // (extensions/bridge.rs): it sees the video, and Chromium lets only the app
@@ -23,8 +23,8 @@ use crate::windows::BrowserWindow;
 /// How much of a window is covered as its video goes in Picture in Picture,
 /// and as it comes back. The gap keeps a window dragged past from sending it
 /// in and out.
-const COVERED: f64 = 0.8;
-const UNCOVERED: f64 = 0.5;
+const COVERED: f64 = 0.4;
+const UNCOVERED: f64 = 0.25;
 
 /// The tabs with a page that has a video, and those whose video Wren put in
 /// Picture in Picture.
@@ -243,11 +243,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_window_goes_out_of_sight_mostly_covered_and_comes_back_half_uncovered() {
-        assert!(!is_out_of_sight(false, 0.79));
-        assert!(is_out_of_sight(false, 0.8));
-        assert!(is_out_of_sight(true, 0.5));
-        assert!(!is_out_of_sight(true, 0.49));
+    fn a_window_comes_back_less_covered_than_it_went_out_of_sight() {
+        assert!(!is_out_of_sight(false, 0.39));
+        assert!(is_out_of_sight(false, 0.4));
+        assert!(is_out_of_sight(true, 0.25));
+        assert!(!is_out_of_sight(true, 0.24));
     }
 
     #[test]
