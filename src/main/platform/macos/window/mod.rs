@@ -7,12 +7,14 @@
 // - panel.rs: the window of `WindowKind::Panel`, an NSPanel;
 // - delegate.rs: the window's delegate, which hears its close button;
 // - title_bar.rs: the close, minimise and zoom buttons, which the page places;
+// - covered.rs: which windows are in front of it;
 // - closing.rs: closing the window so that its closing animation shows;
 // - pointer.rs: where the pointer is, and its moves, beyond the window too;
 // - devtools.rs: the window of Chromium's undocked DevTools;
 // - key_window.rs: closing a key window of its own (⌘W).
 
 mod closing;
+mod covered;
 mod delegate;
 mod devtools;
 mod frame;

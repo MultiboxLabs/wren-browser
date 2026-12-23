@@ -140,6 +140,8 @@ pub(super) fn open_page_window(
                 spaces::touch(&state, space);
             }
         }
+        // What covers the window changes as another app comes in front.
+        tabs::auto_pip::window_use_changed(&state, &window);
         ipc::show_active(&window.page, active);
     });
     // Whether the pointer is over the sidebar or the top bar, as it moves,

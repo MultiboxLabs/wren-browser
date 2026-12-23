@@ -86,6 +86,16 @@ pub enum PopupContent {
     Requested(RequestedBounds),
 }
 
+/// Where a window is on the screens, in the system's own units, from the top
+/// left.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct WindowBounds {
+    pub left: f64,
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+}
+
 type Watch = Rc<RefCell<Option<Box<dyn Fn()>>>>;
 
 /// A window showing one page. Dropping it closes it (`close`).
@@ -270,6 +280,15 @@ impl PageWindow {
         self.native.is_active()
     }
 
+    /// How much of the window other windows cover, from 0 to 1. Those that
+    /// float over every app, that show what is behind them or that are the
+    /// window's own don't count. None while the window is on no screen:
+    /// minimised, or on another desktop.
+    pub fn covered(&self) -> Option<f64> {
+        let (window, in_front) = self.native.windows_in_front()?;
+        Some(share_covered(window, &in_front))
+    }
+
     /// Where the pointer is over the page, in points from its top left;
     /// None while it is outside the window.
     pub fn pointer(&self) -> Option<(f64, f64)> {
@@ -435,6 +454,25 @@ impl PageWindow {
     }
 }
 
+// The share of `window` that `in_front` cover between them, by the points of a
+// grid over it: they overlap, so their areas don't add up.
+fn share_covered(window: WindowBounds, in_front: &[WindowBounds]) -> f64 {
+    const POINTS: u32 = 40;
+    let at = |from: f64, to: f64, point: u32| {
+        from + (to - from) * (f64::from(point) + 0.5) / f64::from(POINTS)
+    };
+    let covered = (0..POINTS * POINTS)
+        .filter(|point| {
+            let x = at(window.left, window.right, point % POINTS);
+            let y = at(window.top, window.bottom, point / POINTS);
+            in_front.iter().any(|over| {
+                (over.left..over.right).contains(&x) && (over.top..over.bottom).contains(&y)
+            })
+        })
+        .count();
+    covered as f64 / f64::from(POINTS * POINTS)
+}
+
 /// From now on, a window that is shown or brought forward leaves the app
 /// where it is, behind the other apps' windows and without the keyboard. For
 /// a run started behind the user's windows (perf.rs), which a window coming
@@ -465,5 +503,40 @@ impl DevToolsWindow {
     /// Shows the Browser's active tab in the window, named for it.
     pub fn show_active_tab(&self) {
         self.0.show_active_tab();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const fn bounds(left: f64, top: f64, right: f64, bottom: f64) -> WindowBounds {
+        WindowBounds {
+            left,
+            top,
+            right,
+            bottom,
+        }
+    }
+
+    const WINDOW: WindowBounds = bounds(-100.0, 50.0, 900.0, 850.0);
+
+    #[test]
+    fn a_window_is_covered_by_what_is_over_it() {
+        assert_eq!(share_covered(WINDOW, &[]), 0.0);
+        assert_eq!(share_covered(WINDOW, &[WINDOW]), 1.0);
+        let beside = bounds(900.0, 50.0, 1900.0, 850.0);
+        assert_eq!(share_covered(WINDOW, &[beside]), 0.0);
+        let left_half = bounds(-500.0, 0.0, 400.0, 1000.0);
+        assert_eq!(share_covered(WINDOW, &[left_half]), 0.5);
+    }
+
+    #[test]
+    fn windows_over_each_other_count_once() {
+        let left_half = bounds(-100.0, 50.0, 400.0, 850.0);
+        let left_quarter = bounds(-100.0, 50.0, 150.0, 850.0);
+        let right_half = bounds(400.0, 50.0, 900.0, 850.0);
+        assert_eq!(share_covered(WINDOW, &[left_half, left_quarter]), 0.5);
+        assert_eq!(share_covered(WINDOW, &[left_half, right_half]), 1.0);
     }
 }

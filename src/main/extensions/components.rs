@@ -3,8 +3,8 @@
 // code Wren runs inside pages. Only this file knows the extension; its
 // folder is extensions/wren-components, its parts one for each site (a
 // script, or a folder: chrome-pages/ restyles Chromium's own pages, bridge/
-// relays a page of Wren's own in a tab to the app, and auto-pip/ says when a
-// page with a video being watched is out of sight, both through the native
+// relays a page of Wren's own in a tab to the app, and auto-pip/ says how
+// a page with a video being watched is, both through the native
 // host declared here).
 
 use std::rc::Rc;

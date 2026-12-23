@@ -8,6 +8,7 @@
 // - backdrop.rs: the system backdrop, or a solid colour where there is none;
 // - caption.rs: top resize-border overlay and WM_NCCALCSIZE border helper;
 // - focus.rs: the keyboard, passed from a window to the view that had it last;
+// - covered.rs: which windows are in front of it;
 // - frame.rs: sizing, DPI conversion, cascading, placement, and SavedFrame;
 // - full_screen.rs: borderless monitor full screen and style/placement restore;
 // - state.rs: minimised, maximised, and normal state transitions;
@@ -17,6 +18,7 @@
 
 mod backdrop;
 mod caption;
+mod covered;
 mod devtools;
 mod focus;
 mod frame;

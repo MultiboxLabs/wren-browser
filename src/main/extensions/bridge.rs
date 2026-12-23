@@ -7,10 +7,9 @@
 // it, as `wren.on` gets them. src/renderer/ipc/tab-page.ts is the page's
 // side, and ipc/<name>.rs registers each page's calls (`handle_call`).
 //
-// Any other site's page out of sight with a video being watched has a port
-// too (extensions/wren-components/auto-pip/), whose one message says which
-// tab it is in. It is open for as long as the page is out of sight, which
-// tabs/auto_pip.rs is told of.
+// Any other site's page with a video being watched has a port too
+// (extensions/wren-components/auto-pip/). Its first message says which tab it
+// is in, and each after how the page is, which is tabs/auto_pip.rs's to act on.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -29,15 +28,15 @@ use crate::tabs::auto_pip;
 const RELAYED: [&Page; 1] = [&pages::MIGRATE];
 
 /// A port: from when it opens to its first message, then what that made it.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 enum Session {
     Waiting,
     Open {
         page: &'static str,
         incognito: bool,
     },
-    /// A page of this tab is out of sight, with a video being watched in it.
-    Left {
+    /// A page of this tab has a video being watched in it.
+    Watched {
         tab: BrowserTab,
     },
 }
@@ -162,9 +161,15 @@ pub fn serve(state: &State, port: NativePort, event: NativePortEvent) {
         }
         NativePortEvent::Message(json) => receive(state, port, &json),
         NativePortEvent::Closed => {
-            let closed = state.extensions.bridge.sessions.borrow_mut().remove(&port);
-            if let Some(Session::Left { tab }) = closed {
-                auto_pip::seen(state, tab);
+            let mut sessions = state.extensions.bridge.sessions.borrow_mut();
+            let closed = sessions.remove(&port);
+            // Each of a tab's frames with a video has a port of its own.
+            let is_last = !sessions.values().any(|session| Some(*session) == closed);
+            drop(sessions);
+            if let Some(Session::Watched { tab }) = closed
+                && is_last
+            {
+                auto_pip::gone(state, tab);
             }
         }
     }
@@ -183,7 +188,7 @@ fn receive(state: &State, port: NativePort, json: &str) {
         .copied();
     match session {
         // Its first message: which page it is, or which tab's.
-        Some(Session::Waiting) => match opened(&message).or_else(|| left(state, &message)) {
+        Some(Session::Waiting) => match opened(&message).or_else(|| watched(state, &message)) {
             Some(session) => {
                 state
                     .extensions
@@ -191,15 +196,15 @@ fn receive(state: &State, port: NativePort, json: &str) {
                     .sessions
                     .borrow_mut()
                     .insert(port, session);
-                if let Session::Left { tab } = session {
-                    auto_pip::left(state, tab);
-                }
             }
             None => refuse(state, port),
         },
         Some(Session::Open { page, incognito }) => call(state, port, page, incognito, message),
-        // It has no more to say.
-        Some(Session::Left { .. }) | None => refuse(state, port),
+        Some(Session::Watched { tab }) => match serde_json::from_value(message) {
+            Ok(report) => auto_pip::reported(state, tab, report),
+            Err(_) => refuse(state, port),
+        },
+        None => refuse(state, port),
     }
 }
 
@@ -217,12 +222,12 @@ fn opened(message: &Value) -> Option<Session> {
     })
 }
 
-// The session of a page out of sight, by where Chromium told the service
-// worker its tab is. An extension's ID of a window is its Browser's.
-fn left(state: &State, message: &Value) -> Option<Session> {
-    let left = message.get("left")?;
-    let id = left.get("browser")?.as_i64()?;
-    let index = usize::try_from(left.get("index")?.as_u64()?).ok()?;
+// The session of a page with a video being watched, by where Chromium told the
+// service worker its tab is. An extension's ID of a window is its Browser's.
+fn watched(state: &State, message: &Value) -> Option<Session> {
+    let place = message.get("watched")?;
+    let id = place.get("browser")?.as_i64()?;
+    let index = usize::try_from(place.get("index")?.as_u64()?).ok()?;
     let browser = state
         .windows
         .all()
@@ -230,7 +235,7 @@ fn left(state: &State, message: &Value) -> Option<Session> {
         .flat_map(|window| window.browsers())
         .find(|browser| i64::from(browser.id()) == id)?;
     let tab = browser.tab_at(index)?;
-    Some(Session::Left { tab })
+    Some(Session::Watched { tab })
 }
 
 fn call(state: &State, port: NativePort, page: &'static str, incognito: bool, message: Value) {
