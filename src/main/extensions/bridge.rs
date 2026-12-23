@@ -228,6 +228,11 @@ fn opened(message: &Value) -> Option<Session> {
 
 // The session of a page with a video being watched, by where Chromium told the
 // service worker its tab is. An extension's ID of a window is its Browser's.
+//
+// TODO: keep the extension's own ID of the tab, and look the tab up by it for
+// each message, once Wren Runtime can (the version after 0.8.2). The index can
+// change before it is read here, and a popup's page moved to a tab gets a new
+// tab while its port stays open.
 fn watched(state: &State, message: &Value) -> Option<Session> {
     let place = message.get("watched")?;
     let id = place.get("browser")?.as_i64()?;
