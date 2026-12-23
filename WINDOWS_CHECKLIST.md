@@ -182,7 +182,7 @@ Items deferred until after Plans 1–3 deliver a complete local Windows browser.
 - [ ] Set up Authenticode code signing for `Wren.exe`, `wren_browser.dll`, runtime DLLs, and installer
 - [x] Extend `scripts/publish.ts` (and release feed/deltas if applicable) to build, sign, package, and publish Windows releases alongside macOS (`scripts/publish/windows.ts`; the site's Windows feeds are still to build)
 - [x] Update `.github/ISSUE_TEMPLATE/bug_report.yml` (asks for the macOS or Windows version, and points Windows crash reports to Event Viewer), `scripts/sync-ublock.ts` (unzips with `platform.ts`'s `extractZip`), and `docs/publishing.md` for Windows
-- [ ] Update `README.md` for Windows once a Windows release can be downloaded
+- [x] Update `README.md` for Windows once a Windows release can be downloaded
 
 ### Known Windows platform limitations & product notes
 
