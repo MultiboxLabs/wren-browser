@@ -2,8 +2,11 @@
 // whose origin is the bottom left of the main screen.
 
 use objc2::MainThreadMarker;
+use objc2::rc::Retained;
 use objc2_app_kit::{NSEvent, NSScreen, NSWindowDidEndLiveResizeNotification};
-use objc2_foundation::{NSIntersectsRect, NSPoint, NSPointInRect, NSRect, NSSize};
+use objc2_foundation::{
+    NSIntersectionRect, NSIntersectsRect, NSPoint, NSPointInRect, NSRect, NSSize,
+};
 use wren::{RequestedBounds, WindowState};
 
 use super::{PageWindow, observe};
@@ -142,9 +145,11 @@ impl PageWindow {
             None => self.window.frame().origin,
         };
         let frame = NSRect::new(origin, size);
+        // Not the screen the window is on: AppKit would keep a part of it there.
+        let screen = screen_showing(frame).or_else(|| self.window.screen());
         let frame = self
             .window
-            .constrainFrameRect_toScreen(frame, self.window.screen().as_deref());
+            .constrainFrameRect_toScreen(frame, screen.as_deref());
         self.window.setFrame_display(frame, false);
     }
 
@@ -204,6 +209,18 @@ fn kept_inside(frame: NSRect, screen: &NSScreen, margin: f64) -> NSRect {
     let x = frame.origin.x.min(right - size.width).max(left);
     let y = frame.origin.y.max(bottom).min(top - size.height);
     NSRect::new(NSPoint::new(x, y), size)
+}
+
+// The screen that shows the most of `frame`, if one shows any.
+fn screen_showing(frame: NSRect) -> Option<Retained<NSScreen>> {
+    let shown = |screen: &NSScreen| {
+        let NSSize { width, height } = NSIntersectionRect(screen.frame(), frame).size;
+        width * height
+    };
+    NSScreen::screens(MainThreadMarker::new().unwrap())
+        .iter()
+        .filter(|screen| shown(screen) > 0.0)
+        .max_by(|a, b| shown(a).total_cmp(&shown(b)))
 }
 
 // Whether a screen shows some of `frame`.
