@@ -10,9 +10,10 @@
 // Any other site's page with a video being watched has a port too
 // (extensions/wren-components/auto-pip/). Its first message says which tab it
 // is in, and each after how the page is, which is tabs/auto_pip.rs's to act on.
+// The app says on it whether the page's window is in use.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use serde::Serialize;
@@ -169,7 +170,7 @@ pub fn serve(state: &State, port: NativePort, event: NativePortEvent) {
             if let Some(Session::Watched { tab }) = closed
                 && is_last
             {
-                auto_pip::gone(state, tab);
+                auto_pip::seen(state, tab);
             }
         }
     }
@@ -196,6 +197,9 @@ fn receive(state: &State, port: NativePort, json: &str) {
                     .sessions
                     .borrow_mut()
                     .insert(port, session);
+                if let Session::Watched { tab } = session {
+                    auto_pip::opened(state, tab);
+                }
             }
             None => refuse(state, port),
         },
@@ -236,6 +240,36 @@ fn watched(state: &State, message: &Value) -> Option<Session> {
         .find(|browser| i64::from(browser.id()) == id)?;
     let tab = browser.tab_at(index)?;
     Some(Session::Watched { tab })
+}
+
+/// The tabs with a page that has a video being watched.
+pub fn watched_tabs(state: &State) -> HashSet<BrowserTab> {
+    let sessions = state.extensions.bridge.sessions.borrow();
+    sessions
+        .values()
+        .filter_map(|session| match session {
+            Session::Watched { tab } => Some(*tab),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Tells the pages of `tab` with a video being watched whether its window is
+/// in use. Each answers with how it is.
+pub fn tell_window_in_use(state: &State, tab: BrowserTab, in_use: bool) {
+    let message = json!({ "windowInUse": in_use });
+    let ports: Vec<NativePort> = state
+        .extensions
+        .bridge
+        .sessions
+        .borrow()
+        .iter()
+        .filter(|(_, session)| **session == Session::Watched { tab })
+        .map(|(port, _)| *port)
+        .collect();
+    for port in ports {
+        send_to(port, &message);
+    }
 }
 
 fn call(state: &State, port: NativePort, page: &'static str, incognito: bool, message: Value) {

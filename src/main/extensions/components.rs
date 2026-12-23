@@ -19,7 +19,7 @@ use crate::platform;
 /// (`wren extension-id extensions/wren-components`).
 const ID: &str = "mcijlkakinfeajlmhefinkikfdbkfpfe";
 
-/// The native host it reaches the app at, which only it may reach; host.js
+/// The native host it reaches the app at, which only it may reach; app-port.js
 /// names it too.
 const HOST: &str = "dev.multibox.wren.components";
 

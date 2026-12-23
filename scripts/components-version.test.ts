@@ -9,12 +9,12 @@ import { fileURLToPath } from "node:url";
 const folder = fileURLToPath(new URL("../extensions/wren-components/", import.meta.url));
 
 /** The version the worker last changed in, and the digest of its scripts then. */
-const LAST = { version: "0.1.1", digest: "7aae40123d4a0e9c" };
+const LAST = { version: "0.1.3", digest: "8fcd25c59a4378d8" };
 
 test("a changed worker has a new version", async () => {
   const { version } = await Bun.file(`${folder}manifest.json`).json();
   const workers = [...new Bun.Glob("*/worker.js").scanSync(folder)].map((path) => path.replaceAll("\\", "/"));
-  const scripts = ["background.js", "host.js", ...workers.sort()];
+  const scripts = ["background.js", "app-port.js", ...workers.sort()];
   const hash = new Bun.CryptoHasher("sha256");
   for (const path of scripts) {
     const text = await Bun.file(folder + path).text();

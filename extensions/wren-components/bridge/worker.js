@@ -3,7 +3,7 @@
 // to the app's native host, which the main process answers
 // (src/main/extensions/bridge.rs).
 
-import { HOST } from "../host.js";
+import { joinToApp } from "../app-port.js";
 
 // The pages it relays for, by origin. The app keeps the same list.
 const PAGES = ["wren://migrate"];
@@ -15,11 +15,6 @@ chrome.runtime.onConnect.addListener((page) => {
     page.disconnect();
     return;
   }
-  const app = chrome.runtime.connectNative(HOST);
   // First, which page this is, as Chromium reports it, not as the page says.
-  app.postMessage({ open: { origin, incognito: tab?.incognito ?? false } });
-  page.onMessage.addListener((message) => app.postMessage(message));
-  app.onMessage.addListener((message) => page.postMessage(message));
-  page.onDisconnect.addListener(() => app.disconnect());
-  app.onDisconnect.addListener(() => page.disconnect());
+  joinToApp(page, { open: { origin, incognito: tab?.incognito ?? false } });
 });
