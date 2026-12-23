@@ -3,6 +3,7 @@
 import { $ } from "bun";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { oneAtATime } from "./one-at-a-time";
 import { withProvisioningProfile } from "./provisioning";
 import { sparkle } from "./sparkle";
 
@@ -132,12 +133,13 @@ export async function withSigningManifest(
   return bundle(manifest);
 }
 
-/** The isolated data folder for perf and E2E runs (`Perf::DATA_FOLDER` in `src/main/perf.rs`). */
-export function perfDataFolder(): string {
+/** The isolated data folder for perf and E2E runs (`Perf::data_folder` in `src/main/perf.rs`): `slot`'s, for one of several at once. */
+export function perfDataFolder(slot?: number): string {
+  const name = slot === undefined ? "Wren Perf" : `Wren Perf ${slot}`;
   if (isWindows) {
-    return join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "Wren Perf");
+    return join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), name);
   }
-  return join(process.env.HOME ?? homedir(), "Library", "Application Support", "Wren Perf");
+  return join(process.env.HOME ?? homedir(), "Library", "Application Support", name);
 }
 
 export type LaunchOptions = {
@@ -147,9 +149,15 @@ export type LaunchOptions = {
   newInstance?: boolean;
   /** Open behind the user's windows without taking focus (macOS `open -g`). */
   background?: boolean;
+  /** Arguments for the app itself. */
+  args?: string[];
   /** Attach the app's stdout and stderr to the current terminal. */
   attachTerminal?: boolean;
 };
+
+// Each launch waits until the last one's process is known, or could take it
+// for its own.
+const launchInTurn = oneAtATime();
 
 /**
  * Starts the bundled app and returns its exit promise plus a `stop()` helper.
@@ -163,6 +171,7 @@ export async function launchApp({
   env = {},
   newInstance = false,
   background = false,
+  args = [],
   attachTerminal = false
 }: LaunchOptions = {}) {
   if (isMac) {
@@ -173,27 +182,45 @@ export async function launchApp({
       const output = terminal.trim().startsWith("/dev/") ? terminal.trim() : "/dev/null";
       cmd.push("--stdout", output, "--stderr", output);
     }
-    const proc = Bun.spawn(cmd, attachTerminal ? { stdout: "inherit", stderr: "inherit" } : undefined);
-    return {
-      exited: proc.exited,
-      stop: () => stopApp(bundle)
-    };
+    if (args.length > 0) cmd.push("--args", ...args);
+    return launchInTurn(async () => {
+      // `open` doesn't say which process it starts, so it is the one that comes.
+      const before = new Set(await appPids(bundle));
+      const proc = Bun.spawn(cmd, attachTerminal ? { stdout: "inherit", stderr: "inherit" } : undefined);
+      for (;;) {
+        const pid = (await appPids(bundle)).find((pid) => !before.has(pid));
+        if (pid !== undefined) return { exited: proc.exited, pid, stop: () => stopApp(bundle, pid) };
+        if (proc.exitCode !== null) throw new Error(`${bundle} did not start.`);
+        await Bun.sleep(20);
+      }
+    });
   }
 
-  const proc = Bun.spawn([appBinary(bundle)], {
+  const proc = Bun.spawn([appBinary(bundle), ...args], {
     env: { ...process.env, ...env },
     ...(attachTerminal ? { stdout: "inherit", stderr: "inherit" } : {})
   });
   return {
     exited: proc.exited,
+    pid: proc.pid,
     stop: () => stopApp(bundle, proc.pid)
   };
 }
 
-/** Stops a running bundled app (`pkill -INT` on macOS, `taskkill /T /F` on Windows). */
+/** The processes of the app at `bundle`, whoever started them (macOS only). */
+export async function appPids(bundle = resolve(app)): Promise<number[]> {
+  const found = await $`pgrep -f ${`^${appBinary(bundle)}`}`.nothrow().quiet().text();
+  return found.split("\n").filter(Boolean).map(Number);
+}
+
+/**
+ * Stops a running bundled app: process `pid`, or without one, every process
+ * of the app at `bundle` (`-INT` on macOS, `taskkill /T /F` on Windows).
+ */
 export async function stopApp(bundle = resolve(app), pid?: number) {
   if (isMac) {
-    await $`pkill -INT -f ${appBinary(bundle)}`.nothrow().quiet();
+    if (pid !== undefined) await $`kill -INT ${String(pid)}`.nothrow().quiet();
+    else await $`pkill -INT -f ${appBinary(bundle)}`.nothrow().quiet();
     return;
   }
   if (pid !== undefined) {

@@ -25,7 +25,17 @@ impl Perf {
     /// The data folder of a run, in place of the channel's: a run opens
     /// hundreds of tabs, which the user's session must not restore. The
     /// script clears it before each run (as `dataFolder` there).
-    pub const DATA_FOLDER: &str = "Wren Perf";
+    const DATA_FOLDER: &str = "Wren Perf";
+
+    /// This run's data folder: `DATA_FOLDER`, or one of its own by its number
+    /// (`slot` in its settings) for a run beside others, as Chromium opens a
+    /// data folder once.
+    pub fn data_folder(&self) -> String {
+        match self.config.get("slot").and_then(Value::as_u64) {
+            Some(slot) => format!("{} {slot}", Self::DATA_FOLDER),
+            None => Self::DATA_FOLDER.into(),
+        }
+    }
 
     /// The run WREN_PERF asks for, if it does and this is a Dev build.
     pub fn from_env(channel: Channel) -> Option<Perf> {
@@ -55,9 +65,10 @@ impl Perf {
             "--disable-renderer-backgrounding".into(),
             "--disable-background-timer-throttling".into(),
         ];
-        // A run that records a trace (scripts/trace.ts) records it over
+        // A run that records a trace (scripts/trace.ts), or waits for its
+        // tabs' pages to be still (scripts/shots/devtools.ts), does it over
         // DevTools' port.
-        if let Some(port) = self.config.get("tracePort").and_then(Value::as_u64) {
+        if let Some(port) = self.config.get("devtoolsPort").and_then(Value::as_u64) {
             switches.push(format!("--remote-debugging-port={port}"));
         }
         switches
@@ -69,6 +80,13 @@ impl Perf {
     /// doing.
     pub fn stays_behind(&self) -> bool {
         self.config.get("background").and_then(Value::as_bool) == Some(true)
+    }
+
+    /// Whether the run's profiles get the ad blocker (`blockAds` in its
+    /// settings), as the website's screenshots do, which show real sites. A
+    /// run that measures or checks the app alone leaves it out.
+    pub fn blocks_ads(&self) -> bool {
+        self.config.get("blockAds").and_then(Value::as_bool) == Some(true)
     }
 
     /// Adds one of the page's reports to the output, on a line of its own.
@@ -138,5 +156,17 @@ mod tests {
         assert!(run(json!({ "background": true })).stays_behind());
         assert!(!run(json!({ "background": false })).stays_behind());
         assert!(!run(json!({})).stays_behind());
+    }
+
+    #[test]
+    fn a_numbered_run_has_a_data_folder_of_its_own() {
+        assert_eq!(run(json!({})).data_folder(), "Wren Perf");
+        assert_eq!(run(json!({ "slot": 2 })).data_folder(), "Wren Perf 2");
+    }
+
+    #[test]
+    fn a_run_blocks_ads_only_when_its_settings_say_so() {
+        assert!(run(json!({ "blockAds": true })).blocks_ads());
+        assert!(!run(json!({})).blocks_ads());
     }
 }

@@ -15,6 +15,7 @@
     "test:e2e": "bun run scripts/e2e.ts",
     "test:drags": "bun run scripts/e2e.ts --scenario sidebar-drags",
     "test:perf": "bun run scripts/perf.ts",
+    "shots": "bun run scripts/shots.ts",
     "sync-bangs": "bun run scripts/sync-bangs.ts",
     "sync-ublock": "bun run scripts/sync-ublock.ts",
     "format": "prettier --write . && cargo fmt"

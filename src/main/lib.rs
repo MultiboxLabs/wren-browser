@@ -71,9 +71,9 @@ pub fn run() -> ExitStatus {
     platform::windows_installer_hooks();
     let channel = Channel::current();
     let perf = Perf::from_env(channel);
-    let folder = match perf {
-        Some(_) => Perf::DATA_FOLDER,
-        None => channel.data_folder(),
+    let folder = match &perf {
+        Some(perf) => perf.data_folder(),
+        None => channel.data_folder().into(),
     };
     let data = platform::data_dir().join(folder);
     analytics::catch_panics(data.clone(), channel, perf.is_some());
@@ -101,9 +101,10 @@ pub fn run() -> ExitStatus {
     }
     startup.chromium_switches = merge_disabled_features(switches);
     extensions::components::ship(&mut startup);
-    // Not in a performance run, which measures the app alone.
+    // Not in a performance run, which measures the app alone, unless it asks.
     let ad_block_at = perf
-        .is_none()
+        .as_ref()
+        .is_none_or(Perf::blocks_ads)
         .then(|| extensions::ad_block::ship(&mut startup));
     let state = Rc::new(State::new(data, channel, perf, source, ad_block_at));
     let status = wren::run(

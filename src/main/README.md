@@ -34,7 +34,7 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 | [`import/`](import/README.md)         | Bringing things over from another browser                                                                                      |
 | [`analytics/`](analytics/README.md)   | What Wren counts and sends, and its crash reports                                                                              |
 | `clipboard.rs`                        | The links Wren copies. One copied off the record stays out of clipboard history                                                |
-| `perf.rs`                             | The sidebar's performance and E2E run harness, which `bun run test:perf`, `bun run test:e2e` and `bun run test:drags` start    |
+| `perf.rs`                             | The runs of the app its own page drives, which `bun run test:perf`, `bun run test:e2e` and `bun run shots` start               |
 
 ## Where a piece of code goes
 

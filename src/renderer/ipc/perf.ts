@@ -6,14 +6,14 @@ export type PerfConfig = {
   run: "perf";
   /** How many tabs to open. */
   tabs: number;
-  /** The script's server: a tab's page is `${url}/tab/<n>`. */
+  /** The script's server (scripts/test-site.ts): a tab's page is `${url}/tab/<n>`. */
   url: string;
   /** How long to watch the titles change. */
   seconds: number;
   /** Opens the tabs, then leaves the window to the user and reports slow frames as they come. */
   manual: boolean;
   /** The port of DevTools' protocol, for a run that records a trace (scripts/trace.ts). */
-  tracePort?: number;
+  devtoolsPort?: number;
 };
 
 /** The settings of an end-to-end test run (scripts/e2e.ts). */
@@ -27,8 +27,26 @@ export type E2EConfig = {
   scenarios: string[];
 };
 
+/** A place on the screens, as the app counts it: on macOS in points, from the bottom left of the main display. */
+export type ScreenFrame = { x: number; y: number; width: number; height: number };
+
+/** The settings of a run that opens one of the website's screenshots (scripts/shots.ts). */
+export type ShotConfig = {
+  run: "shot";
+  /** The shot, by its name in src/renderer/e2e/shots/catalog.ts. */
+  shot: string;
+  /** The window's size, in points. */
+  size: [width: number, height: number];
+  /** The room for its windows on the display it is taken on, which may not be the one they open on. */
+  room: ScreenFrame;
+  /** The port of DevTools' protocol, by which the script sees into the tabs' pages. */
+  devtoolsPort: number;
+  /** The run's profiles get the ad blocker. */
+  blockAds: true;
+};
+
 /** The settings of a run the page drives (scripts/page-run.ts): which it is, and what it takes. */
-export type RunConfig = PerfConfig | E2EConfig;
+export type RunConfig = PerfConfig | E2EConfig | ShotConfig;
 
 /** What the page has been sent of its tabs since it last asked. */
 export type PerfCounts = {
@@ -62,6 +80,12 @@ export type PerfEntry =
       known: string | null;
       untried: string[];
     }
+  /** Pages of a shot to be made still, by their addresses: the script answers with `SETTLED_EVENT` on the window. */
+  | { kind: "settle"; urls: string[] }
+  /** Everything of the shot has loaded, behind the other windows: the script answers with `TURN_EVENT` once Wren is in front. */
+  | { kind: "prepared" }
+  /** The shot is as it is to be captured. */
+  | { kind: "ready" }
   | { kind: "failed"; error: string };
 
 export const perf = {
@@ -97,6 +121,10 @@ export const perf = {
   openFind: () => wren.invoke<null>("perf.openFind"),
   /** Opens `url` in a peek in front of tab `behind`, as Development's Open Peek Tab does. Only in a run. */
   openPeek: (behind: number, url: string) => wren.invoke<null>("perf.openPeek", { behind, url }),
+  /** Puts the window at `frame`. Only in a run, and the Settings window's page calls it too. */
+  place: (frame: ScreenFrame) => wren.invoke<null>("perf.place", frame),
+  /** Opens the tab switcher or moves it on, as ⌃Tab does with Control held. Only in a run. */
+  stepTabSwitcher: () => wren.invoke<null>("perf.stepTabSwitcher"),
   /** Ends the run: the app quits. */
   done: () => wren.invoke<null>("perf.done")
 };

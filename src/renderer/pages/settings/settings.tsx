@@ -21,6 +21,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useQuitWarning, useSettings } from "@/state/settings";
 import { useShowWindow, useSystemWindowTheme } from "@/state/window";
 import { useWindowCorner } from "@/state/window-corner";
+import { SettingsPerf } from "@/perf/mount";
 import { strings } from "@/strings";
 import { openSettingsLink } from "./links";
 import type { Page, Pane } from "./pane";
@@ -92,6 +93,7 @@ export function SettingsWindow() {
 
   return (
     <TooltipProvider>
+      <SettingsPerf />
       <SettingsFrame
         label={strings.settings.window.panes}
         pane={shown.id}

@@ -1,6 +1,6 @@
 # Developing Wren
 
-This page is for working on Wren Browser. It covers how Wren is built, running it from source, the checks, the build channels, the app's own `wren://` pages, the UI's text, the data the app bundles, the sidebar's performance budget, and the end-to-end test suite. [AGENTS.md](../AGENTS.md) has the project's conventions.
+This page is for working on Wren Browser. It covers how Wren is built, running it from source, the checks, the build channels, the app's own `wren://` pages, the UI's text, the data the app bundles, the sidebar's performance budget, the end-to-end test suite, and the website's screenshots. [AGENTS.md](../AGENTS.md) has the project's conventions.
 
 ## How Wren is built
 
@@ -199,6 +199,26 @@ Pass `--list` to print the available scenarios, `--scenario <name>` (repeatable)
 After every step, each open tab must have a row in a sidebar, and no pin may be open in two spaces at once. A tab that is open and drawn nowhere fails the check that left it so.
 
 The scenarios live under `src/renderer/e2e/scenarios/` and are catalogued in `src/renderer/e2e/catalog.ts`. The runner loads lazily through dynamic `import()` only when an E2E run is active, and Stable and Beta builds leave the perf and E2E chunks out of `dist/renderer/` altogether. A step checking behaviour that a later change will fix can set `fails` with the reason: the run passes while that step fails, and fails once it passes so the mark comes off with the fix.
+
+## The website's screenshots
+
+```sh
+bun run shots
+```
+
+It takes the pictures of Wren the website shows, on macOS. It builds a Dev `Wren.app` and opens it once for each shot, on an isolated data folder. Six load their pages at once behind your windows, then each comes to the front in turn for its picture. Leave the Mac alone until it ends, as a click elsewhere takes Wren out of use in the picture. Each shot opens real sites with the ad blocker on, so it needs a connection, and a page can look different the next time.
+
+Before the first run, install `cwebp` (`brew install webp`), turn on Screen Recording for your terminal in System Settings, and use a 2x display. With several displays, the shots are taken on the largest 2x one, whichever you are working on.
+
+- `--shot <name>` (repeatable) takes some of them, and `--list` prints the names and sizes.
+- `--out <dir>` says where they go, `dist/shots` by default.
+- `--no-build` runs the `Wren.app` already built, and `--quick` builds it faster.
+- `--at-once <n>` changes how many load at once.
+- `--platform windows` draws the pages as they are on Windows, as `bun run dev --platform windows` does, and saves each as `<name>-windows.webp`. The window itself is still the Mac's, so these are for checking the pages and not for the website.
+
+The shots are the entries of `SHOTS` in `src/renderer/e2e/shots/catalog.ts`. To add one, give it a name, its window's size in points, its spaces with their colours, pins and tabs, and the page in front. `state` opens something over the page, such as the Command Bar. A new kind of state is a case in `states.ts` beside it. A site's `scroll` says how far down its page is, and `dismiss` gives what its buttons say that turn cookies down or close a pop-up.
+
+`scripts/shots/devtools.ts` waits until the pages in the picture have loaded their fonts and images. `scripts/shots/capture.swift` then captures Wren's windows and nothing else on the screen, until two captures in a row are the same. A picture keeps every pixel of the Retina display, so it is twice its window's size in points.
 
 ## Publishing
 

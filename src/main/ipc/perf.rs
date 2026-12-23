@@ -2,14 +2,18 @@ use std::rc::Rc;
 
 use serde::Deserialize;
 use serde_json::Value;
-use wren::{BrowserTab, ChromiumCommand, MainThread, MenuItem, WebView};
+use wren::{
+    BrowserTab, ChromiumCommand, MainThread, MenuItem, RequestedBounds, ShortcutModifiers, WebView,
+};
 
 use super::browser::tab;
 use super::items::{MenuOf, choose, menu_of};
-use super::{WindowRef, with_browser, with_window};
+use super::window::PageRef;
+use super::{WindowRef, step_tab_switcher, with_browser, with_window};
 use crate::app::State;
 use crate::peeks;
 use crate::perf::PageCounts;
+use crate::shortcuts::SwitcherStep;
 use crate::tabs;
 use crate::tabs::roles::{self, Role};
 
@@ -21,25 +25,55 @@ struct Choose {
 }
 
 #[derive(Deserialize)]
+struct Place {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+#[derive(Deserialize)]
 struct OpenPeek {
     behind: i32,
     url: String,
 }
 
-pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
+/// The calls of a run that the Settings window's page makes too, as one of
+/// the website's screenshots shows it.
+pub(super) fn handle_page(web_view: &WebView, page: &impl PageRef) {
     // The performance run's settings, or null outside one.
-    let weak = window.clone();
+    let weak = page.clone();
     let _ = web_view.handle("perf.config", move |()| {
-        let state = weak.state()?;
+        let state = weak.app()?;
         Ok::<_, String>(state.perf.as_ref().map(|perf| perf.config.clone()))
     });
 
-    let weak = window.clone();
+    let weak = page.clone();
     let _ = web_view.handle("perf.report", move |entry: Value| {
-        let state = weak.state()?;
+        let state = weak.app()?;
         let perf = state.perf.as_ref().ok_or("There is no performance run.")?;
         perf.record(&entry).map_err(|error| error.to_string())
     });
+
+    // Puts the window at a place on the screens, as `RequestedBounds` counts
+    // it: a screenshot's (scripts/shots.ts).
+    let weak = page.clone();
+    let _ = web_view.handle("perf.place", move |place: Place| {
+        let state = weak.app()?;
+        in_run(&state)?;
+        weak.with_page(|page| {
+            page.restore_frame(RequestedBounds {
+                origin: Some((place.x, place.y)),
+                width: place.width,
+                height: place.height,
+            });
+            Ok(())
+        })
+    });
+}
+
+pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
+    handle_page(web_view, window);
 
     // Answers at once: the page times the channel by it.
     let _ = web_view.handle("perf.ping", move |()| Ok::<_, String>(()));
@@ -187,6 +221,16 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         })
     });
 
+    // Opens the tab switcher or moves it on, as ⌃Tab does, with Control
+    // taken to be held.
+    let weak = window.clone();
+    let _ = web_view.handle("perf.stepTabSwitcher", move |()| {
+        let state = run(&weak)?;
+        step_tab_switcher(&state, SwitcherStep::Forward, ShortcutModifiers::CONTROL)
+            .then_some(())
+            .ok_or_else(|| "The window has no tab switcher now.".to_string())
+    });
+
     // The run is over: the app quits, once the call is answered.
     let weak = window.clone();
     let _ = web_view.handle("perf.done", move |()| {
@@ -200,8 +244,13 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 // a run's.
 fn run(window: &WindowRef) -> Result<Rc<State>, String> {
     let state = window.state()?;
+    in_run(&state)?;
+    Ok(state)
+}
+
+fn in_run(state: &State) -> Result<(), String> {
     match state.perf {
-        Some(_) => Ok(state),
+        Some(_) => Ok(()),
         None => Err("There is no performance run.".into()),
     }
 }

@@ -24,7 +24,7 @@ import { join, resolve } from "path";
 import { parseArgs } from "util";
 import { budgets, type FramesDrawn, frameMs, type PerfResults } from "../src/renderer/perf/budgets";
 import { buildForRun, pageRun } from "./page-run";
-import { app, stopApp } from "./platform";
+import { app } from "./platform";
 import { startTestSite } from "./test-site";
 import { reportTrace, startTrace } from "./trace";
 import { reportUsage, type Snapshot, snapshot } from "./usage";
@@ -65,16 +65,16 @@ const entries = await pageRun(
     url: site.url,
     seconds: Number(values.seconds),
     manual: values.manual,
-    ...(values.trace ? { tracePort: TRACE_PORT } : {})
+    ...(values.trace ? { devtoolsPort: TRACE_PORT } : {})
   },
   {
     background: values.background,
     starting: `Opening ${tabs} tabs${values.manual ? "; quit Wren when you are done" : ""}…`,
-    heard: (entry) => {
+    heard: (entry, running) => {
       // With DevTools' port open, the app doesn't quit as the run ends, so
       // the script ends it once the page has reported.
       if (entry.kind === "results" && values.trace) {
-        setTimeout(() => void stopApp(bundle), 5000);
+        setTimeout(() => void running.stop(), 5000);
       }
       if (entry.kind === "slow") console.log(`slow ${entry.what}: ${entry.ms.toFixed(1)} ms`);
       if (entry.kind === "renders") renders.set(entry.scene, entry.counts);

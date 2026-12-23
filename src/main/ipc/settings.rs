@@ -76,6 +76,7 @@ pub fn handle_settings_window(window: &Rc<PageWindow>, state: &Rc<State>, mt: Ma
     handle_values(web_view, &page);
     super::update::handle_settings(web_view, &page);
     super::shortcuts::handle_settings(web_view, &page, mt);
+    super::perf::handle_page(web_view, &page);
 
     let _ = web_view.handle("settings.versions", move |()| {
         let info = wren::version_info();
