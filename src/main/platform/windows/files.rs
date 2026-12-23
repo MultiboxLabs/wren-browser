@@ -1,14 +1,15 @@
 // Windows' side of platform/files.rs: Shell's IShellItemImageFactory draws a
 // file's thumbnail on a worker thread, SHGetImageList fetches high-resolution
-// file-type icons, SHGetFileInfoW names file kinds, and WIC encodes PNGs.
+// file-type icons, SHGetFileInfoW names file kinds, WIC encodes PNGs, and
+// SHDoDragDrop drags a file to another app.
 
 use std::ffi::c_void;
 use std::path::Path;
 use std::sync::Mutex;
 
 use windows::Win32::Foundation::{
-    ERROR_LOCK_VIOLATION, ERROR_SHARING_VIOLATION, GENERIC_READ, RPC_E_CHANGED_MODE, S_FALSE, S_OK,
-    SIZE,
+    ERROR_LOCK_VIOLATION, ERROR_SHARING_VIOLATION, GENERIC_READ, HWND, RPC_E_CHANGED_MODE, S_FALSE,
+    S_OK, SIZE,
 };
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, DIB_RGB_COLORS, DeleteDC,
@@ -23,17 +24,20 @@ use windows::Win32::Graphics::Imaging::{
 use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
-    CoUninitialize, STATFLAG_NONAME, STATSTG, STREAM_SEEK_SET,
+    CoUninitialize, IDataObject, STATFLAG_NONAME, STATSTG, STREAM_SEEK_SET,
 };
+use windows::Win32::System::Ole::{DROPEFFECT_COPY, DROPEFFECT_LINK, IDropSource};
 use windows::Win32::UI::Controls::{IImageList, ILD_TRANSPARENT};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_LBUTTON};
 use windows::Win32::UI::Shell::{
-    IShellItemImageFactory, SHCreateItemFromParsingName, SHCreateMemStream, SHFILEINFOW,
-    SHGFI_SYSICONINDEX, SHGFI_TYPENAME, SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW, SHGetImageList,
-    SHIL_EXTRALARGE, SHIL_JUMBO, SHIL_LARGE, SHIL_SMALL, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
-    SIIGBF_RESIZETOFIT,
+    BHID_DataObject, IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName,
+    SHCreateMemStream, SHDoDragDrop, SHFILEINFOW, SHGFI_SYSICONINDEX, SHGFI_TYPENAME,
+    SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW, SHGetImageList, SHIL_EXTRALARGE, SHIL_JUMBO,
+    SHIL_LARGE, SHIL_SMALL, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, SIIGBF_RESIZETOFIT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
 use windows::core::{HSTRING, Interface};
+use wren::{MainThread, NativeView};
 
 use crate::app::main_thread::MainOnce;
 
@@ -93,6 +97,44 @@ pub fn file_thumbnail(
             }
         });
     });
+}
+
+pub fn drag_file(view: NativeView, path: &str, done: impl FnOnce() + 'static) {
+    let Some(mt) = MainThread::get() else {
+        return done();
+    };
+    let hwnd = HWND(view.as_ptr());
+    let path = HSTRING::from(path);
+    // The Shell's drag runs a message loop of its own until the drop, so it
+    // waits until the page's call is over.
+    // TODO: ask Wren Runtime for a call that drags a download, as Chrome's
+    // `DragDownloadItem` does. Chromium runs no tasks of its own inside this
+    // loop unless told to, which only Wren Runtime can do, so a page in Wren
+    // may not take the drop.
+    mt.later(move |_| {
+        // Let go meanwhile: the drag would drop at once, on Wren itself.
+        if unsafe { GetKeyState(VK_LBUTTON.0.into()) } < 0 {
+            // The Shell gives the drag's source and its image. A copy or a
+            // shortcut, as Chrome allows, and never a move.
+            let _ = file_data(&path).and_then(|data| unsafe {
+                SHDoDragDrop(
+                    Some(hwnd),
+                    &data,
+                    None::<&IDropSource>,
+                    DROPEFFECT_COPY | DROPEFFECT_LINK,
+                )
+            });
+        }
+        done();
+    });
+}
+
+// A file as File Explorer puts it on the clipboard or in a drag.
+fn file_data(path: &HSTRING) -> windows::core::Result<IDataObject> {
+    unsafe {
+        SHCreateItemFromParsingName::<_, _, IShellItem>(path, None)?
+            .BindToHandler(None, &BHID_DataObject)
+    }
 }
 
 pub fn file_type_icon(name: &str, size: f64, scale: f64) -> Option<Vec<u8>> {

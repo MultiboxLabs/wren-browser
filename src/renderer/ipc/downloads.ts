@@ -71,6 +71,8 @@ export const downloads = {
   thumbnail: (id: string) => wren.invoke<string | null>("downloads.thumbnail", id),
   /** One of the download's `actions`. */
   perform: (id: string, action: DownloadAction) => wren.invoke<null>("downloads.perform", { id, action }),
+  /** Drags the download's file out of the page, to any app that takes files, while the pointer is pressed; answers once the drag is over. */
+  drag: (id: string) => wren.invoke<null>("downloads.drag", id),
   /** Shows the download's context menu at a point in the page; the app does what is chosen, then answers with its ID. */
   menu: (id: string, x: number, y: number) => wren.invoke<string | null>("downloads.menu", { id, x, y }),
   /** All downloads are done, and the shelf shows them for a few seconds, as Chrome's bubble does; answer `shelfDone` as it goes. */

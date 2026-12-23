@@ -18,7 +18,7 @@ use serde::Serialize;
 use wren::unstable_ui::UIText;
 use wren::{
     Browser, Download, DownloadActions, DownloadFailure, DownloadIcon, DownloadInfo, DownloadState,
-    DownloadStatus, DownloadWarning, Error, MainThread, Profile, ProfileKind,
+    DownloadStatus, DownloadWarning, Error, MainThread, NativeView, Profile, ProfileKind,
 };
 
 use crate::app::State;
@@ -190,13 +190,32 @@ pub fn started(before: &[Item], now: &[Item]) -> Vec<String> {
         .collect()
 }
 
+/// Where `info`'s file is, once it is done and unless it has been moved or
+/// deleted since.
+pub fn file(info: &DownloadInfo) -> Option<&str> {
+    (info.state.status == DownloadStatus::Done && !info.state.file_removed)
+        .then_some(info.path.as_str())
+}
+
+/// Drags the download's file out of `view`, which the pointer is pressed in,
+/// to another app. `done` runs once the drag is over, or at once with why
+/// there is nothing to drag.
+pub fn drag(download: Download, view: NativeView, done: impl FnOnce(Result<(), String>) + 'static) {
+    let info = match download.info() {
+        Ok(info) => info,
+        Err(error) => return done(Err(error.to_string())),
+    };
+    match file(&info).filter(|path| Path::new(path).exists()) {
+        Some(path) => platform::drag_file(view, path, || done(Ok(()))),
+        None => done(Err("The download has no file.".into())),
+    }
+}
+
 /// Takes the download off the list, and out of the history. The file stays.
 pub fn remove(download: Download) -> Result<(), Error> {
     download.perform(DownloadActions::REMOVE)
 }
 
-// The profiles whose downloads `browser`'s window lists: off the record, its
-// own; on it, every persistent profile that is open, its own first.
 /// Does what was chosen of `info`'s menu (menus/download.rs), which
 /// listed it as `info.state` had it.
 pub fn choose(info: &DownloadInfo, chosen: &str) -> Result<(), Error> {
@@ -210,6 +229,8 @@ pub fn choose(info: &DownloadInfo, chosen: &str) -> Result<(), Error> {
     }
 }
 
+// The profiles whose downloads `browser`'s window lists: off the record, its
+// own; on it, every persistent profile that is open, its own first.
 fn listed(browser: &Browser) -> Vec<Profile> {
     let Some(own) = browser.profile() else {
         return Vec::new();

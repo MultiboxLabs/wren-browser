@@ -1,23 +1,38 @@
 // macOS's side of platform/files.rs: Quick Look draws a file's thumbnail, as
-// the Finder shows it, and NSWorkspace a file type's icon.
+// the Finder shows it, NSWorkspace a file type's icon, and an AppKit dragging
+// session takes a file to another app.
 
+use std::cell::RefCell;
 use std::path::Path;
 use std::ptr::NonNull;
 use std::sync::Mutex;
 
 use block2::RcBlock;
-use objc2::AllocAnyThread;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSImage, NSWorkspace};
+use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
+use objc2::{
+    AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
+};
+use objc2_app_kit::{
+    NSBitmapImageFileType, NSBitmapImageRep, NSDragOperation, NSDraggingContext, NSDraggingItem,
+    NSDraggingSession, NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSImage,
+    NSView, NSWorkspace,
+};
 use objc2_core_graphics::CGImage;
-use objc2_foundation::{NSDictionary, NSError, NSPoint, NSRect, NSSize, NSString, NSURL};
+use objc2_foundation::{
+    NSArray, NSDictionary, NSError, NSPoint, NSProcessInfo, NSRect, NSSize, NSString, NSURL,
+};
 use objc2_quick_look_thumbnailing::{
     QLThumbnailGenerationRequest, QLThumbnailGenerationRequestRepresentationTypes,
     QLThumbnailGenerator, QLThumbnailRepresentation,
 };
 use objc2_uniform_type_identifiers::UTType;
+use wren::NativeView;
 
 use crate::app::main_thread::MainOnce;
+
+/// How large the icon under the pointer is as a file is dragged, in points.
+const DRAG_ICON_SIZE: f64 = 48.0;
 
 pub fn file_thumbnail(
     path: &str,
@@ -58,6 +73,108 @@ pub fn file_thumbnail(
     unsafe {
         QLThumbnailGenerator::sharedGenerator()
             .generateBestRepresentationForRequest_completionHandler(&request, &handler);
+    }
+}
+
+pub fn drag_file(view: NativeView, path: &str, done: impl FnOnce() + 'static) {
+    let view = unsafe { Retained::retain(view.as_ptr().cast::<NSView>()) };
+    let (Some(view), Some(mtm)) = (view, MainThreadMarker::new()) else {
+        return done();
+    };
+    // Let go before the page's call came: a session begun now would stick to
+    // the pointer until the next click.
+    let left_down = NSEvent::pressedMouseButtons() & 1 != 0;
+    let Some(window) = view.window().filter(|_| left_down) else {
+        return done();
+    };
+    // The session needs the mouse event it is for. The one that began the
+    // drag went to Chromium, and is over by now, so this stands for it.
+    let at = window.mouseLocationOutsideOfEventStream();
+    let event = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+        NSEventType::LeftMouseDragged,
+        at,
+        NSEventModifierFlags::empty(),
+        NSProcessInfo::processInfo().systemUptime(),
+        window.windowNumber(),
+        None,
+        0,
+        1,
+        1.0,
+    );
+    let Some(event) = event else {
+        return done();
+    };
+    let path = NSString::from_str(path);
+    let url = NSURL::fileURLWithPath(&path);
+    let item = NSDraggingItem::initWithPasteboardWriter(
+        NSDraggingItem::alloc(),
+        ProtocolObject::from_ref(&*url),
+    );
+    let at = view.convertPoint_fromView(at, None);
+    let half = DRAG_ICON_SIZE / 2.0;
+    let frame = NSRect::new(
+        NSPoint::new(at.x - half, at.y - half),
+        NSSize::new(DRAG_ICON_SIZE, DRAG_ICON_SIZE),
+    );
+    let icon = NSWorkspace::sharedWorkspace().iconForFile(&path);
+    // SAFETY: an NSImage is among the contents a dragging item takes.
+    unsafe { item.setDraggingFrame_contents(frame, Some(&icon)) };
+    let source = FileDrag::new(mtm, Box::new(done));
+    view.beginDraggingSessionWithItems_event_source(
+        &NSArray::from_retained_slice(&[item]),
+        &event,
+        ProtocolObject::from_ref(&*source),
+    );
+}
+
+struct Dragging {
+    done: RefCell<Option<Box<dyn FnOnce()>>>,
+    // Itself, until the drag ends: nothing else keeps a session's source.
+    kept: RefCell<Option<Retained<FileDrag>>>,
+}
+
+define_class!(
+    // SAFETY: NSObject has no subclassing requirements, and FileDrag does
+    // not implement Drop.
+    #[unsafe(super(NSObject))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "WrenFileDrag"]
+    #[ivars = Dragging]
+    struct FileDrag;
+
+    unsafe impl NSObjectProtocol for FileDrag {}
+
+    unsafe impl NSDraggingSource for FileDrag {
+        // Any, as Chrome allows: what takes the file chooses, and the Finder
+        // moves it on the same disk, as it does a file of its own.
+        #[unsafe(method(draggingSession:sourceOperationMaskForDraggingContext:))]
+        fn operations(
+            &self,
+            _session: &NSDraggingSession,
+            _context: NSDraggingContext,
+        ) -> NSDragOperation {
+            NSDragOperation::Every
+        }
+
+        #[unsafe(method(draggingSession:endedAtPoint:operation:))]
+        fn ended(&self, _session: &NSDraggingSession, _at: NSPoint, _operation: NSDragOperation) {
+            let _kept = self.ivars().kept.take();
+            if let Some(done) = self.ivars().done.take() {
+                done();
+            }
+        }
+    }
+);
+
+impl FileDrag {
+    fn new(mtm: MainThreadMarker, done: Box<dyn FnOnce()>) -> Retained<Self> {
+        let this = Self::alloc(mtm).set_ivars(Dragging {
+            done: RefCell::new(Some(done)),
+            kept: RefCell::default(),
+        });
+        let this: Retained<Self> = unsafe { msg_send![super(this), init] };
+        this.ivars().kept.replace(Some(this.clone()));
+        this
     }
 }
 

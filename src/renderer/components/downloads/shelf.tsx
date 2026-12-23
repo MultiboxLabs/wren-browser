@@ -1,10 +1,10 @@
 // The shelf: the latest downloads, over the bottom of the sidebar, above its
 // Library button, the newest nearest the button. A rest of the pointer on
-// the button shows it, and it stays while the pointer is on either, or a
-// row's menu is open; as all downloads are done it shows by itself for a few
-// seconds, as Chrome's bubble does. The sidebar's content fades out under
-// it, so it reads as part of the sidebar, on the window, not a surface over
-// it.
+// the button shows it, and it stays while the pointer is on either, a row's
+// menu is open, or its file is dragged; as all downloads are done it shows
+// by itself for a few seconds, as Chrome's bubble does. The sidebar's content
+// fades out under it, so it reads as part of the sidebar, on the window, not
+// a surface over it.
 
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -46,8 +46,9 @@ export function useShelf(visible: boolean) {
   const latest = useMemo(() => [...list].sort(newestFirst).slice(0, COUNT).reverse(), [list]);
   const [shown, setShown] = useState(false);
 
-  // What keeps it: the pointer on the button or on the shelf, or a row's menu.
-  const keeps = useRef({ button: false, shelf: false, menu: false });
+  // What keeps it: the pointer on the button or on the shelf, a row's menu, or
+  // the drag of its file.
+  const keeps = useRef({ button: false, shelf: false, menu: false, drag: false });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const after = (wait: number, run: () => void) => {
     clearTimeout(timer.current);
@@ -126,6 +127,15 @@ export function useShelf(visible: boolean) {
       keep("menu", true);
       void closed.then(() => keep("menu", false));
     },
+    /** The drag of a row's file keeps it until the drag ends. */
+    onDrag: (over: Promise<unknown>) => {
+      keep("drag", true);
+      void over.then(() => {
+        // The page may not hear the pointer leave during the app's drag.
+        Object.assign(keeps.current, { button: false, shelf: false });
+        keep("drag", false);
+      });
+    },
     /** It goes at once, as the Library opens. */
     hide: () => {
       clearTimeout(timer.current);
@@ -177,6 +187,7 @@ function ShelfRows({ shelf }: { shelf: ShelfState }) {
       download={download}
       line={statusLine(download) ?? ago(lastChanged(download), now)}
       onMenu={shelf.onMenu}
+      onDrag={shelf.onDrag}
     />
   ));
 }

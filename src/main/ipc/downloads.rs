@@ -108,6 +108,32 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         })
     });
 
+    // Drags the download's file from the page, as its row is dragged; answers
+    // once the drag is over.
+    let weak = window.clone();
+    let _ = web_view.handle_call("downloads.drag", move |call| {
+        let found = call
+            .value::<String>()
+            .map_err(|error| error.to_string())
+            .and_then(|id| {
+                with_browser(&weak, |found, browser| {
+                    Ok((downloads::find(browser, &id)?, found.page.web_view.view()))
+                })
+            });
+        match found {
+            Ok((download, view)) => downloads::drag(download, view, move |dragged| {
+                // A page that went before its answer is no error.
+                let _ = match dragged {
+                    Ok(()) => call.answer(&()),
+                    Err(error) => call.fail(&error),
+                };
+            }),
+            Err(error) => {
+                let _ = call.fail(&error);
+            }
+        }
+    });
+
     // The download's menu, at a point in the page; answers with the item
     // chosen, once it has been done.
     let weak = window.clone();

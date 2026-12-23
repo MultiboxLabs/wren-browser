@@ -1,5 +1,7 @@
 // Files as the platform's file manager shows them: their thumbnails, icons
-// and kinds.
+// and kinds, and dragging one to another app.
+
+use wren::NativeView;
 
 use super::current;
 
@@ -14,6 +16,15 @@ pub fn file_thumbnail(
     done: impl FnOnce(Option<Vec<u8>>) + 'static,
 ) {
     current::files::file_thumbnail(path, size, scale, done)
+}
+
+/// Drags the file at `path` out of `view`, under the pointer, to another app,
+/// which may move it where the platform's drags do: for a press in `view` that
+/// has become a drag, while its button is down. `done` runs on the main thread
+/// once the drag is over, or at once if none began, as when the button is
+/// already up.
+pub fn drag_file(view: NativeView, path: &str, done: impl FnOnce() + 'static) {
+    current::files::drag_file(view, path, done)
 }
 
 /// The icon the platform's file manager shows for a file named `name`,
