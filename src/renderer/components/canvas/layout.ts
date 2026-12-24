@@ -133,22 +133,55 @@ export const leftOf = (tab: number) => `--canvas-left-${tab}`;
 const share = (of: string | number) => `(100% + ${GAP}px) * ${of}`;
 const whole = (length: string, to: "nearest" | "down") => `round(${to}, calc(${length}), 1px)`;
 
+/** How far what stands round a page at the canvas's left side, its glow, shows past it: as far as the strip's pills. */
+const LEFT_ROOM = 8;
+
+// How much of the column at the canvas's left side, with the gap after it, is past
+// that side in a row scrolled to `offset`, and how much is left of it.
+function acrossLeft({ starts, widths }: Row, offset: number) {
+  const at = Math.max(
+    0,
+    starts.findIndex((start, at) => start + widths[at] > offset)
+  );
+  return { past: offset - starts[at], left: starts[at] + widths[at] - offset };
+}
+
+/**
+ * How far past its left side the canvas shows with a row scrolled to `offset`.
+ * That side is where pages rest and where they are cut off, so there is no room
+ * past it while one is across it. The room opens as the page before goes on past
+ * the gap between them, or, scrolled back, over the last 2 points.
+ */
+export function leftRoom(row: Row, offset: number) {
+  const { past, left } = acrossLeft(row, offset);
+  return `clamp(0px, max(${LEFT_ROOM}px - 4 * ${share(past)}, ${GAP}px - ${share(left)}), ${LEFT_ROOM}px)`;
+}
+
+/** Whether a page is cut off at the canvas's left side; within a few points, which is about a hundredth of it, none is. */
+export function isCut(row: Row, offset: number) {
+  const { past, left } = acrossLeft(row, offset);
+  return past > 0.002 && left > 0.01;
+}
+
 /**
  * What of the canvas shows, as a clip of the box its pages are in. The canvas is
- * all of the window but the strip and the top bar: the gap round the pages is in
- * it, so pages go out of sight at its own edges, not short of them.
+ * all of the window but the strip and the top bar: the gaps at the right of the
+ * pages and under them are in it, so pages go out of sight at its own edges, not
+ * short of them. At its left, the gap is the strip's, and `left` is how far into it
+ * each row that shows lets the canvas show (`leftRoom`).
  *
  * At rest, what stands above the pages shows over the top bar: their shadows,
  * the active one's glow and the loading bar. While the canvas slides between
  * rows (`sliding`), that closes by as much as the rows move, and a page passing
  * is cut off at the bar.
  */
-export function canvasClip(sliding: boolean) {
+export function canvasClip(sliding: boolean, left: readonly string[]) {
   const at = `var(${ROW}, 0)`;
   const off = `${at} - round(nearest, ${at}, 1)`;
   const moved = share(`max(${off}, -1 * (${off}))`);
   const top = sliding ? `min(-1 * var(--page-inset-top, 0px), ${moved} - ${GAP}px)` : "-64px";
-  return `inset(${top} calc(-1 * var(--page-inset, 0px)) calc(-1 * var(--page-inset, 0px)))`;
+  const inset = "var(--page-inset, 0px)";
+  return `inset(${top} calc(-1 * ${inset}) calc(-1 * ${inset}) calc(-1 * min(${[inset, ...left].join(", ")})))`;
 }
 
 /**

@@ -78,16 +78,17 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
     if (blocked) omnibox.done();
   }, [blocked]);
 
+  // A stack's: the strip in the sidebar's place, and the canvas of its pages.
+  const strip = !hasSidebar(layout) && !fullScreen;
+
   // What the sidebar takes of the window, which it says itself while there is one.
   const [sidebar, setSidebar] = useState<SidebarRoom | null>(null);
   // The room the sidebar has beside the view area while it is docked: it is
   // drawn over it, so that it can float and slide away. The strip is laid out
-  // beside the view area, which then has only the gap round the page.
-  const beside = useTransform(() => (fullScreen ? 0 : (sidebar?.slot.get() ?? inset)));
+  // beside the view area, and the gap between them is its own.
+  const beside = useTransform(() => (fullScreen || strip ? 0 : (sidebar?.slot.get() ?? inset)));
   const past = useTransform(() => (fullScreen ? 0 : (sidebar?.pushed.get() ?? 0)));
 
-  // A stack's: the strip in the sidebar's place, and the canvas of its pages.
-  const strip = !hasSidebar(layout) && !fullScreen;
   const canvas = useCanvas(hasSidebar(layout) ? null : selected);
 
   const topBar = useTopBar();

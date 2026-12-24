@@ -51,7 +51,8 @@ export function Strip({
       id="strip"
       aria-label={strings.sidebar.strip.label}
       style={{ paddingTop }}
-      // A pill, with 8 points on each side. The canvas has a gap of its own.
+      // A pill, with 8 points on each side. The pages rest at its right edge, and
+      // are cut off there as the canvas moves.
       // First in the row, though after the pages in the document: the later of two
       // boxes that overlap says whether a press moves the window, and a page
       // scrolled off to the left still has its box here, cut off but not gone.

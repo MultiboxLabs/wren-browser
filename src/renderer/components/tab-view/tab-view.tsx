@@ -229,7 +229,17 @@ export function TabView({
           }}
         />
       )}
-      {canvas && row && !shownPeek && <CanvasScrollbar key={row.id} row={row} scrollTo={canvas.scrollTo} />}
+      {canvas && row && !shownPeek && (
+        <>
+          {/* Where a page is cut off beside the strip, over its edge. */}
+          <motion.div
+            aria-hidden
+            style={{ opacity: canvas.cut }}
+            className="pointer-events-none absolute inset-y-0 left-0 z-1 w-px bg-separator transition-opacity duration-100"
+          />
+          <CanvasScrollbar key={row.id} row={row} scrollTo={canvas.scrollTo} />
+        </>
+      )}
       {/* Over the peek's card, under its buttons (peek/peek.css). */}
       <canvas ref={peekCanvas} aria-hidden className="no-drag pointer-events-none absolute inset-0 z-2 size-full" />
       {shownPeek && (

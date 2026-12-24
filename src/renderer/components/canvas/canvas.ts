@@ -15,7 +15,8 @@ import {
   type MotionValue,
   motionValue,
   useMotionValue,
-  useMotionValueEvent
+  useMotionValueEvent,
+  useTransform
 } from "motion/react";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { browser, canvas, type CanvasStep, hasApp } from "@/ipc";
@@ -28,8 +29,10 @@ import {
   type Column,
   columnsOf,
   drawnIn,
+  isCut,
   layOut,
   leftOf,
+  leftRoom,
   restFor,
   ROW,
   type Row,
@@ -77,6 +80,8 @@ export type Canvas = {
   pictured: (tab: number) => void;
   /** A tab's page has drawn at the width its resize holds it at. */
   resized: (tab: number) => void;
+  /** 1 while a page is cut off at the canvas's left side, or else 0. */
+  cut: MotionValue<number>;
   /** Scrolls the row to `offset` at once, or to its end before it. */
   scrollTo: (offset: number) => void;
   /** Glides to a tab of the row that shows. */
@@ -165,6 +170,15 @@ export function useCanvas(active: number | null): Canvas {
 
   // The rows it slides past are drawn as they were left, from the one it leaves.
   const passed = span ? rows.slice(span.first, span.last + 1).filter(({ id }) => id !== row?.id) : [];
+  const clip = useTransform(() =>
+    row
+      ? canvasClip(
+          span !== null,
+          [row, ...passed].map((each) => leftRoom(each, each.scroll.get()))
+        )
+      : "none"
+  );
+  const cut = useTransform((): number => (row && isCut(row, row.scroll.get()) ? 1 : 0));
   const drawn = [
     ...passed.flatMap((each) => drawnIn(each, sightAt(each, each.scroll.get()))),
     // The active one too, before the row has scrolled to it.
@@ -177,7 +191,7 @@ export function useCanvas(active: number | null): Canvas {
       [ROW]: place,
       ...Object.fromEntries(rows.map(({ at, scroll }) => [scrollOf(at), scroll])),
       ...Object.fromEntries([...resizing, ...leaving].map(({ tab, left }) => [leftOf(tab), left])),
-      clipPath: row ? canvasClip(span !== null) : "none"
+      clipPath: clip
     } as MotionStyle,
     columns,
     drawn: new Set(drawn),
@@ -187,6 +201,7 @@ export function useCanvas(active: number | null): Canvas {
     resized: (tab) => {
       if (begin(tab) && row) glide(row, at, RESIZE);
     },
+    cut,
     scrollTo: (to) => row?.scroll.jump(withinEnds(row, to)),
     reveal: (tab) => {
       const at = row ? row.tabs.indexOf(tab) : -1;

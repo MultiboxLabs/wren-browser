@@ -1,6 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import type { Exit } from "./closing";
-import { columnsOf, drawnIn, layOut, lengthOf, restFor, type Row, sightAt, stepWidth, withinEnds } from "./layout";
+import {
+  columnsOf,
+  drawnIn,
+  isCut,
+  layOut,
+  leftRoom,
+  lengthOf,
+  restFor,
+  type Row,
+  sightAt,
+  stepWidth,
+  withinEnds
+} from "./layout";
 
 const row = (count: number, widths: (number | null)[] = Array(count).fill(null)): Row =>
   layOut({ id: "a", tabs: Array.from({ length: count }, (_, at) => at + 1), widths }, 2);
@@ -53,6 +65,18 @@ describe("a canvas's row", () => {
     expect(columns.get(1)).toMatchObject({ slack: [], resize: undefined });
     expect(columns.get(2)).toMatchObject({ slack: [], resize });
     expect(columns.get(3)).toMatchObject({ start: 1.25, slack: [{ tab: 2, width: -0.25 }] });
+  });
+
+  test("has room for a glow at its left only with no page across it", () => {
+    const [half, room] = [row(3), "clamp(0px, max(8px - 4 * (100% + 10px) * "];
+    expect(leftRoom(half, 0)).toStartWith(`${room}0, `);
+    expect(leftRoom(half, 0.5)).toStartWith(`${room}0, `);
+    expect(leftRoom(half, 0.75)).toBe(`${room}0.25, 10px - (100% + 10px) * 0.25), 8px)`);
+  });
+
+  test("cuts a page off at its left only while one is across it", () => {
+    expect([0, 0.5, 0.495].map((offset) => isCut(row(3), offset))).toEqual([false, false, false]);
+    expect([0.01, 0.25, 0.48].map((offset) => isCut(row(3), offset))).toEqual([true, true, true]);
   });
 
   test("scrolls only as far as shows the whole of a column", () => {
