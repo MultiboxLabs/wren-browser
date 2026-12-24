@@ -37,10 +37,13 @@ use crate::perf::Perf;
 const STARTUP_PROFILE_NAME: &str = strings::sidebar::spaces::PERSONAL;
 
 /// Chromium switches every launch passes. Wren has no account to sync to, so
-/// Chromium's sync is off, and so are its Gemini and AI Mode features.
+/// Chromium's sync is off, and so are its Gemini and AI Mode features. Wren
+/// puts videos in Picture in Picture itself (tabs/auto_pip.rs), so Chromium is
+/// kept from choosing one, and from doing it as a window is covered.
 const CHROMIUM_SWITCHES: &[&str] = &[
     "--disable-sync",
-    "--disable-features=Glic,ApiGlicPrivate,AllowAiModeMatches",
+    "--disable-features=Glic,ApiGlicPrivate,AllowAiModeMatches,\
+     BrowserInitiatedAutomaticPictureInPicture,AutoPictureInPictureOnWindowOccluded",
 ];
 
 /// Folds every `--disable-features=` switch into one, in the place of the
