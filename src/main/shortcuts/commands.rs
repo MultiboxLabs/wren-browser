@@ -184,7 +184,8 @@ const fn commands_for(platform: Platform) -> [Command; 49] {
             },
             Wren,
         ),
-        // ⌘⌥+, which a US layout types with ⇧, and ⌘⌥= too, as Zoom In has.
+        // On macOS each with ⇧ and without, whatever the layout types them with:
+        // ⌘⌥+ is ⇧ and = on a US one, and ⌘⌥_ is ⇧ and -.
         match platform {
             Platform::Mac => with_also(
                 menus::WIDEN_PAGE,
@@ -195,15 +196,16 @@ const fn commands_for(platform: Platform) -> [Command; 49] {
             ),
             Platform::Windows => item(menus::WIDEN_PAGE, Keys::new("=").alt().shift(), Site),
         },
-        item(
-            menus::NARROW_PAGE,
-            if mac {
-                Keys::new("-").alt().primary()
-            } else {
-                Keys::new("-").alt().shift()
-            },
-            Site,
-        ),
+        match platform {
+            Platform::Mac => with_also(
+                menus::NARROW_PAGE,
+                Action::Item(menus::NARROW_PAGE),
+                Keys::new("-").alt().primary(),
+                Site,
+                Keys::new("_").alt().primary(),
+            ),
+            Platform::Windows => item(menus::NARROW_PAGE, Keys::new("-").alt().shift(), Site),
+        },
         // Wren's Back, not Chromium's, as Chromium's can't return to the
         // tab's opener (tabs/back.rs).
         item(menus::BACK, Keys::new("[").primary(), Site),
