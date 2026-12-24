@@ -40,10 +40,12 @@ pub(super) fn apply_backdrop(hwnd: HWND, state: &State) {
         invalidate_surface(hwnd, state);
         return;
     }
+    // Mica Alt tints more strongly than Mica, so it goes under a theme, which
+    // would hide Mica's tint. With little or nothing drawn over it, it glares.
     let kind: DWM_SYSTEMBACKDROP_TYPE = match state.backdrop.get() {
-        Backdrop::Window => DWMSBT_MAINWINDOW,
+        Backdrop::Window => DWMSBT_TABBEDWINDOW,
+        Backdrop::Bare | Backdrop::Sidebar => DWMSBT_MAINWINDOW,
         Backdrop::Panel => DWMSBT_TRANSIENTWINDOW,
-        Backdrop::Sidebar => DWMSBT_TABBEDWINDOW,
     };
     let ok = unsafe {
         DwmSetWindowAttribute(

@@ -373,7 +373,7 @@ fn observe(name: &NSString, window: &NSWindow, run: impl Fn() + 'static) -> Obse
 // heads-up display's, which shows more of what is behind it.
 fn material(backdrop: Backdrop) -> NSVisualEffectMaterial {
     match backdrop {
-        Backdrop::Window => NSVisualEffectMaterial::UnderWindowBackground,
+        Backdrop::Window | Backdrop::Bare => NSVisualEffectMaterial::UnderWindowBackground,
         Backdrop::Panel => NSVisualEffectMaterial::HUDWindow,
         Backdrop::Sidebar => NSVisualEffectMaterial::Sidebar,
     }

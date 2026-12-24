@@ -40,11 +40,15 @@ pub const HAS_NATIVE_WINDOW_BUTTONS: bool = current::window::HAS_NATIVE_WINDOW_B
 pub const SETTINGS_WINDOW_SIZE: WindowSize = current::window::SETTINGS_WINDOW_SIZE;
 
 /// What shows through the page where it draws nothing: the desktop and the
-/// windows behind, blurred.
+/// windows behind, blurred. Each platform picks its own material for each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Backdrop {
-    /// A window's own, frosted so that little shows through.
+    /// A window's own, frosted so that little shows through, for a page that
+    /// draws a space's theme over it.
     Window,
+    /// A window's own, for a page that draws no theme over it, as a Mini
+    /// Wren's toolbar doesn't: no stronger than a themed window looks.
+    Bare,
     /// A floating panel's, clearer, so more of what is behind shows: for a
     /// window that is one panel, as a Mini Wren on the New Tab page is.
     Panel,

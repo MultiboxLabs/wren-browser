@@ -216,12 +216,13 @@ fn is_on_new_tab_page(mini_wren: MiniWren, browser: &Browser) -> Option<bool> {
 }
 
 // What shows through a Mini Wren's page: a panel's clearer blur while it is
-// the omnibox alone, which is one panel; or else a window's.
+// the omnibox alone, which is one panel; or else a window's, bare under its
+// toolbar.
 fn backdrop(on_new_tab_page: bool) -> Backdrop {
     if on_new_tab_page {
         Backdrop::Panel
     } else {
-        Backdrop::Window
+        Backdrop::Bare
     }
 }
 
