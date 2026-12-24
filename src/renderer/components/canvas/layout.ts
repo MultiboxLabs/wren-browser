@@ -6,6 +6,7 @@
 
 import type { CSSProperties } from "react";
 import type { TabRow } from "@/state/rows";
+import type { Exit } from "./closing";
 import type { Resize } from "./resizing";
 
 /** The gap between two columns and between two rows, in points, as the divider of a split is. */
@@ -21,14 +22,15 @@ const WIDTH_STEP = 1 / 4;
 export type Row = { id: string; at: number; tabs: number[]; starts: number[]; widths: number[] };
 
 /**
- * Room a tab's column still takes and will not, as its page takes a new width
- * (resizing.ts); below 0, room it will take and does not yet.
+ * Room a tab's column still takes and will not, as its page leaves (closing.ts) or
+ * takes a new width (resizing.ts); below 0, room it will take and does not yet.
  */
 export type Slack = { tab: number; width: number };
 
 /** A tab's place: its row's, its own along it, and whether another column is on each side of it. */
 export type Column = {
-  row: number;
+  /** Null for a page that leaves with its row, which stays where it was on the canvas. */
+  row: number | null;
   start: number;
   width: number;
   before: boolean;
@@ -37,6 +39,8 @@ export type Column = {
   slack: Slack[];
   /** Its page is taking a new width: this one. */
   resize?: Resize;
+  /** Its page leaves, squeezed toward this side. */
+  leaves?: { tab: number; toward: Exit["toward"] };
 };
 
 export function layOut({ id, tabs, widths }: TabRow, at: number): Row {
@@ -45,9 +49,10 @@ export function layOut({ id, tabs, widths }: TabRow, at: number): Row {
   return { id, at, tabs, starts, widths: laid };
 }
 
-/** The columns of a row's tabs, by tab. */
-export function columnsOf(row: Row, resizes: readonly Resize[]): [number, Column][] {
-  return row.tabs.map((tab, at): [number, Column] => [
+/** The columns of a row's tabs, and of those that leave it, by tab. */
+export function columnsOf(row: Row, exits: readonly Exit[], resizes: readonly Resize[]): [number, Column][] {
+  const leaving = exits.filter((exit) => exit.row === row.id);
+  const columns = row.tabs.map((tab, at): [number, Column] => [
     tab,
     {
       row: row.at,
@@ -55,13 +60,35 @@ export function columnsOf(row: Row, resizes: readonly Resize[]): [number, Column
       width: row.widths[at],
       before: at > 0,
       after: at < row.tabs.length - 1,
-      slack: resizes
-        .filter((resize) => row.tabs.slice(0, at).includes(resize.tab))
-        .map(({ tab, extra }) => ({ tab, width: extra })),
+      slack: [
+        ...leaving.filter(({ closesUp, before }) => closesUp && before <= at),
+        ...resizes
+          .filter((resize) => row.tabs.slice(0, at).includes(resize.tab))
+          .map(({ tab, extra }) => ({ tab, width: extra }))
+      ],
       resize: resizes.find((resize) => resize.tab === tab)
     }
   ]);
+  const closed = leaving.map((exit, index): [number, Column] => [
+    exit.tab,
+    {
+      row: row.at,
+      start: exit.closesUp ? (row.starts[exit.before] ?? lengthOf(row)) : exit.start,
+      width: exit.width,
+      before: false,
+      after: false,
+      slack: exit.closesUp ? leaving.slice(0, index).filter(({ closesUp }) => closesUp) : [],
+      leaves: exit
+    }
+  ]);
+  return [...columns, ...closed];
 }
+
+/** The column of a page whose row has gone with it. */
+export const strayColumn = (exit: Exit): [number, Column] => [
+  exit.tab,
+  { row: null, start: exit.start, width: exit.width, before: false, after: false, slack: [], leaves: exit }
+];
 
 /** A page's width a step narrower (`by` -1) or wider (1), between a step and all of the room. */
 export const stepWidth = (width: number, by: number) =>
@@ -129,16 +156,28 @@ export function canvasClip(sliding: boolean) {
  * points, so a page keeps its size to the pixel as the canvas moves, and is
  * never laid out again; the width is rounded down, so the last never reaches
  * past the room. It is placed by `left` and `top`, not a transform, as a tab's
- * page follows its element's box.
+ * page follows its element's box. A page that leaves has none in its box any
+ * more, and is squeezed by a transform, fading only as it is nearly gone.
  */
-export function columnStyle({ row, start, width, slack, resize }: Column): CSSProperties {
+export function columnStyle({ row, start, width, slack, resize, leaves }: Column): CSSProperties {
   const room = slack.map(({ tab, width }) => ` + ${width} * var(${leftOf(tab)}, 0)`).join("");
   const own = resize ? `(${width} + ${resize.extra} * var(${leftOf(resize.tab)}, 0))` : width;
-  return {
-    top: whole(share(`(${row} - var(${ROW}, 0))`), "nearest"),
+  const scrolled = row === null ? "" : ` - var(${scrollOf(row)}, 0)`;
+  const box: CSSProperties = {
+    top: row === null ? 0 : whole(share(`(${row} - var(${ROW}, 0))`), "nearest"),
     height: "100%",
-    left: whole(share(`(${start}${room} - var(${scrollOf(row)}, 0))`), "nearest"),
+    left: whole(share(`(${start}${room}${scrolled})`), "nearest"),
     width: whole(`${share(own)} - ${GAP}px`, "down")
+  };
+  if (!leaves) return box;
+  const left = `var(${leftOf(leaves.tab)}, 0)`;
+  return {
+    ...box,
+    transform: `scaleX(${left})`,
+    transformOrigin: leaves.toward,
+    opacity: `calc(${left} * 5)`,
+    zIndex: 1,
+    pointerEvents: "none"
   };
 }
 

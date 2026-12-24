@@ -25,7 +25,7 @@ import type { Canvas } from "@/components/canvas/canvas";
 import { type Column, columnStyle, heldPage } from "@/components/canvas/layout";
 import { useHeldPage } from "@/components/canvas/resizing";
 import { CanvasScrollbar } from "@/components/canvas/scrollbar";
-import { useClosingPeek } from "@/components/peek/closing";
+import { useClosePicture, useClosingPeek } from "@/components/peek/closing";
 import { PEEK_FRAME, PeekCover } from "@/components/peek/peek";
 import { Button } from "@/components/ui/button";
 import { ResizeHandle } from "@/components/ui/resize-handle";
@@ -141,6 +141,9 @@ export function TabView({
   // Every peek across the window's spaces, the hidden ones too, and the one
   // that has just closed.
   const { peekTabs, peekBehind } = peekPlaces(bare ? [] : closing.peeks, splitByTab);
+  // Those that have closed too, while their pages leave the canvas, in the same
+  // order as the rest, so that no element moves.
+  const slots = canvas?.kept.length ? [...new Set([...tabIds, ...canvas.kept])].sort((a, b) => a - b) : tabIds;
 
   return (
     // `isolate` keeps the peek's layers (`z-1` to `z-3`) ordered among the
@@ -153,7 +156,7 @@ export function TabView({
     >
       {/* Under the tabs, as the page's frame slides over it. */}
       <DropHalf preview={preview} halfOf={halfOf} layer="hole" />
-      {tabIds.map((id) => {
+      {slots.map((id) => {
         const inFront = id === shownPeek?.tab;
         const visible = fullScreen
           ? id === active
@@ -208,6 +211,7 @@ export function TabView({
             splitRatio={ratio}
             previewHalf={previewHalf}
             onOpenCommandBar={visible && bar ? onOpenCommandBar : undefined}
+            onPictured={canvas?.pictured}
             onResized={canvas?.resized}
           />
         );
@@ -252,7 +256,7 @@ export function TabView({
         />
       )}
       <DropHalf preview={preview} halfOf={halfOf} layer="card" />
-      {active === null && <div className={cn("no-drag absolute inset-0", bare ? "bg-card" : "card empty")} />}
+      {active === null && !row && <div className={cn("no-drag absolute inset-0", bare ? "bg-card" : "card empty")} />}
     </motion.div>
   );
 }
@@ -437,6 +441,7 @@ const TabSlot = memo(function TabSlot({
   splitRatio,
   previewHalf,
   onOpenCommandBar,
+  onPictured,
   onResized
 }: {
   id: number;
@@ -469,6 +474,8 @@ const TabSlot = memo(function TabSlot({
   previewHalf?: Half;
   /** With it, the page has its address bar atop it, whose address opens this. */
   onOpenCommandBar?: () => void;
+  /** Its tab has closed, on the canvas, and it shows its page's last frame, if there is one. */
+  onPictured?: (tab: number) => void;
   /** Its page has drawn at the width it is held at as its column takes a new one. */
   onResized?: (tab: number) => void;
 }) {
@@ -489,6 +496,17 @@ const TabSlot = memo(function TabSlot({
       : column
         ? columnStyle(column)
         : slotStyle(splitSide, splitStacked, splitRatio)) ?? frame;
+  // On the canvas, its page's last frame as its tab closes, drawn in the page's
+  // place while the slot leaves (canvas/closing.ts).
+  const [lastFrame, setLastFrame] = useState<ImageBitmap | null>(null);
+  useClosePicture(
+    slot,
+    (picture) => {
+      setLastFrame(picture);
+      onPictured?.(id);
+    },
+    column !== undefined && !inFront
+  );
   useHeldPage(slot, column?.resize, () => onResized?.(id));
   const frameClass = hidden ? "" : surface === "fullScreen" ? "bg-black" : surface === "bare" ? "bg-card" : "card";
   return (
@@ -552,6 +570,7 @@ const TabSlot = memo(function TabSlot({
             style={column?.resize && heldPage(column.resize)}
             className="absolute inset-0 block rounded-[inherit]"
           />
+          {lastFrame && <LastFrame picture={lastFrame} />}
           {!hidden && <TabOverlays id={id} surface={surface} line={inFront} />}
           {!hidden && active && <FindBar tab={id} />}
         </div>
@@ -564,6 +583,27 @@ const TabSlot = memo(function TabSlot({
     </div>
   );
 });
+
+// Drawn once, and then let go of, as it holds GPU memory until it is.
+function LastFrame({ picture }: { picture: ImageBitmap }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const drawn = useRef(false);
+  useLayoutEffect(() => {
+    if (drawn.current) return;
+    drawn.current = true;
+    canvas.current?.getContext("2d")?.drawImage(picture, 0, 0);
+    picture.close();
+  }, []);
+  return (
+    <canvas
+      ref={canvas}
+      aria-hidden
+      width={picture.width}
+      height={picture.height}
+      className="absolute inset-0 size-full rounded-[inherit]"
+    />
+  );
+}
 
 function TabLoadingBar({ id }: { id: number }) {
   const margins = useWindowMargins();

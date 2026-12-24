@@ -2,8 +2,9 @@
 // rows as rows of pages, one above another (layout.ts). The row of the active tab
 // shows, and the canvas slides to it from the row that did (slide.ts). A row is
 // scrolled to show the active tab whole as it becomes active, and is otherwise
-// where its scrollbar (scrollbar.tsx) puts it, or where it was left. A page that
-// is resized is seen to take its new width (resizing.ts).
+// where its scrollbar (scrollbar.tsx) puts it, or where it was left. A page whose
+// tab closes is seen to leave it (closing.ts), and one resized to take its new
+// width (resizing.ts).
 //
 // Here is only where the pages go. The elements they are in are tab-view.tsx's,
 // the same ones in every layout, so none is made anew as the layout changes.
@@ -21,6 +22,7 @@ import { browser, canvas, type CanvasStep, hasApp } from "@/ipc";
 import { useTabShape } from "@/state/browser";
 import { logFailure } from "@/utils/log";
 import { prefersReducedMotion } from "@/utils/motion";
+import { useClosing } from "./closing";
 import {
   canvasClip,
   type Column,
@@ -35,6 +37,7 @@ import {
   type Sight,
   sightAt,
   stepWidth,
+  strayColumn,
   withinEnds
 } from "./layout";
 import { RESIZE, useResizing } from "./resizing";
@@ -68,6 +71,10 @@ export type Canvas = {
   drawn: ReadonlySet<number>;
   /** Those of the row that shows that are in sight: any other's shadow and glow would show in the gap at the canvas's sides. */
   inSight: ReadonlySet<number>;
+  /** The tabs that have closed and whose slots stay until their pages have left. */
+  kept: number[];
+  /** A closed tab's slot has its picture, or none came. */
+  pictured: (tab: number) => void;
   /** A tab's page has drawn at the width its resize holds it at. */
   resized: (tab: number) => void;
   /** Scrolls the row to `offset` at once, or to its end before it. */
@@ -76,9 +83,9 @@ export type Canvas = {
   reveal: (tab: number) => void;
 };
 
-/** The canvas, showing the row of `shown`, the tab laid out as the window's; null for none, as in a window with a sidebar. */
-export function useCanvas(shown: number | null): Canvas {
-  const { space, rows: tabRows } = useTabShape();
+/** The canvas, showing the row of `active`, the tab laid out as the window's; null for none, as in a window with a sidebar. */
+export function useCanvas(active: number | null): Canvas {
+  const shape = useTabShape();
   const [scrolls] = useState(() => new Scrolls());
   // The columns in sight, not how far the row is scrolled, so that what draws
   // the canvas is drawn again only as a column comes or goes.
@@ -87,6 +94,11 @@ export function useCanvas(shown: number | null): Canvas {
     const now = sightAt(row, offset);
     setSight((was) => (was.first === now.first && was.last === now.last ? was : now));
   };
+  const closing = useClosing({ space: shape.space, rows: shape.rows, tab: active }, sight, (row) =>
+    scrolls.of(row).get()
+  );
+  const { leaving } = closing;
+  const { space, rows: tabRows, tab: shown } = closing.shown;
   const rows = useMemo(
     () => tabRows.map((row, at): ScrolledRow => ({ ...layOut(row, at), scroll: scrolls.of(row.id) })),
     [tabRows]
@@ -94,7 +106,14 @@ export function useCanvas(shown: number | null): Canvas {
   const row = (shown !== null && rows.find(({ tabs }) => tabs.includes(shown))) || null;
   const at = row && shown !== null ? row.tabs.indexOf(shown) : -1;
   const { resizing, waiting, begin } = useResizing(row);
-  const columns = useMemo(() => new Map(rows.flatMap((row) => columnsOf(row, resizing))), [rows, resizing]);
+  const columns = useMemo(
+    () =>
+      new Map([
+        ...rows.flatMap((row) => columnsOf(row, leaving, resizing)),
+        ...leaving.filter(({ row }) => row === null).map(strayColumn)
+      ]),
+    [rows, leaving, resizing]
+  );
   const { place, span } = useRowSlide(space, row, rows);
 
   const unscrolled = useMotionValue(0);
@@ -149,19 +168,22 @@ export function useCanvas(shown: number | null): Canvas {
   const drawn = [
     ...passed.flatMap((each) => drawnIn(each, sightAt(each, each.scroll.get()))),
     // The active one too, before the row has scrolled to it.
-    ...(row && shown !== null ? [...drawnIn(row, sight), shown] : [])
+    ...(row && shown !== null ? [...drawnIn(row, sight), shown] : []),
+    ...leaving.map(({ tab }) => tab).filter((tab) => columns.has(tab))
   ];
   return {
     row,
     style: {
       [ROW]: place,
       ...Object.fromEntries(rows.map(({ at, scroll }) => [scrollOf(at), scroll])),
-      ...Object.fromEntries(resizing.map(({ tab, left }) => [leftOf(tab), left])),
+      ...Object.fromEntries([...resizing, ...leaving].map(({ tab, left }) => [leftOf(tab), left])),
       clipPath: row ? canvasClip(span !== null) : "none"
     } as MotionStyle,
     columns,
     drawn: new Set(drawn),
     inSight: new Set(row?.tabs.slice(sight.first, sight.last + 1)),
+    kept: closing.kept,
+    pictured: closing.pictured,
     resized: (tab) => {
       if (begin(tab) && row) glide(row, at, RESIZE);
     },

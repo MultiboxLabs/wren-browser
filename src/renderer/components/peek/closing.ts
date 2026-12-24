@@ -29,12 +29,17 @@ const closingUntaken = new WeakMap<HTMLWrenViewElement, (event: WrenViewCloseEve
  * Calls `closed` with the picture of its last frame that the <wren-view> in
  * `card` gives as its tab closes, however it closes; it takes the picture,
  * and closes it once drawn. A picture that comes after this is no longer
- * used is closed as it comes.
+ * used is closed as it comes. Not `enabled`, it asks for none: a picture costs
+ * a copy of the page as its tab closes.
  */
-export function useClosePicture(card: RefObject<HTMLElement | null>, closed: (picture: ImageBitmap | null) => void) {
+export function useClosePicture(
+  card: RefObject<HTMLElement | null>,
+  closed: (picture: ImageBitmap | null) => void,
+  enabled = true
+) {
   const take = useEffectEvent((event: WrenViewCloseEvent) => closed(event.picture));
   useLayoutEffect(() => {
-    const element = card.current?.querySelector("wren-view");
+    const element = enabled && card.current?.querySelector("wren-view");
     if (!element) return;
     const untaken = closingUntaken.get(element);
     if (untaken) element.removeEventListener("wrenviewclose", untaken);
@@ -48,7 +53,7 @@ export function useClosePicture(card: RefObject<HTMLElement | null>, closed: (pi
       closingUntaken.set(element, closeUntaken);
       element.addEventListener("wrenviewclose", closeUntaken, { once: true });
     };
-  }, [card]);
+  }, [card, enabled]);
 }
 
 /**
