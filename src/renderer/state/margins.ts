@@ -1,6 +1,6 @@
 // Whether the window leaves a gap round the page, as Window Margins in
 // Settings says (db/settings.rs). Off, the page fills the window
-// (pages/ui/app.tsx).
+// (pages/ui/view-area.tsx).
 
 import { createContext, useContext } from "react";
 import { useWindowSetting } from "./window-setting";

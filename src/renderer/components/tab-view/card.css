@@ -4,8 +4,8 @@
    text on the window itself.
 
    Its corners follow the window's own (`--radius-card`), less the gap round
-   the page (`--page-inset`, pages/ui/app.tsx), so the two curves run side
-   by side; with margins, they stay so in full screen and maximised, as the
+   the page (`--page-inset`, pages/ui/view-area.tsx), so the two curves run
+   side by side; with margins, they stay so in full screen and maximised, as the
    card still stands in from the edges. With Window Margins off, they are
    the window's, but a peek's card, which stands in from the edges, keeps
    the corners it has with margins. Its edge and a shadow, faint close to it
@@ -29,7 +29,8 @@
 /* The edge and shadow are set as values, so each case below changes only the
    one it differs in. With Window Margins off the shadow is wide, to rest the
    card on the window, and with them on it is tighter, as the gap round the
-   page leaves room for the card to stand apart. */
+   page leaves room for the card to stand apart: `data-cards-apart`, on the
+   page's box, says so. The gap itself is that box's padding. */
 .card {
   --fg: var(--glyph);
   --card-edge-width: 1px;
@@ -53,17 +54,17 @@
   clip-path: inset(var(--clip-top) var(--clip-right) var(--clip-bottom) var(--clip-left));
 }
 
-[data-window-margins] .card {
+[data-cards-apart] .card {
   --card-edge-width: 0.5px;
   --card-lift: 0 1px 9px rgb(0 0 0 / 0.18);
 }
 
-[data-window-margins] .card,
+[data-cards-apart] .card,
 .card[data-peek] {
   border-radius: max(var(--card-margin-corner), calc(var(--window-corner-restored) - var(--page-inset, 0px)));
 }
 
-:root[data-scheme="dark"] [data-window-margins] .card {
+:root[data-scheme="dark"] [data-cards-apart] .card {
   --card-edge: rgb(0 0 0 / 0.25);
 }
 
@@ -111,8 +112,8 @@
 
 /* The cards make way for the caption bar that hides by itself
    (window/auto-hide-caption.ts). `--page-lowered`, on the page's box
-   (pages/ui/app.tsx), is how far down it puts their tops. A tab's slot keeps
-   its place and lowers its card by `--card-down`, which is less by how far
+   (pages/ui/view-area.tsx), is how far down it puts their tops. A tab's slot
+   keeps its place and lowers its card by `--card-down`, which is less by how far
    down in the box the slot is already (`--slot-top`: a peek's, or the lower
    half's of a split). The page's element reaches as far down past its card,
    so the page goes down with the card at the size it has, its bottom clipped,

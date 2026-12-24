@@ -25,7 +25,11 @@ import { onTitleBarContextMenu, WindowControls } from "./window-controls";
 // (40px) Windows caption controls on the right.
 export function WindowsCaptionBar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
-    <header onContextMenu={onTitleBarContextMenu} className="drag flex h-10 shrink-0 items-center gap-1 pl-1.5">
+    <header
+      id="top-bar"
+      onContextMenu={onTitleBarContextMenu}
+      className="drag flex h-10 shrink-0 items-center gap-1 pl-1.5"
+    >
       <WindowsBarButtons open={open} onToggle={onToggle} />
       <div className="flex-1" />
       <WindowControls className="h-full" />
@@ -54,6 +58,7 @@ export function AutoHideCaptionBar({ caption }: { caption: AutoHideCaption }) {
       )}
       {present && (
         <motion.header
+          id="top-bar"
           onContextMenu={onTitleBarContextMenu}
           onPointerLeave={leave}
           style={{ left, height: CAPTION_HEIGHT, clipPath }}

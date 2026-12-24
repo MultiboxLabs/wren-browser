@@ -30,12 +30,12 @@
    margins. The canvas draws the shadow, its widest if it has more than one,
    under the card on its way (motion.ts). */
 :root .card[data-peek],
-:root [data-window-margins] .card[data-peek] {
+:root [data-cards-apart] .card[data-peek] {
   --card-edge: transparent;
   --card-lift: 0 6px 24px rgb(0 0 0 / 0.35);
 }
 :root[data-system-scheme="dark"] .card[data-peek],
-:root[data-system-scheme="dark"] [data-window-margins] .card[data-peek] {
+:root[data-system-scheme="dark"] [data-cards-apart] .card[data-peek] {
   --card-edge: rgb(0 0 0 / 0.5);
   --card-lift: 0 12px 36px rgb(0 0 0 / 0.65);
 }

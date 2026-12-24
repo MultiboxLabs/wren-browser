@@ -7,8 +7,8 @@
 // It is made hard to do by chance. The edge is a strip at each side of the
 // sidebar, which reaches a little past it, over the room round it: its
 // padding at the window's side, and the gap to the page, which is the
-// resize handle's (pages/ui/app.tsx) and so is heard on the window. A drag
-// that starts in a strip, as a row held near its side does, is not taken
+// resize handle's (pages/ui/sidebar-zone.tsx) and so is heard on the window.
+// A drag that starts in a strip, as a row held near its side does, is not taken
 // there until it has left it. The drag must stay in the strip a moment
 // (`HOLD_MS`), and nothing moves while it waits, so a drag that only passes
 // the edge on its way to the page leaves the sidebar still.

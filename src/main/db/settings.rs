@@ -46,7 +46,7 @@ pub struct Settings {
     /// (profiles/filling.rs).
     pub autofill: bool,
     /// A gap is left round the page, between it and the window's edges; off,
-    /// the page fills the window (pages/ui/app.tsx).
+    /// the page fills the window (pages/ui/view-area.tsx).
     pub window_margins: bool,
     /// The top bar Wren draws on Windows hides until the window's top edge is
     /// pointed at, and its buttons but the window's own are in the sidebar
