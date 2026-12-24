@@ -34,7 +34,9 @@ pub use self::hooks::windows_installer_hooks;
 const FEED: &str = "https://wrenbrowser.com/updates/windows-x64/";
 
 /// Points the updater at another feed, to test against one's own
-/// (docs/publishing.md, "Testing an update locally").
+/// (docs/publishing.md, "Testing an update locally"). Debug builds only, as
+/// whoever sets it chooses what a copy installs.
+#[cfg(debug_assertions)]
 const FEED_VARIABLE: &str = "WREN_UPDATE_URL";
 
 /// The first check waits until the app has started.
@@ -321,13 +323,21 @@ fn schedule(shared: &Rc<Shared>, delay: Duration) {
 // stable feed has only stable releases, and the beta feed has both. Neither
 // goes back to an older version, so leaving Beta waits for Stable to pass it.
 fn manager(options: UpdaterOptions) -> Result<UpdateManager, velopack::Error> {
-    let url = std::env::var(FEED_VARIABLE).unwrap_or_else(|_| FEED.to_owned());
+    let url = feed_url();
     let channel = if options.beta { "beta" } else { "stable" };
     let options = UpdateOptions {
         ExplicitChannel: Some(channel.to_owned()),
         ..UpdateOptions::default()
     };
     UpdateManager::new(Feed::new(&url), Some(options), None)
+}
+
+fn feed_url() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(url) = std::env::var(FEED_VARIABLE) {
+        return url;
+    }
+    FEED.to_owned()
 }
 
 /// How far a download is, from Velopack's percent.

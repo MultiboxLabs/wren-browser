@@ -273,9 +273,9 @@ sqlite3 ~/Library/Application\ Support/Wren\ Dev/wren.sqlite \
 
 ### On Windows
 
-Only a copy the installer put in place has an updater, so the test installs Wren. It is Stable, and it shares Stable's data.
+Only a copy the installer put in place has an updater, so the test installs Wren. It is Stable, and it shares Stable's data. Only a debug build reads `WREN_UPDATE_URL`, so build both versions with `--debug`.
 
-1. Build Stable with `bun run build --channel stable`, and pack it into a folder of its own with `bun run installer --output <folder>`.
+1. Build Stable with `bun run build --channel stable --debug`, and pack it into a folder of its own with `bun run installer --output <folder>`.
 2. Run the folder's `dev.multibox.wren-stable-Setup.exe`, which installs that version and opens it. Quit it.
 3. Raise `version` in `wren-app.json` and `Cargo.toml`, then build and pack again into the same folder. `vpk` adds the newer full package to the folder's `releases.stable.json`, with a delta from the older one, and replaces `Setup.exe` with the newer version's. Put both versions back afterwards.
 4. Serve the folder with `python -m http.server 8123 --bind 127.0.0.1`.
