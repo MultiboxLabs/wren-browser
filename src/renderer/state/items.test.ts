@@ -8,6 +8,7 @@ import {
   listedTabs,
   listItems,
   markIds,
+  openStacks,
   sideTitle,
   type TabItem
 } from "./items";
@@ -203,5 +204,36 @@ describe("item helpers", () => {
     };
     expect(itemTitle(unnamed, [s1, s2])).toBe("Live Title | Kept B");
     expect(itemTitle({ ...unnamed, name: "Pinned Name" }, [s1, s2])).toBe("Pinned Name");
+  });
+});
+
+describe("openStacks", () => {
+  test("keeps a group together, and shows a kept tab only while it is open here", () => {
+    const kept = (pin: number, tab: number | null, elsewhere: number | null = null): TabItem => ({
+      kind: "tab",
+      type: "pinned",
+      pin,
+      name: null,
+      lastActive: null,
+      sides: [{ tab, page: page("https://a.test", "A"), away: false, elsewhere }],
+      list: null
+    });
+    const groups: TabGroup[] = [{ id: "g1", title: "Docs", color: "blue", collapsed: true, carry: null }];
+    const listed: TabShape[] = [
+      { id: 1, group: null, split: null },
+      { id: 2, group: "g1", split: null },
+      { id: 3, group: "g1", split: null }
+    ];
+    const stacks = openStacks({
+      favorites: [kept(10, 20), kept(11, 21, 5), kept(12, null)],
+      pinned: [{ kind: "folder", pin: 13, name: "Work", open: false, items: [kept(14, 22), kept(15, null)] }],
+      tabs: listItems(listed, groups, [])
+    });
+    expect(stacks.map(({ key, tabs }) => [key, tabs.flatMap(({ sides }) => sides.map(({ tab }) => tab))])).toEqual([
+      ["pin:10", [20]],
+      ["pin:14", [22]],
+      ["tab:1", [1]],
+      ["group:g1", [2, 3]]
+    ]);
   });
 });

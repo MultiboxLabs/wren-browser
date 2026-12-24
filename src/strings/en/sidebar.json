@@ -16,6 +16,9 @@
     "pinName": "Pin Name",
     "backToPinnedUrl": "Back to Pinned URL"
   },
+  "strip": {
+    "label": "Open Tabs"
+  },
   "favourites": {
     "awayTooltip": "{title} — Double-click to go back to {host}",
     "rename": "Rename Favourite",

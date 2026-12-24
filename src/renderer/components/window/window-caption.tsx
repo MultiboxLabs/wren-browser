@@ -1,11 +1,13 @@
-// The bar across a browser window's top on Windows, which has the window's
-// buttons (window-controls.tsx): always there, with Wren's own buttons too
-// (`WindowsCaptionBar`), or, as Auto-Hide Window Top Bar in Settings says
-// (state/top-bar.ts), out only as the window's top edge is pointed at
+// The bar across a browser window's top, where it has one (state/top-bar.ts),
+// with the window's buttons: Wren's at its right on Windows
+// (window-controls.tsx), and the platform's own at its left on macOS
+// (native-buttons.ts). It is always there, with Wren's own buttons too where
+// there is a sidebar (`CaptionBar`), or, as Auto-Hide Window Top Bar in
+// Settings says, out only as the window's top edge is pointed at
 // (`AutoHideCaptionBar`), with Wren's in the sidebar's top row.
 
 import { motion, useTransform } from "motion/react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Navigation } from "@/components/address/navigation";
 import { SidebarIcon, WrenMark } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button";
@@ -15,22 +17,28 @@ import { useAddressBar } from "@/state/address-bar";
 import { useTab, useTabShape } from "@/state/browser";
 import { useShortcut } from "@/state/shortcuts";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
+import { hasNativeWindowButtons } from "@/utils/platform";
 import { withKeys } from "@/utils/shortcut";
 import { type AutoHideCaption, CAPTION_HEIGHT } from "./auto-hide-caption";
 import { onTitleBarContextMenu, WindowControls } from "./window-controls";
 
 // WinUI 3 caption strip (40px, matching Wren's original header row): 28px
 // buttons with equal 6px top, left, and bottom margins, with full-height
-// (40px) Windows caption controls on the right.
-export function WindowsCaptionBar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+// (40px) Windows caption controls on the right. The platform's own buttons, if
+// it has them, have their room at the left (`--window-buttons`).
+export function CaptionBar({ children }: { children?: ReactNode }) {
   return (
     <header
       id="top-bar"
       onContextMenu={onTitleBarContextMenu}
-      className="drag flex h-10 shrink-0 items-center gap-1 pl-1.5"
+      className={cn(
+        "drag flex h-10 shrink-0 items-center gap-1",
+        hasNativeWindowButtons() ? "pl-[calc(var(--window-buttons)+12px)]" : "pl-1.5"
+      )}
     >
-      <WindowsBarButtons open={open} onToggle={onToggle} />
+      {children}
       <div className="flex-1" />
       <WindowControls className="h-full" />
     </header>
@@ -77,7 +85,7 @@ export function AutoHideCaptionBar({ caption }: { caption: AutoHideCaption }) {
  * Wren's own buttons, in a row of the caller's: the Wren Menu button, which
  * shows the main menu, before the sidebar toggle and navigation controls.
  */
-export function WindowsBarButtons({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+export function BarButtons({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const addressBar = useAddressBar();
   const active = useTab(useTabShape().active);
   const toggleKeys = useShortcut("toggle-sidebar")?.keys;

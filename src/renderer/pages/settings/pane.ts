@@ -15,14 +15,16 @@ export type PaneProps = { settings: SettingsState; quitWarning: QuitWarningState
 /** A page that shows in place of the pane that opens it, under its own title, until Back. */
 export type Page = { id: string; name: string; Content: ComponentType<PaneProps> };
 
+/** What some settings' rows show only with: macOS's quit warning, and a window with a top bar or a sidebar. */
+export type SettingNeeds = { quitWarning: boolean; topBar: boolean; sidebar: boolean };
+
 /** A setting's text, as its row shows it, which the sidebar's search finds a pane by. */
 type PaneSetting = {
   name: string;
   about?: string;
   options?: { label: string }[];
-  quitWarningOnly?: boolean;
-  /** Its row shows only where Wren draws a top bar of its own, as on Windows. */
-  topBarOnly?: boolean;
+  /** Its row shows only where there is this. */
+  needs?: keyof SettingNeeds;
 };
 
 export type Pane = Page & {

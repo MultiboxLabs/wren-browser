@@ -4,7 +4,8 @@
 import { useMemo } from "react";
 import { type HoverRegion, sidebar } from "@/ipc";
 import { BEYOND, hoverBox, NO_REGIONS, useEdgeHover, useRevealEdge, useWindowExtent } from "@/state/edge-hover";
-import { floatingRight, WINDOW_BUTTONS } from "./motion";
+import { WINDOW_BUTTONS } from "@/components/window/native-buttons";
+import { floatingRight } from "./motion";
 import { hasNativeWindowButtons } from "@/utils/platform";
 
 const calls = { setRegions: sidebar.setHoverRegions, onHovered: sidebar.onHovered };

@@ -13,13 +13,13 @@ import { Shelf, useShelf } from "@/components/downloads/shelf";
 import { LibraryIcon, SidebarIcon } from "@/components/icons/icons";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { Button } from "@/components/ui/button";
-import { WindowsBarButtons } from "@/components/window/window-caption";
+import { BarButtons } from "@/components/window/window-caption";
 import { onTitleBarContextMenu } from "@/components/window/window-controls";
 import { useAddressBar } from "@/state/address-bar";
 import { BrowserOfSpace, useClearMarks, useNoneSelected, useTab, useTabShape } from "@/state/browser";
 import { useDownloadIndicator } from "@/state/downloads";
 import { useItems } from "@/state/items";
-import { usePins } from "@/state/pins";
+import { usePinsOf } from "@/state/pins";
 import { type SettingsState, useSettings } from "@/state/settings";
 import { useShortcut } from "@/state/shortcuts";
 import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/state/space";
@@ -345,7 +345,7 @@ export function Sidebar({
       {topBar === "autoHide" && (
         // As far in from the window's edge as in the caption bar.
         <div onContextMenu={onTitleBarContextMenu} className="-ml-0.5 flex h-10 shrink-0 items-center gap-1">
-          <WindowsBarButtons open={open} onToggle={onToggle} />
+          <BarButtons open={open} onToggle={onToggle} />
         </div>
       )}
 
@@ -456,8 +456,7 @@ function SpaceContent({ omnibox, address, settings, shown, marked }: SpaceConten
   const { active, ready } = useTabShape();
   const current = useTab(active);
   const addressBar = useAddressBar();
-  // A window on a profile shows its favourites; a made-up space has none.
-  const pins = usePins(profile ? null : space.id > 0 ? space.id : undefined);
+  const pins = usePinsOf(space, profile);
   const items = useItems(pins.favorites, pins.pinned);
   const marking = useSpaceMarking(items);
   const { actions, dialog } = useItemActions(pins.setFolderOpen, marking);

@@ -4,12 +4,17 @@
 
 import { KeyIcon, ShieldIcon } from "@/components/icons/option-icons";
 import type { Channel } from "@/ipc";
-import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions, updateChannels } from "@/state/settings";
+import {
+  addressBarOptions,
+  archiveAfterOptions,
+  layoutModeOptions,
+  linksFromAppsOptions,
+  updateChannels
+} from "@/state/settings";
 import { preferenceOptions, SHORTCUT_GROUPS } from "@/state/shortcuts";
 import { strings } from "@/strings";
-import { hasNativeWindowButtons } from "@/utils/platform";
 import { aboutLinks, acknowledgementGroups } from "./links";
-import type { Pane } from "./pane";
+import type { Pane, SettingNeeds } from "./pane";
 import {
   AboutIcon,
   AppearanceIcon,
@@ -41,7 +46,7 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
           strings.settings.defaultBrowser,
           { name: strings.settings.defaultBrowser.makeDefault },
           { ...strings.settings.openUrlsIn, options: linksFromAppsOptions },
-          { name: strings.menus.app.warnBeforeQuitting, quitWarningOnly: true },
+          { name: strings.menus.app.warnBeforeQuitting, needs: "quitWarning" },
           { name: strings.settings.updates.title },
           { name: strings.menus.app.checkForUpdates },
           { name: strings.settings.updateChannel.name, options: updateChannels },
@@ -54,13 +59,14 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Icon: AppearanceIcon,
         Content: AppearancePane,
         settings: [
+          { name: strings.settings.layoutMode.name, options: layoutModeOptions },
           strings.settings.windowMargins,
-          { ...strings.settings.windowsAutoHideTopbar, topBarOnly: true },
+          { ...strings.settings.autoHideTopBar, needs: "topBar" },
           {
             name: strings.settings.windowRadiusOffset.name,
             about: strings.settings.windowRadiusOffset.about({ radius: "" })
           },
-          { name: strings.settings.addressBar.name, options: addressBarOptions },
+          { name: strings.settings.addressBar.name, options: addressBarOptions, needs: "sidebar" },
           strings.settings.matchPageColour
         ]
       },
@@ -155,20 +161,13 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
 ];
 
 /** Keep a whole section when its heading matches, and omit empty sections. */
-export function searchSettings(
-  query: string,
-  channel: Channel | undefined,
-  hasQuitWarning = true,
-  hasTopBar = !hasNativeWindowButtons()
-) {
+export function searchSettings(query: string, channel: Channel | undefined, has: SettingNeeds) {
   const search = query.trim().toLowerCase();
   const sections = SECTIONS.map(({ label, panes }) => {
     const all = !search || label?.toLowerCase().includes(search);
     return {
       label,
-      panes: panes.filter(
-        (pane) => (!pane.devOnly || channel === "dev") && (all || finds(pane, search, hasQuitWarning, hasTopBar))
-      )
+      panes: panes.filter((pane) => (!pane.devOnly || channel === "dev") && (all || finds(pane, search, has)))
     };
   }).filter(({ panes }) => panes.length > 0);
   const matchesMore = search.length > 0 && strings.settings.moreSettings.name.toLowerCase().includes(search);
@@ -176,14 +175,13 @@ export function searchSettings(
 }
 
 /** Searches a pane and its settings, including the choices hidden in menus. */
-function finds(pane: Pane, query: string, hasQuitWarning: boolean, hasTopBar: boolean) {
+function finds(pane: Pane, query: string, has: SettingNeeds) {
   const matches = (text: string) => text.toLowerCase().includes(query);
   return (
     matches(pane.name) ||
     pane.settings.some(
-      ({ name, about, options, quitWarningOnly, topBarOnly }) =>
-        (!quitWarningOnly || hasQuitWarning) &&
-        (!topBarOnly || hasTopBar) &&
+      ({ name, about, options, needs }) =>
+        (!needs || has[needs]) &&
         (matches(name) || (about && matches(about)) || options?.some(({ label }) => matches(label)))
     )
   );

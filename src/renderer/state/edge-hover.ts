@@ -47,6 +47,14 @@ export function useEdgeHover(calls: HoverCalls, regions: HoverRegions) {
     };
   }, [regions]);
 
+  // Gone, nothing is left for the pointer to bring out.
+  useEffect(
+    () => () => {
+      if (hasApp) calls.setRegions(NO_REGIONS).catch(logFailure);
+    },
+    []
+  );
+
   return {
     over,
     /** The pointer came over it or the edge, by the page's own events (no app only). */

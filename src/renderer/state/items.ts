@@ -180,6 +180,28 @@ export function buildItems({
   };
 }
 
+/** Open tab items that belong together: a group's, or one alone, a split being one. `key` is that of what holds them (`itemKey`). */
+export type Stack = { key: string; tabs: TabItem[] };
+
+/**
+ * The tabs open in a space's Browser, in the sidebar's order: a kept tab only
+ * while it is open there, wherever its folder is, and then the list's.
+ */
+export function openStacks({ favorites, pinned, tabs }: Items): Stack[] {
+  const alone = (item: TabItem): Stack => ({ key: itemKey(item), tabs: [item] });
+  const kept = (items: Item[]): Stack[] =>
+    items.flatMap((item) => {
+      if (item.kind === "folder") return kept(item.items);
+      if (item.kind === "group") return [];
+      return item.sides.some((side) => side.tab !== null && side.elsewhere === null) ? [alone(item)] : [];
+    });
+  const listed = tabs.flatMap((item) => {
+    if (item.kind === "folder") return [];
+    return item.kind === "group" ? [{ key: itemKey(item), tabs: item.items }] : [alone(item)];
+  });
+  return [...kept(favorites), ...kept(pinned), ...listed];
+}
+
 /**
  * The items of the space whose Browser is around what calls it
  * (`BrowserOfSpace`), from its favourites and pins as they were read.

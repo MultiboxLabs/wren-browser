@@ -1,17 +1,26 @@
 // Where the page's address shows, as Address Bar in Settings says
 // (db/settings.rs): atop the sidebar, or atop the page, in its card
-// (components/tab-view/tab-view.tsx), the active side's in a split. Chromium's
-// bubbles hang off it, and the omnibox for the active tab opens over it.
-// Atop the page, Match Page Colour says whether it takes the page's colour.
+// (components/tab-view/tab-view.tsx), the active side's in a split. With no
+// sidebar, as in a stack, it is always atop the page. Chromium's bubbles hang
+// off it, and the omnibox for the active tab opens over it. Atop the page,
+// Match Page Colour says whether it takes the page's colour.
 
 import { createContext, useContext } from "react";
-import type { AddressBar } from "@/ipc";
+import type { AddressBar, LayoutMode } from "@/ipc";
+import { hasSidebar } from "./layout-mode";
 import { useWindowSetting } from "./window-setting";
 
-/** The setting, read and followed: undefined until the app says, and the sidebar with no app. */
-export const useAddressBarSetting = () => useWindowSetting("addressBar", "sidebar");
+/** Where the address shows in a window laid out as `layout`, for the user's `choice`, which only one with a sidebar has. */
+export const addressBarFor = (layout: LayoutMode, choice: AddressBar): AddressBar =>
+  hasSidebar(layout) ? choice : "top";
 
-/** The window's setting, to everything in it. */
+/** The place as the settings say, read and followed: undefined until the app says. */
+export function useAddressBarSetting(layout: LayoutMode | undefined): AddressBar | undefined {
+  const choice = useWindowSetting("addressBar", "sidebar");
+  return layout === undefined || choice === undefined ? undefined : addressBarFor(layout, choice);
+}
+
+/** The window's, to everything in it. */
 export const AddressBarContext = createContext<AddressBar>("sidebar");
 
 /** Where the page's address shows. */

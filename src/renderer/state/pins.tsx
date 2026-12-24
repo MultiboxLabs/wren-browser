@@ -6,8 +6,8 @@
 // kept, without reading anything again.
 
 import { createContext, type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { hasApp, type Pin, type PinFolder, type Pins, type PinUsed, pins as pinsIpc } from "@/ipc";
-import { useSpace } from "./space";
+import { hasApp, type Pin, type PinFolder, type Pins, type PinUsed, pins as pinsIpc, type WindowProfile } from "@/ipc";
+import { type Space, useSpace } from "./space";
 
 const NONE: Pins = { favorites: [], pinned: [] };
 
@@ -160,3 +160,7 @@ export function usePins(space: Owner | undefined) {
   };
   return { ...(shown ?? NONE), read: shown !== undefined, setFolderOpen };
 }
+
+/** The pins a window draws for `space`: on a `profile`, its favourites; and none for a made-up space. */
+export const usePinsOf = (space: Space, profile: WindowProfile | null) =>
+  usePins(profile ? null : space.id > 0 ? space.id : undefined);

@@ -5,7 +5,7 @@
 // width, kept between runs, and whether the Library is open in its place.
 
 import { useEffect, useState } from "react";
-import { downloads, hasApp, menu, type SidebarState } from "@/ipc";
+import { downloads, hasApp, menu } from "@/ipc";
 import { useAddressBar } from "@/state/address-bar";
 import { useShowing, useTabShape } from "@/state/browser";
 import { useSpace } from "@/state/space";
@@ -14,7 +14,7 @@ import type { LibraryReveal } from "@/components/library/library";
 import { LIBRARY_RAIL, useLibraryMotion } from "@/components/library/motion";
 import { useSidebarHover } from "./hover";
 import { type Presentation, rightEdge, useSidebarMotion, useWindowButtons } from "./motion";
-import { useSaveSidebar } from "./state";
+import type { SavedSidebar } from "./state";
 
 /** The docked sidebar's width, its left padding in it. */
 export const SIDEBAR_WIDTH = { min: 240, max: 480, initial: 320 };
@@ -25,7 +25,11 @@ export const SIDEBAR_WIDTH = { min: 240, max: 480, initial: 320 };
  * not: it opens there while the sidebar is away, and leaves it away.
  * `pageFullScreen`: a page has the window, and nothing brings it out.
  */
-export function useSidebarPresentation(saved: SidebarState | null, omniboxOnAddress: boolean, pageFullScreen: boolean) {
+export function useSidebarPresentation(
+  { state: saved, save }: SavedSidebar,
+  omniboxOnAddress: boolean,
+  pageFullScreen: boolean
+) {
   // Docked beside the page, or floating over it: the user's choice, kept
   // between runs. Only floating is it ever away.
   const [docked, setDocked] = useState(saved?.open !== false);
@@ -33,7 +37,6 @@ export function useSidebarPresentation(saved: SidebarState | null, omniboxOnAddr
     Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, saved?.width ?? SIDEBAR_WIDTH.initial))
   );
   // The width, once the drag that sets it is over.
-  const save = useSaveSidebar(saved);
   useEffect(() => save({ open: docked, width }), [docked]);
   const toggle = () => setDocked((docked) => !docked);
   useEffect(() => (hasApp ? menu.onToggleSidebar(toggle) : undefined), []);

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { WINDOW_BUTTONS } from "@/components/window/native-buttons";
 import { revealRegions } from "./hover";
-import { WINDOW_BUTTONS } from "./motion";
 
 describe("revealRegions", () => {
   test("includes the left edge and top-left button strip when native window buttons are present", () => {

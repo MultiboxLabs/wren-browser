@@ -1,21 +1,12 @@
 // How the sidebar moves between the ways it is shown.
 
-import {
-  animate,
-  cancelFrame,
-  frame,
-  type MotionValue,
-  useMotionValue,
-  useReducedMotion,
-  useTransform
-} from "motion/react";
+import { animate, type MotionValue, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect } from "react";
-import { appWindow, hasApp } from "@/ipc";
 import { pageInset, useWindowMargins } from "@/state/margins";
 import { useTopBar } from "@/state/top-bar";
+import { placeNativeButtons, WINDOW_BUTTONS } from "@/components/window/native-buttons";
 import { LIBRARY_RAIL, type LibraryMotion, windowButtonsShift } from "@/components/library/motion";
 import { EASE_SLIDE } from "@/utils/motion";
-import { hasNativeWindowButtons } from "@/utils/platform";
 
 /**
  * How the sidebar is shown: docked beside the page (anchored), or, as it
@@ -30,8 +21,6 @@ export const FLOATING_INSET = 5;
 // The sidebar's padding: left of its content, right of it as it floats, and
 // the gap after it to the page as it is docked.
 const PADDING = 8;
-/** The window's buttons, in the sidebar's top row: how far in from its top left, and how wide. */
-export const WINDOW_BUTTONS = { inset: 13, width: 72 };
 // How far the floating sidebar's shadow reaches past it, to slide it out too.
 const SHADOW_REACH = 32;
 // Brisk enough to use all day: most of the way there at once, settled in
@@ -102,7 +91,7 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
   const railWidth = useTransform(() => Math.round(LIBRARY_RAIL * rail.get()));
   const shownWidth = useTransform(() => sidebarWidth.get() + railWidth.get());
   const floatingInset = useTransform(() => FLOATING_INSET * floating.get());
-  // Where a caption bar sits above the content area (Windows), no toolbar row
+  // Where a fixed top bar sits above the content area, no toolbar row
   // keeps the content off the panel's top, so the panel starts above it, by
   // as much as it pads its sides. It floats FLOATING_INSET above the page, to
   // mirror its overhang past the page's left and bottom edges while staying
@@ -157,19 +146,13 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
  * beside its search field. They go over to the rail as it opens; as it closes,
  * they go out with the rail, and come back on the sidebar's content.
  *
- * They are the window's, drawn by the app, while the page is drawn by
- * Chromium a frame later than it is made. So each frame's place is worked
- * out once the frame is (not as each value it comes from changes, which
- * would send places half updated), and sent as the next frame starts, to
- * show with the page's frame it belongs to. Frames the page is slow to
- * show hold the next one back too, and the buttons with them.
+ * On macOS alone: elsewhere they are in the top bar (state/top-bar.ts).
  */
 export function useWindowButtons(
   { left, top }: { left: MotionValue<number>; top: MotionValue<number> },
   library: LibraryMotion
 ) {
   useEffect(() => {
-    if (!hasApp || !hasNativeWindowButtons()) return;
     const half = (value: number) => Math.round(value * 2) / 2;
     const place = (): [number, number] | null => {
       const { inset, width } = WINDOW_BUTTONS;
@@ -177,30 +160,6 @@ export function useWindowButtons(
       const x = left.get() + shift.x;
       return x > -width ? [inset + half(x), inset + half(top.get() + shift.y)] : null;
     };
-    // Nothing sent yet: the window starts with its buttons shown, so a sidebar
-    // that starts hidden has to say so.
-    let sent: string | undefined;
-    const send = (at: [number, number] | null) => {
-      if (String(at) === sent) return;
-      appWindow.setButtons(at);
-      sent = String(at);
-    };
-    send(place());
-    const pending = new Set<number>();
-    const framed = () => {
-      const at = place();
-      const request = requestAnimationFrame(() => {
-        pending.delete(request);
-        send(at);
-      });
-      pending.add(request);
-    };
-    const changed = () => frame.postRender(framed);
-    const stops = [left, top, library.open, library.rail, library.sidebar].map((value) => value.on("change", changed));
-    return () => {
-      stops.forEach((stop) => stop());
-      cancelFrame(framed);
-      pending.forEach(cancelAnimationFrame);
-    };
+    return placeNativeButtons(place, [left, top, library.open, library.rail, library.sidebar]);
   }, []);
 }

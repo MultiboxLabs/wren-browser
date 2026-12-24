@@ -1,35 +1,62 @@
 // The sidebar, a zone of the browser's window (browser-window.tsx), left of the
 // view area: the sidebar or the Library in its place, on the panel it floats
 // on, the strip that resizes it, and the window's edge that brings it out.
-// How it is shown is sidebar/presentation.ts's.
+// How it is shown is sidebar/presentation.ts's. All a window has of the sidebar
+// is here, so a window without one runs none of it.
 
-import { motion } from "motion/react";
-import type { ComponentProps, RefObject } from "react";
+import { motion, type MotionValue } from "motion/react";
+import { type ComponentProps, type RefObject, useLayoutEffect } from "react";
 import { Library, MakesWay } from "@/components/library/library";
 import type { OmniboxState } from "@/components/omnibox/shown";
-import { SIDEBAR_WIDTH, type useSidebarPresentation } from "@/components/sidebar/presentation";
+import { SIDEBAR_WIDTH, useSidebarPresentation } from "@/components/sidebar/presentation";
 import { Sidebar } from "@/components/sidebar/sidebar";
+import type { SavedSidebar } from "@/components/sidebar/state";
 import { SpaceBackground } from "@/components/space/space-background";
 import { HoldContext } from "@/components/ui/hold";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { hasApp } from "@/ipc";
 import { cn } from "@/utils/cn";
 
+/** What the sidebar takes of the window, for the other zones to make way for (components/sidebar/motion.ts). */
+export type SidebarRoom = {
+  slot: MotionValue<number>;
+  pushed: MotionValue<number>;
+  docked: MotionValue<number>;
+  /** Where what is beside it starts, from the window's left. */
+  right: number;
+  /** Docked beside the page. */
+  open: boolean;
+  toggle: () => void;
+};
+
 export function SidebarZone({
-  sidebar,
+  saved,
   space,
   toward,
   fullScreen,
   omnibox,
-  address
+  address,
+  onRoom
 }: Pick<ComponentProps<typeof SpaceBackground>, "space" | "toward"> & {
-  sidebar: ReturnType<typeof useSidebarPresentation>;
+  saved: SavedSidebar;
   /** A page has the window, and the sidebar is kept out of sight. */
   fullScreen: boolean;
   omnibox: OmniboxState;
   /** The address field's box, which the omnibox opens over. */
   address: RefObject<HTMLDivElement | null>;
+  /** Says the room it takes, as it changes, and null once it is gone. The same function always. */
+  onRoom: (room: SidebarRoom | null) => void;
 }) {
+  const sidebar = useSidebarPresentation(saved, omnibox.shown !== null && omnibox.shown.place !== "center", fullScreen);
+  const { motion: moving, right, open, toggle } = sidebar;
+  // Before the page is painted, so the other zones are never seen without it.
+  // The values that move are handed over as they are, so the page moves in the
+  // same frame as the sidebar.
+  useLayoutEffect(() => {
+    const { slot, pushed, docked } = moving;
+    onRoom({ slot, pushed, docked, right, open, toggle });
+  }, [right, open]);
+  useLayoutEffect(() => () => onRoom(null), []);
   return (
     <>
       {/* Where the pointer brings the hidden sidebar out, with no app to watch it (components/sidebar/hover.ts). */}

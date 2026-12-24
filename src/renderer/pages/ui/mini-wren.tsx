@@ -29,7 +29,7 @@ import { PageInfoButton } from "@/components/address/page-info";
 import { Favicon } from "@/components/icons/favicon";
 import { Omnibox } from "@/components/omnibox/omnibox";
 import { useShownOmnibox } from "@/components/omnibox/shown";
-import { WINDOW_BUTTONS } from "@/components/sidebar/motion";
+import { WINDOW_BUTTONS } from "@/components/window/native-buttons";
 import { SpaceIcon } from "@/components/space/space-icon";
 import { TabView } from "@/components/tab-view/tab-view";
 import { Button } from "@/components/ui/button";

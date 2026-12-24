@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Perf } from "@/perf/mount";
 import { AddressBarContext, useAddressBarSetting } from "@/state/address-bar";
 import { BrowserProvider } from "@/state/browser";
+import { useLayoutModeSetting } from "@/state/layout-mode";
 import { useWindowMarginsSetting, WindowMarginsContext } from "@/state/margins";
 import { PinsProvider } from "@/state/pins";
 import { SpaceProvider } from "@/state/space";
@@ -18,15 +19,17 @@ import { MiniWrenWindow } from "./mini-wren";
 
 // Waits for the sidebar's saved state, so it opens as it was left, for
 // whether the window is a Mini Wren, which has none (mini-wren.tsx), and for
-// Window Margins, Window Radius Offset, Address Bar and Auto-Hide Window Top
-// Bar, so the page opens where it stays, its corners as they stay.
+// Layout Mode, Window Margins, Window Radius Offset, Address Bar and
+// Auto-Hide Window Top Bar, so the page opens where it stays, its corners as
+// they stay.
 export function App() {
   const saved = useSavedSidebar();
   const miniWren = useWindowMiniWren();
   const margins = useWindowMarginsSetting();
   const radiusOffset = useWindowRadiusOffsetSetting();
-  const addressBar = useAddressBarSetting();
-  const topBar = useTopBarSetting();
+  const layoutMode = useLayoutModeSetting();
+  const addressBar = useAddressBarSetting(layoutMode);
+  const topBar = useTopBarSetting(layoutMode);
   useWindowCorner(radiusOffset);
   return (
     // With Reduced Motion, Motion keeps what fades, and leaves out what moves
@@ -48,11 +51,12 @@ export function App() {
                       margins !== undefined &&
                       radiusOffset !== undefined &&
                       addressBar !== undefined &&
+                      layoutMode !== undefined &&
                       topBar !== undefined && (
                         <WindowMarginsContext value={margins}>
                           <AddressBarContext value={addressBar}>
                             <TopBarContext value={topBar}>
-                              <BrowserWindow saved={saved} />
+                              <BrowserWindow layout={layoutMode} saved={saved} />
                             </TopBarContext>
                           </AddressBarContext>
                         </WindowMarginsContext>

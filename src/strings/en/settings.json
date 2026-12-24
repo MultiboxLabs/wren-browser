@@ -45,11 +45,16 @@
   "choices": {
     "byDefault": "{choice} (default)"
   },
+  "layoutMode": {
+    "name": "Layout Mode",
+    "vertical": "Vertical",
+    "stack": "Stack"
+  },
   "windowMargins": {
     "name": "Window Margins",
     "about": "Leave a small gap around the page."
   },
-  "windowsAutoHideTopbar": {
+  "autoHideTopBar": {
     "name": "Auto-Hide Window Top Bar",
     "about": "Show the window’s buttons only when you point to its top edge."
   },

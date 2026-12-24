@@ -10,6 +10,10 @@ use serde::{Deserialize, Serialize};
 use super::{Db, sql};
 use crate::app::channel::Channel;
 
+// Auto-Hide Window Top Bar's row, named from when only Windows had that bar:
+// under another name, a choice already made would be lost.
+const AUTO_HIDE_TOP_BAR: &str = "windowsAutoHideTopbar";
+
 /// Every setting, as the page has them.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,19 +49,24 @@ pub struct Settings {
     /// suggests no address, payment method or value typed before
     /// (profiles/filling.rs).
     pub autofill: bool,
+    /// How a browser window is laid out. In a stack, it has no sidebar, and
+    /// has a top bar (pages/ui/browser-window.tsx).
+    pub layout_mode: LayoutMode,
     /// A gap is left round the page, between it and the window's edges; off,
     /// the page fills the window (pages/ui/view-area.tsx).
     pub window_margins: bool,
-    /// The top bar Wren draws on Windows hides until the window's top edge is
-    /// pointed at, and its buttons but the window's own are in the sidebar
-    /// (state/top-bar.ts). Settings shows it only there.
-    pub windows_auto_hide_topbar: bool,
+    /// The window's top bar hides until its top edge is pointed at, and its
+    /// buttons but the window's own are in the sidebar (state/top-bar.ts).
+    /// Settings shows it only where the window has that bar: in a stack, and
+    /// on Windows.
+    pub auto_hide_top_bar: bool,
     /// How much rounder, in CSS pixels, the window's corners are than Wren
     /// expects on this platform, or less round below 0. The page's corners
     /// follow it (state/window-corner.ts).
     pub window_radius_offset: i8,
     /// Where the page's address shows: atop the sidebar, or atop the page,
-    /// in its card (components/tab-view/tab-view.tsx).
+    /// in its card (components/tab-view/tab-view.tsx). In a stack it is always
+    /// atop the page (state/address-bar.ts).
     pub address_bar: AddressBar,
     /// The address bar atop the page takes the colour along the page's top
     /// (tabs/top_colour.rs); off, it has the space's light or dark look.
@@ -86,8 +95,9 @@ impl Default for Settings {
             block_ads_in_new_profiles: true,
             password_manager: true,
             autofill: true,
+            layout_mode: LayoutMode::default(),
             window_margins: true,
-            windows_auto_hide_topbar: false,
+            auto_hide_top_bar: false,
             window_radius_offset: 0,
             address_bar: AddressBar::default(),
             match_page_colour: true,
@@ -112,14 +122,25 @@ pub struct SettingsChange {
     pub block_ads_in_new_profiles: Option<bool>,
     pub password_manager: Option<bool>,
     pub autofill: Option<bool>,
+    pub layout_mode: Option<LayoutMode>,
     pub window_margins: Option<bool>,
-    pub windows_auto_hide_topbar: Option<bool>,
+    pub auto_hide_top_bar: Option<bool>,
     pub window_radius_offset: Option<i8>,
     pub address_bar: Option<AddressBar>,
     pub match_page_colour: Option<bool>,
     pub ask_before_profile_move: Option<bool>,
     pub auto_picture_in_picture: Option<bool>,
     pub links_from_apps: Option<LinksFromApps>,
+}
+
+/// How a browser window is laid out: with its tabs in the sidebar, or as a
+/// stack, with their icons in a narrow strip.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LayoutMode {
+    #[default]
+    Vertical,
+    Stack,
 }
 
 /// Where the page's address shows, and Chromium's bubbles hang off: atop the
@@ -220,12 +241,13 @@ impl Db {
                 .setting("passwordManager")?
                 .unwrap_or(defaults.password_manager),
             autofill: self.setting("autofill")?.unwrap_or(defaults.autofill),
+            layout_mode: self.setting("layoutMode")?.unwrap_or(defaults.layout_mode),
             window_margins: self
                 .setting("windowMargins")?
                 .unwrap_or(defaults.window_margins),
-            windows_auto_hide_topbar: self
-                .setting("windowsAutoHideTopbar")?
-                .unwrap_or(defaults.windows_auto_hide_topbar),
+            auto_hide_top_bar: self
+                .setting(AUTO_HIDE_TOP_BAR)?
+                .unwrap_or(defaults.auto_hide_top_bar),
             window_radius_offset: self
                 .setting("windowRadiusOffset")?
                 .unwrap_or(defaults.window_radius_offset),
@@ -278,11 +300,14 @@ impl Db {
         if let Some(on) = change.autofill {
             set(&transaction, "autofill", &on)?;
         }
+        if let Some(mode) = change.layout_mode {
+            set(&transaction, "layoutMode", &mode)?;
+        }
         if let Some(on) = change.window_margins {
             set(&transaction, "windowMargins", &on)?;
         }
-        if let Some(on) = change.windows_auto_hide_topbar {
-            set(&transaction, "windowsAutoHideTopbar", &on)?;
+        if let Some(on) = change.auto_hide_top_bar {
+            set(&transaction, AUTO_HIDE_TOP_BAR, &on)?;
         }
         if let Some(offset) = change.window_radius_offset {
             set(&transaction, "windowRadiusOffset", &offset)?;
@@ -454,13 +479,20 @@ mod tests {
             ..SettingsChange::default()
         };
         assert!(!db.update_settings(change).unwrap().autofill);
+        // The layout is vertical until changed, and the page sends its name.
+        assert_eq!(settings.layout_mode, LayoutMode::Vertical);
+        let change: SettingsChange = serde_json::from_str(r#"{"layoutMode":"stack"}"#).unwrap();
+        assert_eq!(
+            db.update_settings(change).unwrap().layout_mode,
+            LayoutMode::Stack
+        );
         // The window's top bar stays until set to hide.
-        assert!(!settings.windows_auto_hide_topbar);
+        assert!(!settings.auto_hide_top_bar);
         let change = SettingsChange {
-            windows_auto_hide_topbar: Some(true),
+            auto_hide_top_bar: Some(true),
             ..SettingsChange::default()
         };
-        assert!(db.update_settings(change).unwrap().windows_auto_hide_topbar);
+        assert!(db.update_settings(change).unwrap().auto_hide_top_bar);
         // The window's corners are as expected until adjusted, either way.
         assert_eq!(settings.window_radius_offset, 0);
         let change = SettingsChange {

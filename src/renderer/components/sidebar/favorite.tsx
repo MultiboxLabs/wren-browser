@@ -10,7 +10,9 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, type Ref, useId } from "react";
+import { SideIcon } from "@/components/icons/side-icon";
 import { Button } from "@/components/ui/button";
+import { pressHandlers } from "@/components/ui/press";
 import { itemKey, itemTitle, type TabItem, useSelectedOf, useSides } from "@/state/items";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
@@ -20,10 +22,9 @@ import { useItemDrag } from "./drag/item-drag";
 import type { ItemActions } from "./item-actions";
 import { RenamePopover } from "./rename-popover";
 import { useArrival, useMoving } from "./rows/arrival";
-import { identitiesOf, SideIcon } from "./rows/item-row";
+import { identitiesOf } from "./rows/item-row";
 import { PeekMark } from "./rows/peek-mark";
 import { REORDER, TILE_IN, TILE_OUT, useStrike } from "./rows/row-motion";
-import { pressHandlers } from "./rows/rows";
 
 /**
  * `ref` is its tile's, as the grid takes a tile that goes out of its layout (`popLayout`). `order`

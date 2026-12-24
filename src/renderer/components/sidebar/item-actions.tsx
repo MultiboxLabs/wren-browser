@@ -38,6 +38,13 @@ function menuRef(item: Item, side: number): ItemRef | null {
   return tab == null ? null : { tab };
 }
 
+/** Closes a normal tab's side, or all of a kept tab's Chromium tabs, which leaves it unopened. */
+export function closeSide(item: TabItem, side: number) {
+  const tab = item.sides[side]?.tab;
+  if (item.pin !== null) void pins.close(item.pin);
+  else if (tab != null) void browser.close(tab);
+}
+
 /** The keys held with a press that mark a row: Command (Ctrl on non-macOS), or Shift. */
 export type Held = { command: boolean; shift: boolean };
 
@@ -57,8 +64,7 @@ export type ItemActions = {
   onSelect: (item: TabItem, side: number, held?: Held) => void;
   /** A press on a tab item's side that was no drag: on one of several marked rows, it selects the tab and leaves none marked. */
   onClicked: (item: TabItem, side: number, held: Held) => void;
-  /** Closes a normal tab's side, or all of a kept tab's Chromium tabs, which leaves it unopened. */
-  onClose: (item: TabItem, side: number) => void;
+  onClose: typeof closeSide;
   /** Closes a normal tab's row: both tabs of a split. */
   onCloseRow: (item: TabItem) => void;
   /** Unpins a kept tab, or removes it from the favourites, closing its tabs. */
@@ -171,11 +177,7 @@ export function useItemActions(
         marking.clear();
         select(item, side);
       },
-      onClose: (item, side) => {
-        const tab = item.sides[side]?.tab;
-        if (item.pin !== null) void pins.close(item.pin);
-        else if (tab != null) void browser.close(tab);
-      },
+      onClose: closeSide,
       onCloseRow: (item) => {
         const tab = item.sides[0]?.tab;
         if (tab != null) void browser.closeRow(tab);

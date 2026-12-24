@@ -8,7 +8,7 @@ import { motion, useIsPresent, useReducedMotion } from "motion/react";
 import { type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
-import { press } from "@/components/ui/press";
+import { press, pressHandlers } from "@/components/ui/press";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
 import { useArrival, useMoving } from "./arrival";
@@ -33,26 +33,6 @@ export const ROW_END_MARK = { "data-row-end": "" };
 
 /** The attribute of a row that is marked to act with others (state/marks.ts). */
 export const MARKED_MARK = "data-marked";
-
-/**
- * The handlers of a row pressed: `onPress` as the primary button goes down,
- * `onMiddlePress` as the middle one does, which is kept from starting an
- * autoscroll.
- */
-export function pressHandlers(onPress?: (event: PointerEvent) => void, onMiddlePress?: () => void) {
-  return {
-    onPointerDown: (event: PointerEvent) => {
-      if (event.button === 0) onPress?.(event);
-      else if (event.button === 1 && onMiddlePress) {
-        event.preventDefault();
-        onMiddlePress();
-      }
-    },
-    onMouseDown: (event: MouseEvent) => {
-      if (event.button === 1 && onMiddlePress) event.preventDefault();
-    }
-  };
-}
 
 export function Row({
   selected,

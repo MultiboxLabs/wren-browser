@@ -16,6 +16,7 @@
 
 import { Minus, X } from "lucide-react";
 import { Favicon } from "@/components/icons/favicon";
+import { SideIcon } from "@/components/icons/side-icon";
 import { heldIn, type ItemActions } from "@/components/sidebar/item-actions";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { PinPage } from "@/ipc";
@@ -45,21 +46,6 @@ export const identitiesOf = (item: TabItem) => [
   ...(item.pin === null ? [] : [pinIdentity(item.pin)]),
   ...item.sides.flatMap((side) => (side.tab === null ? [] : [tabIdentity(side.tab)]))
 ];
-
-/**
- * The icon a side shows: its Chromium tab's, wherever the tab has gone, or
- * else its kept page's. A tab on its kept page has no icon of its own until
- * Chromium fetches it, so the kept one shows until then.
- */
-export function SideIcon({ side }: { side: DrawnSide }) {
-  const { page, tab, away } = side;
-  if (!tab) return page && <KeptIcon page={page} />;
-  const standIn = away ? null : page?.favicon;
-  return <Favicon url={tab.url} icon={tab.favicon ?? standIn} />;
-}
-
-/** The icon kept with a pin's page, or one made from its address if it has none. */
-const KeptIcon = ({ page }: { page: PinPage }) => <Favicon url={page.url} icon={page.favicon} />;
 
 export type ItemRowProps = {
   item: TabItem;
@@ -271,7 +257,7 @@ function AwayTitle({
           <SideIcon side={side} />
         </span>
         <span className="hidden group-hover/back:contents">
-          <KeptIcon page={page} />
+          <Favicon url={page.url} icon={page.favicon} />
         </span>
       </button>
       <span

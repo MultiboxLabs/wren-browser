@@ -13,6 +13,7 @@ import {
   type FavoritesPerRow,
   follow,
   hasApp,
+  type LayoutMode,
   type LinksFromApps,
   type QuitWarning,
   type Settings,
@@ -28,7 +29,16 @@ export const DEFAULT_ARCHIVE_AFTER: ArchiveAfter = "12h";
 export const DEFAULT_FAVORITES_PER_ROW: FavoritesPerRow = "auto";
 
 /** The app's own (db/settings.rs). */
+export const DEFAULT_LAYOUT_MODE: LayoutMode = "vertical";
+
+/** The app's own (db/settings.rs). */
 export const DEFAULT_LINKS_FROM_APPS: LinksFromApps = "miniWren";
+
+/** How a browser window can be laid out, as the menu names each. */
+export const layoutModeOptions: { id: LayoutMode; label: string }[] = [
+  { id: "vertical", label: strings.settings.layoutMode.vertical },
+  { id: "stack", label: strings.settings.layoutMode.stack }
+];
 
 /** Where the page's address can show, as the previews in Appearance name each place. */
 export const addressBarOptions: { id: AddressBar; label: string }[] = [
@@ -84,8 +94,9 @@ export function useSettings() {
     blockAdsInNewProfiles: true,
     passwordManager: true,
     autofill: true,
+    layoutMode: DEFAULT_LAYOUT_MODE,
     windowMargins: true,
-    windowsAutoHideTopbar: false,
+    autoHideTopBar: false,
     windowRadiusOffset: 0,
     addressBar: "sidebar",
     matchPageColour: true,

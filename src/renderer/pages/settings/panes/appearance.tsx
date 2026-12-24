@@ -1,19 +1,28 @@
-// Appearance shows both positions of the address bar. Each preview
+// Appearance shows both positions of the address bar, where the layout has a
+// sidebar to put it in (state/address-bar.ts). Each preview
 // (window-preview.tsx) also shows what Window Margins and Auto-Hide Window Top
-// Bar do, the second of which shows only where Wren draws that bar, as on
-// Windows. Match Page Colour is for the address bar above the page, so it
-// shows with that chosen. Favourites per Row is how many tiles the sidebar
-// puts across. Window Radius Offset says what radius Wren expects, for people
+// Bar do, the second of which shows only where the window has that bar
+// (state/top-bar.ts). Match Page Colour is for the address bar above the page,
+// so it shows while that is where it is. Favourites per Row is how many tiles
+// the sidebar puts across. Window Radius Offset says what radius Wren expects, for people
 // to adjust from.
 
 import { PreviewChoices } from "@/components/settings/controls";
 import { ChoiceRow, Group, SliderRow, SwitchRow } from "@/components/settings/group";
 import type { SliderTick } from "@/components/ui/slider";
 import type { PaneProps } from "@/pages/settings/pane";
-import { addressBarOptions, DEFAULT_FAVORITES_PER_ROW, favoritesPerRowOptions } from "@/state/settings";
+import {
+  addressBarOptions,
+  DEFAULT_FAVORITES_PER_ROW,
+  DEFAULT_LAYOUT_MODE,
+  favoritesPerRowOptions,
+  layoutModeOptions
+} from "@/state/settings";
+import { addressBarFor } from "@/state/address-bar";
+import { hasSidebar } from "@/state/layout-mode";
+import { hasTopBar } from "@/state/top-bar";
 import { expectedWindowRadius, MAX_WINDOW_RADIUS_OFFSET } from "@/state/window-corner";
 import { strings } from "@/strings";
-import { hasNativeWindowButtons } from "@/utils/platform";
 import { WindowPreview } from "./window-preview";
 
 // An offset says which way it goes: +2, 0, -2.
@@ -39,16 +48,25 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
   const radius = expectedWindowRadius();
   return (
     <Group>
-      <PreviewChoices
-        label={strings.settings.addressBar.name}
-        options={addressBarOptions}
-        chosen={values.addressBar}
-        onChoose={(addressBar) => update({ addressBar })}
-        preview={(address) => (
-          <WindowPreview address={address} margins={values.windowMargins} topBar={!values.windowsAutoHideTopbar} />
-        )}
+      <ChoiceRow
+        label={strings.settings.layoutMode.name}
+        options={layoutModeOptions}
+        chosen={values.layoutMode}
+        byDefault={DEFAULT_LAYOUT_MODE}
+        onChoose={(layoutMode) => update({ layoutMode })}
       />
-      {values.addressBar === "top" && (
+      {hasSidebar(values.layoutMode) && (
+        <PreviewChoices
+          label={strings.settings.addressBar.name}
+          options={addressBarOptions}
+          chosen={values.addressBar}
+          onChoose={(addressBar) => update({ addressBar })}
+          preview={(address) => (
+            <WindowPreview address={address} margins={values.windowMargins} topBar={!values.autoHideTopBar} />
+          )}
+        />
+      )}
+      {addressBarFor(values.layoutMode, values.addressBar) === "top" && (
         <SwitchRow
           label={strings.settings.matchPageColour.name}
           description={strings.settings.matchPageColour.about}
@@ -70,12 +88,12 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
         checked={values.windowMargins}
         onChange={(windowMargins) => update({ windowMargins })}
       />
-      {!hasNativeWindowButtons() && (
+      {hasTopBar(values.layoutMode) && (
         <SwitchRow
-          label={strings.settings.windowsAutoHideTopbar.name}
-          description={strings.settings.windowsAutoHideTopbar.about}
-          checked={values.windowsAutoHideTopbar}
-          onChange={(windowsAutoHideTopbar) => update({ windowsAutoHideTopbar })}
+          label={strings.settings.autoHideTopBar.name}
+          description={strings.settings.autoHideTopBar.about}
+          checked={values.autoHideTopBar}
+          onChange={(autoHideTopBar) => update({ autoHideTopBar })}
         />
       )}
       <SliderRow

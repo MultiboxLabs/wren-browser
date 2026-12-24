@@ -16,7 +16,7 @@ use wren::MainThread;
 
 use crate::analytics::{Event, Setting};
 use crate::app::State;
-use crate::db::{AddressBar, Settings, SettingsChange};
+use crate::db::{AddressBar, LayoutMode, Settings, SettingsChange};
 use crate::ipc;
 use crate::menus;
 use crate::profiles::filling::{self, Filler};
@@ -128,9 +128,14 @@ pub fn open_link(state: &Rc<State>, mt: MainThread, link: Link) {
 }
 
 /// Moves the address to the other place, atop the sidebar or atop the page
-/// (the main menu's Toggle Address Bar), and tells every window.
+/// (the main menu's Toggle Address Bar), and tells every window. In a stack
+/// it is always atop the page, and the choice is left as it is.
 pub fn toggle_address_bar(state: &State) -> Result<(), String> {
-    let address_bar = match state.db.settings()?.address_bar {
+    let settings = state.db.settings()?;
+    if settings.layout_mode == LayoutMode::Stack {
+        return Ok(());
+    }
+    let address_bar = match settings.address_bar {
         AddressBar::Sidebar => AddressBar::Top,
         AddressBar::Top => AddressBar::Sidebar,
     };

@@ -19,6 +19,8 @@ import {
 import { HistoryButtons } from "@/components/ui/history-buttons";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useQuitWarning, useSettings } from "@/state/settings";
+import { hasSidebar } from "@/state/layout-mode";
+import { hasTopBar } from "@/state/top-bar";
 import { useShowWindow, useSystemWindowTheme } from "@/state/window";
 import { useWindowCorner } from "@/state/window-corner";
 import { SettingsPerf } from "@/perf/mount";
@@ -58,11 +60,11 @@ export function SettingsWindow() {
   // so it never opens on the defaults, nor flickers or shows the wrong colour.
   useShowWindow(settings.ready && theme.ready && quitWarning.state !== null);
 
-  const { sections, matchesMore } = searchSettings(
-    query,
-    settings.read ? settings.values.channel : undefined,
-    quitWarning.state?.supported ?? false
-  );
+  const { sections, matchesMore } = searchSettings(query, settings.read ? settings.values.channel : undefined, {
+    quitWarning: quitWarning.state?.supported ?? false,
+    topBar: hasTopBar(settings.values.layoutMode),
+    sidebar: hasSidebar(settings.values.layoutMode)
+  });
   const first = sections[0]?.panes[0];
   const submit = () => {
     if (first) choose(first);

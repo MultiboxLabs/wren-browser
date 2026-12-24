@@ -1,6 +1,7 @@
-// Scrolls the sidebar's list to the active tab when it is switched to, if it
-// is out of view: by a shortcut, a link, or a tab opened below the fold; and
-// as a space's list drawn ahead, out of sight, comes into view.
+// Scrolls the sidebar's list, or the strip's (components/strip/strip.tsx), to
+// the active tab when it is switched to, if it is out of view: by a shortcut, a
+// link, or a tab opened below the fold; and as a space's list drawn ahead, out
+// of sight, comes into view.
 
 import { type RefObject, useEffect, useRef } from "react";
 import { prefersReducedMotion } from "@/utils/motion";

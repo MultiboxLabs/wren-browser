@@ -20,7 +20,7 @@ import { HoverCard } from "@/components/ui/hover-card";
 import { useKeyboardWhile } from "@/components/ui/keyboard";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
-import { SideIcon } from "./item-row";
+import { SideIcon } from "@/components/icons/side-icon";
 
 /** A pin's row in the menu: its title and when it was used, one over the other. */
 const ROW_HEIGHT = 42;

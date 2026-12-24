@@ -4,6 +4,9 @@ export type ArchiveAfter = "12h" | "24h" | "7d" | "30d";
 /** How many favourites go in a row of the sidebar: `auto`, as many as its width has room for. */
 export type FavoritesPerRow = "auto" | "3" | "4" | "5";
 
+/** How a browser window is laid out: with its tabs in the sidebar, or as a stack, with their icons in a narrow strip. */
+export type LayoutMode = "vertical" | "stack";
+
 /** Where the page's address shows: atop the sidebar, or atop the page. */
 export type AddressBar = "sidebar" | "top";
 
@@ -36,13 +39,15 @@ export type Settings = {
   passwordManager: boolean;
   /** Chromium's autofill, in every profile: off, it saves, fills and suggests no address, payment method or value typed before; what is saved stays. */
   autofill: boolean;
+  /** How a browser window is laid out. In a stack, it has no sidebar, and has a top bar. */
+  layoutMode: LayoutMode;
   /** A gap is left round the page, between it and the window's edges; off, the page fills the window. */
   windowMargins: boolean;
-  /** The top bar Wren draws on Windows hides until the window's top edge is pointed at. Settings shows it only there. */
-  windowsAutoHideTopbar: boolean;
+  /** The window's top bar hides until its top edge is pointed at. Settings shows it only where the window has that bar: in a stack, and on Windows. */
+  autoHideTopBar: boolean;
   /** How much rounder, in CSS pixels, the window's corners are than Wren expects on this platform, or less round below 0. */
   windowRadiusOffset: number;
-  /** Where the page's address shows, and Chromium's bubbles hang off: atop the sidebar, or atop the page (each side's, in a split). */
+  /** Where the page's address shows, and Chromium's bubbles hang off: atop the sidebar, or atop the page (each side's, in a split). In a stack it is always atop the page. */
   addressBar: AddressBar;
   /** The address bar atop the page takes the colour along the page's top; off, it has the space's light or dark look. */
   matchPageColour: boolean;
