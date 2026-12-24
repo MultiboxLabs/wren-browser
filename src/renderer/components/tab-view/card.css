@@ -1,5 +1,5 @@
 /* Where a tab's page or a side panel will show (<wren-view>, in
-   tab-view.tsx and side-panel.tsx), with a faint tint of the space. Its text
+   tab-slot.tsx and side-panel.tsx), with a faint tint of the space. Its text
    is neutral, as a popover's, not the space's title colour: that is for
    text on the window itself.
 
@@ -69,7 +69,7 @@
 }
 
 /* With Window Margins off, cards that meet have square corners there, across
-   the divider of a split or the gap to the side panel (tab-view.tsx,
+   the divider of a split or the gap to the side panel (split.tsx,
    side-panel.tsx), so they read as one page in parts, with an edge line but no
    shadow between them; with margins, each card stands apart, rounded, with its
    shadow all round. `data-join` lists the edges that meet another card, and

@@ -10,7 +10,7 @@
 import { createContext, useContext } from "react";
 import type { LayoutMode } from "@/ipc";
 import { hasNativeWindowButtons } from "@/utils/platform";
-import { hasSidebar } from "./layout-mode";
+import { partsOf } from "./layout-mode";
 import { useWindowSetting } from "./window-setting";
 
 /**
@@ -25,7 +25,7 @@ export type TopBar = "none" | "fixed" | "autoHide";
 
 /** Whether the window has a top bar, which its buttons are in. */
 export const hasTopBar = (layout: LayoutMode, nativeButtons = hasNativeWindowButtons()) =>
-  !nativeButtons || !hasSidebar(layout);
+  !nativeButtons || !partsOf(layout).sidebar;
 
 /** The bar of a window laid out as `layout`. */
 export function topBarFor(layout: LayoutMode, autoHide: boolean, nativeButtons = hasNativeWindowButtons()): TopBar {

@@ -25,9 +25,9 @@ import { MiniWrenWindow } from "./mini-wren";
 export function App() {
   const saved = useSavedSidebar();
   const miniWren = useWindowMiniWren();
-  const margins = useWindowMarginsSetting();
   const radiusOffset = useWindowRadiusOffsetSetting();
   const layoutMode = useLayoutModeSetting();
+  const margins = useWindowMarginsSetting(layoutMode);
   const addressBar = useAddressBarSetting(layoutMode);
   const topBar = useTopBarSetting(layoutMode);
   useWindowCorner(radiusOffset);

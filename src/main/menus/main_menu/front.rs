@@ -7,13 +7,13 @@ use wren::MenuItem;
 use super::{
     BACK, CLOSE_PEEK, CLOSE_TAB, CLOSE_WINDOW, DUPLICATE_TAB, MOVE_TAB_DOWN, MOVE_TAB_UP,
     NARROW_PAGE, NEW_TAB, OPEN_AS_TAB, OPEN_COMMAND_BAR, SELECT_NEXT_TAB, SELECT_PREVIOUS_TAB,
-    SPACE, WIDEN_PAGE,
+    SHOW_DOWNLOADS, SPACE, TOGGLE_ADDRESS_BAR, TOGGLE_SIDEBAR, WIDEN_PAGE,
 };
 use crate::app::State;
-use crate::db::{LayoutMode, SpaceId};
+use crate::db::SpaceId;
 use crate::peeks;
 use crate::tabs;
-use crate::windows::Kind;
+use crate::windows::{self, Kind, Layout};
 
 /// What the window in front allows of the items that act on it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -31,9 +31,9 @@ pub struct Front {
     /// Go Back does something in the active tab of the window in use
     /// (`tabs::back::can_go_back`).
     pub back: bool,
-    /// Browser windows are laid out as a stack, whose rows Move Tab Up and
-    /// Move Tab Down go between instead, under names that say so.
-    pub stacked: bool,
+    /// What browser windows have. Where their pages are in rows, Move Tab Up and
+    /// Move Tab Down go between those instead, under names that say so.
+    pub layout: Layout,
 }
 
 // The app's items a dialog over the window in front greys out, as Chrome
@@ -51,8 +51,12 @@ const BLOCKED: [&str; 9] = [
     SELECT_PREVIOUS_TAB,
 ];
 
-// The app's items for the pages of a stack's row alone.
-const STACK_ONLY: [&str; 2] = [WIDEN_PAGE, NARROW_PAGE];
+// The app's items for pages in rows alone.
+const NEED_ROWS: [&str; 2] = [WIDEN_PAGE, NARROW_PAGE];
+
+// The app's items for the sidebar: the address it may have, and its Library,
+// which has the downloads. A Mini Wren shows them in a browser window.
+const NEED_SIDEBAR: [&str; 3] = [TOGGLE_SIDEBAR, TOGGLE_ADDRESS_BAR, SHOW_DOWNLOADS];
 
 // What the window in front allows of the main menu.
 pub(in crate::menus) fn front_menu(state: &State) -> Front {
@@ -80,7 +84,7 @@ pub(in crate::menus) fn front_menu(state: &State) -> Front {
                 .and_then(|browser| browser.active_tab())
                 .is_some_and(|tab| tabs::back::can_go_back(&window, tab))
         }),
-        stacked: state.db.layout_mode() == LayoutMode::Stack,
+        layout: windows::layout(state),
     }
 }
 
@@ -120,7 +124,8 @@ pub fn is_allowed(id: &str, front: Front) -> bool {
 fn acts_on_front(id: &str) -> bool {
     id.starts_with(SPACE)
         || BLOCKED.contains(&id)
-        || STACK_ONLY.contains(&id)
+        || NEED_ROWS.contains(&id)
+        || NEED_SIDEBAR.contains(&id)
         || id == OPEN_AS_TAB
         || id == CLOSE_PEEK
         || id == BACK
@@ -128,8 +133,8 @@ fn acts_on_front(id: &str) -> bool {
 
 // Whether `front` allows item `id`, one that acts on it. A window on a
 // profile never switches spaces, only a Mini Wren's page or a peek opens as
-// a tab, Back is greyed out where it would do nothing, and only a stack's pages
-// are resized.
+// a tab, Back is greyed out where it would do nothing, only pages in rows are
+// resized, and what is for the sidebar needs one.
 fn allowed(id: &str, front: Front) -> bool {
     if id == OPEN_AS_TAB {
         return front.mini_wren || front.peek;
@@ -140,8 +145,11 @@ fn allowed(id: &str, front: Front) -> bool {
     if id == BACK {
         return front.back && !front.blocked;
     }
-    if STACK_ONLY.contains(&id) {
-        return front.stacked && !front.blocked;
+    if NEED_ROWS.contains(&id) {
+        return front.layout.rows && !front.blocked;
+    }
+    if NEED_SIDEBAR.contains(&id) {
+        return front.layout.sidebar;
     }
     !front.blocked && (front.switching || !id.starts_with(SPACE))
 }
@@ -154,6 +162,7 @@ pub fn space_item(id: SpaceId) -> String {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use crate::db::LayoutMode;
     use crate::menus::main_menu::NEW_WINDOW;
 
     pub(in crate::menus) fn base_front() -> Front {
@@ -163,7 +172,7 @@ pub(super) mod tests {
             mini_wren: false,
             peek: false,
             back: false,
-            stacked: false,
+            layout: Layout::of(LayoutMode::Vertical),
         }
     }
 
@@ -179,13 +188,17 @@ pub(super) mod tests {
         }
         assert!(is_allowed(NEW_WINDOW, normal));
 
-        for id in STACK_ONLY {
-            assert!(!is_allowed(id, normal), "{id} is a stack's alone");
-            let stacked = Front {
-                stacked: true,
-                ..normal
-            };
-            assert!(is_allowed(id, stacked));
+        let stack = Front {
+            layout: Layout::of(LayoutMode::Stack),
+            ..normal
+        };
+        for id in NEED_ROWS {
+            assert!(!is_allowed(id, normal), "{id} is for pages in rows alone");
+            assert!(is_allowed(id, stack));
+        }
+        for id in NEED_SIDEBAR {
+            assert!(is_allowed(id, normal));
+            assert!(!is_allowed(id, stack), "{id} does nothing with no sidebar");
         }
 
         let mini = Front {
@@ -219,7 +232,7 @@ pub(super) mod tests {
             back: true,
             mini_wren: false,
             switching: true,
-            stacked: false,
+            layout: normal.layout,
         };
         assert!(is_allowed(OPEN_AS_TAB, blocked));
         assert!(!is_allowed(CLOSE_PEEK, blocked));

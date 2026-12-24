@@ -39,12 +39,12 @@ use wren::{
 use crate::analytics::{Crash, Event, TabFrom};
 use crate::app::{State, strings};
 use crate::clipboard;
-use crate::db::{Db, LayoutMode};
+use crate::db::Db;
 use crate::ipc::{self, OwnToast};
 use crate::peeks;
 use crate::pins;
 use crate::sidebar::items;
-use crate::windows::Place;
+use crate::windows::{self, Place};
 
 /// What `tabs/` keeps between calls: tab roles, placeholder tabs, divider drag
 /// state, preview capture tracking, input locks, pending close counts and the
@@ -217,13 +217,13 @@ impl NewPlace {
     };
 }
 
-/// Where a tab the user opens goes: the top of the list, or in a window laid
-/// out as a stack (Layout Mode), after the active tab, in its row. A peek is in
-/// the row of the tab behind it.
+/// Where a tab the user opens goes: the top of the list, or in a window whose
+/// pages are in rows (Layout Mode), after the active tab, in its row. A peek is
+/// in the row of the tab behind it.
 pub fn place_of_new(state: &State, browser: &Browser) -> NewPlace {
     let beside = browser
         .active_tab()
-        .filter(|_| state.db.layout_mode() == LayoutMode::Stack)
+        .filter(|_| windows::layout(state).rows)
         .and_then(|active| match roles::of(state, active) {
             roles::Role::Listed | roles::Role::Pin(_) => Some(active),
             roles::Role::Peek { behind, .. } => Some(behind),

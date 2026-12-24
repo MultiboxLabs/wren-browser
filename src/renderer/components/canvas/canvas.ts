@@ -6,8 +6,9 @@
 // tab closes is seen to leave it (closing.ts), and one resized to take its new
 // width (resizing.ts).
 //
-// Here is only where the pages go. The elements they are in are tab-view.tsx's,
-// the same ones in every layout, so none is made anew as the layout changes.
+// Here is only where the pages go (`Arranged`, tab-view/placement.ts). The elements
+// they are in are tab-view.tsx's, the same ones in every layout, so none is made
+// anew as the layout changes.
 
 import {
   animate,
@@ -19,6 +20,7 @@ import {
   useTransform
 } from "motion/react";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Arranged } from "@/components/tab-view/placement";
 import { browser, canvas, type CanvasStep, hasApp } from "@/ipc";
 import { useTabShape } from "@/state/browser";
 import { logFailure } from "@/utils/log";
@@ -26,13 +28,13 @@ import { prefersReducedMotion } from "@/utils/motion";
 import { useClosing } from "./closing";
 import {
   canvasClip,
-  type Column,
   columnsOf,
   drawnIn,
   isCut,
   layOut,
   leftOf,
   leftRoom,
+  placeOf,
   restFor,
   ROW,
   type Row,
@@ -66,20 +68,7 @@ export type ScrolledRow = Row & { scroll: MotionValue<number> };
 export type Canvas = {
   /** The row that shows, or that the canvas slides to; null while none does. */
   row: ScrolledRow | null;
-  /** For the box the pages are in: what places them, and cuts them off. */
-  style: MotionStyle;
-  /** Each tab's column, in every row, so that a hidden page keeps its size. */
-  columns: ReadonlyMap<number, Column>;
-  /** The tabs drawn: those in sight, or about to be. */
-  drawn: ReadonlySet<number>;
-  /** Those of the row that shows that are in sight: any other's shadow and glow would show in the gap at the canvas's sides. */
-  inSight: ReadonlySet<number>;
-  /** The tabs that have closed and whose slots stay until their pages have left. */
-  kept: number[];
-  /** A closed tab's slot has its picture, or none came. */
-  pictured: (tab: number) => void;
-  /** A tab's page has drawn at the width its resize holds it at. */
-  resized: (tab: number) => void;
+  arranged: Arranged;
   /** 1 while a page is cut off at the canvas's left side, or else 0. */
   cut: MotionValue<number>;
   /** Scrolls the row to `offset` at once, or to its end before it. */
@@ -111,14 +100,11 @@ export function useCanvas(active: number | null): Canvas {
   const row = (shown !== null && rows.find(({ tabs }) => tabs.includes(shown))) || null;
   const at = row && shown !== null ? row.tabs.indexOf(shown) : -1;
   const { resizing, waiting, begin } = useResizing(row);
-  const columns = useMemo(
-    () =>
-      new Map([
-        ...rows.flatMap((row) => columnsOf(row, leaving, resizing)),
-        ...leaving.filter(({ row }) => row === null).map(strayColumn)
-      ]),
-    [rows, leaving, resizing]
-  );
+  const places = useMemo(() => {
+    const strays = leaving.filter(({ row }) => row === null).map(strayColumn);
+    const columns = [...rows.flatMap((row) => columnsOf(row, leaving, resizing)), ...strays];
+    return new Map(columns.map(([tab, column]) => [tab, placeOf(column)]));
+  }, [rows, leaving, resizing]);
   const { place, span } = useRowSlide(space, row, rows);
 
   const unscrolled = useMotionValue(0);
@@ -139,7 +125,7 @@ export function useCanvas(active: number | null): Canvas {
     last.current.set(row.id, shown);
     if (scrolled.current === row.id) {
       see(row, row.scroll.get());
-      // With the card of a page being resized, once that moves (`resized`).
+      // With the card of a page being resized, once that moves (`onHeld`).
       return waiting ? row.scroll.stop() : glide(row, at);
     }
     // Another row is scrolled to its tab before it slides in.
@@ -183,24 +169,30 @@ export function useCanvas(active: number | null): Canvas {
     ...passed.flatMap((each) => drawnIn(each, sightAt(each, each.scroll.get()))),
     // The active one too, before the row has scrolled to it.
     ...(row && shown !== null ? [...drawnIn(row, sight), shown] : []),
-    ...leaving.map(({ tab }) => tab).filter((tab) => columns.has(tab))
+    ...leaving.map(({ tab }) => tab).filter((tab) => places.has(tab))
   ];
-  return {
-    row,
+  const inSight = row?.tabs.slice(sight.first, sight.last + 1) ?? [];
+  const arranged: Arranged = {
+    shows: row !== null,
     style: {
       [ROW]: place,
       ...Object.fromEntries(rows.map(({ at, scroll }) => [scrollOf(at), scroll])),
       ...Object.fromEntries([...resizing, ...leaving].map(({ tab, left }) => [leftOf(tab), left])),
       clipPath: clip
     } as MotionStyle,
-    columns,
+    places,
     drawn: new Set(drawn),
-    inSight: new Set(row?.tabs.slice(sight.first, sight.last + 1)),
+    ahead: new Set(row?.tabs.filter((tab) => !inSight.includes(tab))),
     kept: closing.kept,
-    pictured: closing.pictured,
-    resized: (tab) => {
+    onPictured: closing.pictured,
+    // Its card moves now, and the row with it.
+    onHeld: (tab) => {
       if (begin(tab) && row) glide(row, at, RESIZE);
-    },
+    }
+  };
+  return {
+    row,
+    arranged,
     cut,
     scrollTo: (to) => row?.scroll.jump(withinEnds(row, to)),
     reveal: (tab) => {

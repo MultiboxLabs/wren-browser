@@ -18,9 +18,6 @@ import { pageInset, useWindowMargins } from "@/state/margins";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 
-// The gap above its first pill at least, for a window with no margins.
-const PADDING = 8;
-
 // A tab's button, and the plus in line with them.
 const TILE = "grid size-8 place-items-center rounded-tile";
 
@@ -37,7 +34,7 @@ export function Strip({
 }) {
   // It starts level with the page: right under the bar, whose room is the gap,
   // and with no bar, as far in as the page.
-  const gap = Math.max(pageInset(useWindowMargins()), PADDING);
+  const gap = pageInset(useWindowMargins());
   const paddingTop = useTransform(() => Math.max(0, gap - barBottom.get()));
   // While the omnibox it opens is, the plus is the selected one, and no tab is,
   // as in the sidebar.

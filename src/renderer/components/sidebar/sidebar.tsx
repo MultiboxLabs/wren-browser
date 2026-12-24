@@ -471,7 +471,7 @@ function SpaceContent({ omnibox, address, settings, shown, marked }: SpaceConten
   const read = ready && pins.read && settings.read ? "read" : "reading";
   return (
     <>
-      {/* Atop the page instead, as the setting may say (tab-view.tsx). What
+      {/* Atop the page instead, as the setting may say (tab-slot.tsx). What
           comes first below leaves a gap for the field, so without it, the
           content is pulled up by as much. */}
       {addressBar === "sidebar" ? (

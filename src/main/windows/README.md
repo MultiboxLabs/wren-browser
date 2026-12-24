@@ -4,7 +4,7 @@ A part. It is the windows that hold Chromium's Browsers. [The main process](../R
 
 ## What belongs here
 
-- What a window is and holds, and the list of the windows that are open.
+- What a window is and holds, what it has in each Layout Mode, and the list of the windows that are open.
 - Opening, closing and restoring windows, and getting each Browser into its window.
 - Switching a window between its spaces, and moving tabs from one of its spaces to another.
 - Mini Wren, which is a kind of window, and the plain window of Chromium's undocked DevTools.

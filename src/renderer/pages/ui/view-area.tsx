@@ -3,6 +3,7 @@
 
 import { motion, type MotionStyle, type MotionValue, useMotionTemplate, useTransform } from "motion/react";
 import type { Canvas } from "@/components/canvas/canvas";
+import { CanvasOver } from "@/components/canvas/over";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { SidePanel } from "@/components/tab-view/side-panel";
 import { TabView } from "@/components/tab-view/tab-view";
@@ -77,7 +78,8 @@ export function ViewArea({
         active={shown}
         split={split}
         peek={peek}
-        canvas={canvas}
+        arranged={canvas?.arranged}
+        over={canvas && <CanvasOver canvas={canvas} />}
         fullScreen={fullScreen}
         besidePanel={panelShown}
         omniboxOpen={omnibox.shown !== null}

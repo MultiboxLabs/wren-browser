@@ -322,7 +322,7 @@ function coverPage(parts: PeekParts, face: HTMLElement, page: HTMLElement, pictu
   }
 }
 
-// The card's frame in its slot (tab-view.tsx), which draws its corners.
+// The card's frame in its slot (tab-slot.tsx), which draws its corners.
 function faceOf(card: HTMLElement): HTMLElement | null {
   return card.querySelector<HTMLElement>(":scope > .card");
 }

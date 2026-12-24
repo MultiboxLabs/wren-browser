@@ -1,6 +1,5 @@
 // The scrollbar of the canvas's row, while the row is longer than its room: a
-// thin thumb in the gap under the pages, as wide as they are, or over their
-// bottom edge with no gap there (Window Margins off). The thumb is dragged, a
+// thin thumb in the gap under the pages, as wide as they are. The thumb is dragged, a
 // press beside it brings it there, and a wheel over it scrolls. It isn't
 // Chromium's own, as nothing here is a scroller: the pages are moved by their
 // boxes (layout.ts).

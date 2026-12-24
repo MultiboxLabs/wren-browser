@@ -24,7 +24,7 @@ use wren::{DefaultBrowserState, MainThread, Profile};
 use channel::Channel;
 
 use crate::analytics::Analytics;
-use crate::db::Db;
+use crate::db::{Db, LayoutMode};
 use crate::downloads::Downloads;
 use crate::extensions::Extensions;
 use crate::import::Import;
@@ -43,7 +43,7 @@ use crate::spaces;
 use crate::tabs::{self, Tabs};
 use crate::updates::{self, Updates};
 use crate::windows::mini_wren::MiniWrens;
-use crate::windows::{self, DevTools, Windows};
+use crate::windows::{self, DevTools, Layout, Windows};
 
 // What the app holds, shared with the closures it hands Wren.
 pub struct State {
@@ -171,7 +171,7 @@ impl State {
                 mini_wren: false,
                 peek: false,
                 back: false,
-                stacked: false,
+                layout: Layout::of(LayoutMode::default()),
             }),
             shortcuts: Shortcuts::default(),
             mini_wrens: MiniWrens::default(),

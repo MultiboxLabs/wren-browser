@@ -34,7 +34,7 @@ import { BarButtons } from "@/components/window/window-caption";
 import type { LayoutMode } from "@/ipc";
 import { useTabShape } from "@/state/browser";
 import { DownloadsProvider } from "@/state/downloads";
-import { hasSidebar } from "@/state/layout-mode";
+import { partsOf } from "@/state/layout-mode";
 import { pageInset, useWindowMargins } from "@/state/margins";
 import { useSpace } from "@/state/space";
 import { useSpaceBlend } from "@/state/space-blend";
@@ -79,7 +79,8 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
   }, [blocked]);
 
   // A stack's: the strip in the sidebar's place, and the canvas of its pages.
-  const strip = !hasSidebar(layout) && !fullScreen;
+  const parts = partsOf(layout);
+  const strip = parts.strip && !fullScreen;
 
   // What the sidebar takes of the window, which it says itself while there is one.
   const [sidebar, setSidebar] = useState<SidebarRoom | null>(null);
@@ -89,7 +90,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
   const beside = useTransform(() => (fullScreen || strip ? 0 : (sidebar?.slot.get() ?? inset)));
   const past = useTransform(() => (fullScreen ? 0 : (sidebar?.pushed.get() ?? 0)));
 
-  const canvas = useCanvas(hasSidebar(layout) ? null : selected);
+  const canvas = useCanvas(parts.canvas ? selected : null);
 
   const topBar = useTopBar();
   const fixedBar = topBar === "fixed" && !fullScreen;
@@ -115,7 +116,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
   const pageTop = useTransform(() => (fullScreen ? inset : barBottom.get() + insetTop - taken.get()));
 
   // Whether the page has the whole window but for the docked sidebar.
-  const covered = !margins && !fixedBar && !strip && shown !== null;
+  const covered = !margins && !fixedBar && shown !== null;
   const background = useTransform(() =>
     covered ? Math.max(sidebar?.docked.get() ?? 0, caption.reach.get() / CAPTION_HEIGHT) : 1
   );
@@ -152,12 +153,12 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
               insetTop={insetTop}
               taken={taken}
               past={past}
-              canvas={hasSidebar(layout) ? null : canvas}
+              canvas={parts.canvas ? canvas : null}
               omnibox={omnibox}
             />
           </motion.div>
           {strip && <Strip onReveal={canvas.reveal} barBottom={barBottom} omnibox={omnibox} />}
-          {hasSidebar(layout) && (
+          {parts.sidebar && (
             <SidebarZone
               saved={saved}
               space={space}

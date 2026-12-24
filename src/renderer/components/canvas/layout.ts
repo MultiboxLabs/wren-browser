@@ -5,6 +5,7 @@
 // of that, and two fill the room exactly.
 
 import type { CSSProperties } from "react";
+import type { Placement } from "@/components/tab-view/placement";
 import type { TabRow } from "@/state/rows";
 import type { Exit } from "./closing";
 import type { Resize } from "./resizing";
@@ -27,14 +28,13 @@ export type Row = { id: string; at: number; tabs: number[]; starts: number[]; wi
  */
 export type Slack = { tab: number; width: number };
 
-/** A tab's place: its row's, its own along it, and whether another column is on each side of it. */
+/** A tab's place: its row's, its own along it, and whether others share the row. */
 export type Column = {
   /** Null for a page that leaves with its row, which stays where it was on the canvas. */
   row: number | null;
   start: number;
   width: number;
-  before: boolean;
-  after: boolean;
+  shared: boolean;
   /** That of the columns before it, by which it is moved. */
   slack: Slack[];
   /** Its page is taking a new width: this one. */
@@ -58,8 +58,7 @@ export function columnsOf(row: Row, exits: readonly Exit[], resizes: readonly Re
       row: row.at,
       start: row.starts[at],
       width: row.widths[at],
-      before: at > 0,
-      after: at < row.tabs.length - 1,
+      shared: row.tabs.length > 1,
       slack: [
         ...leaving.filter(({ closesUp, before }) => closesUp && before <= at),
         ...resizes
@@ -75,8 +74,7 @@ export function columnsOf(row: Row, exits: readonly Exit[], resizes: readonly Re
       row: row.at,
       start: exit.closesUp ? (row.starts[exit.before] ?? lengthOf(row)) : exit.start,
       width: exit.width,
-      before: false,
-      after: false,
+      shared: false,
       slack: exit.closesUp ? leaving.slice(0, index).filter(({ closesUp }) => closesUp) : [],
       leaves: exit
     }
@@ -87,7 +85,7 @@ export function columnsOf(row: Row, exits: readonly Exit[], resizes: readonly Re
 /** The column of a page whose row has gone with it. */
 export const strayColumn = (exit: Exit): [number, Column] => [
   exit.tab,
-  { row: null, start: exit.start, width: exit.width, before: false, after: false, slack: [], leaves: exit }
+  { row: null, start: exit.start, width: exit.width, shared: false, slack: [], leaves: exit }
 ];
 
 /** A page's width a step narrower (`by` -1) or wider (1), between a step and all of the room. */
@@ -181,7 +179,7 @@ export function canvasClip(sliding: boolean, left: readonly string[]) {
   const moved = share(`max(${off}, -1 * (${off}))`);
   const top = sliding ? `min(-1 * var(--page-inset-top, 0px), ${moved} - ${GAP}px)` : "-64px";
   const inset = "var(--page-inset, 0px)";
-  return `inset(${top} calc(-1 * ${inset}) calc(-1 * ${inset}) calc(-1 * min(${[inset, ...left].join(", ")})))`;
+  return `inset(${top} calc(-1 * ${inset}) calc(-1 * ${inset}) calc(-1 * min(${left.join(", ")})))`;
 }
 
 /**
@@ -214,7 +212,17 @@ export function columnStyle({ row, start, width, slack, resize, leaves }: Column
   };
 }
 
-/** The size of a page as its card takes a new width: its own, in the room of the box the pages are in, a size container. */
-export const heldPage = ({ page }: Resize): CSSProperties => ({
+// The size of a page as its card takes a new width: its own, in the room of the
+// box the pages are in, a size container.
+const heldPage = ({ page }: Resize): CSSProperties => ({
   width: whole(`(100cqw + ${GAP}px) * ${page} - ${GAP}px`, "down")
+});
+
+/** Where a column's page goes, and how it looks there. */
+export const placeOf = (column: Column): Placement => ({
+  style: columnStyle(column),
+  beside: true,
+  closable: column.shared,
+  activates: true,
+  held: column.resize && { page: heldPage(column.resize), by: column.resize }
 });

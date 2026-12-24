@@ -16,7 +16,7 @@ export type PaneProps = { settings: SettingsState; quitWarning: QuitWarningState
 export type Page = { id: string; name: string; Content: ComponentType<PaneProps> };
 
 /** What some settings' rows show only with: macOS's quit warning, and a window with a top bar or a sidebar. */
-export type SettingNeeds = { quitWarning: boolean; topBar: boolean; sidebar: boolean };
+export type SettingNeeds = { quitWarning: boolean; topBar: boolean; sidebar: boolean; marginsOptional: boolean };
 
 /** A setting's text, as its row shows it, which the sidebar's search finds a pane by. */
 type PaneSetting = {

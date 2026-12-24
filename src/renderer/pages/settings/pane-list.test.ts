@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { strings } from "@/strings";
 import { searchSettings } from "./pane-list";
 
-const all = { quitWarning: true, topBar: true, sidebar: true };
+const all = { quitWarning: true, topBar: true, sidebar: true, marginsOptional: true };
 
 describe("searchSettings", () => {
   test("matches General for Warn Before Quitting only when quit warning is supported", () => {

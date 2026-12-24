@@ -19,7 +19,8 @@ use wren::{Browser, BrowserTab, TabSplit};
 
 use crate::app::State;
 use crate::clipboard;
-use crate::db::{Db, LayoutMode, TabRow};
+use crate::db::{Db, TabRow};
+use crate::windows;
 
 /// A page's narrowest and widest, as shares of its row's room.
 const WIDTHS: (f64, f64) = (0.25, 1.0);
@@ -100,7 +101,6 @@ fn keep(state: &State, tab: BrowserTab, id: String, kept: TabRow) {
 /// Puts each tab that has come to `browser`, opened by the page of another there,
 /// in that one's row, while the windows are laid out as a stack.
 pub fn follow(state: &State, browser: &Browser) {
-    let stacked = state.db.layout_mode() == LayoutMode::Stack;
     let new: Vec<BrowserTab> = {
         let mut settled = state.tabs.rows.settled.borrow_mut();
         settled.retain(|tab| tab.browser().is_some());
@@ -109,7 +109,7 @@ pub fn follow(state: &State, browser: &Browser) {
             .filter(|tab| settled.insert(*tab))
             .collect()
     };
-    if !stacked {
+    if !windows::layout(state).rows {
         return;
     }
     for tab in new {

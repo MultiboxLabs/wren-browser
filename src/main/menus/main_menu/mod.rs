@@ -205,7 +205,7 @@ fn main_menu(
         view_menu(),
         spaces_menu(spaces),
         history_menu(),
-        tab_menu(front.stacked),
+        tab_menu(front.layout.rows),
         window_menu(vec![
             MenuItem::role(MenuRole::Zoom),
             MenuItem::Separator,
@@ -251,6 +251,8 @@ pub(super) fn default_browser_item(default: Option<DefaultBrowserState>) -> Menu
 mod tests {
     use super::front::tests::base_front;
     use super::*;
+    use crate::db::LayoutMode;
+    use crate::windows::Layout;
 
     fn find_item<'a>(items: &'a [MenuItem], target: &str) -> Option<&'a MenuItem> {
         for item in items {
@@ -270,9 +272,9 @@ mod tests {
     // They keep their IDs, and so the user's keys for them.
     #[test]
     fn a_stack_moves_between_rows_in_place_of_moving_tabs() {
-        let label = |stacked, id| {
+        let label = |mode, id| {
             let front = Front {
-                stacked,
+                layout: Layout::of(mode),
                 ..base_front()
             };
             match find_item(&main_menu(&[], front, true, None, None), id) {
@@ -281,10 +283,13 @@ mod tests {
             }
         };
         use strings::menus::tab;
-        assert_eq!(label(false, MOVE_TAB_UP), tab::MOVE_TAB_UP);
-        assert_eq!(label(false, MOVE_TAB_DOWN), tab::MOVE_TAB_DOWN);
-        assert_eq!(label(true, MOVE_TAB_UP), tab::ROW_ABOVE);
-        assert_eq!(label(true, MOVE_TAB_DOWN), tab::ROW_BELOW);
+        assert_eq!(label(LayoutMode::Vertical, MOVE_TAB_UP), tab::MOVE_TAB_UP);
+        assert_eq!(
+            label(LayoutMode::Vertical, MOVE_TAB_DOWN),
+            tab::MOVE_TAB_DOWN
+        );
+        assert_eq!(label(LayoutMode::Stack, MOVE_TAB_UP), tab::ROW_ABOVE);
+        assert_eq!(label(LayoutMode::Stack, MOVE_TAB_DOWN), tab::ROW_BELOW);
     }
 
     #[test]

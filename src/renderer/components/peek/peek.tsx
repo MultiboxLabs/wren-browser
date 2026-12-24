@@ -62,7 +62,7 @@ const entered = new Set<number>();
 /**
  * The clear layer over the tabs behind `peek`, under the peek's card, and
  * the peek's buttons, beside it. `card` is the card's element, the peek's
- * slot in tab-view.tsx, and `canvas` what it is drawn in on its way, which
+ * slot in tab-slot.tsx, and `canvas` what it is drawn in on its way, which
  * tab-view.tsx keeps once the peek has gone, so it draws the peek going
  * after it has closed. However the peek closes, its <wren-view> gives a
  * picture of its last frame, and the card goes back by it; `onPictured` is
@@ -101,7 +101,7 @@ export function PeekCover({
   const [entering] = useState(() => !entered.has(peek.tab));
 
   // The parts that move, once they are all drawn. The tabs behind are the
-  // card's siblings that tab-view.tsx marks with this peek's tab.
+  // card's siblings that tab-slot.tsx marks with this peek's tab.
   const parts = (): PeekParts | null => {
     if (!card.current || !canvas.current || !buttons.current) return null;
     const behind = card.current.parentElement!.querySelectorAll<HTMLElement>(

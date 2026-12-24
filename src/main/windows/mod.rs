@@ -19,6 +19,7 @@
 // - request.rs: what Chromium asks of a window, done;
 // - close.rs: the close button, ⌘W, and a window as one of its Browsers
 //   closes;
+// - layout.rs: what a window has, as Layout Mode in Settings lays it out;
 // - devtools.rs: the window of Chromium's undocked DevTools;
 // - menus.rs: what a context menu needs from the window it opens over.
 //
@@ -31,6 +32,7 @@ mod browsers;
 mod close;
 mod devtools;
 mod held_tabs;
+mod layout;
 mod list;
 mod menus;
 pub mod mini_wren;
@@ -48,6 +50,7 @@ pub use browsers::{open_browser, place_opened, with_browser_of};
 pub use close::{browser_closed, close, close_tab};
 pub use devtools::DevTools;
 pub(crate) use held_tabs::hold as open_in_tabs;
+pub use layout::{Layout, layout};
 pub use list::{Kind, Windows};
 pub use menus::{menu_look, page_menu_owner};
 pub use move_tabs::{may_bring, move_to_place, profile_shown, remakes_for, show_brought};

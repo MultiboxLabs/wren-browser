@@ -3,12 +3,12 @@
 //
 // Chromium would lay the page out again for each frame of its own size, so it has
 // one size all the while, the wider of the two, and its card cuts it off
-// (`Resize.page`, `heldPage` in layout.ts). A page that widens is laid out once
-// before its card moves, which waits for it to have drawn (`useHeldPage`), and one
-// that narrows once after.
+// (`Resize.page`, `Held` in tab-view/placement.ts). A page that widens is laid out
+// once before its card moves, which waits for it to have drawn, and one that
+// narrows once after.
 
 import { animate, type MotionValue, motionValue } from "motion/react";
-import { type RefObject, useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import { EASE_OUT, prefersReducedMotion } from "@/utils/motion";
 import type { Row } from "./layout";
 
@@ -18,9 +18,6 @@ import type { Row } from "./layout";
  * a key held to it resizes a page again and again.
  */
 export const RESIZE = { duration: 0.14, ease: EASE_OUT } as const;
-
-/** The longest a card waits for its page to draw, in milliseconds: a slow one shows its colour where it widens. */
-const DRAWN_WAIT = 60;
 
 /** A page taking a new width. */
 export type Resize = {
@@ -88,26 +85,4 @@ export function useResizing(row: Row | null) {
       return true;
     }
   };
-}
-
-/** Says, by `onDrawn`, that the page in `slot` has drawn at the width a resize holds it at. */
-export function useHeldPage(slot: RefObject<HTMLElement | null>, resize: Resize | undefined, onDrawn: () => void) {
-  const drawn = useEffectEvent(onDrawn);
-  useEffect(() => {
-    const view = resize && slot.current?.querySelector("wren-view");
-    if (!view) return;
-    let over = false;
-    const once = () => {
-      if (!over) drawn();
-      over = true;
-    };
-    const timer = setTimeout(once, DRAWN_WAIT);
-    // Laid out now, so the size it waits for is the new one.
-    view.getBoundingClientRect();
-    view.whenDrawn().then(once, once);
-    return () => {
-      over = true;
-      clearTimeout(timer);
-    };
-  }, [slot, resize]);
 }

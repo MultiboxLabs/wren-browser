@@ -19,7 +19,7 @@ import {
   layoutModeOptions
 } from "@/state/settings";
 import { addressBarFor } from "@/state/address-bar";
-import { hasSidebar } from "@/state/layout-mode";
+import { partsOf } from "@/state/layout-mode";
 import { hasTopBar } from "@/state/top-bar";
 import { expectedWindowRadius, MAX_WINDOW_RADIUS_OFFSET } from "@/state/window-corner";
 import { strings } from "@/strings";
@@ -46,6 +46,7 @@ function offsetTicks(min: number, max: number): SliderTick[] {
 
 export function AppearancePane({ settings: { values, update } }: PaneProps) {
   const radius = expectedWindowRadius();
+  const { sidebar, marginsOptional } = partsOf(values.layoutMode);
   return (
     <Group>
       <ChoiceRow
@@ -55,7 +56,7 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
         byDefault={DEFAULT_LAYOUT_MODE}
         onChoose={(layoutMode) => update({ layoutMode })}
       />
-      {hasSidebar(values.layoutMode) && (
+      {sidebar && (
         <PreviewChoices
           label={strings.settings.addressBar.name}
           options={addressBarOptions}
@@ -82,12 +83,14 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
         byDefault={DEFAULT_FAVORITES_PER_ROW}
         onChoose={(favoritesPerRow) => update({ favoritesPerRow })}
       />
-      <SwitchRow
-        label={strings.settings.windowMargins.name}
-        description={strings.settings.windowMargins.about}
-        checked={values.windowMargins}
-        onChange={(windowMargins) => update({ windowMargins })}
-      />
+      {marginsOptional && (
+        <SwitchRow
+          label={strings.settings.windowMargins.name}
+          description={strings.settings.windowMargins.about}
+          checked={values.windowMargins}
+          onChange={(windowMargins) => update({ windowMargins })}
+        />
+      )}
       {hasTopBar(values.layoutMode) && (
         <SwitchRow
           label={strings.settings.autoHideTopBar.name}

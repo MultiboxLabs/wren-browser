@@ -8,7 +8,6 @@ use std::rc::Rc;
 use wren::{Browser, ChromiumCommand, MainThread, ShortcutAction, ShortcutAnswer, ShortcutEvent};
 
 use super::State;
-use crate::db::LayoutMode;
 use crate::ipc::{self, CanvasStep, OmniboxTarget};
 use crate::menus;
 use crate::onboarding;
@@ -167,7 +166,7 @@ pub(crate) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     let Some(window) = window else {
         return;
     };
-    if state.db.layout_mode() == LayoutMode::Stack
+    if windows::layout(state).rows
         && let Some((step, by)) = canvas_step(id)
     {
         return ipc::send_canvas_step(&window, step, by);

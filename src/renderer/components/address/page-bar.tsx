@@ -5,7 +5,7 @@
 // hairline parts it from the page, whose top's colour it takes unless Match
 // Page Colour is off, with text and icons that read on it (utils/theme/ink.ts).
 // It shows while the Address Bar setting puts the address atop the page, atop
-// each side of a split, or each page of a canvas (tab-view.tsx). Only the active
+// each side of a split, or each page of a canvas (tab-slot.tsx). Only the active
 // tab's bar carries Chromium's marks (field.tsx). The omnibox it opens is the one
 // in the middle of the window, not one over the bar.
 

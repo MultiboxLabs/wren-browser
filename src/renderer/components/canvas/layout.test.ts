@@ -32,8 +32,8 @@ describe("a canvas's row", () => {
     expect(lengthOf(row(1))).toBe(1);
     expect(lengthOf(row(5))).toBe(2.5);
     const columns = new Map(columnsOf(row(3), [], []));
-    expect(columns.get(1)).toEqual({ row: 2, start: 0, width: 0.5, before: false, after: true, slack: [] });
-    expect(columns.get(3)).toEqual({ row: 2, start: 1, width: 0.5, before: true, after: false, slack: [] });
+    expect(columns.get(1)).toEqual({ row: 2, start: 0, width: 0.5, shared: true, slack: [] });
+    expect(columns.get(3)).toEqual({ row: 2, start: 1, width: 0.5, shared: true, slack: [] });
   });
 
   test("gives each page the width the user set, and the rest a half", () => {

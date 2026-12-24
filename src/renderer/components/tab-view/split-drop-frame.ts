@@ -1,7 +1,7 @@
 // How the page a dragged tab would split with (split-drop.tsx) moves into its
 // half of the split, from half to half, and back, and how the dragged tab's
 // half moves with it. The page's slot's frame slides from where it is to the
-// half's insets (tab-view.tsx), and its page keeps the size it had all the
+// half's insets (split.tsx), and its page keeps the size it had all the
 // while, clipped by the frame, so Chromium never lays it out again. The frame
 // is moved by its insets, not a transform, as a tab's page follows its
 // element's box, as a peek's card is moved (peek/motion.ts). The dragged

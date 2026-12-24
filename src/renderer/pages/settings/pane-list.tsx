@@ -60,7 +60,7 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Content: AppearancePane,
         settings: [
           { name: strings.settings.layoutMode.name, options: layoutModeOptions },
-          strings.settings.windowMargins,
+          { ...strings.settings.windowMargins, needs: "marginsOptional" },
           { ...strings.settings.autoHideTopBar, needs: "topBar" },
           {
             name: strings.settings.windowRadiusOffset.name,
