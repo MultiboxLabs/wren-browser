@@ -314,10 +314,6 @@ function splitExtent(ratio: number) {
   return `round(nearest, calc((100% - ${DIVIDER}px) * ${ratio}), 1px)`;
 }
 
-// For a half with another above it: too far down for the caption bar to reach,
-// so its card never makes way for it (`--slot-top` in card.css).
-const BELOW = { "--slot-top": "100cqh" } as CSSProperties;
-
 // An even split's half as insets from the box's sides, the same box as
 // `slotStyle`'s, which a frame slides between (split-drop-frame.ts).
 function halfInsets(half: Half, stacked: boolean): CSSProperties {
@@ -326,7 +322,7 @@ function halfInsets(half: Half, stacked: boolean): CSSProperties {
   const across = stacked ? { left: 0, right: 0 } : { top: 0, bottom: 0 };
   return half === "first"
     ? { ...across, [start]: 0, [end]: `calc(100% - ${first})` }
-    : { ...across, ...(stacked && BELOW), [start]: `calc(${first} + ${DIVIDER}px)`, [end]: 0 };
+    : { ...across, [start]: `calc(${first} + ${DIVIDER}px)`, [end]: 0 };
 }
 
 function slotStyle(side: Half | undefined, stacked: boolean, ratio: number | undefined): CSSProperties | undefined {
@@ -336,7 +332,7 @@ function slotStyle(side: Half | undefined, stacked: boolean, ratio: number | und
   if (stacked) {
     return side === "first"
       ? { left: 0, right: 0, top: 0, height: first }
-      : { left: 0, right: 0, bottom: 0, height: second, ...BELOW };
+      : { left: 0, right: 0, bottom: 0, height: second };
   }
   return side === "first"
     ? { top: 0, bottom: 0, left: 0, width: first }
@@ -449,7 +445,6 @@ const TabSlot = memo(function TabSlot({
       ref={slot}
       style={style}
       data-behind-peek={behindPeek}
-      data-shown={hidden ? undefined : ""}
       className={cn(
         "tab-slot absolute flex min-h-0 min-w-0",
         !style && "inset-0",
@@ -491,7 +486,7 @@ const TabSlot = memo(function TabSlot({
           // A peek's, which keeps its size as its frame grows round it (peek/motion.ts).
           data-peek-page={inFront ? "" : undefined}
           style={keepsSize ? keptPage(bar) : undefined}
-          className={cn("page-frame relative min-h-0 flex-1", bar ? "rounded-b-[inherit]" : "rounded-[inherit]")}
+          className={cn("relative min-h-0 flex-1", bar ? "rounded-b-[inherit]" : "rounded-[inherit]")}
         >
           {/* Its colour until it draws (card.css), a peek's its own (peek/peek.css). */}
           <div className={cn("page-under", inFront && "peek-under")} />

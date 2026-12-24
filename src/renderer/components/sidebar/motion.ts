@@ -65,8 +65,8 @@ export function rightEdge(presentation: Presentation, width: number) {
  * page is under it at once; only its shadow and edge ease in.
  *
  * `width` is the docked sidebar's, its left padding in it. With the Library
- * open, it is wider by the Library's rail, as far as `rail` is in, and the
- * page makes way.
+ * open, it is wider by the Library's rail, as far as `rail` is in, which
+ * pushes the view area right (`pushed`).
  */
 export function useSidebarMotion(presentation: Presentation, width: number, rail: MotionValue<number>) {
   const docked = useMotionValue(presentation === "anchored" ? 1 : 0);
@@ -97,7 +97,10 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
 
   const underBar = useTopBar() === "fixed";
   // As wide as it is shown: the docked width, and the Library's rail.
-  const shownWidth = useTransform(() => sidebarWidth.get() + LIBRARY_RAIL * rail.get());
+  // The rail in whole points, so that the page it pushes is never a fraction
+  // wider or narrower on the way, which would lay it out again.
+  const railWidth = useTransform(() => Math.round(LIBRARY_RAIL * rail.get()));
+  const shownWidth = useTransform(() => sidebarWidth.get() + railWidth.get());
   const floatingInset = useTransform(() => FLOATING_INSET * floating.get());
   // Where a caption bar sits above the content area (Windows), no toolbar row
   // keeps the content off the panel's top, so the panel starts above it, by
@@ -116,6 +119,8 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
     docked,
     /** The room left of the page: the docked sidebar and the gap after it, or the page's inset. */
     slot: useTransform(() => inset.get() + (shownWidth.get() + PADDING - inset.get()) * docked.get()),
+    /** How much of that room is the Library's rail's, which pushes the view area rather than narrowing it. */
+    pushed: useTransform(() => railWidth.get() * docked.get()),
     /**
      * The sidebar's place and size, its panel in it. It slides by `left`
      * rather than a transform, which Chromium would not follow with the

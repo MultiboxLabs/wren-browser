@@ -57,7 +57,7 @@ export function SidePanel({
       <section
         data-join={margins ? undefined : "left"}
         style={{ width }}
-        className="side-panel card no-drag flex shrink-0 flex-col overflow-hidden"
+        className="card no-drag flex shrink-0 flex-col overflow-hidden"
       >
         <header className="flex h-10 shrink-0 items-center gap-1 pr-1.5 pl-1.5">
           <Menu
@@ -75,8 +75,7 @@ export function SidePanel({
           <div className="flex-1" />
           <Button icon={X} label={strings.pageInfo.sidePanel.close} iconSize={15} onClick={sidePanel.close} />
         </header>
-        {/* Clips the panel as its card makes way for the caption bar (card.css). */}
-        <div className="page-frame relative min-h-0 flex-1">
+        <div className="relative min-h-0 flex-1">
           <wren-view data-id={`sidepanel-${browser}`} className="absolute inset-0 block" />
         </div>
       </section>

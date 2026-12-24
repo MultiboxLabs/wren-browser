@@ -62,21 +62,23 @@ export function BrowserWindow({ saved }: { saved: SidebarState | null }) {
   const sidebar = useSidebarPresentation(saved, omnibox.shown !== null && omnibox.shown.place !== "center", fullScreen);
   // The room the sidebar has beside the view area while it is docked: it is
   // drawn over it, so that it can float and slide away.
-  const { slot } = sidebar.motion;
+  const { slot, pushed } = sidebar.motion;
   const beside = useTransform(() => (fullScreen ? 0 : slot.get()));
+  const past = useTransform(() => (fullScreen ? 0 : pushed.get()));
 
   const topBar = useTopBar();
   const fixedBar = topBar === "fixed" && !fullScreen;
-  // The gap above the page: none under the fixed top bar, which is one.
-  const insetTop = fixedBar ? 0 : inset;
-  // The bar that hides by itself: as it comes out, the cards' tops go down to
-  // its bottom, and it is drawn on the window's background there. In whole
-  // points, so that what a card is lowered by and what its page makes up for
-  // (card.css) are never a fraction apart, which would lay the page out again.
   const caption = useAutoHideCaption({ left: sidebar.right, enabled: topBar === "autoHide" && !fullScreen });
-  const lowered = useTransform(() => (fullScreen ? 0 : Math.max(0, Math.round(caption.reach.get()) - insetTop)));
-  // How far down the window the page starts, whatever is above it.
-  const pageTop = useTransform(() => (fixedBar ? CAPTION_HEIGHT : insetTop) + lowered.get());
+  // How far down the window the page starts: below the top bar, or as far in
+  // as the gap round it, which the bar that hides takes up as it comes out.
+  const pageTop = useTransform(() =>
+    fixedBar ? CAPTION_HEIGHT : Math.max(inset, fullScreen ? 0 : caption.reach.get())
+  );
+  // The gap above the page: none under the fixed top bar, which is one, nor in
+  // full screen, where only the toast keeps to `pageTop`.
+  const insetTop = fixedBar || fullScreen ? 0 : inset;
+  // How much of that gap the bar that hides takes up, before it pushes the page.
+  const taken = useTransform(() => Math.min(insetTop, caption.reach.get()));
 
   // Whether the page has the whole window but for the docked sidebar.
   const covered = !margins && !fixedBar && shown !== null;
@@ -102,14 +104,15 @@ export function BrowserWindow({ saved }: { saved: SidebarState | null }) {
       </motion.div>
       {/* The zones are in the order they are drawn: the later of two that
           overlap takes the clicks and, for app-region, says whether a press
-          moves the window. So the fixed top bar is under the floating
-          sidebar, which reaches up over it, and one that hides is over the
-          view area. */}
-      <div id="window" inert={blocked} className="drag relative flex h-full flex-col">
+          moves the window. So the top bar is under the floating sidebar,
+          which reaches up over it. What goes past the window's edges is cut
+          off there, and nothing scrolls it back in. */}
+      <div id="window" inert={blocked} className="drag relative flex h-full flex-col overflow-clip">
         {fixedBar && topBarZone}
         <div id="window-body" className="relative flex min-h-0 flex-1">
-          <motion.div style={{ paddingLeft: beside }} className="flex min-w-0 flex-1">
-            <ViewArea insetTop={insetTop} lowered={lowered} captionOut={caption.present} omnibox={omnibox} />
+          <motion.div style={{ paddingLeft: beside }} className="flex min-w-0 flex-1 flex-col">
+            {!fixedBar && topBarZone}
+            <ViewArea insetTop={insetTop} taken={taken} past={past} omnibox={omnibox} />
           </motion.div>
           <SidebarZone
             sidebar={sidebar}
@@ -120,7 +123,6 @@ export function BrowserWindow({ saved }: { saved: SidebarState | null }) {
             address={address}
           />
         </div>
-        {!fixedBar && topBarZone}
         <Overlay pageTop={pageTop} omnibox={omnibox} />
       </div>
     </DownloadsProvider>

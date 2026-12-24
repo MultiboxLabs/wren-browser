@@ -110,33 +110,6 @@
   background: transparent;
 }
 
-/* The cards make way for the caption bar that hides by itself
-   (window/auto-hide-caption.ts). `--page-lowered`, on the page's box
-   (pages/ui/view-area.tsx), is how far down it puts their tops. A tab's slot
-   keeps its place and lowers its card by `--card-down`, which is less by how far
-   down in the box the slot is already (`--slot-top`: a peek's, or the lower
-   half's of a split). The page's element reaches as far down past its card,
-   so the page goes down with the card at the size it has, its bottom clipped,
-   and is never laid out again. A hidden tab's slot stays as it is, as its
-   page is the same size either way. */
-.tab-slot[data-shown] {
-  --card-down: max(0px, calc(var(--page-lowered, 0px) - var(--slot-top, 0px)));
-  padding-top: var(--card-down);
-}
-.side-panel,
-.card.empty {
-  --card-down: var(--page-lowered, 0px);
-  margin-top: var(--card-down);
-}
-.page-frame > wren-view {
-  bottom: calc(-1 * var(--card-down, 0px));
-}
-/* Only then, as a page with nothing above it in its card takes the card's
-   corners itself. */
-[data-caption-out] .page-frame {
-  overflow: hidden;
-}
-
 /* The colour under a tab's page (`--page-under`), only until its page draws
    in its <wren-view>, which then matches `:state(drawn)`: the same shape as
    the page, a fill left under it would show through its smoothed corners as

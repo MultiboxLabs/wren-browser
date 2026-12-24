@@ -40,7 +40,8 @@ export function WindowsCaptionBar({ open, onToggle }: { open: boolean; onToggle:
 /**
  * The caption bar that hides by itself (auto-hide-caption.ts), with the
  * window's buttons alone, as Wren's are in the sidebar meanwhile. It draws no
- * background: it is on the window, where the page's card makes way for it.
+ * background: it is on the window, in a row as tall as it is out, which pushes
+ * the view area down.
  *
  * It is unveiled downwards, its buttons in place from the start, as Snap
  * Layouts' overlay is laid where Maximise is when it is first drawn
@@ -54,18 +55,19 @@ export function AutoHideCaptionBar({ caption }: { caption: AutoHideCaption }) {
     <>
       {/* Where the pointer brings it out, with no app to watch it (state/edge-hover.ts). */}
       {!hasApp && (
-        <div className="no-drag absolute top-0 right-0" style={{ left, height: edge }} onPointerEnter={enter} />
+        <div className="no-drag absolute top-0 right-0 z-10" style={{ left, height: edge }} onPointerEnter={enter} />
       )}
       {present && (
-        <motion.header
-          id="top-bar"
-          onContextMenu={onTitleBarContextMenu}
-          onPointerLeave={leave}
-          style={{ left, height: CAPTION_HEIGHT, clipPath }}
-          className="drag absolute top-0 right-0 flex justify-end"
-        >
-          <WindowControls className="h-full" />
-        </motion.header>
+        <motion.div id="top-bar" style={{ height: reach }} className="relative shrink-0">
+          <motion.header
+            onContextMenu={onTitleBarContextMenu}
+            onPointerLeave={leave}
+            style={{ height: CAPTION_HEIGHT, clipPath }}
+            className="drag absolute inset-x-0 top-0 flex justify-end"
+          >
+            <WindowControls className="h-full" />
+          </motion.header>
+        </motion.div>
       )}
     </>
   );

@@ -1,7 +1,7 @@
 // The view area, a zone of the browser's window (browser-window.tsx): the
 // pages, and the side panel at their right, with the gap round them.
 
-import { motion, type MotionStyle, type MotionValue, useMotionTemplate } from "motion/react";
+import { motion, type MotionStyle, type MotionValue, useMotionTemplate, useTransform } from "motion/react";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { SidePanel } from "@/components/tab-view/side-panel";
 import { TabView } from "@/components/tab-view/tab-view";
@@ -10,21 +10,28 @@ import { pageInset, useWindowMargins } from "@/state/margins";
 
 export function ViewArea({
   insetTop,
-  lowered,
-  captionOut,
+  taken,
+  past,
   omnibox
 }: {
   /** The gap above the page. */
   insetTop: number;
-  /** How far down the bar that hides by itself puts the cards' tops, as it is out. */
-  lowered: MotionValue<number>;
-  /** That bar is out, or still on its way back. */
-  captionOut: boolean;
+  /** How much of that gap the top bar above it takes up, as it comes out. */
+  taken: MotionValue<number>;
+  /** How far past the window's right edge the Library's rail pushes it. */
+  past: MotionValue<number>;
   omnibox: OmniboxState;
 }) {
   const margins = useWindowMargins();
   const inset = pageInset(margins);
-  const pageLowered = useMotionTemplate`${lowered}px`;
+  // As tall as all the room there is with no bar above it, whatever a bar that
+  // comes out leaves: that pushes it down, past the window's bottom, and its
+  // pages keep their size. What the bar takes of the gap comes off both.
+  const paddingTop = useTransform(() => insetTop - taken.get());
+  const height = useMotionTemplate`calc(100% - ${taken}px)`;
+  // The Library's rail pushes it right in the same way: it is as much wider
+  // than the room left of the window's edge.
+  const marginRight = useTransform(() => -past.get());
   const { id: browser, splits, peeks, active, fullScreen: fullScreenTab } = useTabShape();
   const sidePanel = useSidePanel();
   const fullScreen = fullScreenTab !== null;
@@ -43,15 +50,15 @@ export function ViewArea({
     // window's (card.css).
     <motion.main
       id="view-area"
-      className="flex min-h-0 min-w-0 flex-1"
-      data-caption-out={captionOut && !fullScreen ? "" : undefined}
+      className="flex min-w-0 shrink-0"
       // How the cards look with a gap round them (card.css), not the gap, which is the padding below.
       data-cards-apart={margins && !fullScreen ? "" : undefined}
       style={
         {
-          "--page-lowered": pageLowered,
+          height,
+          paddingTop,
+          marginRight,
           ...(!fullScreen && {
-            paddingTop: insetTop,
             paddingRight: inset,
             paddingBottom: inset,
             "--page-inset": `${inset}px`

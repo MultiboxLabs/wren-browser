@@ -12,7 +12,7 @@ import { useWindowSetting } from "./window-setting";
  * Wren's. `fixed`: a bar above the sidebar and the page has them all, and the
  * sidebar has no such row. `autoHide`: Wren's are in the sidebar's top row,
  * and the window's are in a bar that comes out as the window's top edge is
- * pointed at, which the page makes way for.
+ * pointed at, which pushes the page down.
  */
 export type TopBar = "none" | "fixed" | "autoHide";
 

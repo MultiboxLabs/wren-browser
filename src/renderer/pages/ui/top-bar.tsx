@@ -1,6 +1,7 @@
 // The top bar, a zone of the browser's window (browser-window.tsx), with the
 // bar state/top-bar.ts names. Fixed, it is across the window, above the
-// sidebar and the view area. Hiding by itself, it is over the view area alone.
+// sidebar and the view area. Hiding by itself, it is over the view area alone,
+// and pushes it down as it comes out.
 // It takes no room where there is none, as on macOS, whose window buttons are
 // in the sidebar.
 
@@ -16,7 +17,7 @@ export function TopBar({
   /** The sidebar is docked. */
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
-  /** The bar that hides by itself, which the window lowers the page for. */
+  /** The bar that hides by itself. */
   caption: AutoHideCaption;
 }) {
   switch (useTopBar()) {

@@ -3,11 +3,11 @@
 // (state/edge-hover.ts), and how it comes and goes.
 //
 // It is no panel over the page. It is on the window itself, as the fixed bar
-// is, and the cards make way for it with their own shadows and corners. Their
-// pages go down with them at the size they have, clipped at the bottom, so
-// Chromium never lays them out again (tab-view/card.css).
+// is, and pushes the view area down as it comes out. The view area keeps its
+// size, its bottom past the window's edge meanwhile, so Chromium never lays its
+// pages out again (pages/ui/view-area.tsx).
 
-import { animate, type MotionValue, useMotionValue, useReducedMotion } from "motion/react";
+import { animate, type MotionValue, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { appWindow, type HoverRegions } from "@/ipc";
 import { BEYOND, hoverBox, NO_REGIONS, useEdgeHover, useRevealEdge, useWindowExtent } from "@/state/edge-hover";
@@ -26,7 +26,7 @@ const ABOVE = 10;
 const calls = { setRegions: appWindow.setTopBarRegions, onHovered: appWindow.onTopBarHovered };
 
 export type AutoHideCaption = {
-  /** How far down from the window's top it reaches, from 0 to `CAPTION_HEIGHT`. */
+  /** How far down from the window's top it reaches, from 0 to `CAPTION_HEIGHT`, in whole points, as a page placed at a fraction blurs its text. */
   reach: MotionValue<number>;
   /** It is out, or still on its way back. */
   present: boolean;
@@ -55,12 +55,13 @@ export function useAutoHideCaption({ left, enabled }: { left: number; enabled: b
   const { over, enter, leave } = useEdgeHover(calls, regions);
 
   const out = over && enabled;
-  const reach = useMotionValue(0);
+  const moving = useMotionValue(0);
+  const reach = useTransform(moving, Math.round);
   const [present, setPresent] = useState(false);
   if (out && !present) setPresent(true);
   const still = useReducedMotion();
   useLayoutEffect(() => {
-    const moved = animate(reach, out ? CAPTION_HEIGHT : 0, still ? { duration: 0 } : transition);
+    const moved = animate(moving, out ? CAPTION_HEIGHT : 0, still ? { duration: 0 } : transition);
     if (out) return;
     // Once it is back, unless it came out again meanwhile.
     let cancelled = false;
