@@ -1,19 +1,36 @@
 import { describe, expect, test } from "bun:test";
-import { columnAt, drawnIn, lengthOf, restFor, type Row, sightAt, withinEnds } from "./layout";
+import { columnsOf, drawnIn, layOut, lengthOf, restFor, type Row, sightAt, stepWidth, withinEnds } from "./layout";
 
-const row = (count: number): Row => ({
-  id: "a",
-  at: 2,
-  tabs: Array.from({ length: count }, (_, at) => at + 1),
-  width: count > 1 ? 1 / 2 : 1
-});
+const row = (count: number, widths: (number | null)[] = Array(count).fill(null)): Row =>
+  layOut({ id: "a", tabs: Array.from({ length: count }, (_, at) => at + 1), widths }, 2);
 
 describe("a canvas's row", () => {
   test("is as long as its columns, each knowing its neighbours", () => {
     expect(lengthOf(row(1))).toBe(1);
     expect(lengthOf(row(5))).toBe(2.5);
-    expect(columnAt(row(3), 0)).toEqual({ row: 2, start: 0, width: 0.5, before: false, after: true });
-    expect(columnAt(row(3), 2)).toEqual({ row: 2, start: 1, width: 0.5, before: true, after: false });
+    const columns = new Map(columnsOf(row(3), []));
+    expect(columns.get(1)).toEqual({ row: 2, start: 0, width: 0.5, before: false, after: true, slack: [] });
+    expect(columns.get(3)).toEqual({ row: 2, start: 1, width: 0.5, before: true, after: false, slack: [] });
+  });
+
+  test("gives each page the width the user set, and the rest a half", () => {
+    expect(row(3, [0.25, null, 1])).toMatchObject({ starts: [0, 0.25, 0.75], widths: [0.25, 0.5, 1] });
+    expect(row(1, [0.75])).toMatchObject({ widths: [0.75] });
+  });
+
+  test("a page is resized by a quarter, from a quarter to all of the room", () => {
+    expect(stepWidth(0.5, 1)).toBe(0.75);
+    expect(stepWidth(0.5, -1)).toBe(0.25);
+    expect(stepWidth(0.25, -1)).toBe(0.25);
+    expect(stepWidth(1, 1)).toBe(1);
+  });
+
+  test("a page taking a new width moves those after it alone", () => {
+    const resize = { tab: 2, extra: -0.25, page: 0.75 };
+    const columns = new Map(columnsOf(row(3, [null, 0.75, null]), [resize]));
+    expect(columns.get(1)).toMatchObject({ slack: [], resize: undefined });
+    expect(columns.get(2)).toMatchObject({ slack: [], resize });
+    expect(columns.get(3)).toMatchObject({ start: 1.25, slack: [{ tab: 2, width: -0.25 }] });
   });
 
   test("scrolls only as far as shows the whole of a column", () => {
@@ -38,6 +55,8 @@ describe("a canvas's row", () => {
     expect(sightAt(row(1), 0)).toEqual({ first: 0, last: 0 });
     expect(sightAt(row(8), 1.5)).toEqual({ first: 3, last: 4 });
     expect(sightAt(row(8), 1.4)).toEqual({ first: 2, last: 4 });
+    // Four quarters, all of them seen.
+    expect(sightAt(row(5, [0.25, 0.25, 0.25, 0.25, 0.25]), 0)).toEqual({ first: 0, last: 3 });
   });
 
   test("draws one more on each side than is in sight", () => {

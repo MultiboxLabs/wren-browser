@@ -43,6 +43,8 @@
     "moveTabDown": "Move Tab Down",
     "rowAbove": "Row Above",
     "rowBelow": "Row Below",
+    "widenPage": "Widen Page",
+    "narrowPage": "Narrow Page",
     "closeTabsBelow": "Close Tabs Below"
   },
   "window": {

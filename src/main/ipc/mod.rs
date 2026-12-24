@@ -11,6 +11,7 @@ mod ad_block;
 mod analytics;
 mod anchors;
 mod browser;
+mod canvas;
 pub mod changes;
 mod default_browser;
 mod downloads;
@@ -59,6 +60,7 @@ use crate::windows::{self, BrowserWindow, WindowId};
 pub use ad_block::broadcast_ad_block;
 pub use anchors::send_anchors;
 pub use browser::send_status;
+pub use canvas::{CanvasStep, send_canvas_step};
 pub use default_browser::broadcast_default_browser;
 pub use downloads::{
     DownloadsShelf, downloads_changed, send_download_changes, send_downloads, send_indicator,
@@ -66,7 +68,7 @@ pub use downloads::{
 };
 pub use extensions::send_extensions;
 pub use find::{send_find, show_find_bar};
-pub use menu::{send_step_row, send_toggle_sidebar};
+pub use menu::send_toggle_sidebar;
 pub use migrate::handle_migrate;
 pub use omnibox::{
     OmniboxTarget, focus_location_bar, send_close_omnibox, send_omnibox, send_show_omnibox,
@@ -125,6 +127,7 @@ pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     settings::handle(web_view, window, mt);
     shortcuts::handle(web_view, window);
     browser::handle(web_view, window, mt);
+    canvas::handle(web_view, window, mt);
     tabs::handle(web_view, window);
     groups::handle(web_view, window, mt);
     splits::handle(web_view, window, mt);

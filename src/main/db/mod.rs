@@ -34,6 +34,7 @@ pub use imports::{Added, ImportedPin, ImportedSpace, NamedPin};
 pub use onboarding::FirstSpace;
 pub use pins::{NewPin, PinId, PinKind, PinLayout, PinPage, PinPlace, PinRow};
 pub use profiles::avatar;
+pub use rows::TabRow;
 pub use settings::{AddressBar, LayoutMode, LinksFromApps, Settings, SettingsChange};
 pub use shortcuts::{ChosenKeys, Keys, Preference, ShortcutChange, ShortcutChanges};
 pub use sidebar::{SidebarState, SidebarStore};

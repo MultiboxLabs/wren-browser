@@ -13,10 +13,11 @@ use wren::{Browser, ChromiumCommand as Command, MainThread, MenuItem, MenuRole};
 
 use super::{
     BACK, CHECK_FOR_UPDATES, CLOSE_TAB, CLOSE_WINDOW, COPY_URL, DUPLICATE_TAB, IMPORT,
-    MOVE_TAB_DOWN, MOVE_TAB_UP, NEW_INCOGNITO_WINDOW, NEW_MINI_WREN, NEW_TAB, NEW_WINDOW,
-    OPEN_AS_TAB, OPEN_COMMAND_BAR, OPEN_PEEK_TAB, QUIT, RELOAD_UI, RESET_ONBOARDING,
-    SET_DEFAULT_BROWSER, SHOW_DOWNLOADS, SHOW_SETTINGS, SPACE, TOGGLE_ADDRESS_BAR,
-    TOGGLE_FULL_SCREEN, TOGGLE_SIDEBAR, TOGGLE_UI_DEVTOOLS, front_menu, main_menu,
+    MOVE_TAB_DOWN, MOVE_TAB_UP, NARROW_PAGE, NEW_INCOGNITO_WINDOW, NEW_MINI_WREN, NEW_TAB,
+    NEW_WINDOW, OPEN_AS_TAB, OPEN_COMMAND_BAR, OPEN_PEEK_TAB, QUIT, RELOAD_UI, RESET_ONBOARDING,
+    SELECT_NEXT_TAB, SELECT_PREVIOUS_TAB, SET_DEFAULT_BROWSER, SHOW_DOWNLOADS, SHOW_SETTINGS,
+    SPACE, TOGGLE_ADDRESS_BAR, TOGGLE_FULL_SCREEN, TOGGLE_SIDEBAR, TOGGLE_UI_DEVTOOLS, WIDEN_PAGE,
+    front_menu, main_menu,
 };
 use crate::app::{self, State, strings};
 use crate::platform;
@@ -71,8 +72,8 @@ const POPUP: &[Slot] = &[
 ];
 
 const TAB: &[Slot] = &[
-    Chromium(Command::SelectNextTab),
-    Chromium(Command::SelectPreviousTab),
+    App(SELECT_NEXT_TAB),
+    App(SELECT_PREVIOUS_TAB),
     Separator,
     App(OPEN_AS_TAB),
     Chromium(Command::NewSplitTab),
@@ -82,6 +83,9 @@ const TAB: &[Slot] = &[
     Separator,
     App(MOVE_TAB_UP),
     App(MOVE_TAB_DOWN),
+    Separator,
+    App(WIDEN_PAGE),
+    App(NARROW_PAGE),
     Separator,
     App(CLOSE_TAB),
     Chromium(Command::ReopenClosedTab),
@@ -278,8 +282,6 @@ fn label_of(command: Command) -> Option<&'static str> {
         Command::Home => strings::menus::chromium::HOME,
         Command::History => strings::menus::chromium::HISTORY,
         Command::ClearBrowsingData => strings::menus::chromium::CLEAR_BROWSING_DATA,
-        Command::SelectNextTab => strings::menus::chromium::SELECT_NEXT_TAB,
-        Command::SelectPreviousTab => strings::menus::chromium::SELECT_PREVIOUS_TAB,
         Command::MuteSite => strings::menus::chromium::MUTE_SITE,
         Command::GroupTab => strings::menus::chromium::GROUP_TAB,
         Command::CloseOtherTabs => strings::menus::chromium::CLOSE_OTHER_TABS,

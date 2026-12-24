@@ -65,6 +65,9 @@ pub struct Tab {
     split: Option<String>,
     /// The name of its row, for a window laid out as a stack (tabs/rows.rs).
     row: String,
+    /// How wide its page is in it, as a share of its room, once the user has
+    /// resized it.
+    width: Option<f64>,
     /// Where the page draws it.
     role: PageRole,
     /// What a drag of it to another window names it by (sidebar/items/carry.rs).
@@ -432,6 +435,7 @@ fn tab_of(app: &State, window: &BrowserWindow, info: TabInfo) -> Tab {
         group: state.group.map(|group| group.to_string()),
         split: state.split.map(|split| split.to_string()),
         row: rows::of(app, &info.persistent_id, state.split),
+        width: rows::width_of(app, &info.persistent_id),
         role: role_for_page(app, tab, &state),
         carry: carry::tab_token(app, tab),
     }
@@ -495,6 +499,7 @@ mod tests {
             group: Some("g1".into()),
             split: None,
             row: "r1".into(),
+            width: Some(0.75),
             role,
             carry: Some("tok".into()),
         }
@@ -525,6 +530,7 @@ mod tests {
                 "group": "g1",
                 "split": null,
                 "row": "r1",
+                "width": 0.75,
                 "role": "peek",
                 "carry": "tok"
             })

@@ -46,6 +46,8 @@ export type BrowserTab = {
   split: string | null;
   /** The name of its row, which it shares with the tabs beside it in a window laid out as a stack. No other layout reads it. */
   row: string;
+  /** How wide its page is in it, as a share of the row's room, once the user has resized it. */
+  width: number | null;
   /**
    * Where it is drawn: in the sidebar's list, on the row of the pin it is
    * open for (`PinLink`), in front of another tab, its favicon on that

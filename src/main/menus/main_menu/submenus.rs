@@ -5,10 +5,10 @@ use wren::{ChromiumCommand as Command, DefaultBrowserState, MenuItem, MenuRole, 
 
 use super::{
     BACK, CHECK_FOR_UPDATES, CLOSE_TAB, CLOSE_WINDOW, DUPLICATE_TAB, IMPORT, MOVE_TAB_DOWN,
-    MOVE_TAB_UP, NEW_INCOGNITO_WINDOW, NEW_MINI_WREN, NEW_TAB, NEW_WINDOW, OPEN_AS_TAB,
-    OPEN_COMMAND_BAR, OPEN_PEEK_TAB, RELOAD_UI, RESET_ONBOARDING, SHOW_SETTINGS,
-    TOGGLE_ADDRESS_BAR, TOGGLE_QUIT_WARNING, TOGGLE_SIDEBAR, TOGGLE_UI_DEVTOOLS,
-    default_browser_item, space_item,
+    MOVE_TAB_UP, NARROW_PAGE, NEW_INCOGNITO_WINDOW, NEW_MINI_WREN, NEW_TAB, NEW_WINDOW,
+    OPEN_AS_TAB, OPEN_COMMAND_BAR, OPEN_PEEK_TAB, RELOAD_UI, RESET_ONBOARDING, SELECT_NEXT_TAB,
+    SELECT_PREVIOUS_TAB, SHOW_SETTINGS, TOGGLE_ADDRESS_BAR, TOGGLE_QUIT_WARNING, TOGGLE_SIDEBAR,
+    TOGGLE_UI_DEVTOOLS, WIDEN_PAGE, default_browser_item, space_item,
 };
 use crate::app::strings;
 use crate::db::SpaceId;
@@ -140,8 +140,13 @@ pub(super) fn tab_menu(stacked: bool) -> MenuItem {
     MenuItem::submenu(
         strings::menus::tab::TITLE,
         vec![
-            MenuItem::chromium(Command::SelectNextTab),
-            MenuItem::chromium(Command::SelectPreviousTab),
+            // The app's own, as a stack's go round the active tab's row
+            // alone. In any other layout, they are Chromium's.
+            MenuItem::item(SELECT_NEXT_TAB, strings::menus::chromium::SELECT_NEXT_TAB),
+            MenuItem::item(
+                SELECT_PREVIOUS_TAB,
+                strings::menus::chromium::SELECT_PREVIOUS_TAB,
+            ),
             MenuItem::Separator,
             // The app's own, as the sidebar's Duplicate is: the copy
             // stays in the background, and a split is copied whole
@@ -153,6 +158,10 @@ pub(super) fn tab_menu(stacked: bool) -> MenuItem {
             // Up and down the sidebar's list, or a stack's rows.
             MenuItem::item(MOVE_TAB_UP, up),
             MenuItem::item(MOVE_TAB_DOWN, down),
+            MenuItem::Separator,
+            // Beside the others of a stack's row; greyed out in any other layout.
+            MenuItem::item(WIDEN_PAGE, strings::menus::tab::WIDEN_PAGE),
+            MenuItem::item(NARROW_PAGE, strings::menus::tab::NARROW_PAGE),
             MenuItem::Separator,
             MenuItem::chromium(Command::CloseOtherTabs),
             // The tabs after it are below it in the sidebar.

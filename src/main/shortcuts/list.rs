@@ -223,14 +223,14 @@ mod tests {
             let list = build(&rows::defaults(platform), &[], &spaces(), vec![], platform);
             assert_no_key_twice_at_one_moment(&list, platform);
             // Every command, nine spaces' among them, the default `also`
-            // keys (Primary+= for Zoom In, plus F12 for Developer Tools on
-            // Windows), nine favourites, Escape, and F11 for full screen on
+            // keys (Primary+= for Zoom In, Primary+Alt+= for Widen Page on macOS and
+            // F12 for Developer Tools on Windows), nine favourites, Escape, and F11 for full screen on
             // Windows, with the twelve that prefer Wren listed twice.
             let extra = match platform {
-                Platform::Mac => 1,
+                Platform::Mac => 2,
                 Platform::Windows => 3,
             };
-            assert_eq!(list.entries.len(), 47 + 12 + extra + 9 + 1, "{platform:?}");
+            assert_eq!(list.entries.len(), 49 + 12 + extra + 9 + 1, "{platform:?}");
         }
     }
 

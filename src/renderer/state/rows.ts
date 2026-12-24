@@ -6,27 +6,27 @@
 
 import type { BrowserTab } from "@/ipc";
 
-/** Tabs side by side, by the name of their row. */
-export type TabRow = { id: string; tabs: number[] };
+/** Tabs side by side, by the name of their row, and how wide the user made each one's page; null for one never resized. */
+export type TabRow = { id: string; tabs: number[]; widths: (number | null)[] };
 
 /**
  * A Browser's tabs by their rows, each row where its first tab is. A peek has no
  * place in one, as it is drawn in front of the tab behind it.
  */
 export function rowsOf(tabs: readonly BrowserTab[]): TabRow[] {
-  const rows = new Map<string, number[]>();
-  for (const { id, row, role } of tabs) {
+  const rows = new Map<string, TabRow>();
+  for (const { id, row, width, role } of tabs) {
     if (role !== "listed" && role !== "pin") continue;
-    const together = rows.get(row);
-    if (together) together.push(id);
-    else rows.set(row, [id]);
+    const together = rows.get(row) ?? { id: row, tabs: [], widths: [] };
+    rows.set(row, together);
+    together.tabs.push(id);
+    together.widths.push(width);
   }
-  return [...rows].map(([id, tabs]) => ({ id, tabs }));
+  return [...rows.values()];
 }
 
 /** `next`, or `kept` if it says the same. */
 export const settleRows = (kept: TabRow[] | undefined, next: TabRow[]) =>
-  kept?.length === next.length &&
-  kept.every(({ id, tabs }, at) => id === next[at].id && String(tabs) === String(next[at].tabs))
+  kept?.length === next.length && kept.every((row, at) => JSON.stringify(row) === JSON.stringify(next[at]))
     ? kept
     : next;

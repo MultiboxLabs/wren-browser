@@ -24,6 +24,7 @@ function makeTab(id: number, overrides: Partial<BrowserTab> = {}): BrowserTab {
     group: null,
     split: null,
     row: `row-${id}`,
+    width: null,
     role: "listed",
     carry: null,
     ...overrides
@@ -89,8 +90,8 @@ describe("TabsStore", () => {
       ready: true,
       listed: [{ id: 2, group: "g1", split: null }],
       rows: [
-        { id: "row-2", tabs: [2] },
-        { id: "row-3", tabs: [3] }
+        { id: "row-2", tabs: [2], widths: [null] },
+        { id: "row-3", tabs: [3], widths: [null] }
       ],
       groups,
       splits: [],

@@ -6,42 +6,76 @@
 
 import type { CSSProperties } from "react";
 import type { TabRow } from "@/state/rows";
+import type { Resize } from "./resizing";
 
 /** The gap between two columns and between two rows, in points, as the divider of a split is. */
 const GAP = 10;
 
-/** The width of a column in a row of several. A tab alone in its row has all of the room. */
+/** The width of a column in a row of several, until the user resizes it. A tab alone in its row has all of the room. */
 const SHARED_WIDTH = 1 / 2;
 
-/** A row, its place among the rows, and how wide each of its tabs' columns is. */
-export type Row = TabRow & { at: number; width: number };
+/** How much narrower or wider a step makes a page, which is also the narrowest one can be. */
+const WIDTH_STEP = 1 / 4;
+
+/** A row, its place among the rows, and where each of its tabs' columns starts and how wide it is. */
+export type Row = { id: string; at: number; tabs: number[]; starts: number[]; widths: number[] };
+
+/**
+ * Room a tab's column still takes and will not, as its page takes a new width
+ * (resizing.ts); below 0, room it will take and does not yet.
+ */
+export type Slack = { tab: number; width: number };
 
 /** A tab's place: its row's, its own along it, and whether another column is on each side of it. */
-export type Column = { row: number; start: number; width: number; before: boolean; after: boolean };
+export type Column = {
+  row: number;
+  start: number;
+  width: number;
+  before: boolean;
+  after: boolean;
+  /** That of the columns before it, by which it is moved. */
+  slack: Slack[];
+  /** Its page is taking a new width: this one. */
+  resize?: Resize;
+};
 
-export const layOut = (row: TabRow, at: number): Row => ({
-  ...row,
-  at,
-  width: row.tabs.length > 1 ? SHARED_WIDTH : 1
-});
+export function layOut({ id, tabs, widths }: TabRow, at: number): Row {
+  const laid = widths.map((width) => width ?? (tabs.length > 1 ? SHARED_WIDTH : 1));
+  const starts = laid.map((_, index) => laid.slice(0, index).reduce((sum, width) => sum + width, 0));
+  return { id, at, tabs, starts, widths: laid };
+}
 
-export const columnAt = ({ at: row, tabs, width }: Row, at: number): Column => ({
-  row,
-  start: at * width,
-  width,
-  before: at > 0,
-  after: at < tabs.length - 1
-});
+/** The columns of a row's tabs, by tab. */
+export function columnsOf(row: Row, resizes: readonly Resize[]): [number, Column][] {
+  return row.tabs.map((tab, at): [number, Column] => [
+    tab,
+    {
+      row: row.at,
+      start: row.starts[at],
+      width: row.widths[at],
+      before: at > 0,
+      after: at < row.tabs.length - 1,
+      slack: resizes
+        .filter((resize) => row.tabs.slice(0, at).includes(resize.tab))
+        .map(({ tab, extra }) => ({ tab, width: extra })),
+      resize: resizes.find((resize) => resize.tab === tab)
+    }
+  ]);
+}
+
+/** A page's width a step narrower (`by` -1) or wider (1), between a step and all of the room. */
+export const stepWidth = (width: number, by: number) =>
+  Math.min(1, Math.max(WIDTH_STEP, (Math.round(width / WIDTH_STEP) + by) * WIDTH_STEP));
 
 /** How long a row is: 1 is as long as the pages' room. */
-export const lengthOf = ({ tabs, width }: Row) => tabs.length * width;
+export const lengthOf = ({ widths }: Row) => widths.reduce((sum, width) => sum + width, 0);
 
 /** `offset`, or the nearest to it that leaves no room past the row's ends. */
 export const withinEnds = (row: Row, offset: number) => Math.max(0, Math.min(offset, lengthOf(row) - 1));
 
 /** Where a row scrolled to `from` rests to show the whole of its column `at`: as little away as shows it. */
 export function restFor(row: Row, at: number, from: number) {
-  const { start, width } = columnAt(row, at);
+  const [start, width] = [row.starts[at], row.widths[at]];
   return withinEnds(row, Math.min(Math.max(from, start + width - 1), start));
 }
 
@@ -49,10 +83,10 @@ export function restFor(row: Row, at: number, from: number) {
 export type Sight = { first: number; last: number };
 
 /** The columns any of which is in sight in a row scrolled to `offset`; within a thousandth, one is not. */
-export const sightAt = ({ width }: Row, offset: number): Sight => ({
-  first: Math.floor(offset / width + 0.001),
-  last: Math.ceil((offset + 1) / width - 0.001) - 1
-});
+export function sightAt({ starts, widths }: Row, offset: number): Sight {
+  const first = starts.findIndex((start, at) => start + widths[at] > offset + 0.001);
+  return { first: Math.max(0, first), last: starts.findLastIndex((start) => start < offset + 1 - 0.001) };
+}
 
 /** The tabs drawn: those in sight, and one more on each side, so that a page is drawn before it scrolls into sight. */
 export const drawnIn = ({ tabs }: Row, { first, last }: Sight) => tabs.slice(Math.max(0, first - 1), last + 2);
@@ -65,6 +99,9 @@ export const ROW = "--canvas-row";
 
 /** How far the row at `at` is scrolled. Each has its own, as two show while the canvas slides. */
 export const scrollOf = (at: number) => `--canvas-scroll-${at}`;
+
+/** How much of a tab's slack is left, from 1 to 0. */
+export const leftOf = (tab: number) => `--canvas-left-${tab}`;
 
 const share = (of: string | number) => `(100% + ${GAP}px) * ${of}`;
 const whole = (length: string, to: "nearest" | "down") => `round(${to}, calc(${length}), 1px)`;
@@ -94,9 +131,18 @@ export function canvasClip(sliding: boolean) {
  * past the room. It is placed by `left` and `top`, not a transform, as a tab's
  * page follows its element's box.
  */
-export const columnStyle = ({ row, start, width }: Column): CSSProperties => ({
-  top: whole(share(`(${row} - var(${ROW}, 0))`), "nearest"),
-  height: "100%",
-  left: whole(share(`(${start} - var(${scrollOf(row)}, 0))`), "nearest"),
-  width: whole(`${share(width)} - ${GAP}px`, "down")
+export function columnStyle({ row, start, width, slack, resize }: Column): CSSProperties {
+  const room = slack.map(({ tab, width }) => ` + ${width} * var(${leftOf(tab)}, 0)`).join("");
+  const own = resize ? `(${width} + ${resize.extra} * var(${leftOf(resize.tab)}, 0))` : width;
+  return {
+    top: whole(share(`(${row} - var(${ROW}, 0))`), "nearest"),
+    height: "100%",
+    left: whole(share(`(${start}${room} - var(${scrollOf(row)}, 0))`), "nearest"),
+    width: whole(`${share(own)} - ${GAP}px`, "down")
+  };
+}
+
+/** The size of a page as its card takes a new width: its own, in the room of the box the pages are in, a size container. */
+export const heldPage = ({ page }: Resize): CSSProperties => ({
+  width: whole(`(100cqw + ${GAP}px) * ${page} - ${GAP}px`, "down")
 });

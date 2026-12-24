@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Row } from "./layout";
 import { nextStop, type Stop } from "./slide";
 
-const rows = (...ids: string[]): Row[] => ids.map((id, at) => ({ id, at, tabs: [at], width: 1 }));
+const rows = (...ids: string[]): Row[] => ids.map((id, at) => ({ id, at, tabs: [at], starts: [0], widths: [1] }));
 const at = (id: string, at: number, span: Stop["span"] = null): Stop => ({ space: 1, id, at, by: 0, span });
 
 describe("nextStop", () => {

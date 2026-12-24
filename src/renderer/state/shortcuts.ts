@@ -48,6 +48,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { id: "duplicate-tab", name: strings.menus.tab.duplicateTab },
       { id: "move-tab-up", name: strings.menus.tab.moveTabUp },
       { id: "move-tab-down", name: strings.menus.tab.moveTabDown },
+      { id: "widen-page", name: strings.menus.tab.widenPage },
+      { id: "narrow-page", name: strings.menus.tab.narrowPage },
       { id: "reopen-closed-tab", name: strings.settings.shortcutCommands.reopenClosedTab }
     ]
   },

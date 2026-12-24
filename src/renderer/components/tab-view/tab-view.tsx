@@ -22,7 +22,8 @@ import { type CSSProperties, memo, type RefObject, useEffect, useLayoutEffect, u
 import { motion } from "motion/react";
 import { PageAddressBar } from "@/components/address/page-bar";
 import type { Canvas } from "@/components/canvas/canvas";
-import { type Column, columnStyle } from "@/components/canvas/layout";
+import { type Column, columnStyle, heldPage } from "@/components/canvas/layout";
+import { useHeldPage } from "@/components/canvas/resizing";
 import { CanvasScrollbar } from "@/components/canvas/scrollbar";
 import { useClosingPeek } from "@/components/peek/closing";
 import { PEEK_FRAME, PeekCover } from "@/components/peek/peek";
@@ -207,6 +208,7 @@ export function TabView({
             splitRatio={ratio}
             previewHalf={previewHalf}
             onOpenCommandBar={visible && bar ? onOpenCommandBar : undefined}
+            onResized={canvas?.resized}
           />
         );
       })}
@@ -434,7 +436,8 @@ const TabSlot = memo(function TabSlot({
   splitStacked,
   splitRatio,
   previewHalf,
-  onOpenCommandBar
+  onOpenCommandBar,
+  onResized
 }: {
   id: number;
   hidden: boolean;
@@ -466,6 +469,8 @@ const TabSlot = memo(function TabSlot({
   previewHalf?: Half;
   /** With it, the page has its address bar atop it, whose address opens this. */
   onOpenCommandBar?: () => void;
+  /** Its page has drawn at the width it is held at as its column takes a new one. */
+  onResized?: (tab: number) => void;
 }) {
   const ownSlot = useRef<HTMLDivElement>(null);
   const slot = slotRef ?? ownSlot;
@@ -484,6 +489,7 @@ const TabSlot = memo(function TabSlot({
       : column
         ? columnStyle(column)
         : slotStyle(splitSide, splitStacked, splitRatio)) ?? frame;
+  useHeldPage(slot, column?.resize, () => onResized?.(id));
   const frameClass = hidden ? "" : surface === "fullScreen" ? "bg-black" : surface === "bare" ? "bg-card" : "card";
   return (
     <div
@@ -542,6 +548,8 @@ const TabSlot = memo(function TabSlot({
             // A press in a page of the canvas makes its tab the active one.
             // Chromium does so itself for a split's two alone.
             onFocus={column && !hidden && !active ? () => void browser.activate(id).catch(logFailure) : undefined}
+            // Cut off by the card as that takes a new width (canvas/resizing.ts).
+            style={column?.resize && heldPage(column.resize)}
             className="absolute inset-0 block rounded-[inherit]"
           />
           {!hidden && <TabOverlays id={id} surface={surface} line={inFront} />}

@@ -5,8 +5,9 @@
 use wren::MenuItem;
 
 use super::{
-    BACK, CLOSE_PEEK, CLOSE_TAB, CLOSE_WINDOW, DUPLICATE_TAB, MOVE_TAB_DOWN, MOVE_TAB_UP, NEW_TAB,
-    OPEN_AS_TAB, OPEN_COMMAND_BAR, SPACE,
+    BACK, CLOSE_PEEK, CLOSE_TAB, CLOSE_WINDOW, DUPLICATE_TAB, MOVE_TAB_DOWN, MOVE_TAB_UP,
+    NARROW_PAGE, NEW_TAB, OPEN_AS_TAB, OPEN_COMMAND_BAR, SELECT_NEXT_TAB, SELECT_PREVIOUS_TAB,
+    SPACE, WIDEN_PAGE,
 };
 use crate::app::State;
 use crate::db::{LayoutMode, SpaceId};
@@ -38,7 +39,7 @@ pub struct Front {
 // The app's items a dialog over the window in front greys out, as Chrome
 // blocks its window: what changes its tabs, its spaces or the window. New
 // Window and Quit stay, and Wren greys out Chromium's commands itself.
-const BLOCKED: [&str; 7] = [
+const BLOCKED: [&str; 9] = [
     NEW_TAB,
     OPEN_COMMAND_BAR,
     CLOSE_TAB,
@@ -46,7 +47,12 @@ const BLOCKED: [&str; 7] = [
     DUPLICATE_TAB,
     MOVE_TAB_UP,
     MOVE_TAB_DOWN,
+    SELECT_NEXT_TAB,
+    SELECT_PREVIOUS_TAB,
 ];
+
+// The app's items for the pages of a stack's row alone.
+const STACK_ONLY: [&str; 2] = [WIDEN_PAGE, NARROW_PAGE];
 
 // What the window in front allows of the main menu.
 pub(in crate::menus) fn front_menu(state: &State) -> Front {
@@ -114,6 +120,7 @@ pub fn is_allowed(id: &str, front: Front) -> bool {
 fn acts_on_front(id: &str) -> bool {
     id.starts_with(SPACE)
         || BLOCKED.contains(&id)
+        || STACK_ONLY.contains(&id)
         || id == OPEN_AS_TAB
         || id == CLOSE_PEEK
         || id == BACK
@@ -121,7 +128,8 @@ fn acts_on_front(id: &str) -> bool {
 
 // Whether `front` allows item `id`, one that acts on it. A window on a
 // profile never switches spaces, only a Mini Wren's page or a peek opens as
-// a tab, and Back is greyed out where it would do nothing.
+// a tab, Back is greyed out where it would do nothing, and only a stack's pages
+// are resized.
 fn allowed(id: &str, front: Front) -> bool {
     if id == OPEN_AS_TAB {
         return front.mini_wren || front.peek;
@@ -131,6 +139,9 @@ fn allowed(id: &str, front: Front) -> bool {
     }
     if id == BACK {
         return front.back && !front.blocked;
+    }
+    if STACK_ONLY.contains(&id) {
+        return front.stacked && !front.blocked;
     }
     !front.blocked && (front.switching || !id.starts_with(SPACE))
 }
@@ -167,6 +178,15 @@ pub(super) mod tests {
             assert!(is_allowed(id, normal), "{id} should be allowed");
         }
         assert!(is_allowed(NEW_WINDOW, normal));
+
+        for id in STACK_ONLY {
+            assert!(!is_allowed(id, normal), "{id} is a stack's alone");
+            let stacked = Front {
+                stacked: true,
+                ..normal
+            };
+            assert!(is_allowed(id, stacked));
+        }
 
         let mini = Front {
             mini_wren: true,

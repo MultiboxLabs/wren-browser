@@ -91,8 +91,8 @@ pub struct Command {
     pub also: Option<Keys>,
 }
 
-static MAC_COMMANDS: [Command; 47] = commands_for(Platform::Mac);
-static WINDOWS_COMMANDS: [Command; 47] = commands_for(Platform::Windows);
+static MAC_COMMANDS: [Command; 49] = commands_for(Platform::Mac);
+static WINDOWS_COMMANDS: [Command; 49] = commands_for(Platform::Windows);
 
 /// Every command, with `platform`'s default keys.
 pub fn all(platform: Platform) -> &'static [Command] {
@@ -107,7 +107,7 @@ pub fn command(id: &str, platform: Platform) -> Option<&'static Command> {
     all(platform).iter().find(|command| command.id == id)
 }
 
-const fn commands_for(platform: Platform) -> [Command; 47] {
+const fn commands_for(platform: Platform) -> [Command; 49] {
     let mac = matches!(platform, Platform::Mac);
     [
         item(menus::NEW_WINDOW, Keys::new("n").primary(), Wren),
@@ -166,9 +166,8 @@ const fn commands_for(platform: Platform) -> [Command; 47] {
                 Keys::new("Tab").shift().primary()
             },
         ),
-        chromium(
-            "select-next-tab",
-            Chromium::SelectNextTab,
+        item(
+            menus::SELECT_NEXT_TAB,
             if mac {
                 Keys::new("ArrowRight").alt().primary()
             } else {
@@ -176,15 +175,34 @@ const fn commands_for(platform: Platform) -> [Command; 47] {
             },
             Wren,
         ),
-        chromium(
-            "select-previous-tab",
-            Chromium::SelectPreviousTab,
+        item(
+            menus::SELECT_PREVIOUS_TAB,
             if mac {
                 Keys::new("ArrowLeft").alt().primary()
             } else {
                 Keys::new("PageUp").primary()
             },
             Wren,
+        ),
+        // ⌘⌥+, which a US layout types with ⇧, and ⌘⌥= too, as Zoom In has.
+        match platform {
+            Platform::Mac => with_also(
+                menus::WIDEN_PAGE,
+                Action::Item(menus::WIDEN_PAGE),
+                Keys::new("+").alt().primary(),
+                Site,
+                Keys::new("=").alt().primary(),
+            ),
+            Platform::Windows => item(menus::WIDEN_PAGE, Keys::new("=").alt().shift(), Site),
+        },
+        item(
+            menus::NARROW_PAGE,
+            if mac {
+                Keys::new("-").alt().primary()
+            } else {
+                Keys::new("-").alt().shift()
+            },
+            Site,
         ),
         // Wren's Back, not Chromium's, as Chromium's can't return to the
         // tab's opener (tabs/back.rs).
@@ -259,9 +277,9 @@ const fn commands_for(platform: Platform) -> [Command; 47] {
         ),
         // Primary++, as Chrome's menu shows it, which a US layout types with ⇧,
         // and Primary+= too, as Chrome zooms in on either.
-        chromium_with_also(
+        with_also(
             "zoom-in",
-            Chromium::ZoomIn,
+            Action::Chromium(Chromium::ZoomIn),
             Keys::new("+").primary(),
             Site,
             Keys::new("=").primary(),
@@ -302,9 +320,9 @@ const fn commands_for(platform: Platform) -> [Command; 47] {
                 Keys::new("i").alt().primary(),
                 Site,
             ),
-            Platform::Windows => chromium_with_also(
+            Platform::Windows => with_also(
                 "developer-tools",
-                Chromium::DeveloperTools,
+                Action::Chromium(Chromium::DeveloperTools),
                 Keys::new("i").shift().primary(),
                 Site,
                 Keys::new("F12"),
@@ -363,18 +381,18 @@ const fn chromium(id: &'static str, command: Chromium, keys: Keys, prefers: Pref
     Command::new(id, Action::Chromium(command), keys, prefers)
 }
 
-// The command for Chromium's `command`, under `id`, with a second key kept
-// while it has its default key.
-const fn chromium_with_also(
+// The command for `action`, under `id`, with a second key kept while it has its
+// default key.
+const fn with_also(
     id: &'static str,
-    command: Chromium,
+    action: Action,
     keys: Keys,
     prefers: Preference,
     also: Keys,
 ) -> Command {
     Command {
         id,
-        action: Action::Chromium(command),
+        action,
         keys,
         prefers,
         text_editing: false,
