@@ -25,7 +25,7 @@ Goal: bootstrap Windows development, fix Windows build/test blockers, implement 
 - [x] Fix `src/main/import/snapshot.rs` unit test (`glances_sqlite_db_with_uri_special_characters_in_filename`): `?` is illegal in Windows filenames; use a Windows-valid filename (`history #1 100%.sqlite`) for the live `glance()` test and keep `?` coverage in pure `immutable_uri()` tests
 - [x] Fix `src/main/windows/open_urls.rs` unit test (`takes_the_sending_app_only_from_an_app_with_an_id`): `RunningApp::from_sender()` returns `None` on Windows (Wren Runtime reports `OpenURLsSource::Unknown`), so gate or split the test so `bun run test:cargo` passes on Windows
 - [x] Fix `src/main/analytics/crashpad.rs` to also scan `Crashpad/reports` (where Crashpad writes `.dmp` files on Windows) alongside `pending` and `completed`
-- [x] Fix `src/renderer/components/sidebar/dropped-address.ts` (`fileAddress`) to convert Windows drive paths (`C:\...`) and UNC paths (`\\server\share\...`) into valid `file:///` / `file://` URLs when dropping files from File Explorer
+- [x] Fix `src/renderer/components/sidebar/drag/dropped-address.ts` (`fileAddress`) to convert Windows drive paths (`C:\...`) and UNC paths (`\\server\share\...`) into valid `file:///` / `file://` URLs when dropping files from File Explorer
 
 ### Crate & platform wiring
 

@@ -3,7 +3,7 @@
 // With less, only the current one is an icon and the rest are dots. With
 // less than that, the dots nearest the current one are kept.
 
-/** A space's button as an icon (footer.tsx), and as a dot, and the room between two. */
+/** A space's button as an icon (sidebar/footer.tsx), and as a dot, and the room between two. */
 export const ICON = 32;
 export const DOT = 20;
 export const GAP = 2;

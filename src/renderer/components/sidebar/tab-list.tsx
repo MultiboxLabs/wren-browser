@@ -1,31 +1,31 @@
 // The sidebar's list: the space's pinned tabs and folders, the New Tab row,
 // and the Browser's tabs, in their groups and splits. Its rows are
-// item-rows.tsx's.
+// rows/item-rows.tsx's.
 
 import { ChevronDown, Plus } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useRef, useState } from "react";
-import { browser } from "@/ipc";
-import { Button } from "@/components/ui/button";
 import { DownIcon } from "@/components/icons";
-import { SpaceIcon } from "@/components/space-icon";
 import type { OmniboxState } from "@/components/omnibox/shown";
+import { SpaceIcon } from "@/components/space-icon";
+import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
+import { browser } from "@/ipc";
 import { useTabShape } from "@/state/browser";
 import type { Item } from "@/state/items";
 import { useDrawnSpace, useSpaceList } from "@/state/space";
-import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
-import { DropMarkView } from "./drop-mark";
-import { FoldingRows } from "./folding";
+import { cn } from "@/utils/cn";
+import { DropMarkView } from "./drag/drop-mark";
+import { useItemDrop } from "./drag/item-drop";
+import { listLandingAt, pinnedFirst } from "./drag/item-landing";
 import type { ItemActions } from "./item-actions";
-import { KeptRows, keptHoldout, ListRows } from "./item-rows";
 import { useListEdges } from "./list-edge";
-import { PinHoldoutsContext, SECTION, usePinHoldouts } from "./pin-holdouts";
-import { useItemDrop } from "./item-drop";
-import { listLandingAt, pinnedFirst } from "./item-landing";
 import { useRevealActive } from "./reveal";
-import { Appear, IconSlot, Row } from "./rows";
+import { FoldingRows } from "./rows/folding";
+import { KeptRows, keptHoldout, ListRows } from "./rows/item-rows";
+import { PinHoldoutsContext, SECTION, usePinHoldouts } from "./rows/pin-holdouts";
+import { Appear, IconSlot, Row } from "./rows/rows";
 
 export function TabList({
   omnibox,
@@ -60,8 +60,8 @@ export function TabList({
   // The omnibox for a new tab is open: the New Tab row shows as selected,
   // and the tab we are on does not.
   const newTabOpen = omnibox.shown?.target === "new-tab";
-  // What is dropped on the list lands among its tabs (item-landing.ts), and
-  // its rows slide to their new places as their order changes.
+  // What is dropped on the list lands among its tabs (drag/item-landing.ts),
+  // and its rows slide to their new places as their order changes.
   const listDrop = useItemDrop({
     takes: "tabs",
     landingAt: (zone, dragged, x, y) => listLandingAt(zone, "tabs", items, dragged, x, y),

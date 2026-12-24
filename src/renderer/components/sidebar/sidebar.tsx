@@ -1,48 +1,48 @@
 // The sidebar: the toolbar beside the window's buttons, the address, the
 // favourites, and the space's tabs (tab-list.tsx); or, while the window is
-// on no space, the form for a new one (new-space.tsx). At the bottom, a new
-// version of Wren, if there is one (update.tsx).
+// on no space, the form for a new one (spaces/new-space.tsx). At the bottom, a
+// new version of Wren, if there is one (update.tsx).
 
 import { motion, type MotionValue, useMotionValue, useMotionValueEvent, useTransform } from "motion/react";
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { AddressField } from "@/components/address/field";
-import { useAddressBar } from "@/state/address-bar";
-import { LibraryIcon, SidebarIcon } from "@/components/icons";
 import { Navigation } from "@/components/address/navigation";
-import type { OmniboxState } from "@/components/omnibox/shown";
-import { WindowsBarButtons } from "@/components/window-caption";
-import { onTitleBarContextMenu } from "@/components/window-controls";
-import { cn } from "@/utils/cn";
-import { withKeys } from "@/utils/shortcut";
 import { DownloadFlights } from "@/components/downloads/flight";
 import { Indicator } from "@/components/downloads/indicator";
 import { Shelf, useShelf } from "@/components/downloads/shelf";
-import { strings } from "@/strings";
-import { ArrivalScope } from "./arrival";
-import { useEdgeSwitch } from "./edge-switch";
-import { Favorites } from "./favorites";
-import { useItemActions } from "./item-actions";
-import { MARKS_MARK } from "./item-drag";
-import { MarkingProvider, useSpaceMarking } from "./marking";
-import { NewSpaceForm } from "./new-space";
-import { SpaceColours } from "./space-colours";
-import { useSpaceSwipe } from "./space-swipe";
-import { FOOTER_BUTTON, FooterPlus } from "./footer";
-import { SpaceSwitcher } from "./space-switcher";
-import { useSpaceThemeEditor } from "./space-theme";
-import { ListBelowContext } from "./list-edge";
-import { TabList } from "./tab-list";
-import { UpdateCard } from "./update";
+import { LibraryIcon, SidebarIcon } from "@/components/icons";
+import type { OmniboxState } from "@/components/omnibox/shown";
+import { Button } from "@/components/ui/button";
+import { WindowsBarButtons } from "@/components/window-caption";
+import { onTitleBarContextMenu } from "@/components/window-controls";
+import { useAddressBar } from "@/state/address-bar";
 import { BrowserOfSpace, useClearMarks, useNoneSelected, useTab, useTabShape } from "@/state/browser";
 import { useDownloadIndicator } from "@/state/downloads";
-import { type SettingsState, useSettings } from "@/state/settings";
-import { useShortcut } from "@/state/shortcuts";
 import { useItems } from "@/state/items";
 import { usePins } from "@/state/pins";
+import { type SettingsState, useSettings } from "@/state/settings";
+import { useShortcut } from "@/state/shortcuts";
 import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/state/space";
 import { SLIDE, spacing } from "@/state/space-slide";
 import { useTopBar } from "@/state/top-bar";
+import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
+import { withKeys } from "@/utils/shortcut";
+import { useEdgeSwitch } from "./drag/edge-switch";
+import { MARKS_MARK } from "./drag/item-drag";
+import { Favorites } from "./favorites";
+import { FOOTER_BUTTON, FooterPlus } from "./footer";
+import { useItemActions } from "./item-actions";
+import { ListBelowContext } from "./list-edge";
+import { MarkingProvider, useSpaceMarking } from "./marking";
+import { ArrivalScope } from "./rows/arrival";
+import { NewSpaceForm } from "./spaces/new-space";
+import { SpaceColours } from "./spaces/space-colours";
+import { useSpaceSwipe } from "./spaces/space-swipe";
+import { SpaceSwitcher } from "./spaces/space-switcher";
+import { useSpaceThemeEditor } from "./spaces/space-theme";
+import { TabList } from "./tab-list";
+import { UpdateCard } from "./update";
 
 export type SidebarProps = {
   /** Docked beside the page: its button hides it, rather than keeps it. */
@@ -466,7 +466,7 @@ function SpaceContent({ omnibox, address, settings, shown, marked }: SpaceConten
   // as it comes in. Once they are, what shows them is made anew, so what is
   // there from the start is simply there, rather than coming in as if new
   // (rows growing in, the pins unfolding); only what changes after moves.
-  // Where its tabs and pins were is made anew with them (arrival.ts): the
+  // Where its tabs and pins were is made anew with them (rows/arrival.ts): the
   // rows made anew are not ones moving from where they were drawn before,
   // which the pins and favourites, read, push down.
   const read = ready && pins.read && settings.read ? "read" : "reading";

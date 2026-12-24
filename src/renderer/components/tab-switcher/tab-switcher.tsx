@@ -166,7 +166,7 @@ function panesOf(
 // A tab, or a split's two: what each shows, and its favicon and title
 // under it, the split's side by side as in the sidebar. A tab with a peek
 // in front has the peek's favicon at the end, after its title, as its row
-// in the sidebar has (sidebar/peek-mark.tsx). Selected, its picture has a
+// in the sidebar has (sidebar/rows/peek-mark.tsx). Selected, its picture has a
 // ring round it (tab-switcher.css).
 function Card({
   panes,

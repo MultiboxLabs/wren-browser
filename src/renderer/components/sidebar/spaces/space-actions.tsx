@@ -6,13 +6,13 @@
 // which need not be the one the window shows.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { type NewSpace, type SpaceEntry, spaces } from "@/ipc";
+import { RenamePopover } from "@/components/sidebar/rename-popover";
 import { useDeleteSpace } from "@/components/space-dialogs";
 import { IconPopover } from "@/components/space-fields";
 import { useHoldUntil } from "@/components/ui/hold";
+import { type NewSpace, type SpaceEntry, spaces } from "@/ipc";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
-import { RenamePopover } from "./rename-popover";
 
 /** The popover on a space's button, which stays set as it closes, for its exit; `serial` makes each opening one of its own. */
 type Editing = { space: number; edits: "icon" | "name"; open: boolean; serial: number };

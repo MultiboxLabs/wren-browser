@@ -6,10 +6,10 @@
 // pointer's velocity, and can be caught again mid-flight. Once settled, the
 // row is drawn in its new order and the app is asked to move it there.
 //
-// Unlike a tab's (item-drag.ts), it is not the platform's drag: a space only
-// moves along its row. Each space is moved by a transform of its own, which
-// the row's layout never sees, and the order is changed only once all are
-// still in their new places, so nothing jumps as it is.
+// Unlike a tab's (sidebar/drag/item-drag.ts), it is not the platform's drag: a
+// space only moves along its row. Each space is moved by a transform of its
+// own, which the row's layout never sees, and the order is changed only once
+// all are still in their new places, so nothing jumps as it is.
 
 import {
   animate,

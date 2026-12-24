@@ -6,7 +6,7 @@
 // child; where a drag lands is found from the marks (item-landing.ts), and
 // what takes the drop asks the app to move the item (item-drop.ts).
 //
-// A row that is one of several marked (marking.ts) is dragged with the
+// A row that is one of several marked (sidebar/marking.ts) is dragged with the
 // others: the drag carries them all, in the sidebar's order, and its image
 // is the row held, with how many they are.
 //
@@ -20,14 +20,14 @@
 // drag ends, wherever it was dropped.
 
 import { type CSSProperties, type DragEvent, type PointerEvent, useSyncExternalStore } from "react";
+import { useMarking } from "@/components/sidebar/marking";
 import { hasApp, type ItemRef, items as itemCalls, type MovingRef } from "@/ipc";
 import { useReadTabs } from "@/state/browser";
 import { type Item, itemKey, type ItemType } from "@/state/items";
 import { useDrawnSpace, useSpaceList } from "@/state/space";
+import { logFailure } from "@/utils/log";
 import { holdForDrag, holdThroughDrag, whenDragEnds } from "./drag-hold";
 import { carriesAddress } from "./dropped-address";
-import { useMarking } from "./marking";
-import { logFailure } from "@/utils/log";
 
 /**
  * The kinds of item that move as one: a tab alone, a split's two, a group
@@ -57,7 +57,7 @@ export type Carried = {
   grab: number;
   /** Its element, as it was picked up. */
   element: HTMLElement;
-  /** Its element is a holdout, a row drawn out of its folded section or folder (folding.tsx), not where it is. */
+  /** Its element is a holdout, a row drawn out of its folded section or folder (sidebar/rows/folding.tsx), not where it is. */
   holdout: boolean;
   /** A lone tab's face, as it was picked up, for what draws it away from its row (split-drop.tsx); null for anything else. */
   face: TabFace | null;
@@ -198,7 +198,7 @@ export function useDrawnProfile(): string | null {
 /** The attribute that marks an element as an item's, by the item's key. */
 export const ITEM_MARK = "data-item";
 
-/** The attribute of an item's element whose row can be marked: a press on it decides the marks itself (item-actions.tsx). */
+/** The attribute of an item's element whose row can be marked: a press on it decides the marks itself (sidebar/item-actions.tsx). */
 export const MARKS_MARK = "data-item-marks";
 
 // The row an item's element draws: its first child, or, for a group, whose
@@ -227,9 +227,9 @@ function showCount(row: Element, count: number) {
  * Gives what lets an item be dragged, in the sidebar of the space drawn
  * around what calls it: the props that mark an element as the item's
  * (`data-item`) and let it be picked up. Not a `holdout`'s, a row drawn out of
- * its folded section or folder (folding.tsx), which is not where the item
- * is, though it is dragged as it; nor while it is `renaming`, which a drag
- * would take.
+ * its folded section or folder (sidebar/rows/folding.tsx), which is not where
+ * the item is, though it is dragged as it; nor while it is `renaming`, which a
+ * drag would take.
  */
 export function useItemDrag() {
   const space = useDrawnSpace().id;

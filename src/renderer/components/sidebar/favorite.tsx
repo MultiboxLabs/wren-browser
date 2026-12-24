@@ -12,18 +12,18 @@ import { motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, type Ref, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { itemKey, itemTitle, type TabItem, useSelectedOf, useSides } from "@/state/items";
+import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
 import { host } from "@/utils/url";
-import { strings } from "@/strings";
-import { useArrival, useMoving } from "./arrival";
+import { useItemDrag } from "./drag/item-drag";
 import type { ItemActions } from "./item-actions";
-import { useItemDrag } from "./item-drag";
-import { identitiesOf, SideIcon } from "./item-row";
-import { PeekMark } from "./peek-mark";
 import { RenamePopover } from "./rename-popover";
-import { REORDER, TILE_IN, TILE_OUT, useStrike } from "./row-motion";
-import { pressHandlers } from "./rows";
+import { useArrival, useMoving } from "./rows/arrival";
+import { identitiesOf, SideIcon } from "./rows/item-row";
+import { PeekMark } from "./rows/peek-mark";
+import { REORDER, TILE_IN, TILE_OUT, useStrike } from "./rows/row-motion";
+import { pressHandlers } from "./rows/rows";
 
 /**
  * `ref` is its tile's, as the grid takes a tile that goes out of its layout (`popLayout`). `order`
@@ -57,7 +57,7 @@ export function Favorite({
   // colours reach every edge.
   const filling = <span className="flex *:min-w-0 *:flex-1 *:size-full!">{icons}</span>;
   const renaming = actions.renaming === itemKey(item);
-  // It slides here from where it, or its tab, was drawn (arrival.ts).
+  // It slides here from where it, or its tab, was drawn (rows/arrival.ts).
   const identities = identitiesOf(item);
   const arrival = useArrival<HTMLDivElement>(identities);
   const moving = useMoving(identities);
@@ -70,7 +70,7 @@ export function Favorite({
   const still = useReducedMotion();
   const drag = useItemDrag();
   const tile = (
-    // Dragged out, it is a pin, or an ordinary tab (item-drop.ts).
+    // Dragged out, it is a pin, or an ordinary tab (drag/item-drop.ts).
     <div ref={arrival} {...drag(item, { renaming })} className="relative grid">
       <Button
         ref={struck}

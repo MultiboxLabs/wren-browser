@@ -192,7 +192,7 @@ body,
 }
 
 /* A space's content drawn on the window while it shows another, as the
-   sidebar draws the spaces beside the window's (sidebar/space-colours.tsx):
+   sidebar draws the spaces beside the window's (sidebar/spaces/space-colours.tsx):
    its own colour and scheme, which the palettes below, and each
    component's, make their colours from again. */
 [data-content-scheme] {
@@ -561,8 +561,8 @@ body,
 @import "./components/window-controls.css";
 
 /* Only colours and sizes, which nothing else sets. */
-@import "./components/sidebar/folder-icon.css";
-@import "./components/sidebar/tab-alert.css";
+@import "./components/sidebar/rows/folder-icon.css";
+@import "./components/sidebar/rows/tab-alert.css";
 @import "./components/sidebar/update.css";
 @import "./components/ui/switch.css";
 @import "./components/ui/switch.mac.css";

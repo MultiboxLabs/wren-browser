@@ -13,22 +13,22 @@
 // A right click shows its menu (space-actions.tsx).
 //
 // An item of the sidebar dragged onto a space moves there, and held over
-// it, the window switches to it (space-drop.ts says which items).
+// it, the window switches to it (sidebar/drag/space-drop.ts says which items).
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { SpaceEntry } from "@/ipc";
-import { Button } from "@/components/ui/button";
 import { Faint, FaintEmojiFilter } from "@/components/faint";
+import { useSpaceDrop } from "@/components/sidebar/drag/space-drop";
+import { FOOTER_BUTTON } from "@/components/sidebar/footer";
 import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/components/space-icon";
+import { Button } from "@/components/ui/button";
+import type { SpaceEntry } from "@/ipc";
 import { useSpace } from "@/state/space";
+import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { EASE_SLIDE, scaleTo } from "@/utils/motion";
-import { strings } from "@/strings";
-import { FOOTER_BUTTON } from "./footer";
-import { fit, GAP } from "./space-fit";
 import { useSpaceActions } from "./space-actions";
-import { useSpaceDrop } from "./space-drop";
+import { fit, GAP } from "./space-fit";
 import { useSpaceReorder } from "./space-reorder";
 
 const transition = { duration: 0.18, ease: EASE_SLIDE } as const;

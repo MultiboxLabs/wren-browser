@@ -6,10 +6,10 @@
 // in; or half of a tab's row, where a tab makes a split with it. The
 // favourites are a grid of tiles (`gridLandingAt`).
 
+import { NESTED_INDENT, ROW_GAP } from "@/components/sidebar/rows/rows";
 import type { ItemPlace } from "@/ipc";
 import { type Item, itemKey } from "@/state/items";
 import { type Dragged, ITEM_MARK, type ItemKind, kindOf, refOf, rowBox } from "./item-drag";
-import { NESTED_INDENT, ROW_GAP } from "./rows";
 
 /** How much of a row, from its middle, is on the row itself rather than between it and the next. */
 const MIDDLE_BAND = 0.5;
@@ -151,8 +151,8 @@ function placedIn(
     const box = rowBox(el, kind);
     const inside = isOpen(item) && key !== held;
     // One whose rows are not places of their own goes down past them, or
-    // past the row it shows folded (its holdout, folding.tsx), so no place is
-    // drawn across them.
+    // past the row it shows folded (its holdout, sidebar/rows/folding.tsx), so
+    // no place is drawn across them.
     const body = inside ? undefined : bodies.get(key);
     const end = Math.max(box.bottom, body?.getBoundingClientRect().bottom ?? 0);
     const placed: Placed = { item, key, kind, el, up, index, depth: up ? up.depth + 1 : 0, box, end };
@@ -328,7 +328,7 @@ export function listLandingAt(
 /**
  * Where what is dropped lands in a list with no tabs: first, the line under
  * the New Tab row. The rows' box starts a gap above the row's bottom
- * (tab-list.tsx), which each row brings with it.
+ * (sidebar/tab-list.tsx), which each row brings with it.
  */
 function firstInList(zone: HTMLElement, content: Rect): Landing | null {
   const rows = zone.querySelector("[data-tab-rows]")?.getBoundingClientRect();

@@ -11,11 +11,12 @@
 // double click on it does.
 //
 // The row of a normal tab or a pinned one is marked by a press with Command
-// or Shift held, to act with other rows (item-actions.tsx), and is then
+// or Shift held, to act with other rows (sidebar/item-actions.tsx), and is then
 // drawn as a selected row is.
 
 import { Minus, X } from "lucide-react";
 import { Favicon } from "@/components/favicon";
+import { heldIn, type ItemActions } from "@/components/sidebar/item-actions";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { PinPage } from "@/ipc";
 import {
@@ -28,10 +29,9 @@ import {
   useSelectedOf,
   useSides
 } from "@/state/items";
-import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
 import { pinIdentity, tabIdentity } from "./arrival";
-import { heldIn, type ItemActions } from "./item-actions";
 import { PeekMark } from "./peek-mark";
 import { CloseButton, Row, SplitFrame, SplitHalf, TitleField, useRenameClick } from "./rows";
 import { TabAlert } from "./tab-alert";

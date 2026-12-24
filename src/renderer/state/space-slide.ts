@@ -5,10 +5,10 @@
 // slots beside it, 1 the next one over, -1 the one before, 2 two over
 // (`strip`). `x` is how far the strip has moved. A swipe draws the spaces
 // before and after the window's, and moves the strip with the fingers
-// (sidebar/space-swipe.ts); as they lift it glides on to the slot it chose.
-// A space chosen, by a press on the switcher, a shortcut or a mouse's wheel,
-// is drawn in a slot beside the space showing, on the side its order puts
-// it, and the strip glides there, a little quicker than a swipe's. Chosen
+// (sidebar/spaces/space-swipe.ts); as they lift it glides on to the slot it
+// chose. A space chosen, by a press on the switcher, a shortcut or a mouse's
+// wheel, is drawn in a slot beside the space showing, on the side its order
+// puts it, and the strip glides there, a little quicker than a swipe's. Chosen
 // from still, the strip is drawn closer, at `CLOSE` of its spacing
 // (`travel`), and each space fades by how far it is from showing, so the
 // space chosen comes in a shorter way as the one left goes. One chosen while

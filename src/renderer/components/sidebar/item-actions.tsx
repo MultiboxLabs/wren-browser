@@ -22,10 +22,10 @@ import { browser, groups, items, pins } from "@/ipc";
 import type { ItemRef } from "@/ipc";
 import { type FolderItem, type GroupItem, type Item, itemKey, type TabItem } from "@/state/items";
 import { strings } from "@/strings";
-import { modifiersOf } from "@/utils/shortcut";
-import { refOf } from "./item-drag";
-import type { Marking } from "./marking";
 import { logFailure } from "@/utils/log";
+import { modifiersOf } from "@/utils/shortcut";
+import { refOf } from "./drag/item-drag";
+import type { Marking } from "./marking";
 
 /**
  * The item as its menu's call names it (ipc/items.ts): as a drag does

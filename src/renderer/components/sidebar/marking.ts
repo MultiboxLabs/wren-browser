@@ -9,7 +9,7 @@
 // hold that row, and fewer than two rows together are none.
 //
 // What presses do with this is item-actions.tsx's, and a drag of marked
-// rows is item-drag.ts's.
+// rows is drag/item-drag.ts's.
 
 import { createContext, useContext, useLayoutEffect, useState } from "react";
 import { useMarkSource } from "@/state/browser";

@@ -12,6 +12,11 @@
 // Where to press and to let go is measured in the page just before each
 // event: rows move as a pin or a favourite comes.
 
+import { ITEM_MARK, rowBox } from "@/components/sidebar/drag/item-drag";
+import { ZONE_MARK } from "@/components/sidebar/drag/item-landing";
+import { HOLDOUT_MARK } from "@/components/sidebar/rows/folding";
+import { MARKED_MARK, NESTED_INDENT } from "@/components/sidebar/rows/rows";
+import { AHEAD_MARK } from "@/components/sidebar/sidebar";
 import {
   appWindow,
   type BrowserTab,
@@ -24,11 +29,6 @@ import {
   type TabGroup,
   type TabSplit
 } from "@/ipc";
-import { HOLDOUT_MARK } from "@/components/sidebar/folding";
-import { AHEAD_MARK } from "@/components/sidebar/sidebar";
-import { ITEM_MARK, rowBox } from "@/components/sidebar/item-drag";
-import { ZONE_MARK } from "@/components/sidebar/item-landing";
-import { MARKED_MARK, NESTED_INDENT } from "@/components/sidebar/rows";
 import { nextFrame, sleep } from "@/perf/frames";
 
 /** The spaces of the run, the window's first: `picture` shows each. */

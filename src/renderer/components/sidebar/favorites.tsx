@@ -4,7 +4,7 @@
 // dashes, says where they go, until its cross puts it away for good (the app's
 // `favoritesTipDismissed`); it fades in and out. Their room eases to them as
 // they change (`EasedHeight`). What is dropped on either lands among them
-// (item-landing.ts); on the box, last, as it lights up.
+// (drag/item-landing.ts); on the box, last, as it lights up.
 
 import { Star, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -12,17 +12,17 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import type { FavoritesPerRow } from "@/ipc";
-import type { SettingsState } from "@/state/settings";
 import type { TabItem } from "@/state/items";
+import type { SettingsState } from "@/state/settings";
 import { useSpaceList } from "@/state/space";
-import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
-import { DropMarkView } from "./drop-mark";
+import { cn } from "@/utils/cn";
+import { DropMarkView } from "./drag/drop-mark";
+import { useItemDrop } from "./drag/item-drop";
+import { gridLandingAt } from "./drag/item-landing";
 import { Favorite } from "./favorite";
 import type { ItemActions } from "./item-actions";
-import { useItemDrop } from "./item-drop";
-import { gridLandingAt } from "./item-landing";
-import { listOrder, REORDER, TILE_IN, TILE_OUT } from "./row-motion";
+import { listOrder, REORDER, TILE_IN, TILE_OUT } from "./rows/row-motion";
 
 // `auto`: as many to a row as fit at 72px, which is three in the narrowest
 // sidebar (`SIDEBAR_WIDTH`), but never more than five: none is narrower than

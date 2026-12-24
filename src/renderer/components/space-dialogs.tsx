@@ -1,8 +1,9 @@
 // The dialogs of a space's actions: editing it (its icon, name and theme),
 // which the Library shows, and deleting it, which the space switcher's menu
-// shows too. A space is made in the sidebar (sidebar/new-space.tsx). As the profile dialogs do, each asks, and the
-// space is changed once the app says it is done; if the app can't, the
-// dialog stays up, and says so in place of its description.
+// shows too. A space is made in the sidebar (sidebar/spaces/new-space.tsx). As
+// the profile dialogs do, each asks, and the space is changed once the app says
+// it is done; if the app can't, the dialog stays up, and says so in place of
+// its description.
 
 import { type ReactNode, useRef, useState } from "react";
 import type { NewSpace, SpaceEntry, SpaceTheme } from "@/ipc";

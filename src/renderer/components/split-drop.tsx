@@ -8,11 +8,11 @@
 // so it is not laid out again (split-drop-frame.ts), and the dragged tab's
 // half comes in beside it, empty but for the tab's card (`DropHalf`). A drop
 // there makes the split, as a drop on half of the page's row does
-// (sidebar/item-landing.ts). The middle of the page takes no drop, so a tab
-// carried over it on its way elsewhere splits nothing; but a split shown
+// (sidebar/drag/item-landing.ts). The middle of the page takes no drop, so a
+// tab carried over it on its way elsewhere splits nothing; but a split shown
 // stays while the drag is in the half the tab would take, toward the middle
 // too, until it comes near another edge. The cover goes as the drag ends
-// (sidebar/drag-hold.ts); what it shows stays until the split is drawn.
+// (sidebar/drag/drag-hold.ts); what it shows stays until the split is drawn.
 //
 // A press on a row selects its tab, so as its drag comes over the page, the
 // page is most often the tab's own, which it can't split with. The page then
@@ -24,16 +24,16 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, type DragEvent, useEffect, useRef, useState } from "react";
-import { Favicon } from "./favicon";
-import { dropSpace } from "./sidebar/item-drop";
-import { type Carried, type TabFace, useCarried } from "./sidebar/item-drag";
-import { useHalfSlide } from "./split-drop-frame";
 import { browser, type ItemRef, items, type SplitSide } from "@/ipc";
 import { useBrowser, useTab, useWindowPeeks, useWindowSplits } from "@/state/browser";
 import { useSpace } from "@/state/space";
 import { cn } from "@/utils/cn";
-import { EASE_OUT, scaleTo } from "@/utils/motion";
 import { logFailure } from "@/utils/log";
+import { EASE_OUT, scaleTo } from "@/utils/motion";
+import { Favicon } from "./favicon";
+import { type Carried, type TabFace, useCarried } from "./sidebar/drag/item-drag";
+import { dropSpace } from "./sidebar/drag/item-drop";
+import { useHalfSlide } from "./split-drop-frame";
 
 /** The split a drop would make: of `tab`, the page shown, and the dragged tab, whose `face` it shows, on `side`. */
 export type SplitPreview = { tab: number; side: SplitSide; face: TabFace };

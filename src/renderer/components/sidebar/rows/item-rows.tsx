@@ -11,23 +11,23 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { memo } from "react";
+import { useItemDrag } from "@/components/sidebar/drag/item-drag";
+import { BODY_MARK } from "@/components/sidebar/drag/item-landing";
+import type { ItemActions } from "@/components/sidebar/item-actions";
+import { Glyph } from "@/components/ui/glyph";
 import type { GroupColor } from "@/ipc";
 import { type FolderItem, type GroupItem, type Item, itemKey, listedTabs, type TabItem } from "@/state/items";
-import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
 import { pinIdentity, tabIdentity } from "./arrival";
 import { FolderIcon } from "./folder-icon";
 import { FolderMenu } from "./folder-menu";
 import { FoldingRows, foldRow } from "./folding";
-import type { ItemActions } from "./item-actions";
 import { identitiesOf, ItemRow } from "./item-row";
 import { useRowKeys } from "./keys";
 import { usePinHoldout } from "./pin-holdouts";
-import { useItemDrag } from "./item-drag";
-import { BODY_MARK } from "./item-landing";
 import { listOrder, useStrike } from "./row-motion";
 import { Appear, IconSlot, NESTED_INDENT, Row, TitleField, useRenameClick } from "./rows";
-import { Glyph } from "@/components/ui/glyph";
 
 type RowsProps = {
   indent?: number;
@@ -81,7 +81,8 @@ function KeptBody({ item, holdout = false, ...props }: RowsProps & { item: KeptI
       {item.kind === "folder" ? (
         <FolderRows folder={item} {...props} />
       ) : (
-        // Dragged out, it is a favourite, or an ordinary tab (item-drop.ts).
+        // Dragged out, it is a favourite, or an ordinary tab
+        // (sidebar/drag/item-drop.ts).
         <div
           ref={struck}
           {...foldRow(pinIdentity(id))}
@@ -117,7 +118,7 @@ function FolderRows({ folder, ...props }: RowsProps & { folder: FolderItem }) {
   const drag = useItemDrag();
   return (
     <>
-      {/* Dragged, it moves among the pins with what is in it (item-drop.ts); a
+      {/* Dragged, it moves among the pins with what is in it (sidebar/drag/item-drop.ts); a
           press that is not a drag opens or closes it. Folded, the pointer
           resting on it shows what is in it (folder-menu.tsx). */}
       <FolderMenu folder={folder} enabled={!folder.open && !renaming} onOpen={(item) => actions.onSelect(item, 0)}>

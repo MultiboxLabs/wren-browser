@@ -10,16 +10,16 @@
 // alone: the pins are drawn in the list's scrolling box.
 
 import { type DragEvent, useLayoutEffect, useRef, useState } from "react";
+import { noteDrop } from "@/components/sidebar/rows/arrival";
 import { type Destination, items } from "@/ipc";
 import { useDrawnSpace } from "@/state/space";
-import { noteDrop } from "./arrival";
-import { addressesOf } from "./dropped-address";
+import { logFailure } from "@/utils/log";
 import { useDropSide } from "./drop-side";
+import { addressesOf } from "./dropped-address";
 import { useEdgeScroll } from "./edge-scroll";
 import { type Dragged, draggedIn, droppedItems, useDrawnProfile } from "./item-drag";
 import { type Landing, TAKES, ZONE_MARK } from "./item-landing";
 import { SETTLE_WAIT_MS, type Settling, slideToPlaces, takePlaces } from "./settle";
-import { logFailure } from "@/utils/log";
 
 /** The space a drop on the sidebar of space `id` names to the app: none for a space made up for a profile. */
 export const dropSpace = (id: number) => (id > 0 ? id : null);
