@@ -69,13 +69,11 @@ pub(super) unsafe extern "system" fn window_procedure(
             }
             return LRESULT(0);
         }
-        // Prevent DefWindowProcW from repainting legacy non-client caption
-        // chrome on activation transitions while still letting Windows update
-        // activation state.
+        // DWM learns from DefWindowProcW whether the window is active, and
+        // draws Mica and Acrylic as a flat colour until it is. An lParam of -1
+        // stops DefWindowProcW repainting the legacy caption as it does so.
         WM_NCACTIVATE => {
-            if !unsafe { IsIconic(hwnd) }.as_bool() {
-                return LRESULT(1);
-            }
+            return unsafe { DefWindowProcW(hwnd, message, wparam, LPARAM(-1)) };
         }
         WM_SIZE => {
             arrange(hwnd, &state);
