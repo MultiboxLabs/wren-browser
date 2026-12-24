@@ -6,7 +6,7 @@
 // Frameworks/vpk.
 import { $ } from "bun";
 import { rm } from "node:fs/promises";
-import { bundleIcon, executable, windowsSignCommand } from "./platform";
+import { bundleIcon, executable, windowsSignCommand } from "../shared/platform";
 
 const FOLDER = "Frameworks/vpk";
 const VPK = `${FOLDER}/vpk.exe`;

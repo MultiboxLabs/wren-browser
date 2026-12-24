@@ -1,9 +1,9 @@
 // The Mac's half of `bun run publish` (scripts/publish.ts), which makes the
 // release: builds Wren.app for its channel, signed with a Developer ID and
 // notarised, zips and signs it for Sparkle, makes its delta updates from the
-// last few releases (scripts/deltas.ts) and its disk image (scripts/dmg.ts),
-// commits and tags the version, and puts them on GitHub Releases. The Windows
-// half adds its files to that release afterwards.
+// last few releases (scripts/publish/deltas.ts) and its disk image
+// (scripts/dmg.ts), commits and tags the version, and puts them on GitHub
+// Releases. The Windows half adds its files to that release afterwards.
 //
 // Run again after it stops partway through, it resumes: once the tag is made,
 // it pushes and releases what it built, in target/publish, without building
@@ -14,10 +14,10 @@
 // key in the login Keychain (account "wren"), `gh` signed in, and what
 // scripts/dmg.ts needs.
 import { $ } from "bun";
-import { app } from "../channel";
-import { type Delta, deltaName, makeDeltas, type Older } from "../deltas";
+import { isSigned, sign, sparkle } from "../bundle/sparkle";
 import { checkDmgTools, dmgOf, makeDmg } from "../dmg";
-import { isSigned, sign, sparkle } from "../sparkle";
+import { app } from "../shared/channel";
+import { type Delta, deltaName, makeDeltas, type Older } from "./deltas";
 import {
   buildOf,
   checkNewer,
@@ -124,7 +124,7 @@ export async function publishMac(release: Release) {
   /**
    * The release's entry in the site's `releases.ts`, with its `macos-arm64`
    * block, from `json` (docs/publishing.md, "The feed"). The file keeps its
-   * own fields, as scripts/deltas.ts reads older releases' copies of it.
+   * own fields, as scripts/publish/deltas.ts reads older releases' copies of it.
    */
   async function entry() {
     const {

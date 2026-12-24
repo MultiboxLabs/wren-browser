@@ -3,9 +3,9 @@
 import { $ } from "bun";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { withProvisioningProfile } from "../bundle/provisioning";
+import { sparkle } from "../bundle/sparkle";
 import { oneAtATime } from "./one-at-a-time";
-import { withProvisioningProfile } from "./provisioning";
-import { sparkle } from "./sparkle";
 
 export const isMac = process.platform === "darwin";
 export const isWindows = process.platform === "win32";
@@ -67,7 +67,7 @@ export function manifestIcon(icon: ManifestIcon | undefined): string | undefined
  * every file to sign, quoted, or `{file}` to run it once for each. The
  * command names its own timestamp server. Unset, nothing is signed, which is
  * how releases go out until Wren has more users. build.ts signs the app's
- * files with it, and velopack.ts the installer's.
+ * files with it, and bundle/velopack.ts the installer's.
  */
 export function windowsSignCommand(): string | undefined {
   return process.env.WREN_WINDOWS_SIGN_COMMAND || undefined;

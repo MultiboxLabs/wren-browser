@@ -20,8 +20,8 @@
 import { $ } from "bun";
 import { resolve } from "node:path";
 import { parseArgs } from "util";
-import { channelOf, manifestOf } from "./channel";
-import { notices } from "./notices";
+import { notices } from "./bundle/notices";
+import { channelOf, manifestOf } from "./shared/channel";
 import {
   app,
   appBinary,
@@ -33,7 +33,7 @@ import {
   preparePlatformDeps,
   windowsSignCommand,
   withSigningManifest
-} from "./platform";
+} from "./shared/platform";
 
 const args = process.argv.slice(2);
 const channel = channelOf(args);

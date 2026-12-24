@@ -8,8 +8,8 @@ import { $ } from "bun";
 import { mkdir, mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
-import type { PerfEntry, RunConfig } from "../src/renderer/ipc/perf";
-import { app, launchApp, perfDataFolder } from "./platform";
+import type { PerfEntry, RunConfig } from "../../src/renderer/ipc/perf";
+import { app, launchApp, perfDataFolder } from "../shared/platform";
 
 /** The app of a run, as `launchApp` started it. */
 export type RunningApp = Awaited<ReturnType<typeof launchApp>>;
@@ -32,7 +32,7 @@ type RunOptions = {
   background?: boolean;
   /** Arguments for the app itself. */
   args?: string[];
-  /** The dev server the app's pages come from (dev-server.ts), if not the app. */
+  /** The dev server the app's pages come from (shared/dev-server.ts), if not the app. */
   devUrl?: string;
   /** The number of one of several runs at once, which has a data folder of its own, gone once it ends. */
   slot?: number;

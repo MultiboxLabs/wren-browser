@@ -164,7 +164,7 @@ Only releases with Windows files count. If a release's Windows half never ran, t
 
 A delta update is a patch from one release to another, which Sparkle downloads in place of the whole zip. From 0.5.0 to 0.6.0 the zip is 182 MB and the patch is 5 MB. A release that moves to a newer Chromium makes a much larger patch, since most of the app is Chromium.
 
-`scripts/deltas.ts` makes them while `publish` runs. It downloads the zips of up to three releases from GitHub, checks each against the signature in its `.json`, and runs Sparkle's `BinaryDelta` from each to the new app. It applies each patch once to check that the new app comes out, signs it as it signs the zip, and writes `Wren-<version>-from-<build>.delta`, where the build is the older release's. The three are the newest stable releases, and the newest beta too while no stable release has followed it.
+`scripts/publish/deltas.ts` makes them while `publish` runs. It downloads the zips of up to three releases from GitHub, checks each against the signature in its `.json`, and runs Sparkle's `BinaryDelta` from each to the new app. It applies each patch once to check that the new app comes out, signs it as it signs the zip, and writes `Wren-<version>-from-<build>.delta`, where the build is the older release's. The three are the newest stable releases, and the newest beta too while no stable release has followed it.
 
 If a patch can't be made, such as when an older release's zip doesn't download, the script says so and goes on without it. Copies on that release take the zip.
 
@@ -292,4 +292,4 @@ The feed's `FileName`s can be bare names, as `vpk` writes them, or full URLs, as
 
 ## Updating Sparkle
 
-`scripts/sparkle.ts` downloads the Sparkle release pinned in it, checks its SHA-256, and unpacks it into `Frameworks/`, which isn't in Git. `bun run dev` and `bun run build` run it. To move to a newer Sparkle, change `VERSION` and `SHA256` there. Then compare its `SPUUserDriver` and `SPUUpdaterDelegate` headers with `src/main/platform/macos/updater/`. Sparkle never calls a method whose name it changed, and nothing reports it. Leave `FORMAT` in `scripts/deltas.ts` as it is until every copy that a patch is made from has the newer Sparkle, because the Sparkle in the copy being updated is the one that reads the patch.
+`scripts/bundle/sparkle.ts` downloads the Sparkle release pinned in it, checks its SHA-256, and unpacks it into `Frameworks/`, which isn't in Git. `bun run dev` and `bun run build` run it. To move to a newer Sparkle, change `VERSION` and `SHA256` there. Then compare its `SPUUserDriver` and `SPUUpdaterDelegate` headers with `src/main/platform/macos/updater/`. Sparkle never calls a method whose name it changed, and nothing reports it. Leave `FORMAT` in `scripts/publish/deltas.ts` as it is until every copy that a patch is made from has the newer Sparkle, because the Sparkle in the copy being updated is the one that reads the patch.

@@ -6,13 +6,13 @@ export type PerfConfig = {
   run: "perf";
   /** How many tabs to open. */
   tabs: number;
-  /** The script's server (scripts/test-site.ts): a tab's page is `${url}/tab/<n>`. */
+  /** The script's server (scripts/run/test-site.ts): a tab's page is `${url}/tab/<n>`. */
   url: string;
   /** How long to watch the titles change. */
   seconds: number;
   /** Opens the tabs, then leaves the window to the user and reports slow frames as they come. */
   manual: boolean;
-  /** The port of DevTools' protocol, for a run that records a trace (scripts/trace.ts). */
+  /** The port of DevTools' protocol, for a run that records a trace (scripts/run/trace.ts). */
   devtoolsPort?: number;
 };
 
@@ -45,7 +45,7 @@ export type ShotConfig = {
   blockAds: true;
 };
 
-/** The settings of a run the page drives (scripts/page-run.ts): which it is, and what it takes. */
+/** The settings of a run the page drives (scripts/run/page-run.ts): which it is, and what it takes. */
 export type RunConfig = PerfConfig | E2EConfig | ShotConfig;
 
 /** What the page has been sent of its tabs since it last asked. */

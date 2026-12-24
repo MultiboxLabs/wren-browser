@@ -2,8 +2,8 @@
 // On Windows, prepends `.wren/runtime/runtime` to `PATH` so test binaries find
 // Wren Runtime's DLLs (Cargo's `[env]` replaces `PATH` instead of appending).
 import { delimiter, resolve } from "node:path";
-import { isWindows } from "./platform";
-import { generateStrings } from "./strings";
+import { generateStrings } from "./generate/strings";
+import { isWindows } from "./shared/platform";
 
 try {
   generateStrings({ unread: "warn" });

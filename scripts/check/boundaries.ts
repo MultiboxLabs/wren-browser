@@ -1,5 +1,5 @@
-// Runs the boundary rules (scripts/boundaries.ts) over the tree, and fails
-// `bun run check` on the first rule broken.
+// Runs the boundary rules (scripts/check/boundary-rules.ts) over the tree, and
+// fails `bun run check` on the first rule broken.
 import { readdirSync, readFileSync } from "fs";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
@@ -13,9 +13,9 @@ import {
   rendererIssues,
   rustIpc,
   rustIssues
-} from "./boundaries";
+} from "./boundary-rules";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 
 function walk(dir: string, ext: RegExp, exclude = new Set<string>()): string[] {

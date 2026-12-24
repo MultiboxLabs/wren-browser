@@ -3,7 +3,7 @@
 // time. It is multiplied over a colour, so each pixel darkens it a little.
 // Every pixel is its own, so it tiles without a seam.
 //
-//   bun run scripts/make-grain.ts
+//   bun run scripts/generate/grain.ts
 import { deflateSync } from "node:zlib";
 
 const SIZE = 256;
@@ -64,5 +64,5 @@ const png = Buffer.concat([
   chunk("IDAT", deflateSync(rows, { level: 9 })),
   chunk("IEND", Buffer.alloc(0))
 ]);
-await Bun.write(new URL("../src/renderer/assets/grain.png", import.meta.url), png);
+await Bun.write(new URL("../../src/renderer/assets/grain.png", import.meta.url), png);
 console.log(`grain.png: ${png.length} bytes`);

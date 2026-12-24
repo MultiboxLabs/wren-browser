@@ -1,7 +1,7 @@
 // Bangs: "!yt lofi beats" searches YouTube, "!gh" goes to GitHub. The list
-// (data/bangs.json, from scripts/sync-bangs.ts) is nearly a megabyte, so a
-// window's page loads it only once a "!" is typed in its omnibox, and keeps
-// only the table it builds from it: fetched as a file, not imported as a
+// (data/bangs.json, from scripts/generate/sync-bangs.ts) is nearly a megabyte,
+// so a window's page loads it only once a "!" is typed in its omnibox, and
+// keeps only the table it builds from it: fetched as a file, not imported as a
 // module, the list itself is let go once read.
 
 import bangsFile from "@/data/bangs.json?url";

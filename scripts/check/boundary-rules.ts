@@ -1,6 +1,7 @@
 // The boundaries TypeScript and Cargo don't enforce on their own, as
-// functions of a file's path and text. scripts/check-boundaries.ts runs them
-// over the tree, and scripts/boundaries.test.ts shows each one failing:
+// functions of a file's path and text. scripts/check/boundaries.ts runs them
+// over the tree, and scripts/check/boundary-rules.test.ts shows each one
+// failing:
 //
 // - the crates Cargo.toml gives one platform alone stay in that platform's
 //   folder of `src/main/platform/`;

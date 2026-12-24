@@ -1,8 +1,8 @@
 // Runs the sidebar's performance budget (src/renderer/perf/budgets.ts):
-// starts the app on a data folder of its own (page-run.ts), where the page
+// starts the app on a data folder of its own (run/page-run.ts), where the page
 // opens the tabs and measures the sidebar (src/renderer/perf/run.tsx). Fails
 // when a budget is missed. As the page marks each scene's start and end, it
-// reads what the app's processes use (usage.ts), and reports how much CPU
+// reads what the app's processes use (run/usage.ts), and reports how much CPU
 // each kind took in each scene, and their memory.
 //
 // --tabs <n>    opens n tabs (200).
@@ -13,7 +13,7 @@
 // --manual      opens the tabs, then leaves the window to you, printing slow
 //               frames and interactions until you quit it.
 // --trace       records Chromium's trace over the still scenes and the tabs
-//               opening, and reports where their time went (trace.ts).
+//               opening, and reports where their time went (run/trace.ts).
 // --renders     counts what React renders in each scene, and reports it
 //               (src/renderer/perf/renders.ts).
 // --trace and --renders build the pages unminified, so what they report
@@ -23,11 +23,11 @@ import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { parseArgs } from "util";
 import { budgets, type FramesDrawn, frameMs, type PerfResults } from "../src/renderer/perf/budgets";
-import { buildForRun, pageRun } from "./page-run";
-import { app } from "./platform";
-import { startTestSite } from "./test-site";
-import { reportTrace, startTrace } from "./trace";
-import { reportUsage, type Snapshot, snapshot } from "./usage";
+import { buildForRun, pageRun } from "./run/page-run";
+import { startTestSite } from "./run/test-site";
+import { reportTrace, startTrace } from "./run/trace";
+import { reportUsage, type Snapshot, snapshot } from "./run/usage";
+import { app } from "./shared/platform";
 
 const { values } = parseArgs({
   args: process.argv.slice(2),

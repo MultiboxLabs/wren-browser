@@ -1,5 +1,5 @@
 // Fills a string of the catalog's placeholders in, for the functions
-// scripts/strings.ts generates in src/renderer/strings.ts.
+// scripts/generate/strings.ts generates in src/renderer/strings.ts.
 
 import { createElement, Fragment, type ReactNode } from "react";
 

@@ -15,10 +15,10 @@ Goal: bootstrap Windows development, fix Windows build/test blockers, implement 
 - [x] Add `.gitattributes` (enforcing LF line endings, e.g. `* text=auto eol=lf`) so `core.autocrlf=true` on Windows does not break `prettier --check .` and `bun run format`
 - [x] Document and verify native Windows build prerequisites (MSVC Build Tools / C compiler for bundled `rusqlite`, CMake for `aws-lc-sys` via `ureq`/`rustls`) in `docs/development.md`
 - [x] Run `bun install` and `wren install` to link `.wren/runtime` on Windows
-- [x] Add `/Wren/` (anchored Windows `wren bundle` output folder from `scripts/platform.ts`) to `.gitignore`
+- [x] Add `/Wren/` (anchored Windows `wren bundle` output folder from `scripts/shared/platform.ts`) to `.gitignore`
 - [x] Make `bun run test:cargo` prepend `.wren/runtime/runtime` to `PATH` via a small script/wrapper on Windows so test binaries find Wren Runtime's DLLs (Cargo `[env]` replaces rather than appends `PATH`)
-- [x] Fix mixed path separators in `scripts/strings.ts` (`catalogDir`) so `vite.config.ts`'s `file.startsWith(catalogDir)` watcher hot-reloads string edits during `bun run dev` on Windows
-- [x] Verify all Windows script branches on a Windows host (`bun run test:ts`, `scripts/strings.ts`, `scripts/cn-tables.ts`, `scripts/check-chrome-pages.ts`, `scripts/check-compiler.ts`, `scripts/check-boundaries.ts`, `scripts/notices.ts`, `scripts/build.ts`, `scripts/dev.ts`) and fix any host-specific issues
+- [x] Fix mixed path separators in `scripts/generate/strings.ts` (`catalogDir`) so `vite.config.ts`'s `file.startsWith(catalogDir)` watcher hot-reloads string edits during `bun run dev` on Windows
+- [x] Verify all Windows script branches on a Windows host (`bun run test:ts`, `scripts/generate/strings.ts`, `scripts/generate/cn-tables.ts`, `scripts/check/chrome-pages.ts`, `scripts/check/compiler.ts`, `scripts/check/boundaries.ts`, `scripts/bundle/notices.ts`, `scripts/build.ts`, `scripts/dev.ts`) and fix any host-specific issues
 
 ### Cross-platform Rust & renderer bugs that block Plan 1
 
@@ -30,7 +30,7 @@ Goal: bootstrap Windows development, fix Windows build/test blockers, implement 
 ### Crate & platform wiring
 
 - [x] Add `[target.'cfg(target_os = "windows")'.dependencies]` (`windows` crate with required Win32 features) in `Cargo.toml`
-- [x] Wire `#[cfg(target_os = "windows")] mod windows;` and `use self::windows as current;` (avoiding ambiguity with the `windows` crate) in `src/main/platform/mod.rs`, confirming `scripts/check-boundaries.ts` passes
+- [x] Wire `#[cfg(target_os = "windows")] mod windows;` and `use self::windows as current;` (avoiding ambiguity with the `windows` crate) in `src/main/platform/mod.rs`, confirming `scripts/check/boundaries.ts` passes
 - [x] Add `src/main/platform/windows/mod.rs` exporting capability constants:
   - `QUITS_WITH_LAST_WINDOW = true`
   - `HAS_QUIT_WARNING = false`
@@ -165,23 +165,23 @@ Items deferred until after Plans 1–3 deliver a complete local Windows browser.
 ### Automated E2E & performance testing on Windows
 
 - [ ] Fix hardcoded `metaKey` in `src/renderer/e2e/dragging.ts` so `sidebar-drags` multi-select scenarios dispatch `ctrlKey` on Windows
-- [ ] Port `scripts/usage.ts` process CPU/RSS sampling off Unix `ps -axww` so `bun run test:perf` works on Windows
-- [ ] Fix Windows `launchApp` / `stopApp` in `scripts/platform.ts`: honour `background` and `newInstance` semantics for `scripts/page-run.ts`, and scope `stopApp` to the test bundle process rather than `taskkill /IM Wren.exe` (which would kill a user's installed Wren)
+- [ ] Port `scripts/run/usage.ts` process CPU/RSS sampling off Unix `ps -axww` so `bun run test:perf` works on Windows
+- [ ] Fix Windows `launchApp` / `stopApp` in `scripts/shared/platform.ts`: honour `background` and `newInstance` semantics for `scripts/run/page-run.ts`, and scope `stopApp` to the test bundle process rather than `taskkill /IM Wren.exe` (which would kill a user's installed Wren)
 - [ ] Run and fix any remaining Windows issues across all 5 scenarios in `bun run test:e2e` (`sidebar-drags`, `peeks`, `spaces`, `omnibox-find`, `downloads`) and `bun run test:perf`
 
 ### Windows auto-updater (`src/main/platform/windows/updater/`, `.agent/plans/completed/windows-updater.md`)
 
-- [x] Choose a Windows update mechanism: Velopack, pinned in `Cargo.toml` and packed by `scripts/velopack.ts`
+- [x] Choose a Windows update mechanism: Velopack, pinned in `Cargo.toml` and packed by `scripts/bundle/velopack.ts`
 - [x] Implement `Updater` (`start`, `state`, `set_options`, `check`, `download`, `install_as_app_quits`) supporting stable and beta channels plus About page status
-- [x] Add the chosen updater's licence to `scripts/notices.ts` and Settings Acknowledgements (the `velopack` crate's, through `crates()`, which `Update.exe` shares)
+- [x] Add the chosen updater's licence to `scripts/bundle/notices.ts` and Settings Acknowledgements (the `velopack` crate's, through `crates()`, which `Update.exe` shares)
 
 ### Installer, code signing, and release publishing
 
-- [x] Support a sign command for Windows cloud signing (e.g., Azure Trusted Signing) alongside `--identity`: `WREN_WINDOWS_SIGN_COMMAND` goes to `wren bundle --sign-command` in `scripts/build.ts` and to `vpk`'s sign template in `scripts/velopack.ts`, and names its own timestamp server
+- [x] Support a sign command for Windows cloud signing (e.g., Azure Trusted Signing) alongside `--identity`: `WREN_WINDOWS_SIGN_COMMAND` goes to `wren bundle --sign-command` in `scripts/build.ts` and to `vpk`'s sign template in `scripts/bundle/velopack.ts`, and names its own timestamp server
 - [x] Choose and build a Windows installer (Inno Setup / NSIS / MSIX / Velopack), registering `http`, `https`, and `.html` Default Apps / `ProgID` associations (verifying Windows Default Apps selection and `.html` file launch delivering a URL to `openURLs`), and granting the documented Chromium sandbox read ACLs when installing outside `Program Files` / user-owned bundle folders (otherwise the network service runs unsandboxed)
 - [ ] Set up Authenticode code signing for `Wren.exe`, `wren_browser.dll`, runtime DLLs, and installer
 - [x] Extend `scripts/publish.ts` (and release feed/deltas if applicable) to build, sign, package, and publish Windows releases alongside macOS (`scripts/publish/windows.ts`; the site's Windows feeds are still to build)
-- [x] Update `.github/ISSUE_TEMPLATE/bug_report.yml` (asks for the macOS or Windows version, and points Windows crash reports to Event Viewer), `scripts/sync-ublock.ts` (unzips with `platform.ts`'s `extractZip`), and `docs/publishing.md` for Windows
+- [x] Update `.github/ISSUE_TEMPLATE/bug_report.yml` (asks for the macOS or Windows version, and points Windows crash reports to Event Viewer), `scripts/generate/sync-ublock.ts` (unzips with `platform.ts`'s `extractZip`), and `docs/publishing.md` for Windows
 - [x] Update `README.md` for Windows once a Windows release can be downloaded
 
 ### Known Windows platform limitations & product notes

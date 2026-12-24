@@ -1,7 +1,7 @@
 // Windows' side of platform/updater.rs: Velopack, which installs Wren
-// (scripts/velopack.ts), runs the installer's hooks (hooks.rs) and updates
-// it. Only an installed copy has an updater: the `Wren\` folder `bun run
-// build` makes has none, and Dev is never installed.
+// (scripts/bundle/velopack.ts), runs the installer's hooks (hooks.rs) and
+// updates it. Only an installed copy has an updater: the `Wren\` folder `bun
+// run build` makes has none, and Dev is never installed.
 //
 // Velopack's calls block, so each check and download runs on a thread of
 // its own and its result comes back to the main thread. It checks a little

@@ -4,8 +4,8 @@
 import { $ } from "bun";
 import { realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { notices } from "../bundle/notices";
 import { manifestOf } from "./channel";
-import { notices } from "./notices";
 import {
   app,
   bundleArgs,

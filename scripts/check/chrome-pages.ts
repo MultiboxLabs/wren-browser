@@ -12,10 +12,10 @@ import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
 import { brotliDecompressSync, gunzipSync } from "zlib";
-import { runtimeResourcesPak } from "./platform";
+import { runtimeResourcesPak } from "../shared/platform";
 
-const folder = fileURLToPath(new URL("../extensions/wren-components/chrome-pages/", import.meta.url));
-const runtime = fileURLToPath(new URL("../.wren/runtime", import.meta.url));
+const folder = fileURLToPath(new URL("../../extensions/wren-components/chrome-pages/", import.meta.url));
+const runtime = fileURLToPath(new URL("../../.wren/runtime", import.meta.url));
 
 /** Every text resource in a .pak (version 5), decompressed, joined. */
 function pakText(path: string) {

@@ -1,5 +1,5 @@
-// Each rule of scripts/boundaries.ts, failing on the form it is there to
-// catch and passing on its nearest neighbour. A rule reads text, not syntax,
+// Each rule of scripts/check/boundary-rules.ts, failing on the form it is there
+// to catch and passing on its nearest neighbour. A rule reads text, not syntax,
 // so a form with no fixture here is a form it may miss.
 import { describe, expect, test } from "bun:test";
 
@@ -13,7 +13,7 @@ import {
   rendererIssues,
   rustIpc,
   rustIssues
-} from "./boundaries";
+} from "./boundary-rules";
 
 const crates = platformCrates(`
 [dependencies]

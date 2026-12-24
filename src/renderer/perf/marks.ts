@@ -1,8 +1,8 @@
 // The scenes of the performance run (run.tsx, still-scenes.ts), each marked
 // as it starts and as it ends, `<scene>:start` and `<scene>:end`: the script
-// reads what the app's processes use at each mark (scripts/usage.ts), and
+// reads what the app's processes use at each mark (scripts/run/usage.ts), and
 // finds the marks in Chromium's trace in a run that records one
-// (scripts/trace.ts). In a run that counts renders, a scene's end reports
+// (scripts/run/trace.ts). In a run that counts renders, a scene's end reports
 // what React rendered in it (renders.ts).
 
 import { perf } from "@/ipc";

@@ -1,5 +1,5 @@
 // Runs end-to-end scenarios against a real Dev Wren.app on an isolated data
-// folder (`page-run.ts`), behind the user's windows (`open -W -n -g`).
+// folder (`run/page-run.ts`), behind the user's windows (`open -W -n -g`).
 // Scenarios live under `src/renderer/e2e/scenarios/` and are catalogued in
 // `src/renderer/e2e/catalog.ts`.
 //
@@ -9,8 +9,8 @@
 //   --quick            pass --quick to `scripts/build.ts --channel dev`
 import { parseArgs } from "util";
 import { SCENARIOS, type ScenarioName } from "../src/renderer/e2e/catalog";
-import { buildForRun, pageRun } from "./page-run";
-import { startTestSite } from "./test-site";
+import { buildForRun, pageRun } from "./run/page-run";
+import { startTestSite } from "./run/test-site";
 
 const { values } = parseArgs({
   args: process.argv.slice(2),

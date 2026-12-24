@@ -21,4 +21,4 @@ A layer. It is what differs by platform: what Wren asks the operating system for
 - **A platform's crates stay in its folder:** `objc2` and AppKit in `macos/`, `windows` in `windows/`, and whatever else `Cargo.toml` gives one platform alone. So no other file compiles for one platform only.
 - **It calls no part and no other layer,** so a part can call it without the two needing each other.
 
-`bun run check` (`scripts/check-boundaries.ts`) checks the interface files' `cfg`s and the crates.
+`bun run check` (`scripts/check/boundaries.ts`) checks the interface files' `cfg`s and the crates.

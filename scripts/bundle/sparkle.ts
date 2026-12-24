@@ -1,8 +1,8 @@
 // Sparkle, the app's updater (src/main/platform/macos/updater/): its
 // framework, which `wren bundle` puts in the app (each manifest's
 // `frameworks`), its tools for keys and releases (bin/), and its licence,
-// which scripts/notices.ts ships, in Frameworks/. And how a release's files
-// are signed with them (scripts/publish.ts, scripts/deltas.ts).
+// which scripts/bundle/notices.ts ships, in Frameworks/. And how a release's
+// files are signed with them (scripts/publish.ts, scripts/publish/deltas.ts).
 // Downloaded once for the version pinned here, and checked against its
 // SHA-256. Nothing links it: the app loads it as it runs.
 import { $ } from "bun";

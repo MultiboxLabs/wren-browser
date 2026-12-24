@@ -1,6 +1,6 @@
 // macOS's side of platform/updater.rs: Sparkle 2, which the bundle holds in
-// Contents/Frameworks (scripts/sparkle.ts, the manifests' `frameworks`) and
-// the app loads as it starts: nothing links it, so an app bundled without
+// Contents/Frameworks (scripts/bundle/sparkle.ts, the manifests' `frameworks`)
+// and the app loads as it starts: nothing links it, so an app bundled without
 // it has no updater.
 //
 // Sparkle draws only through its user driver, and the app's (driver.rs)

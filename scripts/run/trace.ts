@@ -3,10 +3,10 @@
 // port the app opens for a run with --trace (src/main/perf.rs), and reports
 // where the time went in each scene the page marked: on the interface's
 // main thread, by what it did and by the functions its script ran
-// (profile.ts), and on the main process's main thread, by what ran there.
+// (cpu-profile.ts), and on the main process's main thread, by what ran there.
 // perf.ts starts and stops it by the page's marks.
 
-import { samplesOf, timeByFunction } from "./profile";
+import { samplesOf, timeByFunction } from "./cpu-profile";
 import { scenesOf } from "./scenes";
 
 /** An event of Chromium's trace, as its JSON format gives one. */
@@ -18,7 +18,7 @@ export type TraceEvent = {
   dur?: number;
   pid: number;
   tid: number;
-  /** What ties events together, as the chunks of a CPU profile to its start (profile.ts). */
+  /** What ties events together, as the chunks of a CPU profile to its start (cpu-profile.ts). */
   id?: string;
   args?: Record<string, unknown> & { data?: Record<string, unknown> };
 };

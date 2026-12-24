@@ -65,7 +65,7 @@ impl Perf {
             "--disable-renderer-backgrounding".into(),
             "--disable-background-timer-throttling".into(),
         ];
-        // A run that records a trace (scripts/trace.ts), or waits for its
+        // A run that records a trace (scripts/run/trace.ts), or waits for its
         // tabs' pages to be still (scripts/shots/devtools.ts), does it over
         // DevTools' port.
         if let Some(port) = self.config.get("devtoolsPort").and_then(Value::as_u64) {

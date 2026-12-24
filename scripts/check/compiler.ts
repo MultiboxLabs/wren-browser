@@ -13,7 +13,7 @@ import { join, relative } from "path";
 import { fileURLToPath } from "url";
 import { transformSync } from "oxc-transform-react";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const folders = ["src/renderer/components/sidebar", "src/renderer/state"];
 
 const files = folders.flatMap((folder) =>

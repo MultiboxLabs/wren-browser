@@ -66,7 +66,7 @@ Run them before every commit:
 bun run check
 ```
 
-It builds `cn`'s class-merging tables (`scripts/cn-tables.ts`), then checks that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check-chrome-pages.ts`), that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check-compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check-boundaries.ts`). Then it runs `cargo clippy --all-targets -- -D warnings`, which fails on any warning, and TypeScript's type checker. Clippy compiles only the platform it runs on, so code for one platform is checked only there. `bun run format` formats the repository with Prettier and rustfmt.
+It builds `cn`'s class-merging tables (`scripts/generate/cn-tables.ts`), then checks that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check/chrome-pages.ts`), that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check/compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check/boundaries.ts`). Then it runs `cargo clippy --all-targets -- -D warnings`, which fails on any warning, and TypeScript's type checker. Clippy compiles only the platform it runs on, so code for one platform is checked only there. `bun run format` formats the repository with Prettier and rustfmt.
 
 `bun run check` compiles the Rust unit tests and type checks the TypeScript unit tests, but doesn't run them. To run the TypeScript unit tests (which need no Wren Runtime):
 
@@ -142,7 +142,7 @@ Every string Wren shows a person is in `src/strings/en/`, one JSON file a featur
 
 A placeholder is `{name}`. A plural is an object of `one` and `other`, and English picks `one` when the count is 1. Keys and placeholders are camelCase.
 
-`scripts/strings.ts` generates a module for each side from the catalog. Neither is kept in git. Vite writes them on every build and dev start, and again when the catalog changes, and `bun run check` and `bun run test:cargo` write them first. A fresh checkout's bare `cargo check` fails until one of these has run.
+`scripts/generate/strings.ts` generates a module for each side from the catalog. Neither is kept in git. Vite writes them on every build and dev start, and again when the catalog changes, and `bun run check` and `bun run test:cargo` write them first. A fresh checkout's bare `cargo check` fails until one of these has run.
 
 | Side             | Module                    | A string                                              | With placeholders                                       |
 | ---------------- | ------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
@@ -162,7 +162,7 @@ Two commands update data in the repository for the next build:
 
 ## Notices
 
-`bun run build` and `bun run dev` write `dist/LICENSES`, which the app carries in its Resources folder. It holds Wren Browser's licence, Wren Runtime's `LICENSES` folder with Chromium's notices, and `third-party.txt`. That file has the licences of uBlock Origin, Sparkle, Kagi's bangs, and the Rust crates and npm packages the app is built from. `scripts/notices.ts` writes it. When a crate or package ships no licence file, `scripts/notices.ts` takes its repository's from `scripts/licences/`, and names it there.
+`bun run build` and `bun run dev` write `dist/LICENSES`, which the app carries in its Resources folder. It holds Wren Browser's licence, Wren Runtime's `LICENSES` folder with Chromium's notices, and `third-party.txt`. That file has the licences of uBlock Origin, Sparkle, Kagi's bangs, and the Rust crates and npm packages the app is built from. `scripts/bundle/notices.ts` writes it. When a crate or package ships no licence file, `scripts/bundle/notices.ts` takes its repository's from `scripts/bundle/licences/`, and names it there.
 
 ## The sidebar's performance budget
 
@@ -172,11 +172,11 @@ bun run test:perf
 
 It builds an optimised Dev `Wren.app`, opens 200 tabs on a data folder of its own, and measures the sidebar against the budgets in `src/renderer/perf/budgets.ts`. It fails when one is missed. Selecting a tab is budgeted in frames of the display the run is on: the time until the page hears the app's answer, then two frames. `--tabs <n>` and `--seconds <n>` change the load, `--no-build` runs the `Wren.app` already there, and `--manual` hands you the window and prints each slow frame until you quit. `--background` opens the app behind your windows so you can keep working. A run keeps drawing while its window is covered, but its frames may not come quite as they do in front, so run it in front, and leave it there, for a figure to rely on.
 
-Before it opens the 200 tabs, the run plays scenes with the window's tabs still, in `src/renderer/perf/still-scenes.ts`: the window left alone, gliding between spaces, the sidebar hidden and floating, a split's divider dragged, a page loading, and `wren://migrate` in front. For each scene it prints the frames it drew and dropped, and the share of a core each of Wren's processes used (`scripts/usage.ts`): the main process, the GPU, the interface's page, the tabs' pages and the rest. Add a scene there for work you make cheaper, run by `scene` (`src/renderer/perf/marks.ts`), and compare the table before and after on a machine that is otherwise quiet, as Spotlight or a backup running alongside raises every figure.
+Before it opens the 200 tabs, the run plays scenes with the window's tabs still, in `src/renderer/perf/still-scenes.ts`: the window left alone, gliding between spaces, the sidebar hidden and floating, a split's divider dragged, a page loading, and `wren://migrate` in front. For each scene it prints the frames it drew and dropped, and the share of a core each of Wren's processes used (`scripts/run/usage.ts`): the main process, the GPU, the interface's page, the tabs' pages and the rest. Add a scene there for work you make cheaper, run by `scene` (`src/renderer/perf/marks.ts`), and compare the table before and after on a machine that is otherwise quiet, as Spotlight or a backup running alongside raises every figure.
 
 Two flags show where a scene's time goes. Both build the pages unminified, so what they name keeps its name:
 
-- `--trace` records Chromium's trace over the still scenes and the tabs opening, by its DevTools port, 9333 (`scripts/trace.ts`). For each scene it prints what the interface's main thread spent its time on, such as restyling and how many elements each restyle touched, the functions its script spent it in, from V8's samples (`scripts/profile.ts`), and what the main process ran. It keeps the trace in your temporary folder as `wren-perf-trace.json`, which Chrome's Performance panel opens.
+- `--trace` records Chromium's trace over the still scenes and the tabs opening, by its DevTools port, 9333 (`scripts/run/trace.ts`). For each scene it prints what the interface's main thread spent its time on, such as restyling and how many elements each restyle touched, the functions its script spent it in, from V8's samples (`scripts/run/cpu-profile.ts`), and what the main process ran. It keeps the trace in your temporary folder as `wren-perf-trace.json`, which Chrome's Performance panel opens.
 - `--renders` counts what React renders (`src/renderer/perf/renders.ts`), and prints for each scene the renders in all and the components that rendered most, which shows a component drawn again for changes it doesn't show. It counts each context whose value changed too, as each change has React look through everything under it for what reads it.
 
 ## End-to-end tests

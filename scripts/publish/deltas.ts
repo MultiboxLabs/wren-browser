@@ -8,7 +8,7 @@ import { $ } from "bun";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isSigned, sign, type Signed } from "./sparkle";
+import { isSigned, sign, type Signed } from "../bundle/sparkle";
 
 // The patch's format, which the Sparkle in the copy being updated has to
 // read: BinaryDelta's default moves on with Sparkle, and an older copy would

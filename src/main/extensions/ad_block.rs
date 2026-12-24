@@ -1,8 +1,8 @@
 // The ad blocker: uBlock Origin, which every profile gets, on until the user
-// turns it off. Wren ships its own package of it (scripts/sync-ublock.ts),
-// which changes only with the app. Chromium keeps whether it is on in each
-// profile, and the Library turns it on or off there. Only this file knows the
-// extension.
+// turns it off. Wren ships its own package of it
+// (scripts/generate/sync-ublock.ts), which changes only with the app. Chromium
+// keeps whether it is on in each profile, and the Library turns it on or off
+// there. Only this file knows the extension.
 
 use serde::Serialize;
 use wren::{
@@ -13,7 +13,7 @@ use crate::app::State;
 use crate::platform;
 
 /// The ID of Wren's package of uBlock Origin, which Wren's key gives it
-/// (scripts/sync-ublock.ts).
+/// (scripts/generate/sync-ublock.ts).
 const ID: &str = "gdfkhjaoebkjbfemfdeioalngkafncbi";
 
 /// Lists it among the app's extensions, and lets it run, though it is

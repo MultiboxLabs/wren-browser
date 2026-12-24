@@ -6,7 +6,7 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
-const folder = fileURLToPath(new URL("../extensions/wren-components/", import.meta.url));
+const folder = fileURLToPath(new URL("../../extensions/wren-components/", import.meta.url));
 
 /** The version the worker last changed in, and the digest of its scripts then. */
 const LAST = { version: "0.1.3", digest: "8fcd25c59a4378d8" };

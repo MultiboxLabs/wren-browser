@@ -4,14 +4,15 @@
 // third-party.txt, the notices of what else the app ships: uBlock Origin,
 // Sparkle, Kagi's bangs, Instrument Serif and Geist (wren://migrate's type),
 // and the Rust crates and npm packages built into it.
-// Run by build.ts and dev-server.ts after `wren install` and sparkle(), which put
-// the runtime and Sparkle in place. A file is written only when its text
-// changes, so dev-server.ts bundles again only when a notice changed.
+// Run by build.ts and shared/dev-server.ts after `wren install` and sparkle(),
+// which put the runtime and Sparkle in place. A file is written only when its
+// text changes, so shared/dev-server.ts bundles again only when a notice
+// changed.
 import { $ } from "bun";
 import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { inflateRawSync } from "node:zlib";
-import { hostTargetTriple, isMac } from "./platform";
+import { hostTargetTriple, isMac } from "../shared/platform";
 import { SPARKLE_LICENSE } from "./sparkle";
 
 const OUT = "dist/LICENSES";
@@ -34,8 +35,8 @@ type Notice = { name: string; licence: string; source?: string; text: string };
  * or MIT, and are used under MIT.
  */
 const UPSTREAM_LICENCES: Record<string, string> = {
-  "https://github.com/madsmtm/objc2": "scripts/licences/objc2.txt",
-  "https://github.com/theKashey/react-remove-scroll-bar": "scripts/licences/react-remove-scroll-bar.txt"
+  "https://github.com/madsmtm/objc2": "scripts/bundle/licences/objc2.txt",
+  "https://github.com/theKashey/react-remove-scroll-bar": "scripts/bundle/licences/react-remove-scroll-bar.txt"
 };
 
 /** The licence text for what has no licence file: its repository's, else a line saying so. */
@@ -228,7 +229,7 @@ async function uBlock(): Promise<Notice> {
     source: `https://github.com/gorhill/uBlock/tree/${manifest.version}`,
     text: [
       "Wren ships uBlock Origin as its author released it, but for two changes. Its manifest has no update_url,",
-      "and Wren packs it with a key of its own (scripts/sync-ublock.ts). Its source is at the address above.",
+      "and Wren packs it with a key of its own (scripts/generate/sync-ublock.ts). Its source is at the address above.",
       "The parts it includes have their own licences, inside the extension.",
       "",
       licence

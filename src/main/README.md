@@ -59,7 +59,7 @@ Code that fits no folder's README is a new part. Don't stretch a part to hold it
 3. `db/`, `pages/` and `platform/` call no part and no other layer. They may use the core's `app::channel`, which says which build this is, `app::strings`, the UI's text, and `app::main_thread`, which carries main-thread values across worker threads.
 4. No layer calls the core. Layers use only its `State`, `strings`, `channel` and `main_thread`, as a layer that calls the core makes the two need each other. One door is open, to `menus/` alone: the main menu, wherever `menus/` shows it, hands the command chosen to `app::commands::menu_command`, as the core's rule 4 says.
 
-`scripts/check-boundaries.ts` (run by `bun run check`) enforces rules 3 and 4, checks that `menus/` never calls `ipc/`, and checks that each file of `ipc/` but its own has its pair in `src/renderer/ipc/`. Read any new `use crate::` line against the rest in review.
+`scripts/check/boundaries.ts` (run by `bun run check`) enforces rules 3 and 4, checks that `menus/` never calls `ipc/`, and checks that each file of `ipc/` but its own has its pair in `src/renderer/ipc/`. Read any new `use crate::` line against the rest in review.
 
 ## Code for one platform
 
@@ -69,7 +69,7 @@ On a Mac, `bun run check` never compiles code that only Windows builds, and the 
 2. **`cfg!()` may choose between two values that both compile everywhere,** as `shortcuts::Platform::CURRENT` does, where `platform/` can't be reached (`pages/`) or the choice is a part's own rule. Tests then cover both.
 3. **A build's `cfg`, such as `debug_assertions` or `test`, may go anywhere.** Every machine compiles both builds.
 
-`scripts/check-boundaries.ts` checks rule 1.
+`scripts/check/boundaries.ts` checks rule 1.
 
 ## Rules for layers
 
@@ -90,7 +90,7 @@ On a Mac, `bun run check` never compiles code that only Windows builds, and the 
 
 ## Rules for the core
 
-1. `app/mod.rs` holds `State` and startup. `app/callbacks.rs` holds Wren Runtime's callbacks. `app/commands.rs` holds the main menu's commands. `app/channel.rs` says which build this is. `app/main_thread.rs` carries main-thread values across worker threads. `app/strings.rs` is the UI's text, which `scripts/strings.ts` generates from `src/strings/`.
+1. `app/mod.rs` holds `State` and startup. `app/callbacks.rs` holds Wren Runtime's callbacks. `app/commands.rs` holds the main menu's commands. `app/channel.rs` says which build this is. `app/main_thread.rs` carries main-thread values across worker threads. `app/strings.rs` is the UI's text, which `scripts/generate/strings.ts` generates from `src/strings/`.
 2. A callback or a command hands off. It may find the window or the Browser an event is for, and call several parts in turn. A test of the app's state that picks what happens is a rule, and a rule is a part's. Move it to the part, and have the callback call it.
 3. What must wait until Chromium's call is over waits in the part. `popover`, `context_menu`, `fullscreen`, `quit_prompt` and `quit_committed` run while Chromium waits, and a change to a Browser, a tab or a popover fails there (`.wren/runtime/AGENTS.md`). The part's function answers at once and puts that work off with `MainThread::later`.
 4. Main-menu commands enter the core one way. They come through Wren Runtime's menu callback, or, on a platform with no menu bar, through the main menu's popup in `menus/`, which hands the command chosen to `app::commands::menu_command`. A command then runs the same however it was chosen.

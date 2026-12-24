@@ -2,9 +2,9 @@
 // callbacks (callbacks.rs); the main menu's commands (commands.rs); which
 // release channel this build is (channel.rs); carrying main-thread values
 // across worker threads (main_thread.rs); and the UI's text
-// (strings.rs, generated from src/strings/ by scripts/strings.ts). A callback or a command
-// finds the part an event is for and calls it. What happens then is the
-// part's to decide.
+// (strings.rs, generated from src/strings/ by scripts/generate/strings.ts). A
+// callback or a command finds the part an event is for and calls it. What
+// happens then is the part's to decide.
 
 mod callbacks;
 pub mod channel;

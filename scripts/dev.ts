@@ -7,8 +7,8 @@
 //                               the app is still this one's
 import { resolve } from "node:path";
 import { parseArgs } from "util";
-import { checkPagePlatform, startDevServer } from "./dev-server";
-import { app, launchApp } from "./platform";
+import { checkPagePlatform, startDevServer } from "./shared/dev-server";
+import { app, launchApp } from "./shared/platform";
 
 const { platform } = parseArgs({ options: { platform: { type: "string" } } }).values;
 checkPagePlatform(platform);

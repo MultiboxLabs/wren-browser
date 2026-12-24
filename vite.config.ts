@@ -5,8 +5,8 @@ import { existsSync, readdirSync } from "fs";
 import { resolve } from "path";
 import { fileURLToPath } from "url";
 import { defineConfig, type Plugin } from "vite";
-import { cnTables } from "./scripts/cn-tables.ts";
-import { catalogDir, generateStrings } from "./scripts/strings.ts";
+import { cnTables } from "./scripts/generate/cn-tables.ts";
+import { catalogDir, generateStrings } from "./scripts/generate/strings.ts";
 
 // The renderer: an entry for each page, src/renderer/pages/<page>/index.html,
 // which the app serves as wren://<page>/. Each entry's HTML preloads all of
@@ -18,8 +18,8 @@ import { catalogDir, generateStrings } from "./scripts/strings.ts";
 const pagesDir = fileURLToPath(new URL("src/renderer/pages", import.meta.url));
 const pages = readdirSync(pagesDir).filter((page) => existsSync(`${pagesDir}/${page}/index.html`));
 
-// Generates the modules that read the UI's text (scripts/strings.ts) as the
-// build or the dev server starts, and again as the catalog changes.
+// Generates the modules that read the UI's text (scripts/generate/strings.ts)
+// as the build or the dev server starts, and again as the catalog changes.
 function strings(): Plugin {
   return {
     name: "wren-strings",
@@ -57,7 +57,7 @@ export default defineConfig(({ command }) => ({
   root: "src/renderer",
   base: "/",
   // React Compiler memoizes the components and hooks it can prove pure.
-  // `cn` compiles its class-merging tables (scripts/cn-tables.ts).
+  // `cn` compiles its class-merging tables (scripts/generate/cn-tables.ts).
   plugins: [strings(), react({ compiler: true }), tailwindcss(), cn(cnTables)],
   define: {
     __PAGES__: JSON.stringify(pages),

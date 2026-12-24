@@ -18,7 +18,7 @@ import { mkdir, mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { parseArgs } from "util";
-import { extractZip } from "./platform";
+import { extractZip } from "../shared/platform";
 
 /** The ID the author's key gives the release's .crx. */
 const AUTHOR_ID = "fkgkibajhfbepljeaefdnfnegdcjomkh";

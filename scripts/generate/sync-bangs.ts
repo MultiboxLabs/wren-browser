@@ -1,6 +1,6 @@
 // Syncs the bangs the omnibox knows (!yt, !gh, …) from Kagi's list
 // (github.com/kagisearch/bangs, MIT) into src/renderer/data/bangs.json, and
-// its licence into bangs.LICENSE, which scripts/notices.ts ships:
+// its licence into bangs.LICENSE, which scripts/bundle/notices.ts ships:
 // [name, url, ...triggers] for each, the url with {{{s}}} where the search
 // goes. Only web searches are kept: not Kagi's own bangs, which are relative to
 // kagi.com, nor the ones whose query needs a regex.

@@ -16,10 +16,10 @@
 // scripts/publish/release.ts.
 import { $ } from "bun";
 import { parseArgs } from "util";
-import { isMac } from "./platform";
 import { publishMac } from "./publish/macos";
 import { buildOf, fail, parseVersion } from "./publish/release";
 import { publishWindows } from "./publish/windows";
+import { isMac } from "./shared/platform";
 
 const { values } = parseArgs({
   args: process.argv.slice(2),

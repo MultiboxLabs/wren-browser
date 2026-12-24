@@ -1,18 +1,18 @@
 node_modules/
 target/
 dist/
-# Sparkle and vpk, downloaded (scripts/sparkle.ts, scripts/velopack.ts).
+# Sparkle and vpk, downloaded (scripts/bundle/sparkle.ts, scripts/bundle/velopack.ts).
 Frameworks/
 *.app
 /Wren/
 /Wren.ico
 .DS_Store
-# Compiled by `cn` (scripts/cn-tables.ts).
+# Compiled by `cn` (scripts/generate/cn-tables.ts).
 src/renderer/utils/cn-tables.ts
 .local/
-# Generated from src/strings/ (scripts/strings.ts).
+# Generated from src/strings/ (scripts/generate/strings.ts).
 src/renderer/strings.ts
 src/main/app/strings.rs
 # A manifest's copy with another provisioning profile, while it's bundled
-# (scripts/provisioning.ts).
+# (scripts/bundle/provisioning.ts).
 wren-app*.provisioned.json

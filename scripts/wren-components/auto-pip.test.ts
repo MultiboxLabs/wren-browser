@@ -4,7 +4,7 @@
 
 import { expect, test } from "bun:test";
 
-const folder = new URL("../extensions/wren-components/", import.meta.url);
+const folder = new URL("../../extensions/wren-components/", import.meta.url);
 const script = await Bun.file(new URL("auto-pip/page.js", folder)).text();
 
 const watched = {

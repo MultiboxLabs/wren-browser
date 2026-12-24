@@ -1,7 +1,7 @@
 // Makes Wren's Windows installer, `Setup.exe`, and its full update package
-// from the `Wren\` folder a build made (scripts/velopack.ts packs them). The
-// channel and the version come from the app, which `wren bundle` stamps with
-// its manifest's display name and version, so they always match what was
+// from the `Wren\` folder a build made (scripts/bundle/velopack.ts packs them).
+// The channel and the version come from the app, which `wren bundle` stamps
+// with its manifest's display name and version, so they always match what was
 // built. Dev builds are never installed, so a Dev build is refused.
 //
 //   bun run build --channel stable && bun run installer   into target/publish
@@ -11,9 +11,9 @@
 import { $ } from "bun";
 import { resolve } from "node:path";
 import { parseArgs } from "util";
-import { app, channels, manifestOf } from "./channel";
-import { appBinary, isWindows } from "./platform";
-import { type Pack, pack } from "./velopack";
+import { type Pack, pack } from "./bundle/velopack";
+import { app, channels, manifestOf } from "./shared/channel";
+import { appBinary, isWindows } from "./shared/platform";
 
 const OUT = "target/publish";
 

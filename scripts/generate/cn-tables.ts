@@ -10,7 +10,7 @@ import { fileURLToPath } from "url";
 
 /** The settings both this and Vite's plugin build with. */
 export const cnTables = {
-  cwd: fileURLToPath(new URL("../src/renderer", import.meta.url)),
+  cwd: fileURLToPath(new URL("../../src/renderer", import.meta.url)),
   config: "utils/cn.config.ts",
   out: "utils/cn-tables.ts",
   css: "index.css",

@@ -1,5 +1,5 @@
 // Takes the website's screenshots from real Dev Wren.apps. Each shot is a run
-// of the app of its own (`page-run.ts`), so nothing of one is in another.
+// of the app of its own (`run/page-run.ts`), so nothing of one is in another.
 // Several load their pages at once behind the user's windows, then each comes
 // to the front in turn to be captured: leave them there until the command
 // ends. The shots are in `src/renderer/e2e/shots/catalog.ts`. macOS only.
@@ -18,10 +18,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "util";
 import { type Shot, SHOTS, sitesIn, TURN_EVENT } from "../src/renderer/e2e/shots/catalog";
-import { checkPagePlatform, startDevServer } from "./dev-server";
-import { oneAtATime } from "./one-at-a-time";
-import { buildForRun, pageRun, type RunningApp } from "./page-run";
-import { appPids, isMac } from "./platform";
+import { buildForRun, pageRun, type RunningApp } from "./run/page-run";
+import { checkPagePlatform, startDevServer } from "./shared/dev-server";
+import { oneAtATime } from "./shared/one-at-a-time";
+import { appPids, isMac } from "./shared/platform";
 import { bringForward, captureStill, EDGE, prepareCapture, save } from "./shots/capture";
 import { settle, tell } from "./shots/devtools";
 
