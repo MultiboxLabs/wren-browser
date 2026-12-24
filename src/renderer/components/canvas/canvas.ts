@@ -3,8 +3,8 @@
 // shows, and the canvas slides to it from the row that did (slide.ts). A row is
 // scrolled to show the active tab whole as it becomes active, and is otherwise
 // where its scrollbar (scrollbar.tsx) puts it, or where it was left. A page whose
-// tab closes is seen to leave it (closing.ts), and one resized to take its new
-// width (resizing.ts).
+// tab closes is seen to leave it (closing.ts), one resized to take its new width
+// (resizing.ts), and one moved to go along its row (moving.ts).
 //
 // Here is only where the pages go (`Arranged`, tab-view/placement.ts). The elements
 // they are in are tab-view.tsx's, the same ones in every layout, so none is made
@@ -19,11 +19,9 @@ import {
   useMotionValueEvent,
   useTransform
 } from "motion/react";
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Arranged } from "@/components/tab-view/placement";
-import { browser, canvas, type CanvasStep, hasApp } from "@/ipc";
 import { useTabShape } from "@/state/browser";
-import { logFailure } from "@/utils/log";
 import { prefersReducedMotion } from "@/utils/motion";
 import { useClosing } from "./closing";
 import {
@@ -41,12 +39,13 @@ import {
   scrollOf,
   type Sight,
   sightAt,
-  stepWidth,
   strayColumn,
   withinEnds
 } from "./layout";
+import { useMoving } from "./moving";
 import { RESIZE, useResizing } from "./resizing";
 import { useRowSlide } from "./slide";
+import { useSteps } from "./steps";
 
 /** How a row glides to a tab. */
 const GLIDE = { type: "spring", visualDuration: 0.25, bounce: 0 } as const;
@@ -100,11 +99,12 @@ export function useCanvas(active: number | null): Canvas {
   const row = (shown !== null && rows.find(({ tabs }) => tabs.includes(shown))) || null;
   const at = row && shown !== null ? row.tabs.indexOf(shown) : -1;
   const { resizing, waiting, begin } = useResizing(row);
+  const moving = useMoving(row, shown);
   const places = useMemo(() => {
     const strays = leaving.filter(({ row }) => row === null).map(strayColumn);
-    const columns = [...rows.flatMap((row) => columnsOf(row, leaving, resizing)), ...strays];
+    const columns = [...rows.flatMap((row) => columnsOf(row, leaving, resizing, moving)), ...strays];
     return new Map(columns.map(([tab, column]) => [tab, placeOf(column)]));
-  }, [rows, leaving, resizing]);
+  }, [rows, leaving, resizing, moving]);
   const { place, span } = useRowSlide(space, row, rows);
 
   const unscrolled = useMotionValue(0);
@@ -126,7 +126,7 @@ export function useCanvas(active: number | null): Canvas {
     if (scrolled.current === row.id) {
       see(row, row.scroll.get());
       // With the card of a page being resized, once that moves (`onHeld`).
-      return waiting ? row.scroll.stop() : glide(row, at);
+      return waiting ? row.scroll.stop() : glide(row, at, moving.length > 0 ? RESIZE : GLIDE);
     }
     // Another row is scrolled to its tab before it slides in.
     scrolled.current = row.id;
@@ -135,24 +135,7 @@ export function useCanvas(active: number | null): Canvas {
     see(row, rest);
   }, [row?.id, row && String(row.widths), shown, at]);
 
-  // Row Above and Row Below stop at the ends, and the tabs of a row go round.
-  const step = useEffectEvent(({ step, by }: CanvasStep) => {
-    if (!row || shown === null) return;
-    if (step === "width") {
-      const width = stepWidth(row.widths[at], by);
-      if (width !== row.widths[at]) canvas.setWidth(shown, width).catch(logFailure);
-      return;
-    }
-    let goes: number | undefined;
-    if (step === "tab") goes = row.tabs.at((at + by) % row.tabs.length);
-    else {
-      const next = rows[row.at + by];
-      const left = next && last.current.get(next.id);
-      goes = left !== undefined && next.tabs.includes(left) ? left : next?.tabs[0];
-    }
-    if (goes !== undefined && goes !== shown) browser.activate(goes).catch(logFailure);
-  });
-  useEffect(() => (hasApp ? canvas.onStep(step) : undefined), []);
+  useSteps(rows, row, shown, last);
 
   // The rows it slides past are drawn as they were left, from the one it leaves.
   const passed = span ? rows.slice(span.first, span.last + 1).filter(({ id }) => id !== row?.id) : [];
@@ -177,7 +160,7 @@ export function useCanvas(active: number | null): Canvas {
     style: {
       [ROW]: place,
       ...Object.fromEntries(rows.map(({ at, scroll }) => [scrollOf(at), scroll])),
-      ...Object.fromEntries([...resizing, ...leaving].map(({ tab, left }) => [leftOf(tab), left])),
+      ...Object.fromEntries([...resizing, ...moving, ...leaving].map(({ tab, left }) => [leftOf(tab), left])),
       clipPath: clip
     } as MotionStyle,
     places,

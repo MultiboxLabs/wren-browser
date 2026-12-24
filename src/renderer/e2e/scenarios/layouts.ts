@@ -1,10 +1,12 @@
 // The `layouts` E2E scenario: changes Layout Mode with tabs open, and checks
 // that no page is taken out or loads again as it does, and that a stack lays its
-// pages out in rows, resizes them, closes them and keeps its margins.
+// pages out in rows, moves them among those, resizes them, closes them and keeps
+// its margins.
 
 import { browser, canvas, type LayoutMode, omnibox, settings } from "@/ipc";
 import { tabsOf, until } from "@/e2e/dragging";
 import { type E2EScenario } from "@/e2e/harness";
+import { rowsOf } from "@/state/rows";
 
 const viewOf = (tab: number) => document.querySelector<HTMLElement>(`wren-view[data-id="tab-${tab}"]`);
 const slotOf = (tab: number) => viewOf(tab)?.closest<HTMLElement>(".tab-slot") ?? null;
@@ -68,6 +70,18 @@ export const layoutsScenario: E2EScenario = ({ url, primarySpace }) => {
       () => `Tab ${tab} should take ${width} of the room, and takes ${share(tab)}.`
     );
 
+  // The rows as the page draws them, the first two tabs' alone.
+  const rowsAre = (expected: number[][]) => {
+    const rows = () =>
+      rowsOf(tabs())
+        .map((row) => row.tabs.filter((tab) => tab === first || tab === second))
+        .filter((row) => row.length > 0);
+    return until(
+      () => JSON.stringify(rows()) === JSON.stringify(expected),
+      () => `The rows should be ${JSON.stringify(expected)}, and are ${JSON.stringify(rows())}.`
+    );
+  };
+
   let first = 0;
   let second = 0;
 
@@ -99,6 +113,21 @@ export const layoutsScenario: E2EScenario = ({ url, primarySpace }) => {
             );
             await takes(first, 0.5);
             await takes(second, 0.5);
+          }
+        },
+        {
+          name: "a tab moves along its row, to one of its own, and back",
+          does: async () => {
+            await rowsAre([[first, second]]);
+            await canvas.move(second, { beside: first, after: false, alone: false });
+            await rowsAre([[second, first]]);
+            // The one that started the row leaves it, and the other stays.
+            await canvas.move(first, { beside: second, after: false, alone: true });
+            await rowsAre([[first], [second]]);
+            await canvas.move(first, { beside: second, after: true, alone: true });
+            await rowsAre([[second], [first]]);
+            await canvas.move(second, { beside: first, after: true, alone: false });
+            await rowsAre([[first, second]]);
           }
         },
         {

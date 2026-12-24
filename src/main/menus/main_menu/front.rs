@@ -5,9 +5,10 @@
 use wren::MenuItem;
 
 use super::{
-    BACK, CLOSE_PEEK, CLOSE_TAB, CLOSE_WINDOW, DUPLICATE_TAB, MOVE_TAB_DOWN, MOVE_TAB_UP,
-    NARROW_PAGE, NEW_TAB, OPEN_AS_TAB, OPEN_COMMAND_BAR, SELECT_NEXT_TAB, SELECT_PREVIOUS_TAB,
-    SHOW_DOWNLOADS, SPACE, TOGGLE_ADDRESS_BAR, TOGGLE_SIDEBAR, WIDEN_PAGE,
+    BACK, CLOSE_PEEK, CLOSE_TAB, CLOSE_WINDOW, DUPLICATE_TAB, MOVE_TAB_DOWN, MOVE_TAB_LEFT,
+    MOVE_TAB_RIGHT, MOVE_TAB_TO_ROW_ABOVE, MOVE_TAB_TO_ROW_BELOW, MOVE_TAB_UP, NARROW_PAGE,
+    NEW_TAB, OPEN_AS_TAB, OPEN_COMMAND_BAR, SELECT_NEXT_TAB, SELECT_PREVIOUS_TAB, SHOW_DOWNLOADS,
+    SPACE, TOGGLE_ADDRESS_BAR, TOGGLE_SIDEBAR, WIDEN_PAGE,
 };
 use crate::app::State;
 use crate::db::SpaceId;
@@ -52,7 +53,14 @@ const BLOCKED: [&str; 9] = [
 ];
 
 // The app's items for pages in rows alone.
-const NEED_ROWS: [&str; 2] = [WIDEN_PAGE, NARROW_PAGE];
+const NEED_ROWS: [&str; 6] = [
+    MOVE_TAB_LEFT,
+    MOVE_TAB_RIGHT,
+    MOVE_TAB_TO_ROW_ABOVE,
+    MOVE_TAB_TO_ROW_BELOW,
+    WIDEN_PAGE,
+    NARROW_PAGE,
+];
 
 // The app's items for the sidebar: the address it may have, and its Library,
 // which has the downloads. A Mini Wren shows them in a browser window.
@@ -133,8 +141,8 @@ fn acts_on_front(id: &str) -> bool {
 
 // Whether `front` allows item `id`, one that acts on it. A window on a
 // profile never switches spaces, only a Mini Wren's page or a peek opens as
-// a tab, Back is greyed out where it would do nothing, only pages in rows are
-// resized, and what is for the sidebar needs one.
+// a tab, Back is greyed out where it would do nothing, only tabs in rows are
+// moved among them and resized, and what is for the sidebar needs one.
 fn allowed(id: &str, front: Front) -> bool {
     if id == OPEN_AS_TAB {
         return front.mini_wren || front.peek;

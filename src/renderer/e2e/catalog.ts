@@ -29,7 +29,7 @@ export const SCENARIOS = [
   },
   {
     name: "layouts",
-    description: "Switching Layout Mode with no page reloaded, and a stack's rows, widths and margins"
+    description: "Switching Layout Mode with no page reloaded, and a stack's rows, moves, widths and margins"
   }
 ] as const;
 

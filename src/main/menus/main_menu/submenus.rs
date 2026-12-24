@@ -5,8 +5,9 @@ use wren::{ChromiumCommand as Command, DefaultBrowserState, MenuItem, MenuRole, 
 
 use super::{
     BACK, CHECK_FOR_UPDATES, CLOSE_TAB, CLOSE_WINDOW, DUPLICATE_TAB, IMPORT, MOVE_TAB_DOWN,
-    MOVE_TAB_UP, NARROW_PAGE, NEW_INCOGNITO_WINDOW, NEW_MINI_WREN, NEW_TAB, NEW_WINDOW,
-    OPEN_AS_TAB, OPEN_COMMAND_BAR, OPEN_PEEK_TAB, RELOAD_UI, RESET_ONBOARDING, SELECT_NEXT_TAB,
+    MOVE_TAB_LEFT, MOVE_TAB_RIGHT, MOVE_TAB_TO_ROW_ABOVE, MOVE_TAB_TO_ROW_BELOW, MOVE_TAB_UP,
+    NARROW_PAGE, NEW_INCOGNITO_WINDOW, NEW_MINI_WREN, NEW_TAB, NEW_WINDOW, OPEN_AS_TAB,
+    OPEN_COMMAND_BAR, OPEN_PEEK_TAB, RELOAD_UI, RESET_ONBOARDING, SELECT_NEXT_TAB,
     SELECT_PREVIOUS_TAB, SHOW_SETTINGS, TOGGLE_ADDRESS_BAR, TOGGLE_QUIT_WARNING, TOGGLE_SIDEBAR,
     TOGGLE_UI_DEVTOOLS, WIDEN_PAGE, default_browser_item, space_item,
 };
@@ -159,7 +160,19 @@ pub(super) fn tab_menu(rows: bool) -> MenuItem {
             MenuItem::item(MOVE_TAB_UP, up),
             MenuItem::item(MOVE_TAB_DOWN, down),
             MenuItem::Separator,
-            // Beside the others of a stack's row; greyed out in any other layout.
+            // Among a stack's rows; greyed out in any other layout.
+            MenuItem::item(MOVE_TAB_LEFT, strings::menus::tab::MOVE_TAB_LEFT),
+            MenuItem::item(MOVE_TAB_RIGHT, strings::menus::tab::MOVE_TAB_RIGHT),
+            MenuItem::item(
+                MOVE_TAB_TO_ROW_ABOVE,
+                strings::menus::tab::MOVE_TAB_TO_ROW_ABOVE,
+            ),
+            MenuItem::item(
+                MOVE_TAB_TO_ROW_BELOW,
+                strings::menus::tab::MOVE_TAB_TO_ROW_BELOW,
+            ),
+            MenuItem::Separator,
+            // Beside the others of its row; greyed out as those are.
             MenuItem::item(WIDEN_PAGE, strings::menus::tab::WIDEN_PAGE),
             MenuItem::item(NARROW_PAGE, strings::menus::tab::NARROW_PAGE),
             MenuItem::Separator,

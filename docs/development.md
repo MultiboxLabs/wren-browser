@@ -193,7 +193,7 @@ It builds an optimised Dev `Wren.app` and opens it on an isolated data folder, b
 - `omnibox-find`: querying open tabs and bangs in the omnibox, closing it on a New Tab page without reopening, and counting and stepping matches in Find in Page.
 - `downloads`: triggering a real streaming download into a temporary run folder, checking the progress indicator, shelf and download history.
 - `window`: maximising the window and restoring it, and what the app says of it when asked and as it changes.
-- `layouts`: changing Layout Mode with no page taken out or loaded again, and a stack's rows, page widths, closing and margins.
+- `layouts`: changing Layout Mode with no page taken out or loaded again, and a stack's rows, moving tabs among them, page widths, closing and margins.
 
 Pass `--list` to print the available scenarios, `--scenario <name>` (repeatable) to run specific scenarios, `--quick` to build Dev `Wren.app` with `--quick` for faster iteration, and `--no-build` to run the `Wren.app` already built.
 

@@ -8,6 +8,7 @@ import type { CSSProperties } from "react";
 import type { Placement } from "@/components/tab-view/placement";
 import type { TabRow } from "@/state/rows";
 import type { Exit } from "./closing";
+import type { Move } from "./moving";
 import type { Resize } from "./resizing";
 
 /** The gap between two columns and between two rows, in points, as the divider of a split is. */
@@ -24,7 +25,8 @@ export type Row = { id: string; at: number; tabs: number[]; starts: number[]; wi
 
 /**
  * Room a tab's column still takes and will not, as its page leaves (closing.ts) or
- * takes a new width (resizing.ts); below 0, room it will take and does not yet.
+ * takes a new width (resizing.ts), or how far it has yet to go to its place
+ * (moving.ts); below 0, room it will take and does not yet, or the other way.
  */
 export type Slack = { tab: number; width: number };
 
@@ -35,10 +37,12 @@ export type Column = {
   start: number;
   width: number;
   shared: boolean;
-  /** That of the columns before it, by which it is moved. */
+  /** That of the columns before it, and its own way to its place, by which it is moved. */
   slack: Slack[];
   /** Its page is taking a new width: this one. */
   resize?: Resize;
+  /** It goes over those it passes, on its way along the row. */
+  over?: boolean;
   /** Its page leaves, squeezed toward this side. */
   leaves?: { tab: number; toward: Exit["toward"] };
 };
@@ -50,7 +54,12 @@ export function layOut({ id, tabs, widths }: TabRow, at: number): Row {
 }
 
 /** The columns of a row's tabs, and of those that leave it, by tab. */
-export function columnsOf(row: Row, exits: readonly Exit[], resizes: readonly Resize[]): [number, Column][] {
+export function columnsOf(
+  row: Row,
+  exits: readonly Exit[],
+  resizes: readonly Resize[],
+  moves: readonly Move[]
+): [number, Column][] {
   const leaving = exits.filter((exit) => exit.row === row.id);
   const columns = row.tabs.map((tab, at): [number, Column] => [
     tab,
@@ -63,8 +72,10 @@ export function columnsOf(row: Row, exits: readonly Exit[], resizes: readonly Re
         ...leaving.filter(({ closesUp, before }) => closesUp && before <= at),
         ...resizes
           .filter((resize) => row.tabs.slice(0, at).includes(resize.tab))
-          .map(({ tab, extra }) => ({ tab, width: extra }))
+          .map(({ tab, extra }) => ({ tab, width: extra })),
+        ...moves.filter((move) => move.tab === tab).map(({ by }) => ({ tab, width: by }))
       ],
+      over: moves.some((move) => move.tab === tab && move.over),
       resize: resizes.find((resize) => resize.tab === tab)
     }
   ]);
@@ -190,7 +201,7 @@ export function canvasClip(sliding: boolean, left: readonly string[]) {
  * page follows its element's box. A page that leaves has none in its box any
  * more, and is squeezed by a transform, fading only as it is nearly gone.
  */
-export function columnStyle({ row, start, width, slack, resize, leaves }: Column): CSSProperties {
+export function columnStyle({ row, start, width, slack, resize, over, leaves }: Column): CSSProperties {
   const room = slack.map(({ tab, width }) => ` + ${width} * var(${leftOf(tab)}, 0)`).join("");
   const own = resize ? `(${width} + ${resize.extra} * var(${leftOf(resize.tab)}, 0))` : width;
   const scrolled = row === null ? "" : ` - var(${scrollOf(row)}, 0)`;
@@ -200,7 +211,7 @@ export function columnStyle({ row, start, width, slack, resize, leaves }: Column
     left: whole(share(`(${start}${room}${scrolled})`), "nearest"),
     width: whole(`${share(own)} - ${GAP}px`, "down")
   };
-  if (!leaves) return box;
+  if (!leaves) return over ? { ...box, zIndex: 1 } : box;
   const left = `var(${leftOf(leaves.tab)}, 0)`;
   return {
     ...box,

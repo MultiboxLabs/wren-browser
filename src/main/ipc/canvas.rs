@@ -1,14 +1,15 @@
 // The canvas of a window laid out as a stack: the main menu's items that act on
 // it, which the page carries out, as it has the rows and what shows of them
-// (components/canvas/canvas.ts), and the widths it gives its tabs' pages
-// (tabs/rows.rs). src/renderer/ipc/canvas.ts is the page's side.
+// (components/canvas/canvas.ts), the widths it gives its tabs' pages, and where a
+// tab dragged in the strip goes (tabs/rows.rs). src/renderer/ipc/canvas.ts is the
+// page's side.
 
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, WebView};
 
 use super::browser::tab;
 use super::{TabChanges, WindowRef, with_browser};
-use crate::tabs::rows;
+use crate::tabs::rows::{self, RowPlace};
 use crate::windows::BrowserWindow;
 
 /// What a step on the canvas changes.
@@ -35,6 +36,16 @@ struct SetWidth {
     width: f64,
 }
 
+/// A move of a tab by `beside`, another: into its row, or `alone`, into one of its
+/// own above that or below it (`after`).
+#[derive(Deserialize)]
+struct Move {
+    tab: i32,
+    beside: i32,
+    after: bool,
+    alone: bool,
+}
+
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // The width of a tab's page, as a share of the canvas's.
     let weak = window.clone();
@@ -47,6 +58,21 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             changes.hear_tab(tab);
             changes.send(&state, window, browser);
             Ok(())
+        })
+    });
+
+    let weak = window.clone();
+    let _ = web_view.handle("canvas.move", move |moved: Move| {
+        with_browser(&weak, |_, browser| {
+            let state = weak.state()?;
+            let Move { after, alone, .. } = moved;
+            let beside = tab(mt, browser, moved.beside)?;
+            let place = if alone {
+                RowPlace::Alone { tab: beside, after }
+            } else {
+                RowPlace::Beside { tab: beside, after }
+            };
+            rows::move_to(&state, mt, browser, tab(mt, browser, moved.tab)?, place)
         })
     });
 }

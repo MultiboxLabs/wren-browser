@@ -12,12 +12,13 @@
 // stays, which Chromium would lay out again each frame. Where closing one gives
 // another more room, that takes it at once, under the page that leaves.
 
-import { animate, type MotionValue, motionValue } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type MotionValue, motionValue } from "motion/react";
+import { useEffect, useState } from "react";
 import { useWindowTabIds } from "@/state/browser";
 import type { TabRow } from "@/state/rows";
 import { EASE_OUT, prefersReducedMotion } from "@/utils/motion";
 import { layOut, type Sight } from "./layout";
+import { useRunOut } from "./run-out";
 
 /** In seconds. */
 const SQUEEZE = { duration: 0.14, ease: EASE_OUT } as const;
@@ -115,15 +116,7 @@ export function useClosing(live: Shown, sight: Sight, scrollOf: (row: string) =>
     return () => clearTimeout(timer);
   }, [held]);
 
-  const started = useRef(new WeakSet<Leaving>());
-  useLayoutEffect(() => {
-    for (const each of leaving) {
-      if (started.current.has(each)) continue;
-      started.current.add(each);
-      const gone = () => setLeaving((leaving) => leaving.filter((other) => other !== each));
-      void animate(each.left, 0, { ...SQUEEZE, onComplete: gone });
-    }
-  }, [leaving]);
+  useRunOut(leaving, SQUEEZE, (each) => setLeaving((leaving) => leaving.filter((other) => other !== each)));
 
   return {
     shown: holding?.was ?? live,

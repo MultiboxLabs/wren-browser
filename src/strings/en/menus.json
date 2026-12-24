@@ -43,6 +43,10 @@
     "moveTabDown": "Move Tab Down",
     "rowAbove": "Row Above",
     "rowBelow": "Row Below",
+    "moveTabLeft": "Move Tab Left",
+    "moveTabRight": "Move Tab Right",
+    "moveTabToRowAbove": "Move Tab to Row Above",
+    "moveTabToRowBelow": "Move Tab to Row Below",
     "widenPage": "Widen Page",
     "narrowPage": "Narrow Page",
     "closeTabsBelow": "Close Tabs Below"

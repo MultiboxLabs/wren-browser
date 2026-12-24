@@ -91,8 +91,8 @@ pub struct Command {
     pub also: Option<Keys>,
 }
 
-static MAC_COMMANDS: [Command; 49] = commands_for(Platform::Mac);
-static WINDOWS_COMMANDS: [Command; 49] = commands_for(Platform::Windows);
+static MAC_COMMANDS: [Command; 53] = commands_for(Platform::Mac);
+static WINDOWS_COMMANDS: [Command; 53] = commands_for(Platform::Windows);
 
 /// Every command, with `platform`'s default keys.
 pub fn all(platform: Platform) -> &'static [Command] {
@@ -107,7 +107,7 @@ pub fn command(id: &str, platform: Platform) -> Option<&'static Command> {
     all(platform).iter().find(|command| command.id == id)
 }
 
-const fn commands_for(platform: Platform) -> [Command; 49] {
+const fn commands_for(platform: Platform) -> [Command; 53] {
     let mac = matches!(platform, Platform::Mac);
     [
         item(menus::NEW_WINDOW, Keys::new("n").primary(), Wren),
@@ -183,6 +183,43 @@ const fn commands_for(platform: Platform) -> [Command; 49] {
                 Keys::new("PageUp").primary()
             },
             Wren,
+        ),
+        // Among a stack's rows. On Windows, along the row as Chrome moves a tab.
+        item(
+            menus::MOVE_TAB_LEFT,
+            if mac {
+                Keys::new("ArrowLeft").alt().shift().primary()
+            } else {
+                Keys::new("PageUp").shift().primary()
+            },
+            Site,
+        ),
+        item(
+            menus::MOVE_TAB_RIGHT,
+            if mac {
+                Keys::new("ArrowRight").alt().shift().primary()
+            } else {
+                Keys::new("PageDown").shift().primary()
+            },
+            Site,
+        ),
+        item(
+            menus::MOVE_TAB_TO_ROW_ABOVE,
+            if mac {
+                Keys::new("ArrowUp").alt().shift().primary()
+            } else {
+                Keys::new("PageUp").alt().shift()
+            },
+            Site,
+        ),
+        item(
+            menus::MOVE_TAB_TO_ROW_BELOW,
+            if mac {
+                Keys::new("ArrowDown").alt().shift().primary()
+            } else {
+                Keys::new("PageDown").alt().shift()
+            },
+            Site,
         ),
         // On macOS each with ⇧ and without, whatever the layout types them with:
         // ⌘⌥+ is ⇧ and = on a US one, and ⌘⌥_ is ⇧ and -.

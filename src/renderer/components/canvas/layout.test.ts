@@ -31,9 +31,9 @@ describe("a canvas's row", () => {
   test("is as long as its columns, each knowing its neighbours", () => {
     expect(lengthOf(row(1))).toBe(1);
     expect(lengthOf(row(5))).toBe(2.5);
-    const columns = new Map(columnsOf(row(3), [], []));
-    expect(columns.get(1)).toEqual({ row: 2, start: 0, width: 0.5, shared: true, slack: [] });
-    expect(columns.get(3)).toEqual({ row: 2, start: 1, width: 0.5, shared: true, slack: [] });
+    const columns = new Map(columnsOf(row(3), [], [], []));
+    expect(columns.get(1)).toEqual({ row: 2, start: 0, width: 0.5, shared: true, slack: [], over: false });
+    expect(columns.get(3)).toEqual({ row: 2, start: 1, width: 0.5, shared: true, slack: [], over: false });
   });
 
   test("gives each page the width the user set, and the rest a half", () => {
@@ -49,19 +49,19 @@ describe("a canvas's row", () => {
   });
 
   test("closes up over a page that leaves, those after it alone", () => {
-    const columns = new Map(columnsOf(row(3), [exit(9, 1)], []));
+    const columns = new Map(columnsOf(row(3), [exit(9, 1)], [], []));
     expect(columns.get(1)?.slack).toEqual([]);
     expect(columns.get(2)?.slack.map(({ tab }) => tab)).toEqual([9]);
     expect(columns.get(9)).toMatchObject({ start: 0.5, leaves: { tab: 9 } });
     // Past the last, it leaves from the row's end.
-    expect(new Map(columnsOf(row(3), [exit(9, 3)], [])).get(9)?.start).toBe(1.5);
+    expect(new Map(columnsOf(row(3), [exit(9, 3)], [], [])).get(9)?.start).toBe(1.5);
     // Over those already in place, none moves.
-    expect(new Map(columnsOf(row(1), [exit(9, 0, false)], [])).get(1)?.slack).toEqual([]);
+    expect(new Map(columnsOf(row(1), [exit(9, 0, false)], [], [])).get(1)?.slack).toEqual([]);
   });
 
   test("a page taking a new width moves those after it alone", () => {
     const resize = { tab: 2, extra: -0.25, page: 0.75 };
-    const columns = new Map(columnsOf(row(3, [null, 0.75, null]), [], [resize]));
+    const columns = new Map(columnsOf(row(3, [null, 0.75, null]), [], [resize], []));
     expect(columns.get(1)).toMatchObject({ slack: [], resize: undefined });
     expect(columns.get(2)).toMatchObject({ slack: [], resize });
     expect(columns.get(3)).toMatchObject({ start: 1.25, slack: [{ tab: 2, width: -0.25 }] });
@@ -77,6 +77,17 @@ describe("a canvas's row", () => {
   test("cuts a page off at its left only while one is across it", () => {
     expect([0, 0.5, 0.495].map((offset) => isCut(row(3), offset))).toEqual([false, false, false]);
     expect([0.01, 0.25, 0.48].map((offset) => isCut(row(3), offset))).toEqual([true, true, true]);
+  });
+
+  test("a page on its way along the row is moved by itself, over the rest if it is active", () => {
+    const moves = [
+      { tab: 1, by: 0.5, over: false },
+      { tab: 2, by: -0.5, over: true }
+    ];
+    const columns = new Map(columnsOf(row(3), [], [], moves));
+    expect(columns.get(1)).toMatchObject({ slack: [{ tab: 1, width: 0.5 }], over: false });
+    expect(columns.get(2)).toMatchObject({ slack: [{ tab: 2, width: -0.5 }], over: true });
+    expect(columns.get(3)).toMatchObject({ slack: [], over: false });
   });
 
   test("scrolls only as far as shows the whole of a column", () => {

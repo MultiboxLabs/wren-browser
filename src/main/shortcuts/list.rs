@@ -231,7 +231,7 @@ mod tests {
                 Platform::Mac => 3,
                 Platform::Windows => 3,
             };
-            assert_eq!(list.entries.len(), 49 + 12 + extra + 9 + 1, "{platform:?}");
+            assert_eq!(list.entries.len(), 53 + 12 + extra + 9 + 1, "{platform:?}");
         }
     }
 

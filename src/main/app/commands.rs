@@ -18,6 +18,7 @@ use crate::platform::{self, PageWindow, close_other_key_window};
 use crate::settings;
 use crate::shortcuts;
 use crate::tabs;
+use crate::tabs::rows::{self, Toward};
 use crate::windows::{self, Kind};
 
 // What Development's Open Peek Tab opens.
@@ -214,6 +215,14 @@ pub(crate) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
         }
         return;
     }
+    if let Some(toward) = toward(id) {
+        if let Some(tab) = browser.active_tab()
+            && let Err(error) = rows::move_by(state, mt, &browser, tab, toward)
+        {
+            eprintln!("Wren could not move the tab: {error}");
+        }
+        return;
+    }
     if id == menus::OPEN_AS_TAB {
         return peeks::expand_active(state, &window, &browser);
     }
@@ -241,6 +250,17 @@ pub(crate) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
         }
         _ => Ok(()),
     };
+}
+
+// Which way item `id` moves the active tab among a stack's rows, if it does.
+fn toward(id: &str) -> Option<Toward> {
+    Some(match id {
+        menus::MOVE_TAB_LEFT => Toward::Left,
+        menus::MOVE_TAB_RIGHT => Toward::Right,
+        menus::MOVE_TAB_TO_ROW_ABOVE => Toward::Above,
+        menus::MOVE_TAB_TO_ROW_BELOW => Toward::Below,
+        _ => return None,
+    })
 }
 
 // What item `id` does in a window laid out as a stack, if it acts on its canvas:
