@@ -1,11 +1,11 @@
 // The Windows half of `bun run publish` (scripts/publish.ts), run on the
 // Windows laptop once the Mac's half has tagged and published the release.
 // It checks out the tag, builds the app for its channel (signed if
-// WREN_WINDOWS_SIGN_COMMAND is set, platform.ts), packs Setup.exe and the
-// full package with vpk (bundle/velopack.ts), makes a delta from the release
-// before it in each feed, and uploads them to the same GitHub release. Nobody
-// is offered it until the release's entry in the site's `releases.ts` has its
-// `windows-x64` block, which this prints.
+// WREN_WINDOWS_SIGN_COMMAND is set, bundle/wren-bundle.ts), packs Setup.exe and
+// the full package with vpk (bundle/velopack.ts), makes a delta from the
+// release before it in each feed, and uploads them to the same GitHub release.
+// Nobody is offered it until the release's entry in the site's `releases.ts`
+// has its `windows-x64` block, which this prints.
 //
 // A dry run before the tag is made builds from this checkout with the
 // version written in, and puts the manifests back. Run again after it stops
@@ -17,8 +17,9 @@ import { $ } from "bun";
 import { mkdir, rename, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { vpk } from "../bundle/velopack";
+import { windowsSignCommand } from "../bundle/wren-bundle";
 import { makeInstaller } from "../installer";
-import { app, windowsSignCommand } from "../shared/platform";
+import { app } from "../shared/platform";
 import {
   buildOf,
   checkNewer,

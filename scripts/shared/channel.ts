@@ -1,7 +1,6 @@
 // The release channels. Each has its own manifest, but every channel bundles
 // the same app, so a person can move between them.
 import { parseArgs } from "util";
-export { app, executable } from "./platform";
 
 export const channels = ["stable", "beta", "dev"] as const;
 export type Channel = (typeof channels)[number];

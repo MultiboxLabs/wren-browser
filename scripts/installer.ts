@@ -12,8 +12,8 @@ import { $ } from "bun";
 import { resolve } from "node:path";
 import { parseArgs } from "util";
 import { type Pack, pack } from "./bundle/velopack";
-import { app, channels, manifestOf } from "./shared/channel";
-import { appBinary, isWindows } from "./shared/platform";
+import { channels, manifestOf } from "./shared/channel";
+import { app, appBinary, isWindows } from "./shared/platform";
 
 const OUT = "target/publish";
 

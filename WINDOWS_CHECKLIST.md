@@ -166,7 +166,7 @@ Items deferred until after Plans 1–3 deliver a complete local Windows browser.
 
 - [ ] Fix hardcoded `metaKey` in `src/renderer/e2e/dragging.ts` so `sidebar-drags` multi-select scenarios dispatch `ctrlKey` on Windows
 - [ ] Port `scripts/run/usage.ts` process CPU/RSS sampling off Unix `ps -axww` so `bun run test:perf` works on Windows
-- [ ] Fix Windows `launchApp` / `stopApp` in `scripts/shared/platform.ts`: honour `background` and `newInstance` semantics for `scripts/run/page-run.ts`, and scope `stopApp` to the test bundle process rather than `taskkill /IM Wren.exe` (which would kill a user's installed Wren)
+- [ ] Fix Windows `launchApp` / `stopApp` in `scripts/run/launch.ts`: honour `background` and `newInstance` semantics for `scripts/run/page-run.ts`, and scope `stopApp` to the test bundle process rather than `taskkill /IM Wren.exe` (which would kill a user's installed Wren)
 - [ ] Run and fix any remaining Windows issues across all 5 scenarios in `bun run test:e2e` (`sidebar-drags`, `peeks`, `spaces`, `omnibox-find`, `downloads`) and `bun run test:perf`
 
 ### Windows auto-updater (`src/main/platform/windows/updater/`, `.agent/plans/completed/windows-updater.md`)
@@ -181,7 +181,7 @@ Items deferred until after Plans 1–3 deliver a complete local Windows browser.
 - [x] Choose and build a Windows installer (Inno Setup / NSIS / MSIX / Velopack), registering `http`, `https`, and `.html` Default Apps / `ProgID` associations (verifying Windows Default Apps selection and `.html` file launch delivering a URL to `openURLs`), and granting the documented Chromium sandbox read ACLs when installing outside `Program Files` / user-owned bundle folders (otherwise the network service runs unsandboxed)
 - [ ] Set up Authenticode code signing for `Wren.exe`, `wren_browser.dll`, runtime DLLs, and installer
 - [x] Extend `scripts/publish.ts` (and release feed/deltas if applicable) to build, sign, package, and publish Windows releases alongside macOS (`scripts/publish/windows.ts`; the site's Windows feeds are still to build)
-- [x] Update `.github/ISSUE_TEMPLATE/bug_report.yml` (asks for the macOS or Windows version, and points Windows crash reports to Event Viewer), `scripts/generate/sync-ublock.ts` (unzips with `platform.ts`'s `extractZip`), and `docs/publishing.md` for Windows
+- [x] Update `.github/ISSUE_TEMPLATE/bug_report.yml` (asks for the macOS or Windows version, and points Windows crash reports to Event Viewer), `scripts/generate/sync-ublock.ts` (unzips with its own `extractZip`), and `docs/publishing.md` for Windows
 - [x] Update `README.md` for Windows once a Windows release can be downloaded
 
 ### Known Windows platform limitations & product notes

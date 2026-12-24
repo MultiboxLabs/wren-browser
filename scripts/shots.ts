@@ -18,10 +18,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "util";
 import { type Shot, SHOTS, sitesIn, TURN_EVENT } from "../src/renderer/e2e/shots/catalog";
+import { checkPagePlatform, startDevServer } from "./run/dev-server";
+import { appPids } from "./run/launch";
 import { buildForRun, pageRun, type RunningApp } from "./run/page-run";
-import { checkPagePlatform, startDevServer } from "./shared/dev-server";
 import { oneAtATime } from "./shared/one-at-a-time";
-import { appPids, isMac } from "./shared/platform";
+import { isMac } from "./shared/platform";
 import { bringForward, captureStill, EDGE, prepareCapture, save } from "./shots/capture";
 import { settle, tell } from "./shots/devtools";
 

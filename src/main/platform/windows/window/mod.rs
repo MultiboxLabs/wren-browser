@@ -65,7 +65,7 @@ pub use devtools::DevToolsWindow;
 pub use key_window::close_other_key_window;
 
 // A run is not started behind the user's windows on Windows
-// (scripts/shared/platform.ts opens the app in front), so there is nothing to
+// (scripts/run/launch.ts opens the app in front), so there is nothing to
 // keep behind them yet.
 pub fn stay_behind() {}
 

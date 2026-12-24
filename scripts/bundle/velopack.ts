@@ -6,7 +6,8 @@
 // Frameworks/vpk.
 import { $ } from "bun";
 import { rm } from "node:fs/promises";
-import { bundleIcon, executable, windowsSignCommand } from "../shared/platform";
+import { bundleIcon, executable } from "../shared/platform";
+import { windowsSignCommand } from "./wren-bundle";
 
 const FOLDER = "Frameworks/vpk";
 const VPK = `${FOLDER}/vpk.exe`;

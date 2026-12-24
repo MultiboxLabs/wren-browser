@@ -16,24 +16,22 @@
 //
 // Signed ad hoc, the app leaves out the profile and the passkey entitlement.
 // On Windows, without --identity, WREN_WINDOWS_SIGN_COMMAND signs the app if
-// it is set (platform.ts's windowsSignCommand), and the app is unsigned if not.
+// it is set (wren-bundle.ts's windowsSignCommand), and the app is unsigned if
+// not.
 import { $ } from "bun";
 import { resolve } from "node:path";
 import { parseArgs } from "util";
 import { notices } from "./bundle/notices";
-import { channelOf, manifestOf } from "./shared/channel";
 import {
-  app,
-  appBinary,
   bundleArgs,
-  bundleIcon,
   cargoArtifact,
   cargoBuildTarget,
-  isWindows,
   preparePlatformDeps,
   windowsSignCommand,
   withSigningManifest
-} from "./shared/platform";
+} from "./bundle/wren-bundle";
+import { channelOf, manifestOf } from "./shared/channel";
+import { app, appBinary, bundleIcon, isWindows } from "./shared/platform";
 
 const args = process.argv.slice(2);
 const channel = channelOf(args);

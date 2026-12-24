@@ -16,7 +16,7 @@
 import { $ } from "bun";
 import { isSigned, sign, sparkle } from "../bundle/sparkle";
 import { checkDmgTools, dmgOf, makeDmg } from "../dmg";
-import { app } from "../shared/channel";
+import { app } from "../shared/platform";
 import { type Delta, deltaName, makeDeltas, type Older } from "./deltas";
 import {
   buildOf,

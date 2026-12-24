@@ -5,18 +5,16 @@ import { $ } from "bun";
 import { realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { notices } from "../bundle/notices";
-import { manifestOf } from "./channel";
 import {
-  app,
   bundleArgs,
-  bundleSentinel,
   cargoArtifact,
   cargoBuildTarget,
-  isMac,
   type ManifestIcon,
   manifestIcon,
   preparePlatformDeps
-} from "./platform";
+} from "../bundle/wren-bundle";
+import { manifestOf } from "../shared/channel";
+import { app, bundleSentinel, isMac } from "../shared/platform";
 
 const manifest = manifestOf("dev");
 const artifactPath = cargoArtifact("debug");

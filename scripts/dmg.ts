@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "util";
-import { app } from "./shared/channel";
+import { app } from "./shared/platform";
 
 const BACKGROUND = "branding/dmg/background.html";
 const CHROME = process.env.WREN_CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
