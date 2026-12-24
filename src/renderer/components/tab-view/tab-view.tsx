@@ -550,6 +550,9 @@ const TabSlot = memo(function TabSlot({
         {/* A peek's edge, over its page and its bar (peek/peek.css). */}
         {inFront && <div className="peek-edge" />}
       </div>
+      {/* On a split's side, or a page of the canvas. Over the card's shadow,
+          which would dim it. */}
+      {(column || splitSide) && !hidden && <div className="card-glow" data-active={active ? "" : undefined} />}
     </div>
   );
 });

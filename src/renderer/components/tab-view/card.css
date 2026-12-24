@@ -96,10 +96,36 @@
   border-top-right-radius: 0;
 }
 
+/* The glow round the active one of the pages side by side, a split's or a
+   canvas's (canvas/canvas.ts): the space's colour, muted, at a middling
+   lightness, deeper than a light window and lighter than a dark one. Much deeper
+   on a light window, it would pass for a shadow beside a dark page, and much
+   lighter on a dark one, it glares. It is tight, nearly a line at the card's edge
+   and gone 9px from it, inside the gap to the next page. It is round the card's
+   shape, not the card's own, which its clip would cut off. */
+.card-glow {
+  --glow: light-dark(oklch(from var(--space) 0.58 min(c * 1.2, 0.1) h), oklch(from var(--space) 0.5 min(c, 0.085) h));
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  box-shadow:
+    0 0 1.5px 1.5px var(--glow),
+    0 0 7px 2px var(--glow);
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+  pointer-events: none;
+}
+.card-glow[data-active] {
+  opacity: 1;
+}
+
 /* A page of the canvas just past its side: what goes round its card would show in
    the gap there, as a line along the canvas's edge. */
 [data-out-of-sight] .card {
   box-shadow: none;
+}
+[data-out-of-sight] .card-glow {
+  display: none;
 }
 
 /* Where the page goes, with no tab to show: the space's own colour, a
