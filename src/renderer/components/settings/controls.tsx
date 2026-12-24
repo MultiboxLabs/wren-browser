@@ -125,7 +125,7 @@ export function PreviewChoices<Id extends string>({
 }) {
   const name = useId();
   return (
-    <fieldset className="min-w-0 p-(--settings-row-padding)">
+    <fieldset className="relative min-w-0 p-(--settings-row-padding)">
       <legend className="float-left mb-(--settings-row-gap) w-full">{label}</legend>
       <div className="clear-both flex gap-(--settings-row-gap)">
         {options.map(({ id, label }) => (

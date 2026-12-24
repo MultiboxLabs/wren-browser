@@ -91,8 +91,8 @@
   background-color: var(--settings-group);
   box-shadow: var(--settings-group-shadow);
 }
-/* A hairline between rows. A preview can also come before a row. */
-:where(:root[data-platform="mac"]) .settings-row:not(:first-child)::before {
+/* A hairline between what a group holds: rows, and a row of previews. */
+:where(:root[data-platform="mac"]) .settings-group > :not(:first-child)::before {
   content: "";
   position: absolute;
   inset: 0 1px auto;
