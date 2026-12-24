@@ -165,6 +165,7 @@ export function TabView({
             onOpenCommandBar={visible && bar ? onOpenCommandBar : undefined}
             onPictured={arrangedPlace && arranged?.onPictured}
             onHeld={arrangedPlace && arranged?.onHeld}
+            gripOf={arrangedPlace && arranged?.gripOf}
           />
         );
       })}

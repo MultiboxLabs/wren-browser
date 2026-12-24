@@ -2,9 +2,10 @@
 // between them that the user drags. Every split of the window's spaces has its
 // placements (placement.ts), so hidden ones keep their halves too.
 
-import { type CSSProperties, type RefObject, useLayoutEffect, useMemo, useState } from "react";
+import { type CSSProperties, type RefObject, useMemo, useState } from "react";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { type SplitSide, splits as splitsOfApp, type TabSplit } from "@/ipc";
+import { useExtent } from "@/utils/extent";
 import type { Edge, Placement } from "./placement";
 
 // The divider's thickness, as the gap beside the side panel.
@@ -88,7 +89,7 @@ export function useSplits(
     ({ id, ratio }) => id === drag?.split && (drag.from === undefined || ratio === drag.from)
   );
   const ratio = dragged && drag?.ratio;
-  const room = useBoxExtent(box, shown?.stacked);
+  const room = useExtent(box, shown?.stacked);
 
   const kept = useMemo(() => new Map(splits.flatMap((split) => splitPlaces(split, split.ratio))), [splits]);
   const places = useMemo(
@@ -110,24 +111,6 @@ export function useSplits(
     />
   );
   return { places, divider };
-}
-
-// The width of `box`, or its height if `stacked`, as it changes, while a
-// split's divider is shown (`stacked` is set); 0 otherwise. Measured here, as
-// the box's own component: a child's layout effect runs as the box first
-// mounts, before React sets its ref.
-function useBoxExtent(box: RefObject<HTMLElement | null>, stacked: boolean | undefined) {
-  const [extent, setExtent] = useState(0);
-  useLayoutEffect(() => {
-    const element = box.current;
-    if (!element || stacked === undefined) return;
-    const measure = () => setExtent(stacked ? element.clientHeight : element.clientWidth);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [box, stacked]);
-  return extent;
 }
 
 function SplitDivider({

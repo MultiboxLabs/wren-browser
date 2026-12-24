@@ -4,7 +4,8 @@
 // scrolled to show the active tab whole as it becomes active, and is otherwise
 // where its scrollbar (scrollbar.tsx) puts it, or where it was left. A page whose
 // tab closes is seen to leave it (closing.ts), one resized to take its new width
-// (resizing.ts), and one moved to go along its row (moving.ts).
+// (resizing.ts), and one moved to go along its row (moving.ts). One that is
+// dragged is under the pointer (lift.ts).
 //
 // Here is only where the pages go (`Arranged`, tab-view/placement.ts). The elements
 // they are in are tab-view.tsx's, the same ones in every layout, so none is made
@@ -32,6 +33,7 @@ import {
   layOut,
   leftOf,
   leftRoom,
+  PICKED_UP,
   placeOf,
   restFor,
   ROW,
@@ -42,6 +44,7 @@ import {
   strayColumn,
   withinEnds
 } from "./layout";
+import { liftedRow, useLift } from "./lift";
 import { useMoving } from "./moving";
 import { RESIZE, useResizing } from "./resizing";
 import { useRowSlide } from "./slide";
@@ -92,9 +95,12 @@ export function useCanvas(active: number | null): Canvas {
   );
   const { leaving } = closing;
   const { space, rows: tabRows, tab: shown } = closing.shown;
+  const { lift, gripOf } = useLift(tabRows, (row) => scrolls.of(row));
+  const held = lift?.tab;
+  const order = lift && String(lift.order);
   const rows = useMemo(
-    () => tabRows.map((row, at): ScrolledRow => ({ ...layOut(row, at), scroll: scrolls.of(row.id) })),
-    [tabRows]
+    () => tabRows.map((row, at): ScrolledRow => ({ ...layOut(liftedRow(row, lift), at), scroll: scrolls.of(row.id) })),
+    [tabRows, order]
   );
   const row = (shown !== null && rows.find(({ tabs }) => tabs.includes(shown))) || null;
   const at = row && shown !== null ? row.tabs.indexOf(shown) : -1;
@@ -102,9 +108,9 @@ export function useCanvas(active: number | null): Canvas {
   const moving = useMoving(row, shown);
   const places = useMemo(() => {
     const strays = leaving.filter(({ row }) => row === null).map(strayColumn);
-    const columns = [...rows.flatMap((row) => columnsOf(row, leaving, resizing, moving)), ...strays];
+    const columns = [...rows.flatMap((row) => columnsOf(row, leaving, resizing, moving, held)), ...strays];
     return new Map(columns.map(([tab, column]) => [tab, placeOf(column)]));
-  }, [rows, leaving, resizing, moving]);
+  }, [rows, leaving, resizing, moving, held]);
   const { place, span } = useRowSlide(space, row, rows);
 
   const unscrolled = useMotionValue(0);
@@ -124,6 +130,8 @@ export function useCanvas(active: number | null): Canvas {
     if (!row || shown === null) return;
     last.current.set(row.id, shown);
     if (scrolled.current === row.id) {
+      // One held scrolls the row itself.
+      if (lift && row.tabs.includes(lift.tab)) return see(row, row.scroll.get());
       see(row, row.scroll.get());
       // With the card of a page being resized, once that moves (`onHeld`).
       return waiting ? row.scroll.stop() : glide(row, at, moving.length > 0 ? RESIZE : GLIDE);
@@ -152,15 +160,17 @@ export function useCanvas(active: number | null): Canvas {
     ...passed.flatMap((each) => drawnIn(each, sightAt(each, each.scroll.get()))),
     // The active one too, before the row has scrolled to it.
     ...(row && shown !== null ? [...drawnIn(row, sight), shown] : []),
-    ...leaving.map(({ tab }) => tab).filter((tab) => places.has(tab))
+    ...leaving.map(({ tab }) => tab).filter((tab) => places.has(tab)),
+    ...(held === undefined ? [] : [held])
   ];
-  const inSight = row?.tabs.slice(sight.first, sight.last + 1) ?? [];
+  const inSight = [...(row?.tabs.slice(sight.first, sight.last + 1) ?? []), held];
   const arranged: Arranged = {
     shows: row !== null,
     style: {
       [ROW]: place,
       ...Object.fromEntries(rows.map(({ at, scroll }) => [scrollOf(at), scroll])),
       ...Object.fromEntries([...resizing, ...moving, ...leaving].map(({ tab, left }) => [leftOf(tab), left])),
+      ...(lift && { [leftOf(lift.tab)]: lift.left, [PICKED_UP]: lift.pickedUp }),
       clipPath: clip
     } as MotionStyle,
     places,
@@ -168,6 +178,7 @@ export function useCanvas(active: number | null): Canvas {
     ahead: new Set(row?.tabs.filter((tab) => !inSight.includes(tab))),
     kept: closing.kept,
     onPictured: closing.pictured,
+    gripOf,
     // Its card moves now, and the row with it.
     onHeld: (tab) => {
       if (begin(tab) && row) glide(row, at, RESIZE);

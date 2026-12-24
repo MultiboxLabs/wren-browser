@@ -2,7 +2,8 @@
   "field": {
     "placeholder": "Search or Enter URL…",
     "openCommandBar": "Open Command Bar",
-    "closeTab": "Close Tab"
+    "closeTab": "Close Tab",
+    "moveTab": "Move Tab"
   },
   "navigation": {
     "back": "Back",

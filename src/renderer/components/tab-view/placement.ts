@@ -8,7 +8,7 @@
 // keeps the ones it gave until something about them changes.
 
 import type { MotionStyle } from "motion/react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 
 /** An edge of a card that meets another card, whose corners are square without margins (card.css). */
 export type Edge = "left" | "right" | "top" | "bottom";
@@ -30,6 +30,9 @@ export type Placement = {
 
 /** A page that keeps one size as its card takes a new one: its style, and what it is held for, another each time. */
 export type Held = { page: CSSProperties; by: object };
+
+/** What makes an element a grip, by which its page is dragged. */
+export type Grip = { onPointerDown: (event: PointerEvent<HTMLElement>) => void };
 
 /** A page with all of the room. */
 export const WHOLE: Placement = {};
@@ -55,6 +58,8 @@ export type Arranged = {
   onPictured: (tab: number) => void;
   /** A tab's page has drawn at the size it is held at. */
   onHeld: (tab: number) => void;
+  /** For the grip on each page's bar, by which its tab is dragged. */
+  gripOf: (tab: number) => Grip;
 };
 
 /** `data-join` for a card that meets others at `meets`, and the side panel at its right if it is `besidePanel`. */

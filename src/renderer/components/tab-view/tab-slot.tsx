@@ -18,7 +18,7 @@ import { useHeldPage } from "./held-page";
 import { LinkStatus } from "./link-status";
 import { LoadingBar } from "./loading-bar";
 import { LoadingLine } from "./loading-line";
-import type { Placement } from "./placement";
+import type { Grip, Placement } from "./placement";
 import { keptPage, useDropFrame } from "./split-drop-frame";
 
 /** How a visible slot frames its page. */
@@ -43,7 +43,8 @@ export const TabSlot = memo(function TabSlot({
   half,
   onOpenCommandBar,
   onPictured,
-  onHeld
+  onHeld,
+  gripOf
 }: {
   id: number;
   hidden: boolean;
@@ -74,6 +75,8 @@ export const TabSlot = memo(function TabSlot({
   onPictured?: (tab: number) => void;
   /** Its page has drawn at the size its placement holds it at. */
   onHeld?: (tab: number) => void;
+  /** With it, its bar has a grip its tab is dragged by. */
+  gripOf?: (tab: number) => Grip;
 }) {
   const ownSlot = useRef<HTMLDivElement>(null);
   const slot = slotRef ?? ownSlot;
@@ -132,6 +135,7 @@ export const TabSlot = memo(function TabSlot({
                 id={id}
                 active={active}
                 closable={place.closable}
+                gripOf={gripOf}
                 topColour={tinted ? topColour : null}
                 onOpenCommandBar={onOpenCommandBar}
               />
@@ -200,12 +204,14 @@ function TabAddressBar({
   id,
   active,
   closable = false,
+  gripOf,
   topColour,
   onOpenCommandBar
 }: {
   id: number;
   active: boolean;
   closable?: boolean;
+  gripOf?: (tab: number) => Grip;
   topColour: string | null;
   onOpenCommandBar: () => void;
 }) {
@@ -215,6 +221,8 @@ function TabAddressBar({
       tab={tab}
       active={active}
       closable={closable}
+      // A pin's tab stays where it is.
+      grip={tab.role === "pin" ? undefined : gripOf?.(id)}
       // A crashed tab shows Wren's own page, not the one the colour was read from.
       topColour={tab.crashed ? null : topColour}
       onOpenCommandBar={onOpenCommandBar}

@@ -1,16 +1,19 @@
 // Dragging a tab in the strip: along its pill, to another, or between two, where
 // it gets a row of its own (landing.ts). It is the platform's own drag, as the
 // sidebar's is (sidebar/drag/item-drag.ts), but of a tab of this strip and taken
-// by it alone. The app moves the tab (src/main/tabs/rows.rs), and the pills then
-// slide to their new places (slide.ts).
+// by it alone. A page dragged here from the canvas is taken too, by the same places
+// (canvas/lift.ts). The app moves the tab (src/main/tabs/rows.rs), and the pills
+// then slide to their new places (slide.ts).
 
-import { type DragEvent, type RefObject, useRef, useState } from "react";
+import { type DragEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
+import { offerDropZone } from "@/components/canvas/drop-zone";
+import { unitsOf } from "@/components/canvas/places";
 import { holdForDrag, holdThroughDrag, whenDragEnds } from "@/components/sidebar/drag/drag-hold";
 import { useEdgeScroll } from "@/components/sidebar/drag/edge-scroll";
 import { canvas } from "@/ipc";
 import { useReadTabs, useTabShape } from "@/state/browser";
 import { logFailure } from "@/utils/log";
-import { landingAt, type PillBox, type StripLanding, type UnitBox } from "./landing";
+import { landingAt, type PillBox, type StripLanding } from "./landing";
 
 /** The attributes that mark a row's pill, and a tab's tile by its ID. */
 export const PILL_MARK = "data-strip-row";
@@ -32,22 +35,16 @@ export function useStripDrag(scroller: RefObject<HTMLElement | null>) {
 
   const readPills = (): PillBox[] =>
     [...(scroller.current?.querySelectorAll(`[${PILL_MARK}]`) ?? [])].map((pill) => {
-      const units: UnitBox[] = [];
-      for (const tile of pill.querySelectorAll(`[${TILE_MARK}]`)) {
-        const tab = Number(tile.getAttribute(TILE_MARK));
-        const { top, bottom } = tile.getBoundingClientRect();
-        const last = units.at(-1);
-        if (last && splits.some(({ first, second }) => last.tabs[0] === first && tab === second)) {
-          last.tabs.push(tab);
-          last.bottom = bottom;
-        } else units.push({ tabs: [tab], top, bottom, pinned: isPinned(tab) });
-      }
+      const tiles = [...pill.querySelectorAll(`[${TILE_MARK}]`)].map((tile) => {
+        const { top: start, bottom: end } = tile.getBoundingClientRect();
+        return { tab: Number(tile.getAttribute(TILE_MARK)), start, end };
+      });
       const { top, bottom, left, width } = pill.getBoundingClientRect();
-      return { top, bottom, left, width, units };
+      return { top, bottom, left, width, units: unitsOf(tiles, splits, isPinned) };
     });
 
-  const follow = (y: number) => {
-    const next = held.current === null ? null : landingAt(readPills(), y, held.current);
+  const follow = (y: number, tab = held.current) => {
+    const next = tab === null ? null : landingAt(readPills(), y, tab);
     setLanding((shown) => (JSON.stringify(shown) === JSON.stringify(next) ? shown : next));
     return next;
   };
@@ -55,6 +52,28 @@ export function useStripDrag(scroller: RefObject<HTMLElement | null>) {
     edges.stop();
     setLanding(null);
   };
+  // A page of the canvas's, held over the strip.
+  const followPage = useEffectEvent((tab: number, x: number, y: number) => {
+    const box = scroller.current?.closest("nav")?.getBoundingClientRect();
+    const over = box !== undefined && x < box.right;
+    if (over) follow(y, tab);
+    else setLanding(null);
+    return over;
+  });
+  const dropPage = useEffectEvent((tab: number, y: number) => {
+    const landed = follow(y, tab);
+    return landed && canvas.move(tab, landed.to);
+  });
+  useEffect(
+    () =>
+      offerDropZone({
+        follow: (tab, x, y) => followPage(tab, x, y),
+        leave: () => setLanding(null),
+        drop: (tab, y) => dropPage(tab, y)
+      }),
+    []
+  );
+
   const isOurs = (event: DragEvent) => held.current !== null && event.dataTransfer.types.includes(STRIP_TYPE);
 
   return {

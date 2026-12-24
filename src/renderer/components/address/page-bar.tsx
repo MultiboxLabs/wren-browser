@@ -1,19 +1,21 @@
 // The address bar atop a page, in its card, as a toolbar: back, forward and
 // reload at its left, the page's host in its middle, which a click edits in
 // the omnibox, and at its right the extensions pinned to it, then page info,
-// then, atop one of several pages side by side, a button that closes its tab. A
-// hairline parts it from the page, whose top's colour it takes unless Match
-// Page Colour is off, with text and icons that read on it (utils/theme/ink.ts).
-// It shows while the Address Bar setting puts the address atop the page, atop
-// each side of a split, or each page of a canvas (tab-slot.tsx). Only the active
-// tab's bar carries Chromium's marks (field.tsx). The omnibox it opens is the one
-// in the middle of the window, not one over the bar.
+// then, atop one of several pages side by side, a button that closes its tab. On
+// a canvas, a grip at its very left drags the page (canvas/lift.ts). A hairline
+// parts it from the page, whose top's colour it takes unless Match Page Colour is
+// off, with text and icons that read on it (utils/theme/ink.ts). It shows while the
+// Address Bar setting puts the address atop the page, atop each side of a split, or
+// each page of a canvas (tab-slot.tsx). Only the active tab's bar carries
+// Chromium's marks (field.tsx). The omnibox it opens is the one in the middle of
+// the window, not one over the bar.
 
-import { Search } from "lucide-react";
+import { GripVertical, Search } from "lucide-react";
 import { type CSSProperties, useRef } from "react";
 import { CloseIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
+import type { Grip } from "@/components/tab-view/placement";
 import { browser, type BrowserTab } from "@/ipc";
 import { useExtensionActions, useShowing } from "@/state/browser";
 import { strings } from "@/strings";
@@ -28,6 +30,7 @@ export function PageAddressBar({
   tab,
   active,
   closable,
+  grip,
   topColour,
   onOpenCommandBar
 }: {
@@ -36,6 +39,8 @@ export function PageAddressBar({
   active: boolean;
   /** Its tab is one of several side by side, a split's or a canvas's, and has a button that closes it alone. */
   closable: boolean;
+  /** With it, the tab is dragged by a grip on the bar. */
+  grip?: Grip;
   /** The colour along its page's top, as "#rrggbb"; null while it has none, and the bar follows the space. */
   topColour: string | null;
   /** A click on the address, once its tab is the active one: the omnibox for it. */
@@ -75,6 +80,17 @@ export function PageAddressBar({
       {/* Its two sides as wide, so the host is in the bar's middle while
           both have room. */}
       <div className="flex flex-1 basis-0">
+        {grip && (
+          <span {...grip} className="no-drag flex touch-none">
+            <Button
+              icon={GripVertical}
+              iconSize={14}
+              shape="none"
+              label={strings.address.field.moveTab}
+              className="grid h-7 w-4 cursor-grab place-items-center active:cursor-grabbing rounded-control"
+            />
+          </span>
+        )}
         <Navigation tab={tab} className="gap-1" />
       </div>
       {/* The host alone, the whole address in its tooltip; lit while hovered or pressed. */}

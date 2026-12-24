@@ -12,13 +12,13 @@ import type { Move } from "./moving";
 import type { Resize } from "./resizing";
 
 /** The gap between two columns and between two rows, in points, as the divider of a split is. */
-const GAP = 10;
+export const GAP = 10;
 
 /** The width of a column in a row of several, until the user resizes it. A tab alone in its row has all of the room. */
 const SHARED_WIDTH = 1 / 2;
 
 /** How much narrower or wider a step makes a page, which is also the narrowest one can be. */
-const WIDTH_STEP = 1 / 4;
+export const WIDTH_STEP = 1 / 4;
 
 /** A row, its place among the rows, and where each of its tabs' columns starts and how wide it is. */
 export type Row = { id: string; at: number; tabs: number[]; starts: number[]; widths: number[] };
@@ -43,6 +43,8 @@ export type Column = {
   resize?: Resize;
   /** It goes over those it passes, on its way along the row. */
   over?: boolean;
+  /** Its page is held, in a card that is a little smaller (lift.ts). */
+  held?: boolean;
   /** Its page leaves, squeezed toward this side. */
   leaves?: { tab: number; toward: Exit["toward"] };
 };
@@ -53,31 +55,42 @@ export function layOut({ id, tabs, widths }: TabRow, at: number): Row {
   return { id, at, tabs, starts, widths: laid };
 }
 
-/** The columns of a row's tabs, and of those that leave it, by tab. */
+/** The columns of a row's tabs, and of those that leave it, by tab. That of `held` is wherever its page is dragged (lift.ts). */
 export function columnsOf(
   row: Row,
   exits: readonly Exit[],
   resizes: readonly Resize[],
-  moves: readonly Move[]
+  moves: readonly Move[],
+  held?: number
 ): [number, Column][] {
   const leaving = exits.filter((exit) => exit.row === row.id);
   const columns = row.tabs.map((tab, at): [number, Column] => [
     tab,
-    {
-      row: row.at,
-      start: row.starts[at],
-      width: row.widths[at],
-      shared: row.tabs.length > 1,
-      slack: [
-        ...leaving.filter(({ closesUp, before }) => closesUp && before <= at),
-        ...resizes
-          .filter((resize) => row.tabs.slice(0, at).includes(resize.tab))
-          .map(({ tab, extra }) => ({ tab, width: extra })),
-        ...moves.filter((move) => move.tab === tab).map(({ by }) => ({ tab, width: by }))
-      ],
-      over: moves.some((move) => move.tab === tab && move.over),
-      resize: resizes.find((resize) => resize.tab === tab)
-    }
+    tab === held
+      ? {
+          row: row.at,
+          start: 0,
+          width: row.widths[at],
+          shared: row.tabs.length > 1,
+          slack: [{ tab, width: 1 }],
+          over: true,
+          held: true
+        }
+      : {
+          row: row.at,
+          start: row.starts[at],
+          width: row.widths[at],
+          shared: row.tabs.length > 1,
+          slack: [
+            ...leaving.filter(({ closesUp, before }) => closesUp && before <= at),
+            ...resizes
+              .filter((resize) => row.tabs.slice(0, at).includes(resize.tab))
+              .map(({ tab, extra }) => ({ tab, width: extra })),
+            ...moves.filter((move) => move.tab === tab).map(({ by }) => ({ tab, width: by }))
+          ],
+          over: moves.some((move) => move.tab === tab && move.over),
+          resize: resizes.find((resize) => resize.tab === tab)
+        }
   ]);
   const closed = leaving.map((exit, index): [number, Column] => [
     exit.tab,
@@ -99,9 +112,12 @@ export const strayColumn = (exit: Exit): [number, Column] => [
   { row: null, start: exit.start, width: exit.width, shared: false, slack: [], leaves: exit }
 ];
 
+/** The step nearest `width` that a page may have, between one and all of the room. */
+export const snapWidth = (width: number) =>
+  Math.min(1, Math.max(WIDTH_STEP, Math.round(width / WIDTH_STEP) * WIDTH_STEP));
+
 /** A page's width a step narrower (`by` -1) or wider (1), between a step and all of the room. */
-export const stepWidth = (width: number, by: number) =>
-  Math.min(1, Math.max(WIDTH_STEP, (Math.round(width / WIDTH_STEP) + by) * WIDTH_STEP));
+export const stepWidth = (width: number, by: number) => snapWidth(snapWidth(width) + by * WIDTH_STEP);
 
 /** How long a row is: 1 is as long as the pages' room. */
 export const lengthOf = ({ widths }: Row) => widths.reduce((sum, width) => sum + width, 0);
@@ -139,7 +155,14 @@ export const scrollOf = (at: number) => `--canvas-scroll-${at}`;
 /** How much of a tab's slack is left, from 1 to 0. */
 export const leftOf = (tab: number) => `--canvas-left-${tab}`;
 
+/** How far a held page is picked up, from 0 to 1, by which its card is smaller. */
+export const PICKED_UP = "--canvas-picked-up";
+
+/** How much smaller that makes it on each side, in points. */
+const PICKED_UP_INSET = 4;
+
 const share = (of: string | number) => `(100% + ${GAP}px) * ${of}`;
+const pickedUp = (sides: number) => `${sides * PICKED_UP_INSET}px * var(${PICKED_UP}, 0)`;
 const whole = (length: string, to: "nearest" | "down") => `round(${to}, calc(${length}), 1px)`;
 
 /** How far what stands round a page at the canvas's left side, its glow, shows past it: as far as the strip's pills. */
@@ -201,15 +224,17 @@ export function canvasClip(sliding: boolean, left: readonly string[]) {
  * page follows its element's box. A page that leaves has none in its box any
  * more, and is squeezed by a transform, fading only as it is nearly gone.
  */
-export function columnStyle({ row, start, width, slack, resize, over, leaves }: Column): CSSProperties {
+export function columnStyle({ row, start, width, slack, resize, over, held, leaves }: Column): CSSProperties {
   const room = slack.map(({ tab, width }) => ` + ${width} * var(${leftOf(tab)}, 0)`).join("");
   const own = resize ? `(${width} + ${resize.extra} * var(${leftOf(resize.tab)}, 0))` : width;
   const scrolled = row === null ? "" : ` - var(${scrollOf(row)}, 0)`;
+  const inset = held ? ` + ${pickedUp(1)}` : "";
+  const smaller = held ? ` - ${pickedUp(2)}` : "";
   const box: CSSProperties = {
-    top: row === null ? 0 : whole(share(`(${row} - var(${ROW}, 0))`), "nearest"),
-    height: "100%",
-    left: whole(share(`(${start}${room}${scrolled})`), "nearest"),
-    width: whole(`${share(own)} - ${GAP}px`, "down")
+    top: row === null ? 0 : whole(`${share(`(${row} - var(${ROW}, 0))`)}${inset}`, "nearest"),
+    height: held ? whole(`100%${smaller}`, "nearest") : "100%",
+    left: whole(`${share(`(${start}${room}${scrolled})`)}${inset}`, "nearest"),
+    width: whole(`${share(own)} - ${GAP}px${smaller}`, "down")
   };
   if (!leaves) return over ? { ...box, zIndex: 1 } : box;
   const left = `var(${leftOf(leaves.tab)}, 0)`;
@@ -223,11 +248,20 @@ export function columnStyle({ row, start, width, slack, resize, over, leaves }: 
   };
 }
 
-// The size of a page as its card takes a new width: its own, in the room of the
+// The width of a page whose card has another for now: its own, in the room of the
 // box the pages are in, a size container.
-const heldPage = ({ page }: Resize): CSSProperties => ({
-  width: whole(`(100cqw + ${GAP}px) * ${page} - ${GAP}px`, "down")
+const pageWidth = (width: number) => whole(`(100cqw + ${GAP}px) * ${width} - ${GAP}px`, "down");
+
+// A held page keeps its size, and its place across, as its card closes in on it:
+// it can be moved and cut off as it is, but is laid out again at any new size.
+// Wren Runtime says nothing of a scale, so none is relied on.
+const heldPage = (width: number): CSSProperties => ({
+  width: pageWidth(width),
+  height: "calc(100cqh - var(--spacing-page-bar))",
+  left: `calc(-1 * ${pickedUp(1)})`
 });
+
+const HELD = {};
 
 /** Where a column's page goes, and how it looks there. */
 export const placeOf = (column: Column): Placement => ({
@@ -235,5 +269,7 @@ export const placeOf = (column: Column): Placement => ({
   beside: true,
   closable: column.shared,
   activates: true,
-  held: column.resize && { page: heldPage(column.resize), by: column.resize }
+  held: column.held
+    ? { page: heldPage(column.width), by: HELD }
+    : column.resize && { page: { width: pageWidth(column.resize.page) }, by: column.resize }
 });

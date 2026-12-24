@@ -10,8 +10,8 @@ function pills(...rows: (number | number[])[][]): PillBox[] {
     let y = top + 2;
     const units = row.map((unit) => {
       const tabs = Array.isArray(unit) ? unit : [unit];
-      const box = { tabs, top: y, bottom: y + tabs.length * 34 - 2, pinned: tabs[0] < 0 };
-      y = box.bottom + 2;
+      const box = { tabs, start: y, end: y + tabs.length * 34 - 2, pinned: tabs[0] < 0 };
+      y = box.end + 2;
       return box;
     });
     top = y + 8;

@@ -5,11 +5,13 @@ import {
   drawnIn,
   isCut,
   layOut,
+  placeOf,
   leftRoom,
   lengthOf,
   restFor,
   type Row,
   sightAt,
+  snapWidth,
   stepWidth,
   withinEnds
 } from "./layout";
@@ -46,6 +48,8 @@ describe("a canvas's row", () => {
     expect(stepWidth(0.5, -1)).toBe(0.25);
     expect(stepWidth(0.25, -1)).toBe(0.25);
     expect(stepWidth(1, 1)).toBe(1);
+    // Dragged, it takes the nearest.
+    expect([0.1, 0.37, 0.38, 0.9, 1.4].map(snapWidth)).toEqual([0.25, 0.25, 0.5, 1, 1]);
   });
 
   test("closes up over a page that leaves, those after it alone", () => {
@@ -88,6 +92,17 @@ describe("a canvas's row", () => {
     expect(columns.get(1)).toMatchObject({ slack: [{ tab: 1, width: 0.5 }], over: false });
     expect(columns.get(2)).toMatchObject({ slack: [{ tab: 2, width: -0.5 }], over: true });
     expect(columns.get(3)).toMatchObject({ slack: [], over: false });
+  });
+
+  test("a page held is wherever it is dragged, and not moved with the rest", () => {
+    const columns = new Map(columnsOf(row(3), [], [], [{ tab: 2, by: 0.5, over: true }], 2));
+    expect(columns.get(2)).toMatchObject({ start: 0, width: 0.5, slack: [{ tab: 2, width: 1 }], over: true });
+    expect(columns.get(3)).toMatchObject({ start: 1, slack: [] });
+    // Its card closes in on it, and the page keeps its size.
+    const { style, held } = placeOf(columns.get(2)!);
+    expect(style?.width).toContain("- 8px * var(--canvas-picked-up, 0)");
+    expect(held?.page.width).toBe("round(down, calc((100cqw + 10px) * 0.5 - 10px), 1px)");
+    expect(placeOf(columns.get(3)!).held).toBeUndefined();
   });
 
   test("scrolls only as far as shows the whole of a column", () => {
