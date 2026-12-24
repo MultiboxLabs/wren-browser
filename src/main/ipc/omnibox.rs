@@ -395,6 +395,8 @@ fn stop(window: &BrowserWindow, browser: &Browser) -> Result<(), wren::Error> {
 
 // A new tab goes at the top of the sidebar's list, where Chromium's would
 // not: it is the one opening the suggestion added.
+// TODO(Wren Runtime): have Wren Runtime place the tab or name it, once it can
+// (0.9.0), and stop comparing the Browser's tabs.
 fn open_in_new_tab(
     browser: &Browser,
     result: OmniboxResult,

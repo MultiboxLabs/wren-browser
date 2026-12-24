@@ -168,9 +168,12 @@ pub fn show_page_menu(
         return PopoverAnswer::Chromium;
     };
     // A tab's or side panel's view is drawn inside the window's page by
-    // `<wren-view>`, not placed as a window of its own, so the point Chromium
-    // gives is off by where the view sits. The pointer is where it was
-    // clicked, read now, before it moves.
+    // `<wren-view>`, not placed as a window of its own, and the point Chromium
+    // gives is from the view's top left, not the window's. The pointer is
+    // where it was clicked, read now, before it moves.
+    // TODO(Wren Runtime): use the point Wren Runtime gives from the containing
+    // web view, once it can (0.9.0), and drop the pointer's. Until then a menu
+    // opened from the keyboard is off by where the view sits.
     let cursor = match request.trigger {
         ContextMenuTrigger::Mouse | ContextMenuTrigger::Touch => cursor_screen_pos(),
         _ => None,

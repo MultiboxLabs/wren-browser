@@ -247,7 +247,11 @@ fn lay_out(slots: &[Slot], found: &mut Found, runs: &dyn Fn(Command) -> bool) ->
     items
 }
 
-// The label of Chromium's command, which Wren Runtime gives only on macOS.
+// The label of Chromium's command. Wren Runtime fills one in only in a menu it
+// draws, and on Windows the popup is Wren's.
+// TODO(Wren Runtime): ask Wren Runtime for each command's label, once it can
+// (0.9.0), and keep only those it has no text for. A label the main menu sets,
+// such as Close Tabs Below, still comes first.
 fn label_of(command: Command) -> Option<&'static str> {
     Some(match command {
         Command::NewSplitTab => strings::menus::chromium::NEW_SPLIT_TAB,
