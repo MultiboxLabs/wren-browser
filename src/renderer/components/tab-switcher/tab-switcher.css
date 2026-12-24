@@ -5,12 +5,16 @@
    selected one's picture has a ring round it in the space's colour, clear
    of its edge. */
 
-/* The corners of each tab's picture. */
+/* The corners of the panel, a little rounder than the window's, and of each
+   tab's picture, inside them. Both follow the window's corners, and in full
+   screen and maximised keep those of the normal window. */
 @theme {
-  --radius-tab-switcher-preview: 8px;
+  --radius-tab-switcher: calc(var(--window-corner-restored) + 4px);
+  --radius-tab-switcher-preview: max(var(--radius-control), calc(var(--radius-tab-switcher) - 12px));
 }
 
 :root[data-scheme] .tab-switcher {
+  --surface-radius: var(--radius-tab-switcher);
   /* Kept between light and dark, so the ring shows on either panel. */
   --tab-switcher-selected: oklch(from var(--space) clamp(0.5, l, 0.68) min(c, 0.22) h);
   --tab-switcher-hover: color-mix(in oklab, var(--omnibox-fg) 22%, transparent);
