@@ -8,7 +8,7 @@
 // colour it opened on, darkest at the centre. Saturation is not on the pad.
 // It is the one the colour had when the picker opened or a preset was chosen.
 // The appearance does not change the colour. It is how the window draws it
-// (utils/theme.ts).
+// (utils/theme/theme.ts).
 
 import type { Hsb, SpaceTheme } from "@/ipc";
 import { hueOffsets, isBlank, rotate } from "./theme";

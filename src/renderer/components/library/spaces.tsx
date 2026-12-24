@@ -15,7 +15,7 @@ import type { NewSpace, ProfileEntry, SpaceEntry } from "@/ipc";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
-import { contentScheme } from "@/utils/theme";
+import { contentScheme } from "@/utils/theme/theme";
 import { Empty, type ListProps, Loading, LoadFailed, matches } from "./rows";
 
 export type SpacesProps = {

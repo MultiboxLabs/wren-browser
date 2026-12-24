@@ -7,7 +7,7 @@
 // (`TileBadge`).
 
 import { type ReactNode, useId } from "react";
-import { cssColor } from "@/utils/color";
+import { cssColor } from "@/utils/theme/color";
 import { WrenMark } from "./icons";
 
 // The square, as a superellipse, as the system rounds an app's icon.

@@ -1,5 +1,5 @@
 /* The window's theme (space-background.tsx): its colours (`themeColors` in
-   utils/theme.ts), in use and out of use (`-idle`), each a colour, so that
+   utils/theme/theme.ts), in use and out of use (`-idle`), each a colour, so that
    as the theme changes each tweens from the last one's, as the space's
    colour does (index.css); but not as the user picks it, which is drawn at
    once. The window going in or out of use changes which of them show at

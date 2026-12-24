@@ -3,8 +3,8 @@
 // the omnibox, and at its right the extensions pinned to it, then page info,
 // then, atop a side of a split, a button that closes that side's tab. A
 // hairline parts it from the page, whose top's colour it takes unless Match
-// Page Colour is off, with text and icons that read on it (utils/ink.ts). It
-// shows while the Address Bar setting puts the address atop the page, atop
+// Page Colour is off, with text and icons that read on it (utils/theme/ink.ts).
+// It shows while the Address Bar setting puts the address atop the page, atop
 // each side of a split (tab-view.tsx). Only the active tab's bar carries
 // Chromium's marks (field.tsx). The omnibox it opens is the one in the middle
 // of the window, not one over the bar.
@@ -17,8 +17,8 @@ import { Glyph } from "@/components/ui/glyph";
 import { browser, type BrowserTab } from "@/ipc";
 import { useExtensionActions, useShowing } from "@/state/browser";
 import { strings } from "@/strings";
-import { inkOn } from "@/utils/ink";
 import { logFailure } from "@/utils/log";
+import { inkOn } from "@/utils/theme/ink";
 import { address, isNewTab } from "@/utils/url";
 import { PinnedAction } from "./field";
 import { Navigation } from "./navigation";

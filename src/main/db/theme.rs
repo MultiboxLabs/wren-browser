@@ -1,5 +1,5 @@
 // A space's theme, as it is kept (JSON in the `spaces` table) and as the page
-// sends it. The renderer's `utils/theme.ts` has the same shape.
+// sends it. The renderer's `utils/theme/theme.ts` has the same shape.
 
 use serde::{Deserialize, Serialize};
 
@@ -102,7 +102,7 @@ impl SpaceTheme {
 
     /// A theme whose colour hasn't been chosen: black, as a space Wren makes
     /// starts. The renderer draws it white in the light appearance, and its
-    /// picker shows it blank (`isBlank` in utils/theme.ts).
+    /// picker shows it blank (`isBlank` in utils/theme/theme.ts).
     pub fn blank() -> SpaceTheme {
         SpaceTheme::default_for("#000000")
     }

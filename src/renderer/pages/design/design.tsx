@@ -12,8 +12,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { SpaceTheme } from "@/ipc";
 import { NEW_SPACE, personal, type Space } from "@/state/space";
 import { useWindowTheme } from "@/state/window";
-import { useWindowAspect } from "@/utils/aspect";
-import { contentScheme, primaryHex } from "@/utils/theme";
+import { useWindowAspect } from "@/utils/theme/aspect";
+import { contentScheme, primaryHex } from "@/utils/theme/theme";
 import { Samples } from "./samples";
 
 // Where the theme picked last is kept, so a reload keeps it. The page's

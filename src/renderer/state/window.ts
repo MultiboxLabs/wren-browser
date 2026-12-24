@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { appWindow, follow, hasApp, type WindowMiniWren } from "@/ipc";
-import { cssColor } from "@/utils/color";
-import { neutralSpace, type Space, themeKey } from "./space";
 import { logFailure } from "@/utils/log";
+import { cssColor } from "@/utils/theme/color";
+import { neutralSpace, type Space, themeKey } from "./space";
 
 /**
  * Whether the window is in use, as the app says: it counts the window's

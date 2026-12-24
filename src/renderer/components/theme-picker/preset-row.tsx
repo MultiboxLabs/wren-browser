@@ -1,21 +1,21 @@
-// The preset colours (utils/theme-presets.ts): a strip of round swatches that
-// shows a page of nine at a time, faded at its ends, and slides from page to
-// page between a chevron either side. A preset of more than one colour is
+// The preset colours (utils/theme/theme-presets.ts): a strip of round swatches
+// that shows a page of nine at a time, faded at its ends, and slides from page
+// to page between a chevron either side. A preset of more than one colour is
 // drawn as a gradient of them. Choosing one gives the theme its colours, and
 // the one the theme has carries a dot, as the system's accent colours do.
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties } from "react";
+import { Glyph } from "@/components/ui/glyph";
 import { press } from "@/components/ui/press";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Glyph } from "@/components/ui/glyph";
+import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";
-import { colorCss, colorScheme, hueOffsets, rotate } from "@/utils/theme";
-import { withPreset } from "@/utils/theme-pad";
-import { isPreset, PRESET_PAGES, type PresetSwatch } from "@/utils/theme-presets";
-import { strings } from "@/strings";
+import { colorCss, colorScheme, hueOffsets, rotate } from "@/utils/theme/theme";
+import { withPreset } from "@/utils/theme/theme-pad";
+import { isPreset, PRESET_PAGES, type PresetSwatch } from "@/utils/theme/theme-presets";
 import type { EditProps } from "./edit";
 import { PickerButton } from "./picker-button";
 

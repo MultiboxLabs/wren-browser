@@ -14,9 +14,9 @@
 
 import { type CSSProperties, useRef } from "react";
 import type { Space } from "@/state/space";
-import { useAspect } from "@/utils/aspect";
 import { cn } from "@/utils/cn";
-import { themeColors, themeLine, themeNoise } from "@/utils/theme";
+import { useAspect } from "@/utils/theme/aspect";
+import { themeColors, themeLine, themeNoise } from "@/utils/theme/theme";
 
 // How much the stand-in for the window's blur shows: mostly, so that the
 // theme is its own, with what is behind showing only a little through it.

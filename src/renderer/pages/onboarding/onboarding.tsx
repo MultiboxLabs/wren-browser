@@ -19,7 +19,7 @@ import { hasApp, onboarding, onboardingMigrate, type SpaceTheme } from "@/ipc";
 import { type MigrateState, useMigrate } from "@/state/migrate";
 import { NEW_SPACE, neutralSpace, personal, type Space } from "@/state/space";
 import { useShowWindow, useSystemScheme, useWindowTheme } from "@/state/window";
-import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme";
+import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme/theme";
 import type { Choices, Step } from "./step";
 import { AdBlock } from "./steps/ad-block";
 import { Bring } from "./steps/bring";

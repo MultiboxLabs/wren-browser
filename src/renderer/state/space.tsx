@@ -33,7 +33,7 @@ import {
   type WindowSpace
 } from "@/ipc";
 import { strings } from "@/strings";
-import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme";
+import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme/theme";
 import { useProfiles, useSpaces } from "./library";
 import { NO_PROFILE_COLOR, type NewSpaceState, type SpaceDraft, useNewSpace } from "./new-space";
 import { type SpaceSlide, useSpaceSlide } from "./space-slide";

@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { DEFAULT_ICON } from "@/components/space/space-icon";
 import { appWindow, type ProfileEntry, type SpaceTheme, spaces } from "@/ipc";
-import { defaultTheme } from "@/utils/theme";
+import { defaultTheme } from "@/utils/theme/theme";
 import type { SpaceSlide } from "./space-slide";
 
 /** What is coloured by a profile while its colour is not known: the profiles are not read yet. */

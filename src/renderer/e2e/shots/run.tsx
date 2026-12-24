@@ -5,12 +5,12 @@
 // so there is nothing to clear, and the script ends it once it has captured.
 
 import { useEffect } from "react";
-import { browser, type BrowserTab, items, perf, pins, profiles, settings, type ShotConfig, spaces } from "@/ipc";
 import { addSpace } from "@/e2e/drag-steps";
 import { closeOmnibox, hasHeard, heardOf, settled, shieldFromPointer, tabsOf, until } from "@/e2e/dragging";
 import { shownOn } from "@/e2e/harness";
 import { HearsSpaces } from "@/e2e/hears";
-import { defaultTheme } from "@/utils/theme";
+import { browser, type BrowserTab, items, perf, pins, profiles, settings, type ShotConfig, spaces } from "@/ipc";
+import { defaultTheme } from "@/utils/theme/theme";
 import { type PinSeed, SHOTS, sitesOf, type SpaceSeed } from "./catalog";
 import { bringForward, flat, inUse, place, startOnce, still, turn } from "./pages";
 import { openState, prepareState } from "./states";

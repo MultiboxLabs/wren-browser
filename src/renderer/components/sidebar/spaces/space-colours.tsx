@@ -6,7 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { DrawnSpace, type Space } from "@/state/space";
 import { cn } from "@/utils/cn";
-import { cssColor } from "@/utils/color";
+import { cssColor } from "@/utils/theme/color";
 
 export function SpaceColours({
   space,
