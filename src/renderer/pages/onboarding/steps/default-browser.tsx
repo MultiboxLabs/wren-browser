@@ -6,11 +6,11 @@
 
 import { Building2, CircleCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { defaultBrowser, type DefaultBrowser as State, hasApp } from "@/ipc";
-import { WrenTile } from "@/components/tile-icon";
+import { LaterIcon } from "@/components/icons/option-icons";
+import { WrenTile } from "@/components/icons/tile-icon";
 import { Glyph } from "@/components/ui/glyph";
+import { defaultBrowser, type DefaultBrowser as State, hasApp } from "@/ipc";
 import { Choice } from "@/pages/onboarding/choice";
-import { LaterIcon } from "@/components/option-icons";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";

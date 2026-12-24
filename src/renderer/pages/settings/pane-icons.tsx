@@ -1,11 +1,12 @@
-// The Settings window's panes' icons, as tile icons (components/tile-icon.tsx):
-// each a glyph of its own in white on a square of colour, drawn here in its
-// 100 units. Privacy & Security and Autofill & Passwords take onboarding's
-// shield and key (components/option-icons.tsx), and Extensions the puzzle piece
-// its page has in tabs (components/page-icon.tsx).
+// The Settings window's panes' icons, as tile icons
+// (components/icons/tile-icon.tsx): each a glyph of its own in white on a
+// square of colour, drawn here in its 100 units. Privacy & Security and
+// Autofill & Passwords take onboarding's shield and key
+// (components/icons/option-icons.tsx), and Extensions the puzzle piece its page
+// has in tabs (components/icons/page-icon.tsx).
 
-import { PAGE_GLYPHS } from "@/components/page-icon";
-import { CUT, TileIcon } from "@/components/tile-icon";
+import { PAGE_GLYPHS } from "@/components/icons/page-icon";
+import { CUT, TileIcon } from "@/components/icons/tile-icon";
 
 type Props = { size?: number };
 

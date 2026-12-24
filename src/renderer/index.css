@@ -159,7 +159,7 @@ body,
   );
   /* The space's colour as the window shows it, for what is drawn of it
      alone (the window itself is drawn with the whole theme, in
-     components/space-background.tsx). To calm a saturated one, lower its
+     components/space/space-background.tsx). To calm a saturated one, lower its
      chroma here: oklch(from var(--space) l calc(c * 0.8) h). */
   --space-shown: oklch(from var(--space) l calc(c * 0.92) h);
   /* Room the window's own buttons take at the top left. */
@@ -251,7 +251,7 @@ body,
   --glyph-2: 0.57;
   --glyph-3: 0.45;
   --glyph-4: 0.3;
-  /* A faint emoji (components/faint.tsx): in the space's ink, as the glyphs
+  /* A faint emoji (components/sidebar/spaces/faint.tsx): in the space's ink, as the glyphs
      beside it are, and as faint to the eye. */
   --faint-emoji: url(#faint-emoji);
   --faint-emoji-opacity: 0.6;
@@ -534,7 +534,7 @@ body,
 /* What a component draws, each beside it. They come after the theme above,
    whose palette they draw from. Their order is the cascade's: a later rule
    wins a tie, so a file moves only with care. */
-@import "./components/space-background.css";
+@import "./components/space/space-background.css";
 @import "./components/sidebar/sidebar.css";
 @import "./components/sidebar/favorite.css";
 @import "./components/ui/button-group.css";
@@ -549,16 +549,16 @@ body,
 @import "./components/ui/dialog.css";
 @import "./components/omnibox/omnibox.css";
 @import "./components/tab-switcher/tab-switcher.css";
-@import "./components/link-status.css";
-@import "./components/card.css";
+@import "./components/tab-view/link-status.css";
+@import "./components/tab-view/card.css";
 @import "./components/address/page-bar.css";
 @import "./components/peek/peek.css";
-@import "./components/split-drop.css";
-@import "./components/loading-bar.css";
-@import "./components/loading-line.css";
+@import "./components/tab-view/split-drop.css";
+@import "./components/tab-view/loading-bar.css";
+@import "./components/tab-view/loading-line.css";
 @import "./components/ui/toast.css";
-@import "./components/updated.css";
-@import "./components/window-controls.css";
+@import "./components/window/updated.css";
+@import "./components/window/window-controls.css";
 
 /* Only colours and sizes, which nothing else sets. */
 @import "./components/sidebar/rows/folder-icon.css";
@@ -573,6 +573,6 @@ body,
 @import "./components/settings/settings.css";
 @import "./components/settings/settings.mac.css";
 @import "./components/settings/settings.windows.css";
-@import "./components/theme-swatch.css";
+@import "./components/space/theme-swatch.css";
 @import "./components/theme-picker/theme-picker.css";
 @import "./pages/onboarding/onboarding.css";

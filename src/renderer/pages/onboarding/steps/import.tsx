@@ -4,13 +4,13 @@
 // profiles have, for the next step to choose from (bring.tsx).
 
 import { useState } from "react";
+import { FreshIcon } from "@/components/icons/option-icons";
 import { SourceIcon } from "@/components/migrate/source-icon";
-import { cn } from "@/utils/cn";
-import { FreshIcon } from "@/components/option-icons";
 import { Row } from "@/pages/onboarding/row";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
 
 // How many rows the list shows whole (rows h-14, gap-2.5, Start Fresh's
 // mt-2, in the window's height less py-6); one more, and it scrolls.

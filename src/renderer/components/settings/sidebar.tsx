@@ -54,7 +54,7 @@ export function SidebarSection({ label, children }: { label?: string; children: 
   );
 }
 
-/** A pane: its tile icon (one of components/tile-icon.tsx), then its name. */
+/** A pane: its tile icon (one of components/icons/tile-icon.tsx), then its name. */
 export function SidebarItem({
   icon,
   label,

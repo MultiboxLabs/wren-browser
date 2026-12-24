@@ -1,6 +1,6 @@
 // How round the window's corners are, which the page's corners follow
-// (components/card.css). Wren can't ask the system, so index.css has what it
-// expects on each platform, and Window Radius Offset in Settings
+// (components/tab-view/card.css). Wren can't ask the system, so index.css has
+// what it expects on each platform, and Window Radius Offset in Settings
 // (db/settings.rs) corrects it for a window that differs.
 
 import { useLayoutEffect } from "react";

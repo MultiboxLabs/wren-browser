@@ -2,7 +2,7 @@
 // its own values so a press here never changes a browser setting.
 
 import { type Ref, useRef, useState } from "react";
-import { KeyIcon, LaterIcon, ShieldIcon } from "@/components/option-icons";
+import { KeyIcon, LaterIcon, ShieldIcon } from "@/components/icons/option-icons";
 import { PreviewChoices, PushButton } from "@/components/settings/controls";
 import { ChoiceRow, Group, Row, SwitchRow } from "@/components/settings/group";
 import { TextField } from "@/components/ui/text-field";

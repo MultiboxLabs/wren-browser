@@ -2,7 +2,7 @@
 // without their history: a drop of tabs of the list, or a Mini Wren's page
 // opened as a tab. src/main/ipc/profile_move.rs is the app's side.
 
-/** What goes to another profile, which the page asks about before it does (components/profile-move-dialog.tsx). */
+/** What goes to another profile, which the page asks about before it does (components/window/profile-move-dialog.tsx). */
 export type MoveQuestion = {
   /** The space it goes to; null for a window on a profile, which is the window's own. */
   space: number | null;

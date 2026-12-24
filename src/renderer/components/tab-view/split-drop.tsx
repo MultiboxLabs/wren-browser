@@ -24,15 +24,15 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, type DragEvent, useEffect, useRef, useState } from "react";
+import { Favicon } from "@/components/icons/favicon";
+import { type Carried, type TabFace, useCarried } from "@/components/sidebar/drag/item-drag";
+import { dropSpace } from "@/components/sidebar/drag/item-drop";
 import { browser, type ItemRef, items, type SplitSide } from "@/ipc";
 import { useBrowser, useTab, useWindowPeeks, useWindowSplits } from "@/state/browser";
 import { useSpace } from "@/state/space";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 import { EASE_OUT, scaleTo } from "@/utils/motion";
-import { Favicon } from "./favicon";
-import { type Carried, type TabFace, useCarried } from "./sidebar/drag/item-drag";
-import { dropSpace } from "./sidebar/drag/item-drop";
 import { useHalfSlide } from "./split-drop-frame";
 
 /** The split a drop would make: of `tab`, the page shown, and the dragged tab, whose `face` it shows, on `side`. */

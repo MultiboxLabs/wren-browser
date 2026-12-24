@@ -7,13 +7,13 @@
 // Settings' Ask Before Moving Tabs does.
 
 import { useEffect, useRef, useState } from "react";
-import { strings } from "@/strings";
-import { SpaceIcon } from "./space-icon";
-import { TileBadge, TileIcon, toneOf } from "./tile-icon";
-import { Checkbox } from "./ui/checkbox";
-import { Dialog } from "./ui/dialog";
+import { TileBadge, TileIcon, toneOf } from "@/components/icons/tile-icon";
+import { SpaceIcon } from "@/components/space/space-icon";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog } from "@/components/ui/dialog";
 import { hasApp, type MoveQuestion, profileMove, settings } from "@/ipc";
 import { type Space, spaceOf, useSpace } from "@/state/space";
+import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 
 export function ProfileMoveDialog() {

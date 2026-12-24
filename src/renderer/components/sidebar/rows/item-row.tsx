@@ -15,7 +15,7 @@
 // drawn as a selected row is.
 
 import { Minus, X } from "lucide-react";
-import { Favicon } from "@/components/favicon";
+import { Favicon } from "@/components/icons/favicon";
 import { heldIn, type ItemActions } from "@/components/sidebar/item-actions";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { PinPage } from "@/ipc";

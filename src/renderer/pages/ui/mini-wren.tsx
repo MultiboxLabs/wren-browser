@@ -8,7 +8,7 @@
 // beside it of every space to move it to instead. Then the page, edge to
 // edge. A click on the address, Open Command Bar or New Tab opens the omnibox
 // for the page, in the middle of the window. A page the button moves to
-// another profile asks first (components/profile-move-dialog.tsx). The
+// another profile asks first (components/window/profile-move-dialog.tsx). The
 // window is light or dark as the system is.
 //
 // On the New Tab page, as an empty one opens, it is the omnibox alone
@@ -24,32 +24,32 @@
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect } from "react";
-import { appWindow, browser, type BrowserTab, hasApp, type WindowMiniWren } from "@/ipc";
 import { ReloadButton } from "@/components/address/navigation";
 import { PageInfoButton } from "@/components/address/page-info";
-import { Favicon } from "@/components/favicon";
+import { Favicon } from "@/components/icons/favicon";
 import { Omnibox } from "@/components/omnibox/omnibox";
 import { useShownOmnibox } from "@/components/omnibox/shown";
-import { ProfileMoveDialog } from "@/components/profile-move-dialog";
-import { QuitDialog } from "@/components/quit-dialog";
 import { WINDOW_BUTTONS } from "@/components/sidebar/motion";
-import { SpaceIcon } from "@/components/space-icon";
-import { TabView } from "@/components/tab-view";
-import { BrowserToast } from "@/components/toast";
+import { SpaceIcon } from "@/components/space/space-icon";
+import { TabView } from "@/components/tab-view/tab-view";
 import { Button } from "@/components/ui/button";
 import { Keycap } from "@/components/ui/keycap";
 import { Menu, type MenuItem } from "@/components/ui/menu";
-import { onTitleBarContextMenu, WindowControls } from "@/components/window-controls";
+import { ProfileMoveDialog } from "@/components/window/profile-move-dialog";
+import { QuitDialog } from "@/components/window/quit-dialog";
+import { BrowserToast } from "@/components/window/toast";
+import { onTitleBarContextMenu, WindowControls } from "@/components/window/window-controls";
+import { appWindow, browser, type BrowserTab, hasApp, type WindowMiniWren } from "@/ipc";
 import { useBrowser, useTabShape } from "@/state/browser";
 import { useShortcut } from "@/state/shortcuts";
 import { useSpace } from "@/state/space";
 import { useMiniWrenTheme, useShowWindow, useWindowBlocked, useWindowOnNewTabPage } from "@/state/window";
-import { cn } from "@/utils/cn";
-import { formatKeys } from "@/utils/shortcut";
-import { address, isNewTab } from "@/utils/url";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 import { hasNativeWindowButtons } from "@/utils/platform";
+import { formatKeys } from "@/utils/shortcut";
+import { address, isNewTab } from "@/utils/url";
 
 export function MiniWrenWindow({ miniWren }: { miniWren: WindowMiniWren }) {
   const { space } = useSpace();

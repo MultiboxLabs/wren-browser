@@ -3,7 +3,7 @@
 // 100 units. Onboarding's options have them (Start Fresh, and the yes-or-no
 // steps'), and the Settings window's panes share the shield and the key.
 
-import { CUT, TileIcon } from "@/components/tile-icon";
+import { CUT, TileIcon } from "./tile-icon";
 
 /** Starting fresh: sparkles, a large one and two small. */
 export function FreshIcon({ size = 44 }: { size?: number }) {

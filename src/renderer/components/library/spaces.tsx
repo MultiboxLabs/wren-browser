@@ -6,16 +6,16 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useRef, useState } from "react";
-import type { NewSpace, ProfileEntry, SpaceEntry } from "@/ipc";
+import { EditSpaceDialog, useDeleteSpace } from "@/components/space/space-dialogs";
+import { SpaceIcon } from "@/components/space/space-icon";
+import { ThemeSwatch } from "@/components/space/theme-swatch";
 import { Button } from "@/components/ui/button";
 import { press } from "@/components/ui/press";
-import { EditSpaceDialog, useDeleteSpace } from "@/components/space-dialogs";
-import { SpaceIcon } from "@/components/space-icon";
-import { ThemeSwatch } from "@/components/theme-swatch";
+import type { NewSpace, ProfileEntry, SpaceEntry } from "@/ipc";
+import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
 import { contentScheme } from "@/utils/theme";
-import { strings } from "@/strings";
 import { Empty, type ListProps, Loading, LoadFailed, matches } from "./rows";
 
 export type SpacesProps = {

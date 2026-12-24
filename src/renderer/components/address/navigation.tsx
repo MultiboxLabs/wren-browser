@@ -5,12 +5,12 @@
 // tab, as the main menu's do.
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { browser, type BrowserTab } from "@/ipc";
-import { BackIcon, ForwardIcon, ReloadIcon, StopIcon } from "@/components/icons";
+import { BackIcon, ForwardIcon, ReloadIcon, StopIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button";
-import { scaleTo } from "@/utils/motion";
-import { cn } from "@/utils/cn";
+import { browser, type BrowserTab } from "@/ipc";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
+import { scaleTo } from "@/utils/motion";
 
 /** What the buttons show of the tab they act on. */
 export type NavigationTab = Pick<BrowserTab, "canGoBack" | "canGoForward" | "loading">;

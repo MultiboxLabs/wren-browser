@@ -4,11 +4,11 @@
 // editor itself (`opened`).
 
 import { type ReactNode, useState } from "react";
+import { IconPicker } from "@/components/icon-picker/icon-picker";
+import { ThemePicker } from "@/components/theme-picker/theme-picker";
+import { Popover } from "@/components/ui/popover";
 import type { SpaceTheme } from "@/ipc";
 import { strings } from "@/strings";
-import { IconPicker } from "./icon-picker/icon-picker";
-import { ThemePicker } from "./theme-picker/theme-picker";
-import { Popover } from "./ui/popover";
 
 /** Whether a popover is open, for one its editor opens: its `trigger` only marks what it hangs off. */
 type Opened = { open: boolean; onOpenChange: (open: boolean) => void };

@@ -57,7 +57,7 @@ pub struct Settings {
     /// follow it (state/window-corner.ts).
     pub window_radius_offset: i8,
     /// Where the page's address shows: atop the sidebar, or atop the page,
-    /// in its card (components/tab-view.tsx).
+    /// in its card (components/tab-view/tab-view.tsx).
     pub address_bar: AddressBar,
     /// The address bar atop the page takes the colour along the page's top
     /// (tabs/top_colour.rs); off, it has the space's light or dark look.

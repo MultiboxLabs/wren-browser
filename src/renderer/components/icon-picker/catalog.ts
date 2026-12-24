@@ -150,7 +150,7 @@ import {
   Wrench,
   Zap
 } from "lucide-react";
-import { DotIcon } from "@/components/icons";
+import { DotIcon } from "@/components/icons/icons";
 import type { Icon } from "@/components/ui/glyph";
 
 /** One choice: a Lucide icon or an emoji, as a space keeps it. */

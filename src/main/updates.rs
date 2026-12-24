@@ -71,7 +71,7 @@ pub struct Updates {
     /// The window Check for Updates… was chosen in, until the check ends.
     asked: Cell<Option<WindowId>>,
     /// The windows that opened with the app, on a version just installed:
-    /// each plays what it shows of it once (components/updated.tsx).
+    /// each plays what it shows of it once (components/window/updated.tsx).
     sweeps: RefCell<HashSet<WindowId>>,
 }
 

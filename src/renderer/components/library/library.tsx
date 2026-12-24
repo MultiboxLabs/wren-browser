@@ -7,25 +7,25 @@
 import { ArrowDownToLine, CircleUserRound, Orbit, Search, Settings } from "lucide-react";
 import { motion, type MotionValue, useTransform } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { FilterBar, FilterButton, useDownloadsFilter } from "@/components/downloads/filter";
+import { BackIcon } from "@/components/icons/icons";
+import { FOOTER_BUTTON, FooterPlus } from "@/components/sidebar/footer";
 import { Button } from "@/components/ui/button";
 import { Glyph, type Icon } from "@/components/ui/glyph";
 import { useKeyboardWhile } from "@/components/ui/keyboard";
-import { BackIcon } from "@/components/icons";
-import { FOOTER_BUTTON, FooterPlus } from "@/components/sidebar/footer";
-import { cn } from "@/utils/cn";
-import { strings } from "@/strings";
-import { LIBRARY_RAIL, type LibraryMotion, listShift, railShift, sidebarShift } from "./motion";
-import { useProfiles, useSpaces } from "@/state/library";
-import { useSpace } from "@/state/space";
 import { analytics } from "@/ipc/analytics";
 import { hasApp } from "@/ipc/app";
 import { settings } from "@/ipc/settings";
-import { type Section, SectionList } from "./sections";
-import { CreateDialog } from "./profile-dialogs";
-import { DefaultBrowserCard } from "./default-browser";
-import { FilterBar, FilterButton, useDownloadsFilter } from "@/components/downloads/filter";
+import { useProfiles, useSpaces } from "@/state/library";
+import { useSpace } from "@/state/space";
+import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 import { hasNativeWindowButtons } from "@/utils/platform";
+import { DefaultBrowserCard } from "./default-browser";
+import { LIBRARY_RAIL, type LibraryMotion, listShift, railShift, sidebarShift } from "./motion";
+import { CreateDialog } from "./profile-dialogs";
+import { type Section, SectionList } from "./sections";
 
 /** Each section, with what its search field says and, where the Library makes one, its New button. */
 const sections: { id: Section; name: string; icon: Icon; search: string; create?: string }[] = [

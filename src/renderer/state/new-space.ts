@@ -2,8 +2,8 @@
 // far, which the window is drawn with, and making it.
 
 import { useMemo, useState } from "react";
+import { DEFAULT_ICON } from "@/components/space/space-icon";
 import { appWindow, type ProfileEntry, type SpaceTheme, spaces } from "@/ipc";
-import { DEFAULT_ICON } from "@/components/space-icon";
 import { defaultTheme } from "@/utils/theme";
 import type { SpaceSlide } from "./space-slide";
 

@@ -2,7 +2,7 @@
 // Started goes on, as Return does.
 
 import { motion } from "motion/react";
-import { WrenMark } from "@/components/icons";
+import { WrenMark } from "@/components/icons/icons";
 import { useAnswerKeys } from "@/components/ui/answer-keys";
 import { GoButton } from "@/pages/onboarding/go-button";
 import { EASE, rise } from "@/pages/onboarding/rise";

@@ -9,6 +9,14 @@
 import { Check, Ellipsis, Link, Lock, Pin, Plus, Puzzle, RotateCw, Shield, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { InsecureIcon, PageInfoIcon } from "@/components/icons/icons";
+import { type SidePanelId, sidePanels } from "@/components/tab-view/side-panel";
+import { Anchor } from "@/components/ui/anchor";
+import { Button } from "@/components/ui/button";
+import { Glyph, type Icon } from "@/components/ui/glyph";
+import { Popover } from "@/components/ui/popover";
+import { press } from "@/components/ui/press";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   browser,
   type ExtensionAction,
@@ -21,23 +29,15 @@ import {
   site,
   type SitePermission
 } from "@/ipc";
-import { Anchor } from "@/components/ui/anchor";
-import { Button } from "@/components/ui/button";
-import { Glyph, type Icon } from "@/components/ui/glyph";
-import { Popover } from "@/components/ui/popover";
-import { press } from "@/components/ui/press";
-import { Tooltip } from "@/components/ui/tooltip";
-import { isNewTab } from "@/utils/url";
-import { InsecureIcon, PageInfoIcon } from "@/components/icons";
-import { type SidePanelId, sidePanels } from "@/components/side-panel";
 import { usePermissionPrompt, useShowing, useSidePanel, useSite } from "@/state/browser";
 import type { Tab } from "@/state/space";
-import { cn } from "@/utils/cn";
-import { EASE_LEAVE, scaleTo } from "@/utils/motion";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
+import { logFailure } from "@/utils/log";
+import { EASE_LEAVE, scaleTo } from "@/utils/motion";
+import { isNewTab } from "@/utils/url";
 import { permissionIcon } from "./permission-icons";
 import { PermissionPromptContent } from "./permission-prompt";
-import { logFailure } from "@/utils/log";
 
 /** Where the Extensions section's add button goes. */
 const STORE = "https://chromewebstore.google.com";

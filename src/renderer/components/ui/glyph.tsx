@@ -1,5 +1,5 @@
-// Icons drawn in lines, Lucide's and Wren's own (components/icons.tsx), at
-// the weight the system draws its symbols: one weight for every icon of a
+// Icons drawn in lines, Lucide's and Wren's own (components/icons/icons.tsx),
+// at the weight the system draws its symbols: one weight for every icon of a
 // size, so that icons side by side never differ in weight by accident. Draw
 // a Lucide icon with Glyph, or with glyphStroke where something else draws
 // it, as Button does.

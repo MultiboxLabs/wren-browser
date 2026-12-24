@@ -11,7 +11,7 @@
 // with a peek open has its mark there already.
 
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
-import { Favicon } from "@/components/favicon";
+import { Favicon } from "@/components/icons/favicon";
 import { usePeekOf, useTab } from "@/state/browser";
 import type { TabItem } from "@/state/items";
 import { cn } from "@/utils/cn";

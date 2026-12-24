@@ -6,14 +6,14 @@
 // its description.
 
 import { type ReactNode, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { TextField } from "@/components/ui/text-field";
 import type { NewSpace, SpaceEntry, SpaceTheme } from "@/ipc";
 import { strings } from "@/strings";
 import { IconPopover, ThemePopover } from "./space-fields";
 import { SpaceIcon } from "./space-icon";
 import { ThemeSwatch } from "./theme-swatch";
-import { Button } from "./ui/button";
-import { Dialog } from "./ui/dialog";
-import { TextField } from "./ui/text-field";
 
 type DialogProps = {
   open: boolean;

@@ -3,7 +3,7 @@
 // with what is inside it cut out.
 
 import type { ReactNode } from "react";
-import { CUT, TileIcon, type TONES } from "@/components/tile-icon";
+import { CUT, TileIcon, type TONES } from "@/components/icons/tile-icon";
 import type { Thing } from "@/ipc";
 
 const GLYPHS: Record<Thing, { tone: keyof typeof TONES; draw: (id: string) => ReactNode }> = {

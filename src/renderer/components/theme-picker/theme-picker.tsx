@@ -11,19 +11,19 @@
 // being one step.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ThemeSwatch } from "@/components/space/theme-swatch";
 import type { SpaceTheme } from "@/ipc";
 import { cn } from "@/utils/cn";
+import { isMac } from "@/utils/platform";
 import { modifiersOf } from "@/utils/shortcut";
 import { contentScheme } from "@/utils/theme";
 import { type Doc, editorFor } from "@/utils/theme-pad";
 import { pageOf } from "@/utils/theme-presets";
-import { ThemeSwatch } from "@/components/theme-swatch";
 import { ColorPad } from "./color-pad";
 import { IntensitySlider } from "./intensity-slider";
 import { NoiseDial } from "./noise-dial";
 import { pickerPalette } from "./palette";
 import { PresetRow } from "./preset-row";
-import { isMac } from "@/utils/platform";
 
 export function ThemePicker({
   value,

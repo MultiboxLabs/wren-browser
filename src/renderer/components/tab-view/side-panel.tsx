@@ -3,13 +3,13 @@
 
 import { BookOpen, Bookmark, ChevronDown, Glasses, PanelRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { strings } from "@/strings";
-import { Button } from "./ui/button";
-import { Menu } from "./ui/menu";
-import { ResizeHandle } from "./ui/resize-handle";
+import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
+import { Menu } from "@/components/ui/menu";
+import { ResizeHandle } from "@/components/ui/resize-handle";
 import { iconUrl, sidePanel, type SidePanelState } from "@/ipc";
 import { useWindowMargins } from "@/state/margins";
-import { Glyph } from "@/components/ui/glyph";
+import { strings } from "@/strings";
 
 /** The panels the menu offers, by Chromium's names for them. */
 export const sidePanels = [

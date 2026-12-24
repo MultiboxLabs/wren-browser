@@ -5,7 +5,7 @@
 // It is no panel over the page. It is on the window itself, as the fixed bar
 // is, and the cards make way for it with their own shadows and corners. Their
 // pages go down with them at the size they have, clipped at the bottom, so
-// Chromium never lays them out again (card.css).
+// Chromium never lays them out again (tab-view/card.css).
 
 import { animate, type MotionValue, useMotionValue, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useMemo, useState } from "react";

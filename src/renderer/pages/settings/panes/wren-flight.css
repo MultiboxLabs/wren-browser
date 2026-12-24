@@ -163,7 +163,7 @@
 
 /* At each turn the bird faces away from us or towards us. Both poses
    are symmetrical about x = 301, so the profile can change sides here.
-   The paths follow the commands in wrenShapes (components/icons.tsx)
+   The paths follow the commands in wrenShapes (components/icons/icons.tsx)
    so Chromium can draw the frames between poses. The tail opens into
    the wings behind the body. The near wing becomes the tail or beak. */
 @keyframes wren-round {

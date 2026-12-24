@@ -1,7 +1,7 @@
 // The bar Wren draws across a browser window's top, where the platform has no
 // window buttons of its own to put in the sidebar, and whether it hides, as
 // Auto-Hide Window Top Bar in Settings says (db/settings.rs,
-// components/window-caption.tsx).
+// components/window/window-caption.tsx).
 
 import { createContext, useContext } from "react";
 import { hasNativeWindowButtons } from "@/utils/platform";

@@ -17,12 +17,12 @@ import {
   Zap
 } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
-import { iconUrl, type OmniboxTarget, Suggestion, SuggestionKind } from "@/ipc";
-import { Favicon } from "@/components/favicon";
+import { Favicon } from "@/components/icons/favicon";
 import { Glyph } from "@/components/ui/glyph";
+import { iconUrl, type OmniboxTarget, Suggestion, SuggestionKind } from "@/ipc";
 import { strings } from "@/strings";
-import { isOpenTab, type OmniboxItem, type OpenHow, openHowOf, switchesToTab } from "./items";
 import { cn } from "@/utils/cn";
+import { isOpenTab, type OmniboxItem, type OpenHow, openHowOf, switchesToTab } from "./items";
 
 export function OmniboxRow({
   item,

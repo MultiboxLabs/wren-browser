@@ -6,9 +6,9 @@
 // another space or the Library, it leaves the theme as it was.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { SpaceEntry } from "@/ipc";
-import { ThemePopover } from "@/components/space-fields";
+import { ThemePopover } from "@/components/space/space-fields";
 import { PickerAnswers } from "@/components/theme-picker/answers";
+import type { SpaceEntry } from "@/ipc";
 import { useSpace } from "@/state/space";
 import { logFailure } from "@/utils/log";
 

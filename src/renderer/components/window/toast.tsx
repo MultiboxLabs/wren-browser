@@ -6,8 +6,8 @@
 
 import { CircleAlert, CircleCheck, Glasses, Image, Link, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
-import { Glyph, type Icon } from "./ui/glyph";
-import { Toast as ToastView } from "./ui/toast";
+import { Glyph, type Icon } from "@/components/ui/glyph";
+import { Toast as ToastView } from "@/components/ui/toast";
 import { iconUrl, type Toast, toast as toasts } from "@/ipc";
 import { useToastShown } from "@/state/browser";
 import { cn } from "@/utils/cn";

@@ -5,9 +5,9 @@
 import { ChevronDown, Plus } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useRef, useState } from "react";
-import { DownIcon } from "@/components/icons";
+import { DownIcon } from "@/components/icons/icons";
 import type { OmniboxState } from "@/components/omnibox/shown";
-import { SpaceIcon } from "@/components/space-icon";
+import { SpaceIcon } from "@/components/space/space-icon";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { browser } from "@/ipc";

@@ -16,25 +16,25 @@
 // own size, clipped, and the dragged tab's half is drawn beside it.
 
 import { type CSSProperties, memo, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { strings } from "@/strings";
-import { PageAddressBar } from "./address/page-bar";
-import { FindBar } from "./find-bar";
-import { LinkStatus } from "./link-status";
-import { LoadingBar } from "./loading-bar";
-import { LoadingLine } from "./loading-line";
-import { useClosingPeek } from "./peek/closing";
-import { PEEK_FRAME, PeekCover } from "./peek/peek";
-import { DropHalf, type HalfOf, SplitDrop, useSplitPreview } from "./split-drop";
-import { keptPage, useDropFrame } from "./split-drop-frame";
-import { Button } from "./ui/button";
-import { ResizeHandle } from "./ui/resize-handle";
+import { PageAddressBar } from "@/components/address/page-bar";
+import { useClosingPeek } from "@/components/peek/closing";
+import { PEEK_FRAME, PeekCover } from "@/components/peek/peek";
+import { Button } from "@/components/ui/button";
+import { ResizeHandle } from "@/components/ui/resize-handle";
 import { appWindow, browser, type BrowserTab, hasApp, type Peek, type SplitSide, splits, type TabSplit } from "@/ipc";
 import { useAddressBar, useMatchPageColour } from "@/state/address-bar";
 import { useTab, useWindowPeeks, useWindowSplits, useWindowTabIds } from "@/state/browser";
 import { useWindowMargins } from "@/state/margins";
 import { useTopColour } from "@/state/top-colour";
+import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
+import { FindBar } from "./find-bar";
+import { LinkStatus } from "./link-status";
+import { LoadingBar } from "./loading-bar";
+import { LoadingLine } from "./loading-line";
+import { DropHalf, type HalfOf, SplitDrop, useSplitPreview } from "./split-drop";
+import { keptPage, useDropFrame } from "./split-drop-frame";
 
 /** An edge of a card that meets another card, whose corners are square (card.css). */
 type Edge = "left" | "right" | "top" | "bottom";

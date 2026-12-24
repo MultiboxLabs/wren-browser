@@ -2,7 +2,7 @@
 // the flight. The bird's animations also send animationend events.
 
 import { useState } from "react";
-import { WrenTile } from "@/components/tile-icon";
+import { WrenTile } from "@/components/icons/tile-icon";
 import { Button } from "@/components/ui/button";
 import { strings } from "@/strings";
 import "./wren-flight.css";

@@ -1,15 +1,15 @@
 // wren://design, in a tab: Wren's controls, colours, type and corners, laid
 // out on the window as a space's theme draws it, for working on how they
 // look. The theme is picked here, with the picker the Library's spaces use
-// (components/space-fields.tsx), and nothing the page picks reaches a space.
-// The samples are in samples.tsx.
+// (components/space/space-fields.tsx), and nothing the page picks reaches a
+// space. The samples are in samples.tsx.
 
 import { useMemo, useState } from "react";
-import type { SpaceTheme } from "@/ipc";
-import { ThemePopover } from "@/components/space-fields";
-import { ThemeLayers, ThemeSwatch } from "@/components/theme-swatch";
+import { ThemePopover } from "@/components/space/space-fields";
+import { ThemeLayers, ThemeSwatch } from "@/components/space/theme-swatch";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import type { SpaceTheme } from "@/ipc";
 import { NEW_SPACE, personal, type Space } from "@/state/space";
 import { useWindowTheme } from "@/state/window";
 import { useWindowAspect } from "@/utils/aspect";

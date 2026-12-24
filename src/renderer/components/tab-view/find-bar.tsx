@@ -10,10 +10,10 @@
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { strings } from "@/strings";
-import { Button } from "./ui/button";
+import { Button } from "@/components/ui/button";
 import { find } from "@/ipc";
 import { type FindState, useFind } from "@/state/find";
+import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { EASE_OUT_QUAD } from "@/utils/motion";
 import { modifiersOf } from "@/utils/shortcut";

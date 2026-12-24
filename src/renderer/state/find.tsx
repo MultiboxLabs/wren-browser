@@ -1,6 +1,6 @@
 // The find open in the window's active tab, and how it was last opened.
 // Chromium finds and decides when a find opens and ends (ipc/find.ts); the
-// find bar (components/find-bar.tsx) draws it. BrowserProvider
+// find bar (components/tab-view/find-bar.tsx) draws it. BrowserProvider
 // (browser.tsx) provides it, apart from the tabs, so a change to the tabs
 // doesn't draw the bar again, nor a find the sidebar.
 

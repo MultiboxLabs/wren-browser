@@ -110,7 +110,7 @@
 }
 
 /* The cards make way for the caption bar that hides by itself
-   (auto-hide-caption.ts). `--page-lowered`, on the page's box
+   (window/auto-hide-caption.ts). `--page-lowered`, on the page's box
    (pages/ui/app.tsx), is how far down it puts their tops. A tab's slot keeps
    its place and lowers its card by `--card-down`, which is less by how far
    down in the box the slot is already (`--slot-top`: a peek's, or the lower

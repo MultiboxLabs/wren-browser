@@ -11,25 +11,25 @@
 
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useMemo, useState } from "react";
-import { hasApp, onboarding, onboardingMigrate, type SpaceTheme } from "@/ipc";
-import { SpaceBackground } from "@/components/space-background";
-import { DEFAULT_ICON } from "@/components/space-icon";
+import { SpaceBackground } from "@/components/space/space-background";
+import { DEFAULT_ICON } from "@/components/space/space-icon";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { onTitleBarContextMenu, WindowControls } from "@/components/window-controls";
+import { onTitleBarContextMenu, WindowControls } from "@/components/window/window-controls";
+import { hasApp, onboarding, onboardingMigrate, type SpaceTheme } from "@/ipc";
 import { type MigrateState, useMigrate } from "@/state/migrate";
 import { NEW_SPACE, neutralSpace, personal, type Space } from "@/state/space";
 import { useShowWindow, useSystemScheme, useWindowTheme } from "@/state/window";
 import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme";
 import type { Choices, Step } from "./step";
-import { GetStarted } from "./steps/get-started";
-import { Import } from "./steps/import";
-import { Bring } from "./steps/bring";
-import { Migrating } from "./steps/migrating";
-import { Icon } from "./steps/icon";
-import { Colour } from "./steps/colour";
 import { AdBlock } from "./steps/ad-block";
-import { PasswordManager } from "./steps/password-manager";
+import { Bring } from "./steps/bring";
+import { Colour } from "./steps/colour";
 import { DefaultBrowser } from "./steps/default-browser";
+import { GetStarted } from "./steps/get-started";
+import { Icon } from "./steps/icon";
+import { Import } from "./steps/import";
+import { Migrating } from "./steps/migrating";
+import { PasswordManager } from "./steps/password-manager";
 
 // What comes over, and its run, only from a browser.
 const importing = ({ importFrom }: Choices) => !!importFrom;

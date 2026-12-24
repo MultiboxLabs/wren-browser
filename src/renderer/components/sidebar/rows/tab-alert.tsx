@@ -6,14 +6,14 @@
 // tab whose sound another alert hides here.
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { CameraIcon, CaptureIcon, MicrophoneIcon, ScreenShareIcon, SoundIcon } from "@/components/icons";
+import { CameraIcon, CaptureIcon, MicrophoneIcon, ScreenShareIcon, SoundIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { browser } from "@/ipc";
 import type { Tab } from "@/state/space";
+import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
-import { strings } from "@/strings";
 import { CONTROL_IN, CONTROL_OUT, TILE_IN, TILE_OUT } from "./row-motion";
 import { ROW_CONTENT_GAP, ROW_END_MARK } from "./rows";
 

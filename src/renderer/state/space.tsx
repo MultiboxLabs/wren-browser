@@ -19,6 +19,7 @@ import {
   useMemo,
   useState
 } from "react";
+import { DEFAULT_ICON, OFF_THE_RECORD_ICON, PROFILE_ICON } from "@/components/space/space-icon";
 import {
   appWindow,
   follow,
@@ -31,9 +32,8 @@ import {
   type WindowProfile,
   type WindowSpace
 } from "@/ipc";
-import { DEFAULT_ICON, OFF_THE_RECORD_ICON, PROFILE_ICON } from "@/components/space-icon";
-import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme";
 import { strings } from "@/strings";
+import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme";
 import { useProfiles, useSpaces } from "./library";
 import { NO_PROFILE_COLOR, type NewSpaceState, type SpaceDraft, useNewSpace } from "./new-space";
 import { type SpaceSlide, useSpaceSlide } from "./space-slide";
@@ -67,7 +67,7 @@ export type Space = {
   name: string;
   /** `lucide:` and an icon's name, or an emoji. */
   icon: string;
-  /** What the window is drawn with while the space is shown (components/space-background.tsx). */
+  /** What the window is drawn with while the space is shown (components/space/space-background.tsx). */
   theme: SpaceTheme;
   /**
    * The theme's primary colour, which the text and fills are made from:

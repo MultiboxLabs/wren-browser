@@ -4,8 +4,8 @@
 // and turns it on or off in every profile (onboarding.rs).
 
 import { useState } from "react";
+import { KeyIcon, NoKeyIcon } from "@/components/icons/option-icons";
 import { Choice } from "@/pages/onboarding/choice";
-import { KeyIcon, NoKeyIcon } from "@/components/option-icons";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";

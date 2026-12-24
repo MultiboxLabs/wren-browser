@@ -2,7 +2,7 @@
 // with its icon (pane-icons.tsx), its name, what it shows (panes/), and the
 // names, descriptions and choices that the sidebar searches.
 
-import { KeyIcon, ShieldIcon } from "@/components/option-icons";
+import { KeyIcon, ShieldIcon } from "@/components/icons/option-icons";
 import type { Channel } from "@/ipc";
 import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions, updateChannels } from "@/state/settings";
 import { preferenceOptions, SHORTCUT_GROUPS } from "@/state/shortcuts";

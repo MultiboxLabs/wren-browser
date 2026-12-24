@@ -19,9 +19,9 @@
 
 import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { WrenMark } from "@/components/icons";
+import { WrenMark } from "@/components/icons/icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { onTitleBarContextMenu, WindowControls } from "@/components/window-controls";
+import { onTitleBarContextMenu, WindowControls } from "@/components/window/window-controls";
 import { appWindow, hasApp } from "@/ipc";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";

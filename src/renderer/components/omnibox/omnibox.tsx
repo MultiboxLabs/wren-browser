@@ -11,16 +11,16 @@
 import { Search, X } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import type { OmniboxTarget } from "@/ipc";
-import { Favicon } from "@/components/favicon";
+import { Favicon } from "@/components/icons/favicon";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
+import type { OmniboxTarget } from "@/ipc";
+import { useBrowser } from "@/state/browser";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
 import { useOmniboxField } from "./field";
 import type { OmniboxTabs } from "./items";
 import { OmniboxIcon, OmniboxRow } from "./row";
-import { useBrowser } from "@/state/browser";
-import { cn } from "@/utils/cn";
 
 /**
  * Where the omnibox is: at the address field's top left; without it in

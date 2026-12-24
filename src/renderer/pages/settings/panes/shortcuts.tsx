@@ -10,7 +10,7 @@
 
 import { Globe, RotateCcw } from "lucide-react";
 import { type ReactElement, useState } from "react";
-import { WrenMark } from "@/components/icons";
+import { WrenMark } from "@/components/icons/icons";
 import { PaneToolbar } from "@/components/settings/frame";
 import { Group, Row } from "@/components/settings/group";
 import { ShortcutField } from "@/components/settings/shortcut-field";
@@ -34,8 +34,8 @@ import {
 } from "@/state/shortcuts";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
-import { formatKeys, formatModifiers } from "@/utils/shortcut";
 import { logFailure } from "@/utils/log";
+import { formatKeys, formatModifiers } from "@/utils/shortcut";
 
 /** The size of the icons at a row's end, the globe's and the wren's alike. */
 const ICON = 14;

@@ -2,9 +2,9 @@
 // `lucide:<name>`, or an emoji. A window on a profile draws one of its own.
 
 import { CircleUserRound, HatGlasses } from "lucide-react";
-import { DotIcon } from "./icons";
-import { SPACE_GLYPHS } from "./icon-picker/catalog";
-import { Glyph, type Icon } from "./ui/glyph";
+import { SPACE_GLYPHS } from "@/components/icon-picker/catalog";
+import { DotIcon } from "@/components/icons/icons";
+import { Glyph, type Icon } from "@/components/ui/glyph";
 
 const PREFIX = "lucide:";
 

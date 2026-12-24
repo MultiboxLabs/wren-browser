@@ -6,12 +6,11 @@
 
 import { motion, useTransform } from "motion/react";
 import type { MouseEvent } from "react";
-import { hasApp, menu } from "@/ipc";
 import { Navigation } from "@/components/address/navigation";
-import { SidebarIcon, WrenMark } from "@/components/icons";
+import { SidebarIcon, WrenMark } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button";
 import { useHoldUntil } from "@/components/ui/hold";
-import { onTitleBarContextMenu, WindowControls } from "@/components/window-controls";
+import { hasApp, menu } from "@/ipc";
 import { useAddressBar } from "@/state/address-bar";
 import { useTab, useTabShape } from "@/state/browser";
 import { useShortcut } from "@/state/shortcuts";
@@ -19,6 +18,7 @@ import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 import { withKeys } from "@/utils/shortcut";
 import { type AutoHideCaption, CAPTION_HEIGHT } from "./auto-hide-caption";
+import { onTitleBarContextMenu, WindowControls } from "./window-controls";
 
 // WinUI 3 caption strip (40px, matching Wren's original header row): 28px
 // buttons with equal 6px top, left, and bottom margins, with full-height

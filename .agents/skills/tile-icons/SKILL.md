@@ -1,15 +1,15 @@
 ---
 name: tile-icons
-description: Draw an icon of Wren's own the way macOS System Settings draws its icons, as a white filled glyph on a rounded, lit tile of colour (TileIcon, src/renderer/components/tile-icon.tsx). Use when a UI needs an icon for something that is no app's but sits among app icons or reads as a setting or an option, such as an option of a setup step, a settings row or a choice card. Also use when the user asks for "those tile icons", "settings-style icons" or an icon drawn by hand instead of Lucide.
+description: Draw an icon of Wren's own the way macOS System Settings draws its icons, as a white filled glyph on a rounded, lit tile of colour (TileIcon, src/renderer/components/icons/tile-icon.tsx). Use when a UI needs an icon for something that is no app's but sits among app icons or reads as a setting or an option, such as an option of a setup step, a settings row or a choice card. Also use when the user asks for "those tile icons", "settings-style icons" or an icon drawn by hand instead of Lucide.
 ---
 
 # Tile icons
 
 An icon that stands for an option, a setting or a feature beside real app icons must look like the platform's, not like a web icon set. Lucide's stroked glyphs read as web. A tile icon reads as macOS's own: a filled white glyph on a rounded square of colour, lit from above, with a hairline of light round its top edge and a soft shadow.
 
-`TileIcon` in `src/renderer/components/tile-icon.tsx` already draws the tile, with its shape, gradient, edge and shadow. What you draw for each icon is the glyph, by hand, as SVG. To see the icons drawn so far, search the renderer for `TileIcon`.
+`TileIcon` in `src/renderer/components/icons/tile-icon.tsx` already draws the tile, with its shape, gradient, edge and shadow. What you draw for each icon is the glyph, by hand, as SVG. To see the icons drawn so far, search the renderer for `TileIcon`.
 
-Use a tile icon where an app's icon or a System Settings icon would sit, and keep Lucide for toolbar and menu glyphs. A glyph drawn by these rules without its tile, in the text's colour, stands in for a site's icon. Chromium's own pages get theirs this way, in `src/renderer/components/page-icon.tsx`.
+Use a tile icon where an app's icon or a System Settings icon would sit, and keep Lucide for toolbar and menu glyphs. A glyph drawn by these rules without its tile, in the text's colour, stands in for a site's icon. Chromium's own pages get theirs this way, in `src/renderer/components/icons/page-icon.tsx`.
 
 ## Drawing one
 

@@ -5,7 +5,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
-import { ChevronsUpDownIcon } from "@/components/icons";
+import { ChevronsUpDownIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";

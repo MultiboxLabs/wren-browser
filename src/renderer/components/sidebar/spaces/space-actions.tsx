@@ -7,8 +7,8 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { RenamePopover } from "@/components/sidebar/rename-popover";
-import { useDeleteSpace } from "@/components/space-dialogs";
-import { IconPopover } from "@/components/space-fields";
+import { useDeleteSpace } from "@/components/space/space-dialogs";
+import { IconPopover } from "@/components/space/space-fields";
 import { useHoldUntil } from "@/components/ui/hold";
 import { type NewSpace, type SpaceEntry, spaces } from "@/ipc";
 import { strings } from "@/strings";

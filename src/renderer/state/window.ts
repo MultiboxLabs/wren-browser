@@ -172,8 +172,8 @@ function useThemedWindow(space: Space, scheme: "light" | "dark", toward: Space |
  * and tooltips too: the space's colour (`--space-own`, which index.css mixes
  * with `toward`'s, `--space-to`, into `--space`), the scheme, whether the
  * window is in use, and whether it is full screen. The colour tweens as the
- * background's colours do (components/space-background.css), as `themeKey`
- * changes.
+ * background's colours do (components/space/space-background.css), as
+ * `themeKey` changes.
  */
 function useRootTheme(space: Space, scheme: "light" | "dark", toward: Space | null) {
   const active = useWindowActive();

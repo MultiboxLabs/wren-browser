@@ -13,16 +13,16 @@
 // tab stays.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Favicon } from "@/components/icons/favicon";
 import { browser, hasApp, previewUrl, tabSwitcher } from "@/ipc";
 import type { BrowserTab, TabSplit } from "@/ipc";
 import { useBrowser, useTabShape } from "@/state/browser";
 import { useWindowActive } from "@/state/window";
-import { cn } from "@/utils/cn";
-import { host } from "@/utils/url";
-import { Favicon } from "@/components/favicon";
 import { strings } from "@/strings";
-import { useRecentTabs } from "./recent";
+import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
+import { host } from "@/utils/url";
+import { useRecentTabs } from "./recent";
 
 // How long the modifier is held before the switcher shows.
 const SHOW_AFTER = 150;

@@ -11,18 +11,18 @@
 
 import { Search } from "lucide-react";
 import { type CSSProperties, useRef } from "react";
-import { browser, type BrowserTab } from "@/ipc";
-import { CloseIcon } from "@/components/icons";
+import { CloseIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
+import { browser, type BrowserTab } from "@/ipc";
 import { useExtensionActions, useShowing } from "@/state/browser";
-import { inkOn } from "@/utils/ink";
-import { address, isNewTab } from "@/utils/url";
 import { strings } from "@/strings";
+import { inkOn } from "@/utils/ink";
+import { logFailure } from "@/utils/log";
+import { address, isNewTab } from "@/utils/url";
 import { PinnedAction } from "./field";
 import { Navigation } from "./navigation";
 import { PageInfoButton } from "./page-info";
-import { logFailure } from "@/utils/log";
 
 export function PageAddressBar({
   tab,

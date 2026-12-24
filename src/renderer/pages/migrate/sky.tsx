@@ -11,13 +11,13 @@
 
 import { motion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
-import { WrenMark } from "@/components/icons";
-import { WrenTile } from "@/components/tile-icon";
-import type { MigrateSource } from "@/ipc";
-import { EASE_SLIDE } from "@/utils/motion";
-import { strings } from "@/strings";
-import { CloudSea } from "./cloud-sea";
+import { WrenMark } from "@/components/icons/icons";
+import { WrenTile } from "@/components/icons/tile-icon";
 import { SourceIcon } from "@/components/migrate/source-icon";
+import type { MigrateSource } from "@/ipc";
+import { strings } from "@/strings";
+import { EASE_SLIDE } from "@/utils/motion";
+import { CloudSea } from "./cloud-sea";
 
 /** Where the wren is: waiting, a share of the way, or landed. */
 export type Flight = "waiting" | number | "landed";

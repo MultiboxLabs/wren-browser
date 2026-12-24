@@ -17,16 +17,16 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Faint, FaintEmojiFilter } from "@/components/faint";
 import { useSpaceDrop } from "@/components/sidebar/drag/space-drop";
 import { FOOTER_BUTTON } from "@/components/sidebar/footer";
-import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/components/space-icon";
+import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/components/space/space-icon";
 import { Button } from "@/components/ui/button";
 import type { SpaceEntry } from "@/ipc";
 import { useSpace } from "@/state/space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { EASE_SLIDE, scaleTo } from "@/utils/motion";
+import { Faint, FaintEmojiFilter } from "./faint";
 import { useSpaceActions } from "./space-actions";
 import { fit, GAP } from "./space-fit";
 import { useSpaceReorder } from "./space-reorder";

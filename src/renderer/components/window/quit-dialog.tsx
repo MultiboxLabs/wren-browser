@@ -7,10 +7,10 @@
 // and hides it.
 
 import { useEffect, useRef, useState } from "react";
-import { strings } from "@/strings";
-import { WrenMark } from "./icons";
-import { Dialog } from "./ui/dialog";
+import { WrenMark } from "@/components/icons/icons";
+import { Dialog } from "@/components/ui/dialog";
 import { hasApp, quit, type QuitAnswer, type QuitShown } from "@/ipc";
+import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 
 export function QuitDialog() {

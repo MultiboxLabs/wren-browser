@@ -26,7 +26,7 @@ type RowText = {
   label: string;
   /** What it does, under its name. */
   description?: string;
-  /** A tile icon (components/tile-icon.tsx) before its name. */
+  /** A tile icon (components/icons/tile-icon.tsx) before its name. */
   icon?: ReactNode;
 };
 
