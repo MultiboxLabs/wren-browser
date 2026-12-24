@@ -26,6 +26,10 @@ export const SCENARIOS = [
   {
     name: "window",
     description: "Maximising and restoring the window, and what the app says of it"
+  },
+  {
+    name: "layouts",
+    description: "Switching Layout Mode with no page reloaded, and a stack's rows, widths and margins"
   }
 ] as const;
 

@@ -10,6 +10,7 @@ import { hasHeard, shieldFromPointer, until } from "./dragging";
 import { type E2EScenario, type E2EStep, everyTabHasRow, noPinOpenTwice, resetWindow } from "./harness";
 import { HearsSpaces } from "./hears";
 import { downloadsScenario } from "./scenarios/downloads";
+import { layoutsScenario } from "./scenarios/layouts";
 import { omniboxFindScenario } from "./scenarios/omnibox-find";
 import { peeksScenario } from "./scenarios/peeks";
 import { sidebarDragsScenario } from "./scenarios/sidebar-drags";
@@ -25,7 +26,8 @@ const REGISTRY: Record<ScenarioName, E2EScenario> = {
   spaces: spacesScenario,
   "omnibox-find": omniboxFindScenario,
   downloads: downloadsScenario,
-  window: windowScenario
+  window: windowScenario,
+  layouts: layoutsScenario
 };
 
 /** Inside the BrowserProvider, whose tabs the run reads. */
