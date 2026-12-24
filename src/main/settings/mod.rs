@@ -40,6 +40,9 @@ pub fn update(state: &State, change: SettingsChange) -> Result<Settings, String>
                 filling::set(state, mt, filler, on);
             }
         }
+        if change.layout_mode.is_some() {
+            menus::update_front_menu(state, mt);
+        }
     }
     state.analytics.set_on(settings.share_usage_data);
     for (setting, value) in changed(&change) {
@@ -131,11 +134,10 @@ pub fn open_link(state: &Rc<State>, mt: MainThread, link: Link) {
 /// (the main menu's Toggle Address Bar), and tells every window. In a stack
 /// it is always atop the page, and the choice is left as it is.
 pub fn toggle_address_bar(state: &State) -> Result<(), String> {
-    let settings = state.db.settings()?;
-    if settings.layout_mode == LayoutMode::Stack {
+    if state.db.layout_mode() == LayoutMode::Stack {
         return Ok(());
     }
-    let address_bar = match settings.address_bar {
+    let address_bar = match state.db.settings()?.address_bar {
         AddressBar::Sidebar => AddressBar::Top,
         AddressBar::Top => AddressBar::Sidebar,
     };

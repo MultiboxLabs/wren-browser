@@ -51,15 +51,16 @@ export type OmniboxQuery = {
 
 /**
  * Where the omnibox opens what is chosen: in a new tab, as New Tab (⌘T)
- * asks, or in the active tab, as Open Command Bar (⌘L) does.
+ * asks, in one in a row of its own, as the plus of a stack's strip does, or in
+ * the active tab, as Open Command Bar (⌘L) does.
  */
-export type OmniboxTarget = "new-tab" | "current";
+export type OmniboxTarget = "new-tab" | "new-row" | "current";
 
-/** How a suggestion opens: in the active tab, a new one (shown, or behind the active one), a new window, or by switching to the tab that has it. */
-export type OpenDisposition = "current" | "new-tab" | "background-tab" | "new-window" | "switch";
+/** How a suggestion opens: in the active tab, a new one (shown, or behind the active one), a new one in a row of its own, a new window, or by switching to the tab that has it. */
+export type OpenDisposition = "current" | "new-tab" | "new-row" | "background-tab" | "new-window" | "switch";
 
-/** How a bang opens: in the active tab, or a new one (shown, or behind the active one). */
-export type BangDisposition = "current" | "new-tab" | "background-tab";
+/** How a bang opens: in the active tab, or a new one (shown, or behind the active one, or in a row of its own). */
+export type BangDisposition = "current" | "new-tab" | "new-row" | "background-tab";
 
 /** Chromium's pages show on the app's scheme, as typed text goes to Chromium with theirs. */
 const shown = (suggestions: Suggestions): Suggestions => ({

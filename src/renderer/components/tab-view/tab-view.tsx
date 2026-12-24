@@ -11,12 +11,19 @@
 // tabs behind it stay darkened, so a peek switched back to shows as it was.
 // A peek that has just closed stays until the picture of its last frame
 // comes, which it goes back by (peek/closing.ts).
+// In a window laid out as a stack, the pages are on a canvas, in rows one above
+// another, a row's tabs side by side, a split's two as any others. It slides
+// and scrolls to the active one (canvas/canvas.ts).
 // A tab dragged from the sidebar to an edge of the page shows the split a
 // drop would make (split-drop.tsx): the page takes the other half, at its
 // own size, clipped, and the dragged tab's half is drawn beside it.
 
 import { type CSSProperties, memo, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { PageAddressBar } from "@/components/address/page-bar";
+import type { Canvas } from "@/components/canvas/canvas";
+import { type Column, columnStyle } from "@/components/canvas/layout";
+import { CanvasScrollbar } from "@/components/canvas/scrollbar";
 import { useClosingPeek } from "@/components/peek/closing";
 import { PEEK_FRAME, PeekCover } from "@/components/peek/peek";
 import { Button } from "@/components/ui/button";
@@ -54,6 +61,7 @@ export function TabView({
   active,
   split,
   peek,
+  canvas = null,
   fullScreen = false,
   bare = false,
   besidePanel = false,
@@ -66,6 +74,8 @@ export function TabView({
   split?: TabSplit;
   /** The active tab's peek, if it is one: the tab behind it is laid out, and it goes in front. */
   peek?: Peek;
+  /** Where the pages go in a window laid out as a stack; none in any other. */
+  canvas?: Canvas | null;
   fullScreen?: boolean;
   /** Edge to edge, with no card round it, and the line along its top to show its loading: a Mini Wren's. */
   bare?: boolean;
@@ -96,7 +106,9 @@ export function TabView({
   // on its way, kept here so it draws the peek going after it has closed.
   const peekCard = useRef<HTMLDivElement>(null);
   const peekCanvas = useRef<HTMLCanvasElement>(null);
-  const shownSplit = !fullScreen && !bare ? split : undefined;
+  // The row of the canvas that shows, whose split tabs are columns as the rest are.
+  const row = fullScreen ? null : (canvas?.row ?? null);
+  const shownSplit = !fullScreen && !bare && !row ? split : undefined;
   const closing = useClosingPeek(!fullScreen && !bare ? peek : undefined, windowTabIds, windowPeeks);
   const { peek: shownPeek, tabIds } = closing;
   // The split a tab dragged over the page would make with it.
@@ -133,18 +145,29 @@ export function TabView({
     // `isolate` keeps the peek's layers (`z-1` to `z-3`) ordered among the
     // tabs alone, under what is over the window, such as a download's badge.
     // A size container, whose size a page keeps in a half (split-drop-frame.ts).
-    <div ref={box} className="relative isolate flex min-h-0 min-w-0 flex-1 [container-type:size]">
+    <motion.div
+      ref={box}
+      style={fullScreen ? undefined : canvas?.style}
+      className="relative isolate flex min-h-0 min-w-0 flex-1 [container-type:size]"
+    >
       {/* Under the tabs, as the page's frame slides over it. */}
       <DropHalf preview={preview} halfOf={halfOf} layer="hole" />
       {tabIds.map((id) => {
         const inFront = id === shownPeek?.tab;
         const visible = fullScreen
           ? id === active
-          : inFront || (shownSplit ? id === shownSplit.first || id === shownSplit.second : id === laidOut);
+          : inFront ||
+            (row
+              ? canvas!.drawn.has(id)
+              : shownSplit
+                ? id === shownSplit.first || id === shownSplit.second
+                : id === laidOut);
         const inFullScreen = fullScreen && visible;
         // A peek's card, hidden too, but not a peek in full screen, which has the window.
         const asPeek = !inFullScreen && peekTabs.has(id);
-        const tabSplit = inFullScreen || asPeek ? undefined : splitByTab.get(id);
+        // Its place on the canvas, kept while hidden, so its page keeps its size.
+        const column = inFullScreen || asPeek ? undefined : canvas?.columns.get(id);
+        const tabSplit = inFullScreen || asPeek || column ? undefined : splitByTab.get(id);
         // The page a dragged tab would split with takes the half the tab doesn't.
         const dropped = preview?.tab === id && visible && !tabSplit ? droppedHalf(preview.side) : undefined;
         const previewHalf: Half | undefined = dropped && (dropped.half === "first" ? "second" : "first");
@@ -158,7 +181,9 @@ export function TabView({
         const bar = surface === "card" && setting === "top";
         const join =
           visible && surface === "card" && !margins
-            ? joinEdges(tabSplit?.side ?? previewHalf, stacked, besidePanel)
+            ? column
+              ? columnEdges(column, besidePanel)
+              : joinEdges(tabSplit?.side ?? previewHalf, stacked, besidePanel)
             : undefined;
         return (
           <TabSlot
@@ -166,7 +191,8 @@ export function TabView({
             id={id}
             hidden={!visible}
             inFront={inFront}
-            behindPeek={inFullScreen ? undefined : peekBehind.get(id)}
+            // A peek covers the whole canvas, and so every column of it drawn.
+            behindPeek={inFullScreen ? undefined : row && column && visible ? shownPeek?.tab : peekBehind.get(id)}
             frame={asPeek ? PEEK_FRAME : undefined}
             slotRef={inFront ? peekCard : undefined}
             active={visible && id === active}
@@ -174,6 +200,8 @@ export function TabView({
             bar={bar}
             tinted={bar && matchPageColour}
             join={join}
+            column={column}
+            outOfSight={row !== null && row.tabs.includes(id) && !canvas!.inSight.has(id)}
             splitSide={tabSplit?.side}
             splitStacked={stacked}
             splitRatio={ratio}
@@ -195,6 +223,7 @@ export function TabView({
           }}
         />
       )}
+      {canvas && row && !shownPeek && <CanvasScrollbar key={row.id} row={row} scrollTo={canvas.scrollTo} />}
       {/* Over the peek's card, under its buttons (peek/peek.css). */}
       <canvas ref={peekCanvas} aria-hidden className="no-drag pointer-events-none absolute inset-0 z-2 size-full" />
       {shownPeek && (
@@ -202,7 +231,7 @@ export function TabView({
           key={shownPeek.tab}
           peek={shownPeek}
           closed={closing.closed}
-          canSplit={!shownSplit}
+          canSplit={!split}
           join={boxJoin}
           card={peekCard}
           canvas={peekCanvas}
@@ -211,8 +240,8 @@ export function TabView({
       )}
       {/* While a tab is dragged from the sidebar, over the page it would
           split with: not a page already in a split, which has no third
-          side, nor a peek, nor one in full screen or a Mini Wren's. */}
-      {active !== null && !fullScreen && !bare && !shownSplit && !shownPeek && (
+          side, nor a canvas's, a peek, nor one in full screen or a Mini Wren's. */}
+      {active !== null && !fullScreen && !bare && !row && !shownSplit && !shownPeek && (
         <SplitDrop
           tab={active}
           shown={preview?.tab === active ? preview.side : null}
@@ -222,7 +251,7 @@ export function TabView({
       )}
       <DropHalf preview={preview} halfOf={halfOf} layer="card" />
       {active === null && <div className={cn("no-drag absolute inset-0", bare ? "bg-card" : "card empty")} />}
-    </div>
+    </motion.div>
   );
 }
 
@@ -309,6 +338,12 @@ function joinEdges(half: Half | undefined, stacked: boolean, besidePanel: boolea
   return edges.length > 0 ? edges.join(" ") : undefined;
 }
 
+// The same for a card on the canvas, which meets the columns beside it.
+function columnEdges({ before, after }: Column, besidePanel: boolean): string | undefined {
+  const edges: Edge[] = [...(before ? (["left"] as const) : []), ...(after || besidePanel ? (["right"] as const) : [])];
+  return edges.join(" ") || undefined;
+}
+
 // Whole-pixel placement for a side of a split; non-split tabs fill `inset-0`.
 function splitExtent(ratio: number) {
   return `round(nearest, calc((100% - ${DIVIDER}px) * ${ratio}), 1px)`;
@@ -393,6 +428,8 @@ const TabSlot = memo(function TabSlot({
   bar,
   tinted,
   join,
+  column,
+  outOfSight,
   splitSide,
   splitStacked,
   splitRatio,
@@ -418,6 +455,10 @@ const TabSlot = memo(function TabSlot({
   tinted: boolean;
   /** The card's edges that meet another card: the split's other side, or the side panel. */
   join?: string;
+  /** Its place on the canvas, in a window laid out as a stack. */
+  column?: Column;
+  /** It is drawn ahead, past the side of the canvas (card.css). */
+  outOfSight: boolean;
   splitSide?: Half;
   splitStacked: boolean;
   splitRatio?: number;
@@ -438,13 +479,18 @@ const TabSlot = memo(function TabSlot({
     splitSide !== undefined
   );
   const style =
-    (previewHalf ? halfInsets(previewHalf, splitStacked) : slotStyle(splitSide, splitStacked, splitRatio)) ?? frame;
+    (previewHalf
+      ? halfInsets(previewHalf, splitStacked)
+      : column
+        ? columnStyle(column)
+        : slotStyle(splitSide, splitStacked, splitRatio)) ?? frame;
   const frameClass = hidden ? "" : surface === "fullScreen" ? "bg-black" : surface === "bare" ? "bg-card" : "card";
   return (
     <div
       ref={slot}
       style={style}
       data-behind-peek={behindPeek}
+      data-out-of-sight={outOfSight ? "" : undefined}
       className={cn(
         "tab-slot absolute flex min-h-0 min-w-0",
         !style && "inset-0",
@@ -475,7 +521,7 @@ const TabSlot = memo(function TabSlot({
               <TabAddressBar
                 id={id}
                 active={active}
-                split={splitSide !== undefined}
+                closable={splitSide !== undefined || column?.before || column?.after}
                 topColour={tinted ? topColour : null}
                 onOpenCommandBar={onOpenCommandBar}
               />
@@ -490,7 +536,14 @@ const TabSlot = memo(function TabSlot({
         >
           {/* Its colour until it draws (card.css), a peek's its own (peek/peek.css). */}
           <div className={cn("page-under", inFront && "peek-under")} />
-          <wren-view data-id={`tab-${id}`} hidden={hidden} className="absolute inset-0 block rounded-[inherit]" />
+          <wren-view
+            data-id={`tab-${id}`}
+            hidden={hidden}
+            // A press in a page of the canvas makes its tab the active one.
+            // Chromium does so itself for a split's two alone.
+            onFocus={column && !hidden && !active ? () => void browser.activate(id).catch(logFailure) : undefined}
+            className="absolute inset-0 block rounded-[inherit]"
+          />
           {!hidden && <TabOverlays id={id} surface={surface} line={inFront} />}
           {!hidden && active && <FindBar tab={id} />}
         </div>
@@ -510,13 +563,13 @@ function TabLoadingBar({ id }: { id: number }) {
 function TabAddressBar({
   id,
   active,
-  split,
+  closable = false,
   topColour,
   onOpenCommandBar
 }: {
   id: number;
   active: boolean;
-  split: boolean;
+  closable?: boolean;
   topColour: string | null;
   onOpenCommandBar: () => void;
 }) {
@@ -525,7 +578,7 @@ function TabAddressBar({
     <PageAddressBar
       tab={tab}
       active={active}
-      split={split}
+      closable={closable}
       // A crashed tab shows Wren's own page, not the one the colour was read from.
       topColour={tab.crashed ? null : topColour}
       onOpenCommandBar={onOpenCommandBar}

@@ -59,7 +59,7 @@
   --card-lift: 0 1px 9px rgb(0 0 0 / 0.18);
 }
 
-[data-cards-apart] .card,
+[data-cards-apart] :is(.card, .card-glow),
 .card[data-peek] {
   border-radius: max(var(--card-margin-corner), calc(var(--window-corner-restored) - var(--page-inset, 0px)));
 }
@@ -94,6 +94,12 @@
   --clip-top: calc(var(--card-edge-width) * -1);
   border-top-left-radius: 0;
   border-top-right-radius: 0;
+}
+
+/* A page of the canvas just past its side: what goes round its card would show in
+   the gap there, as a line along the canvas's edge. */
+[data-out-of-sight] .card {
+  box-shadow: none;
 }
 
 /* Where the page goes, with no tab to show: the space's own colour, a

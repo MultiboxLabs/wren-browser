@@ -1,24 +1,20 @@
 // The strip at the left of a window laid out as a stack (state/layout-mode.ts):
-// the open tabs of the window's space, by their icons. Tabs that belong
-// together, a group's or a split's, share a pill, and any other has one of its
-// own (`openStacks`). A press selects a tab, and a middle click closes it.
-// After them, a plus opens a new one.
+// the open tabs of the window's space, by their icons. The tabs of a
+// row share a pill (state/rows.ts), as they are side by side on the canvas. A
+// press selects a tab, and a middle click closes it. After them, a plus opens a
+// tab in a row of its own.
 
 import { Plus } from "lucide-react";
 import { motion, type MotionValue, useTransform } from "motion/react";
 import { useRef } from "react";
-import { SideIcon } from "@/components/icons/side-icon";
+import { Favicon } from "@/components/icons/favicon";
 import type { OmniboxState } from "@/components/omnibox/shown";
-import { closeSide } from "@/components/sidebar/item-actions";
 import { useRevealActive } from "@/components/sidebar/reveal";
 import { Button } from "@/components/ui/button";
 import { pressHandlers } from "@/components/ui/press";
 import { browser } from "@/ipc";
-import { useNoneSelected, useTabShape } from "@/state/browser";
-import { itemKey, openStacks, sideTitle, type TabItem, useItems, useSelectedOf, useSides } from "@/state/items";
+import { useNoneSelected, useSelected, useTab, useTabShape } from "@/state/browser";
 import { pageInset, useWindowMargins } from "@/state/margins";
-import { usePinsOf } from "@/state/pins";
-import { useSpace } from "@/state/space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 
@@ -29,9 +25,12 @@ const PADDING = 8;
 const TILE = "grid size-8 place-items-center rounded-tile";
 
 export function Strip({
+  onReveal,
   barBottom,
   omnibox
 }: {
+  /** Scrolls the canvas to a tab, as a press on the active one changes no tab that would. */
+  onReveal: (tab: number) => void;
   /** How far down the window the top bar above it reaches. */
   barBottom: MotionValue<number>;
   omnibox: OmniboxState;
@@ -40,29 +39,30 @@ export function Strip({
   // and with no bar, as far in as the page.
   const gap = Math.max(pageInset(useWindowMargins()), PADDING);
   const paddingTop = useTransform(() => Math.max(0, gap - barBottom.get()));
-  const { space, profile } = useSpace();
-  const pins = usePinsOf(space, profile);
-  const stacks = openStacks(useItems(pins.favorites, pins.pinned));
-  // While the omnibox for a new tab is open, the plus is the selected one, and
-  // no tab's is, as in the sidebar.
-  const newTabOpen = omnibox.shown?.target === "new-tab";
+  // While the omnibox it opens is, the plus is the selected one, and no tab is,
+  // as in the sidebar.
+  const newTabOpen = omnibox.shown?.target === "new-row";
   useNoneSelected(newTabOpen);
+  const { rows, selected } = useTabShape();
   const scroller = useRef<HTMLDivElement>(null);
-  useRevealActive(scroller, useTabShape().selected ?? undefined, true);
+  useRevealActive(scroller, selected ?? undefined, true);
   return (
     <motion.nav
       id="strip"
       aria-label={strings.sidebar.strip.label}
       style={{ paddingTop }}
-      // A pill, with 8 points on each side, the right ones the gap to the page.
-      className="flex w-13 shrink-0 flex-col items-center gap-2 pb-2"
+      // A pill, with 8 points on each side. The canvas has a gap of its own.
+      // First in the row, though after the pages in the document: the later of two
+      // boxes that overlap says whether a press moves the window, and a page
+      // scrolled off to the left still has its box here, cut off but not gone.
+      className="order-first flex w-13 shrink-0 flex-col items-center gap-2 pb-2"
     >
-      {stacks.length > 0 && (
+      {rows.length > 0 && (
         <div ref={scroller} className="flex min-h-0 flex-col gap-2 overflow-y-auto scrollbar-none">
-          {stacks.map((stack) => (
-            <div key={stack.key} className="flex shrink-0 flex-col gap-0.5 rounded-surface-small bg-fill p-0.5">
-              {stack.tabs.map((item) => (
-                <StripTab key={itemKey(item)} item={item} />
+          {rows.map(({ id, tabs }) => (
+            <div key={id} className="flex shrink-0 flex-col gap-0.5 rounded-surface-small bg-fill p-0.5">
+              {tabs.map((tab) => (
+                <StripTab key={tab} id={tab} onReveal={onReveal} />
               ))}
             </div>
           ))}
@@ -77,38 +77,35 @@ export function Strip({
         tooltipSide="right"
         pressed={newTabOpen}
         className={TILE}
-        onClick={() => omnibox.toggle("new-tab")}
+        onClick={() => omnibox.toggle("new-row")}
       />
     </motion.nav>
   );
 }
 
-/** A tab's button, or a split's two, one for each page. */
-function StripTab({ item }: { item: TabItem }) {
-  const sides = useSides(item);
-  const selected = useSelectedOf(item);
-  return sides.map((side, at) => {
-    const { tab } = side;
-    if (!tab) return null;
-    const active = tab.id === selected;
-    return (
-      <Button
-        key={tab.id}
-        shape="none"
-        label={sideTitle(side)}
-        tooltipSide="right"
-        aria-current={active || undefined}
-        data-active-tab={active ? "" : undefined}
-        // Lit as the sidebar's selected row is.
-        pressed={active}
-        className={cn(TILE, active && "bg-selected")}
-        {...pressHandlers(
-          () => void browser.activate(tab.id),
-          () => closeSide(item, at)
-        )}
-      >
-        <SideIcon side={side} />
-      </Button>
-    );
-  });
+function StripTab({ id, onReveal }: { id: number; onReveal: (tab: number) => void }) {
+  const tab = useTab(id);
+  const active = useSelected([id]) !== undefined;
+  if (!tab) return null;
+  return (
+    <Button
+      shape="none"
+      label={tab.title}
+      tooltipSide="right"
+      aria-current={active || undefined}
+      data-active-tab={active ? "" : undefined}
+      // Lit as the sidebar's selected row is.
+      pressed={active}
+      className={cn(TILE, active && "bg-selected")}
+      {...pressHandlers(
+        () => {
+          if (active) onReveal(id);
+          else void browser.activate(id);
+        },
+        () => void browser.close(id)
+      )}
+    >
+      <Favicon url={tab.url} icon={tab.favicon} />
+    </Button>
+  );
 }

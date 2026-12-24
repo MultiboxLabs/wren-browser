@@ -8,7 +8,8 @@
 // A stack (Layout Mode in Settings, state/layout-mode.ts) has no sidebar: it is
 // not in the page at all, and a narrow strip of the tabs is in its place
 // (components/strip/strip.tsx). There the top bar is across the window even as
-// it hides by itself, and pushes the strip down with the view area.
+// it hides by itself, and pushes the strip down with the view area. The canvas
+// of its pages (components/canvas/canvas.ts) is all the rest of the window.
 //
 // The window and its other zones are the same ones in either layout, so its
 // pages stay as they are when it changes. What differs may be a component for
@@ -22,6 +23,7 @@
 
 import { motion, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { useCanvas } from "@/components/canvas/canvas";
 import { useOpenWithoutActiveTab, useShownOmnibox } from "@/components/omnibox/shown";
 import type { SavedSidebar } from "@/components/sidebar/state";
 import { SpaceBackground } from "@/components/space/space-background";
@@ -53,7 +55,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
   const margins = useWindowMargins();
   const inset = pageInset(margins);
 
-  const { id: browser, ready, active, fullScreen: fullScreenTab } = useTabShape();
+  const { id: browser, ready, active, selected, fullScreen: fullScreenTab } = useTabShape();
   // A page in full screen has the whole window: the sidebar, the top bar and
   // the side panel make way for it, and come back as they were.
   const fullScreen = fullScreenTab !== null;
@@ -80,12 +82,13 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
   const [sidebar, setSidebar] = useState<SidebarRoom | null>(null);
   // The room the sidebar has beside the view area while it is docked: it is
   // drawn over it, so that it can float and slide away. The strip is laid out
-  // beside the view area, with the gap to the page in its width.
-  const beside = useTransform(() => (fullScreen ? 0 : (sidebar?.slot.get() ?? 0)));
+  // beside the view area, which then has only the gap round the page.
+  const beside = useTransform(() => (fullScreen ? 0 : (sidebar?.slot.get() ?? inset)));
   const past = useTransform(() => (fullScreen ? 0 : (sidebar?.pushed.get() ?? 0)));
 
-  // The strip a stack has in the sidebar's place.
+  // A stack's: the strip in the sidebar's place, and the canvas of its pages.
   const strip = !hasSidebar(layout) && !fullScreen;
+  const canvas = useCanvas(hasSidebar(layout) ? null : selected);
 
   const topBar = useTopBar();
   const fixedBar = topBar === "fixed" && !fullScreen;
@@ -142,11 +145,17 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
         {/* The room a fixed bar leaves. One that hides pushes it down whole
             instead, past the window's bottom, so the pages keep their size. */}
         <div id="window-body" className={cn("relative flex", fixedBar ? "min-h-0 flex-1" : "h-full shrink-0")}>
-          {strip && <Strip barBottom={barBottom} omnibox={omnibox} />}
           <motion.div style={{ paddingLeft: beside }} className="flex min-w-0 flex-1 flex-col">
             {!barAcross && topBarZone}
-            <ViewArea insetTop={insetTop} taken={taken} past={past} omnibox={omnibox} />
+            <ViewArea
+              insetTop={insetTop}
+              taken={taken}
+              past={past}
+              canvas={hasSidebar(layout) ? null : canvas}
+              omnibox={omnibox}
+            />
           </motion.div>
+          {strip && <Strip onReveal={canvas.reveal} barBottom={barBottom} omnibox={omnibox} />}
           {hasSidebar(layout) && (
             <SidebarZone
               saved={saved}

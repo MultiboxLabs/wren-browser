@@ -2,6 +2,7 @@
 // pages, and the side panel at their right, with the gap round them.
 
 import { motion, type MotionStyle, type MotionValue, useMotionTemplate, useTransform } from "motion/react";
+import type { Canvas } from "@/components/canvas/canvas";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { SidePanel } from "@/components/tab-view/side-panel";
 import { TabView } from "@/components/tab-view/tab-view";
@@ -12,6 +13,7 @@ export function ViewArea({
   insetTop,
   taken,
   past,
+  canvas,
   omnibox
 }: {
   /** The gap above the page. */
@@ -20,6 +22,8 @@ export function ViewArea({
   taken: MotionValue<number>;
   /** How far past the window's right edge the Library's rail pushes it. */
   past: MotionValue<number>;
+  /** Where the pages go in a window laid out as a stack; null in one with a sidebar. */
+  canvas: Canvas | null;
   omnibox: OmniboxState;
 }) {
   const margins = useWindowMargins();
@@ -29,6 +33,7 @@ export function ViewArea({
   // pages keep their size. What the bar takes of the gap comes off both.
   const paddingTop = useTransform(() => insetTop - taken.get());
   const height = useMotionTemplate`calc(100% - ${taken}px)`;
+  const pageInsetTop = useMotionTemplate`${paddingTop}px`;
   // The Library's rail pushes it right in the same way: it is as much wider
   // than the room left of the window's edge.
   const marginRight = useTransform(() => -past.get());
@@ -61,7 +66,9 @@ export function ViewArea({
           ...(!fullScreen && {
             paddingRight: inset,
             paddingBottom: inset,
-            "--page-inset": `${inset}px`
+            "--page-inset": `${inset}px`,
+            // As a canvas reaches up over the gap above the pages (canvas/layout.ts).
+            "--page-inset-top": pageInsetTop
           })
         } as MotionStyle
       }
@@ -70,6 +77,7 @@ export function ViewArea({
         active={shown}
         split={split}
         peek={peek}
+        canvas={canvas}
         fullScreen={fullScreen}
         besidePanel={panelShown}
         omniboxOpen={omnibox.shown !== null}

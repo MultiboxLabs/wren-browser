@@ -49,7 +49,7 @@ export function useShownOmnibox(address: RefObject<HTMLElement | null> | null, h
     // With no Browser, there is no tab to open in: it is for a new tab, and
     // the app makes the space a Browser for it to ask first.
     const unready = hasApp && !browser.current;
-    const target = unready ? "new-tab" : asked;
+    const target = unready && asked === "current" ? "new-tab" : asked;
     if (latest.current?.target === target) return toggles ? hide() : undefined;
     const field = address?.current;
     // The Library keeps the address mounted, but its sidebar is inert.

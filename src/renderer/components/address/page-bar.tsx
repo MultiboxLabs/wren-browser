@@ -1,13 +1,13 @@
 // The address bar atop a page, in its card, as a toolbar: back, forward and
 // reload at its left, the page's host in its middle, which a click edits in
 // the omnibox, and at its right the extensions pinned to it, then page info,
-// then, atop a side of a split, a button that closes that side's tab. A
+// then, atop one of several pages side by side, a button that closes its tab. A
 // hairline parts it from the page, whose top's colour it takes unless Match
 // Page Colour is off, with text and icons that read on it (utils/theme/ink.ts).
 // It shows while the Address Bar setting puts the address atop the page, atop
-// each side of a split (tab-view.tsx). Only the active tab's bar carries
-// Chromium's marks (field.tsx). The omnibox it opens is the one in the middle
-// of the window, not one over the bar.
+// each side of a split, or each page of a canvas (tab-view.tsx). Only the active
+// tab's bar carries Chromium's marks (field.tsx). The omnibox it opens is the one
+// in the middle of the window, not one over the bar.
 
 import { Search } from "lucide-react";
 import { type CSSProperties, useRef } from "react";
@@ -27,15 +27,15 @@ import { PageInfoButton } from "./page-info";
 export function PageAddressBar({
   tab,
   active,
-  split,
+  closable,
   topColour,
   onOpenCommandBar
 }: {
   tab: BrowserTab;
   /** Its tab is the active one, which page info, the extensions and the omnibox act on, and its bar carries Chromium's marks. */
   active: boolean;
-  /** Its tab is a side of a split, which its close button closes, leaving the other side. */
-  split: boolean;
+  /** Its tab is one of several side by side, a split's or a canvas's, and has a button that closes it alone. */
+  closable: boolean;
   /** The colour along its page's top, as "#rrggbb"; null while it has none, and the bar follows the space. */
   topColour: string | null;
   /** A click on the address, once its tab is the active one: the omnibox for it. */
@@ -46,9 +46,9 @@ export function PageAddressBar({
   const showing = useShowing();
   const shown = actions.filter((action) => action.pinned || (active && action.poppedOut));
   const url = isNewTab(tab.url) ? "" : tab.url;
-  // A press anywhere on it makes its side of a split the active one first,
+  // A press anywhere on it makes its tab the active one of those shown first,
   // as a press on its page does, so its buttons act on its own tab. All but
-  // the close button, which names its tab and needs no side made active.
+  // the close button, which names its tab and needs no tab made active.
   const close = useRef<HTMLButtonElement>(null);
   const activate = () => (active ? Promise.resolve(null) : browser.activate(tab.id));
   const ink = topColour === null ? undefined : inkOn(topColour);
@@ -105,7 +105,7 @@ export function PageAddressBar({
           />
         ))}
         <PageInfoButton tab={tab} actions={actions} marked={active} />
-        {split && (
+        {closable && (
           <Button
             ref={close}
             icon={CloseIcon}

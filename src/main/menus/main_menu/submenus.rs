@@ -123,8 +123,20 @@ pub(super) fn history_menu() -> MenuItem {
     )
 }
 
-// Tab: the active tab, and its place in the sidebar.
-pub(super) fn tab_menu() -> MenuItem {
+// Tab: the active tab, and its place in the sidebar, or in a window laid out
+// as a stack (`stacked`), the rows above and below its own.
+pub(super) fn tab_menu(stacked: bool) -> MenuItem {
+    let (up, down) = if stacked {
+        (
+            strings::menus::tab::ROW_ABOVE,
+            strings::menus::tab::ROW_BELOW,
+        )
+    } else {
+        (
+            strings::menus::tab::MOVE_TAB_UP,
+            strings::menus::tab::MOVE_TAB_DOWN,
+        )
+    };
     MenuItem::submenu(
         strings::menus::tab::TITLE,
         vec![
@@ -138,9 +150,9 @@ pub(super) fn tab_menu() -> MenuItem {
             MenuItem::chromium(Command::MuteSite),
             MenuItem::chromium(Command::GroupTab),
             MenuItem::Separator,
-            // Up and down the sidebar's list.
-            MenuItem::item(MOVE_TAB_UP, strings::menus::tab::MOVE_TAB_UP),
-            MenuItem::item(MOVE_TAB_DOWN, strings::menus::tab::MOVE_TAB_DOWN),
+            // Up and down the sidebar's list, or a stack's rows.
+            MenuItem::item(MOVE_TAB_UP, up),
+            MenuItem::item(MOVE_TAB_DOWN, down),
             MenuItem::Separator,
             MenuItem::chromium(Command::CloseOtherTabs),
             // The tabs after it are below it in the sidebar.

@@ -370,7 +370,7 @@ fn on_listed(
     let row = tabs::with_split(tab);
     let done = match chosen {
         command::COPY_LINK => tabs::copy_link(browser, tab),
-        command::DUPLICATE => tabs::duplicate(tab),
+        command::DUPLICATE => tabs::duplicate(state, tab),
         command::NEW_GROUP => tabs::new_group(mt, browser, &row).map(drop),
         command::LEAVE_GROUP => BrowserTab::ungroup(mt, &row),
         command::SPLIT => match browser.active_tab() {

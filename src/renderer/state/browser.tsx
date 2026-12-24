@@ -120,6 +120,7 @@ const noShape = (space: Key): BrowserShape => ({
   space,
   ready: false,
   listed: none,
+  rows: none,
   groups: none,
   splits: none,
   links: none,

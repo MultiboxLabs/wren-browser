@@ -41,6 +41,8 @@
     "duplicateTab": "Duplicate Tab",
     "moveTabUp": "Move Tab Up",
     "moveTabDown": "Move Tab Down",
+    "rowAbove": "Row Above",
+    "rowBelow": "Row Below",
     "closeTabsBelow": "Close Tabs Below"
   },
   "window": {

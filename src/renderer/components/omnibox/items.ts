@@ -106,7 +106,7 @@ export function dispositionFor(
 ): OpenDisposition {
   if (how === "new-window" || how === "background-tab") return how;
   if (isOpenTab(suggestion)) return "switch";
-  return target === "new-tab" || how === "new-tab" ? "new-tab" : "current";
+  return target === "current" && how === "new-tab" ? "new-tab" : target;
 }
 
 /** The suggestion is one of the window's tabs, which choosing it switches to. */
@@ -115,7 +115,7 @@ export const isOpenTab = (suggestion: Suggestion) => suggestion.hasTab && sugges
 /** Where a bang opens: a new window is a new tab, as a bang has no suggestion to ask Chromium to open. */
 export function bangDisposition(target: OmniboxTarget, how: OpenHow): BangDisposition {
   if (how === "background-tab") return how;
-  return target === "new-tab" || how !== "default" ? "new-tab" : "current";
+  return target === "current" && how !== "default" ? "new-tab" : target;
 }
 
 /**

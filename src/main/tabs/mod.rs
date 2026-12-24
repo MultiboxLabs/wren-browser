@@ -24,6 +24,7 @@ pub mod placeholder;
 pub mod previews;
 mod recreate;
 pub mod roles;
+pub mod rows;
 pub mod top_colour;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -38,6 +39,7 @@ use wren::{
 use crate::analytics::{Crash, Event, TabFrom};
 use crate::app::{State, strings};
 use crate::clipboard;
+use crate::db::{Db, LayoutMode};
 use crate::ipc::{self, OwnToast};
 use crate::peeks;
 use crate::pins;
@@ -46,10 +48,11 @@ use crate::windows::Place;
 
 /// What `tabs/` keeps between calls: tab roles, placeholder tabs, divider drag
 /// state, preview capture tracking, input locks, pending close counts and the
-/// videos put in Picture in Picture.
+/// videos put in Picture in Picture, and the tabs' rows.
 #[derive(Default)]
 pub struct Tabs {
     pub(crate) roles: roles::Roles,
+    pub(crate) rows: rows::Rows,
     pub(crate) placeholder: placeholder::Placeholder,
     pub(crate) divider: divider::Divider,
     pub(crate) previews: previews::Previews,
@@ -58,13 +61,23 @@ pub struct Tabs {
     pub(crate) auto_pip: auto_pip::AutoPip,
 }
 
+impl Tabs {
+    pub fn new(db: &Db) -> Tabs {
+        Tabs {
+            rows: rows::Rows::new(db),
+            ..Tabs::default()
+        }
+    }
+}
+
 /// What follows a change to `browser`'s tabs, to one of them, or to a split
-/// (`change`). What was kept of the tabs that closed is forgotten. A
-/// placeholder goes, or stays, as the tabs change, and the pins' links
-/// follow them, then the peeks in front of the pins' tabs. A tab left for
-/// another has its picture taken, and one whose page changes has it go
-/// stale. The page is told of the tabs when a pin or a peek settled. Tabs
-/// that come to a Browser take on its window's locks on their input.
+/// (`change`). What was kept of the tabs that closed is forgotten, and a tab
+/// that a page opened joins that page's row (rows.rs). A placeholder goes, or
+/// stays, as the tabs change, and the pins' links follow them, then the peeks
+/// in front of the pins' tabs. A tab left for another has its picture taken,
+/// and one whose page changes has it go stale. The page is told of the tabs
+/// when a pin or a peek settled. Tabs that come to a Browser take on its
+/// window's locks on their input.
 pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) {
     // A step of a divider's drag changes nothing but its ratio.
     if change.kind == ChangeKind::Split
@@ -83,6 +96,7 @@ pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) {
         input::forget_closed(state);
         auto_pip::forget_closed(state);
         items::carry::forget_gone(state);
+        rows::follow(state, browser);
     }
     auto_pip::follow(state, change);
     placeholder::settle(state, browser);
@@ -185,6 +199,82 @@ pub fn open(
     Ok(())
 }
 
+/// Where a new tab goes: its index in the list, its group there (None: none),
+/// and the tab whose row it joins (None: a row of its own, rows.rs).
+#[derive(Clone, Copy)]
+pub struct NewPlace {
+    index: usize,
+    group: Option<TabGroup>,
+    beside: Option<BrowserTab>,
+}
+
+impl NewPlace {
+    /// Before every other tab, in a row of its own.
+    pub const TOP: NewPlace = NewPlace {
+        index: 0,
+        group: None,
+        beside: None,
+    };
+}
+
+/// Where a tab the user opens goes: the top of the list, or in a window laid
+/// out as a stack (Layout Mode), after the active tab, in its row. A peek is in
+/// the row of the tab behind it.
+pub fn place_of_new(state: &State, browser: &Browser) -> NewPlace {
+    let beside = browser
+        .active_tab()
+        .filter(|_| state.db.layout_mode() == LayoutMode::Stack)
+        .and_then(|active| match roles::of(state, active) {
+            roles::Role::Listed | roles::Role::Pin(_) => Some(active),
+            roles::Role::Peek { behind, .. } => Some(behind),
+            roles::Role::Placeholder | roles::Role::Leaving => None,
+        });
+    let Some(beside) = beside else {
+        return NewPlace::TOP;
+    };
+    // A pin's tab is before the list's, which it is none of.
+    let row = with_split(beside);
+    let last = listed(state, browser)
+        .iter()
+        .rposition(|tab| row.contains(tab));
+    NewPlace {
+        index: last.map_or(0, |last| last + 1),
+        group: last.and_then(|_| beside.state().ok()?.group),
+        beside: Some(beside),
+    }
+}
+
+/// Opens a tab on `url` at `place`, shown if `activate`.
+pub fn open_new(
+    state: &State,
+    mt: MainThread,
+    browser: &Browser,
+    url: &str,
+    place: NewPlace,
+    activate: bool,
+) -> Result<(), Error> {
+    let NewPlace {
+        index,
+        group,
+        beside,
+    } = place;
+    let tab = add_at(state, mt, browser, url, index, group, activate)?;
+    rows::place(state, tab, beside);
+    Ok(())
+}
+
+/// Puts `tab`, which Chromium has just opened for the user, at `place`.
+pub fn put_new(
+    state: &State,
+    mt: MainThread,
+    browser: &Browser,
+    tab: BrowserTab,
+    place: NewPlace,
+) -> Result<(), Error> {
+    rows::place(state, tab, place.beside);
+    move_tab(state, mt, browser, tab, place.index, place.group)
+}
+
 /// The tabs the sidebar's list shows, in its order: those whose role is to
 /// be listed (roles.rs), which a pin's tab and the placeholder are not.
 pub fn listed(state: &State, browser: &Browser) -> Vec<BrowserTab> {
@@ -208,25 +298,31 @@ pub fn with_split(tab: BrowserTab) -> Vec<BrowserTab> {
 }
 
 /// Copies `tab`'s row after it, in the background: the tab, or both tabs of
-/// its split, joined in a split of their own with its layout and ratio.
-pub fn duplicate(tab: BrowserTab) -> Result<(), Error> {
-    let Some(split) = split_of(tab) else {
-        return tab.duplicate(false).map(drop);
+/// its split, joined in a split of their own with its layout and ratio. The
+/// copy is in the same row (rows.rs).
+pub fn duplicate(state: &State, tab: BrowserTab) -> Result<(), Error> {
+    let copy_of = |original: BrowserTab| {
+        let copy = original.duplicate(false)?;
+        rows::place(state, copy, Some(original));
+        Ok(copy)
     };
-    let state = split.state()?;
-    let (Some(first), Some(second)) = (state.first, state.second) else {
+    let Some(split) = split_of(tab) else {
+        return copy_of(tab).map(drop);
+    };
+    let halves = split.state()?;
+    let (Some(first), Some(second)) = (halves.first, halves.second) else {
         return Err(Error::TabUnavailable);
     };
     // Chromium puts the copy of a split's first tab between its two, and
     // ends the split, but the copy of its second tab after it. So the
     // second is copied, then the first as the second, with the sides
     // swapped while it is, which leaves the copies in order after the split.
-    let second_copy = second.duplicate(false)?;
+    let second_copy = copy_of(second)?;
     split.swap_tabs()?;
-    let first_copy = first.duplicate(false);
+    let first_copy = copy_of(first);
     split.swap_tabs()?;
-    let copy = first_copy?.split_with(second_copy, state.layout)?;
-    copy.set_ratio(state.ratio, false)
+    let copy = first_copy?.split_with(second_copy, halves.layout)?;
+    copy.set_ratio(halves.ratio, false)
 }
 
 /// Whether closing `tab` may show its page's "Leave site?" prompt, where the

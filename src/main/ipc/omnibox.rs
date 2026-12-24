@@ -11,7 +11,7 @@ use wren::{
 use super::{WindowRef, failed, give_back_keyboard, with_browser, with_window};
 use crate::analytics::{Event, OmniboxPick, OpensIn};
 use crate::app::State;
-use crate::tabs;
+use crate::tabs::{self, NewPlace};
 use crate::windows::{self, BrowserWindow};
 
 /// What the page asks suggestions for.
@@ -53,13 +53,16 @@ struct Open {
     disposition: Disposition,
 }
 
-/// How a suggestion opens: in the active tab, in a new one at the top of
-/// the sidebar's list (shown, or behind the active one), or by switching to the tab that has its page.
+/// How a suggestion opens: in the active tab, in a new one where new tabs go
+/// (shown, or behind the active one), in a new one in a row of its own, for a
+/// window laid out as a stack, in a new window, or by switching to the tab
+/// that has its page.
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum Disposition {
     Current,
     NewTab,
+    NewRow,
     BackgroundTab,
     NewWindow,
     Switch,
@@ -72,22 +75,24 @@ struct Navigate {
     disposition: BangDisposition,
 }
 
-/// How a bang opens: in the active tab, or in a new one (shown, or behind
-/// the active one).
+/// How a bang opens: in the active tab, or in a new one, as a suggestion does.
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum BangDisposition {
     Current,
     NewTab,
+    NewRow,
     BackgroundTab,
 }
 
-/// What the omnibox is for: a new tab, as the New Tab command opens it, or
-/// the active tab's address, as Open Command Bar does.
+/// What the omnibox is for: a new tab, as the New Tab command opens it, one in
+/// a row of its own, as the plus of a stack's strip does, or the active tab's
+/// address, as Open Command Bar does.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum OmniboxTarget {
     NewTab,
+    NewRow,
     Current,
 }
 
@@ -164,7 +169,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("omnibox.shown", move |shown: Option<OmniboxTarget>| {
         with_window(&weak, |window| {
-            let new_tab = matches!(shown, Some(OmniboxTarget::NewTab));
+            let new_tab = matches!(shown, Some(OmniboxTarget::NewTab | OmniboxTarget::NewRow));
             window.set_new_tab_omnibox(new_tab);
             if shown.is_some() {
                 weak.state()?
@@ -227,21 +232,23 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 .unwrap_or(OmniboxPick::Other);
             let opens_in = match open.disposition {
                 Disposition::Current => OpensIn::CurrentTab,
-                Disposition::NewTab => OpensIn::NewTab,
+                Disposition::NewTab | Disposition::NewRow => OpensIn::NewTab,
                 Disposition::BackgroundTab => OpensIn::BackgroundTab,
                 Disposition::NewWindow => OpensIn::NewWindow,
                 Disposition::Switch => OpensIn::OpenTab,
+            };
+            let state = weak.state()?;
+            let new_place = tabs::place_of_new(&state, browser);
+            let open_new = |disposition, place| {
+                open_in_new_tab(&state, mt, browser, result, index, disposition, place)
             };
             let opened = match open.disposition {
                 Disposition::Current => {
                     browser.open_suggestion(result, index, OpenDisposition::CurrentTab)
                 }
-                Disposition::NewTab => {
-                    open_in_new_tab(browser, result, index, OpenDisposition::NewTab)
-                }
-                Disposition::BackgroundTab => {
-                    open_in_new_tab(browser, result, index, OpenDisposition::BackgroundTab)
-                }
+                Disposition::NewTab => open_new(OpenDisposition::NewTab, new_place),
+                Disposition::NewRow => open_new(OpenDisposition::NewTab, NewPlace::TOP),
+                Disposition::BackgroundTab => open_new(OpenDisposition::BackgroundTab, new_place),
                 Disposition::NewWindow => {
                     browser.open_suggestion(result, index, OpenDisposition::NewWindow)
                 }
@@ -251,7 +258,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             };
             if opened.is_ok() {
                 let chose = Event::OmniboxChose { kind, opens_in };
-                weak.state()?.analytics.record(chose);
+                state.analytics.record(chose);
             }
             if matches!(open.disposition, Disposition::BackgroundTab) {
                 return opened.map_err(failed);
@@ -261,7 +268,6 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             // A new tab gets it as it arrives in its element (App::changed),
             // and a new window as it is shown.
             if !matches!(open.disposition, Disposition::NewWindow) {
-                let state = weak.state()?;
                 give_page_keyboard(&state, window, browser);
             }
             Ok(())
@@ -279,7 +285,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             }
             let opens_in = match disposition {
                 BangDisposition::Current => OpensIn::CurrentTab,
-                BangDisposition::NewTab => OpensIn::NewTab,
+                BangDisposition::NewTab | BangDisposition::NewRow => OpensIn::NewTab,
                 BangDisposition::BackgroundTab => OpensIn::BackgroundTab,
             };
             let kind = OmniboxPick::Bang;
@@ -287,11 +293,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             state
                 .analytics
                 .record(Event::OmniboxChose { kind, opens_in });
+            let open_new = |place, activate| {
+                tabs::open_new(&state, mt, browser, &url, place, activate).map_err(failed)
+            };
+            let new_place = tabs::place_of_new(&state, browser);
             if matches!(disposition, BangDisposition::BackgroundTab) {
-                return browser
-                    .add_tab(&url, Some(0), false)
-                    .map(drop)
-                    .map_err(failed);
+                return open_new(new_place, false);
             }
             let _ = stop(window, browser);
             match disposition {
@@ -301,7 +308,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                         .ok_or("There is no tab to open it in.")?;
                     tab.navigate(&url).map_err(failed)?;
                 }
-                _ => tabs::open(&state, browser, &url, None).map_err(failed)?,
+                BangDisposition::NewRow => open_new(NewPlace::TOP, true)?,
+                _ => open_new(new_place, true)?,
             }
             give_page_keyboard(&state, window, browser);
             Ok(())
@@ -393,15 +401,18 @@ fn stop(window: &BrowserWindow, browser: &Browser) -> Result<(), wren::Error> {
     browser.stop_omnibox()
 }
 
-// A new tab goes at the top of the sidebar's list, where Chromium's would
-// not: it is the one opening the suggestion added.
+// A new tab goes to `place`, where Chromium's would not: it is the one opening
+// the suggestion added.
 // TODO(Wren Runtime): have Wren Runtime place the tab or name it, once it can
 // (0.9.0), and stop comparing the Browser's tabs.
 fn open_in_new_tab(
+    state: &State,
+    mt: MainThread,
     browser: &Browser,
     result: OmniboxResult,
     index: usize,
     disposition: OpenDisposition,
+    place: NewPlace,
 ) -> Result<(), wren::Error> {
     let before = tabs::all(browser);
     browser.open_suggestion(result, index, disposition)?;
@@ -409,7 +420,7 @@ fn open_in_new_tab(
         .into_iter()
         .find(|tab| !before.contains(tab))
     {
-        Some(tab) => tab.move_to(0),
+        Some(tab) => tabs::put_new(state, mt, browser, tab, place),
         None => Ok(()),
     }
 }
@@ -519,6 +530,8 @@ mod tests {
     fn omnibox_target_round_trips_and_suggestions_serialize_camel_case() {
         let new_tab: OmniboxTarget = serde_json::from_value(json!("new-tab")).unwrap();
         assert_eq!(serde_json::to_value(&new_tab).unwrap(), json!("new-tab"));
+        let new_row: OmniboxTarget = serde_json::from_value(json!("new-row")).unwrap();
+        assert_eq!(serde_json::to_value(&new_row).unwrap(), json!("new-row"));
         let current: OmniboxTarget = serde_json::from_value(json!("current")).unwrap();
         assert_eq!(serde_json::to_value(&current).unwrap(), json!("current"));
 

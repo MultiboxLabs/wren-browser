@@ -44,6 +44,8 @@ export type BrowserTab = {
   group: string | null;
   /** Its split's ID, if it is in one. */
   split: string | null;
+  /** The name of its row, which it shares with the tabs beside it in a window laid out as a stack. No other layout reads it. */
+  row: string;
   /**
    * Where it is drawn: in the sidebar's list, on the row of the pin it is
    * open for (`PinLink`), in front of another tab, its favicon on that

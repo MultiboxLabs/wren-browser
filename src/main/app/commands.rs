@@ -8,6 +8,7 @@ use std::rc::Rc;
 use wren::{Browser, MainThread, ShortcutAction, ShortcutAnswer, ShortcutEvent};
 
 use super::State;
+use crate::db::LayoutMode;
 use crate::ipc::{self, OmniboxTarget};
 use crate::menus;
 use crate::onboarding;
@@ -204,6 +205,11 @@ pub(crate) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     };
     if id == menus::MOVE_TAB_UP || id == menus::MOVE_TAB_DOWN {
         let by = if id == menus::MOVE_TAB_UP { -1 } else { 1 };
+        // In a stack, the items are Row Above and Row Below. The page has the
+        // rows, and the tab it last showed in each.
+        if state.db.layout_mode() == LayoutMode::Stack {
+            return ipc::send_step_row(&window, by);
+        }
         if let (Some(tab), Some(place)) = (browser.active_tab(), window.place_of(&browser)) {
             let _ = tabs::move_by(state, mt, &place, &browser, tab, by);
         }
@@ -227,7 +233,9 @@ pub(crate) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     }
     let _ = match id {
         menus::COPY_URL => tabs::copy_url(&browser),
-        menus::DUPLICATE_TAB => browser.active_tab().map_or(Ok(()), tabs::duplicate),
+        menus::DUPLICATE_TAB => browser
+            .active_tab()
+            .map_or(Ok(()), |tab| tabs::duplicate(state, tab)),
         _ => Ok(()),
     };
 }

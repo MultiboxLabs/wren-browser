@@ -140,6 +140,7 @@ impl State {
         });
         let updates = Updates::new(updated_from.is_some());
         let analytics = Analytics::start(&db, &data, channel, perf.is_some(), on, updated_from);
+        let tabs = Tabs::new(&db);
         State {
             ui_profile: RefCell::default(),
             pages: Pages::new(source),
@@ -148,7 +149,7 @@ impl State {
             sidebar: Sidebar::new(&data),
             db,
             analytics,
-            tabs: Tabs::default(),
+            tabs,
             pins: Pins::default(),
             peeks: Peeks::default(),
             profiles,
@@ -170,6 +171,7 @@ impl State {
                 mini_wren: false,
                 peek: false,
                 back: false,
+                stacked: false,
             }),
             shortcuts: Shortcuts::default(),
             mini_wrens: MiniWrens::default(),

@@ -21,7 +21,7 @@ use crate::db::{PinId, SpaceId};
 use crate::pins;
 use crate::sidebar::items::carry;
 use crate::tabs::roles::{self, Role};
-use crate::tabs::{back, divider};
+use crate::tabs::{back, divider, rows};
 use crate::windows::{BrowserWindow, Place};
 
 /// A tab as the window draws it.
@@ -63,6 +63,8 @@ pub struct Tab {
     group: Option<String>,
     /// Its split's ID, if it is in one.
     split: Option<String>,
+    /// The name of its row, for a window laid out as a stack (tabs/rows.rs).
+    row: String,
     /// Where the page draws it.
     role: PageRole,
     /// What a drag of it to another window names it by (sidebar/items/carry.rs).
@@ -429,6 +431,7 @@ fn tab_of(app: &State, window: &BrowserWindow, info: TabInfo) -> Tab {
         muted: state.muted,
         group: state.group.map(|group| group.to_string()),
         split: state.split.map(|split| split.to_string()),
+        row: rows::of(app, &info.persistent_id, state.split),
         role: role_for_page(app, tab, &state),
         carry: carry::tab_token(app, tab),
     }
@@ -491,6 +494,7 @@ mod tests {
             muted: false,
             group: Some("g1".into()),
             split: None,
+            row: "r1".into(),
             role,
             carry: Some("tok".into()),
         }
@@ -520,6 +524,7 @@ mod tests {
                 "muted": false,
                 "group": "g1",
                 "split": null,
+                "row": "r1",
                 "role": "peek",
                 "carry": "tok"
             })

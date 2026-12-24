@@ -211,6 +211,14 @@ impl Db {
             .unwrap_or(Settings::default().beta_updates))
     }
 
+    /// How browser windows are laid out, without reading every setting.
+    pub fn layout_mode(&self) -> LayoutMode {
+        self.setting("layoutMode")
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+    }
+
     pub fn settings(&self) -> Result<Settings, String> {
         let defaults = Settings::default();
         Ok(Settings {

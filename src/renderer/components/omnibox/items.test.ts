@@ -141,6 +141,7 @@ describe("openHowOf, dispositionFor, bangDisposition", () => {
     expect(dispositionFor(regular, "current", "new-tab")).toBe("new-tab");
     expect(dispositionFor(regular, "current", "background-tab")).toBe("background-tab");
     expect(dispositionFor(regular, "new-tab", "new-window")).toBe("new-window");
+    expect(dispositionFor(regular, "new-row", "default")).toBe("new-row");
     expect(dispositionFor(openTab, "new-tab", "default")).toBe("switch");
     expect(dispositionFor(openTab, "current", "new-window")).toBe("new-window");
     expect(dispositionFor(openTab, "current", "background-tab")).toBe("background-tab");
@@ -151,6 +152,7 @@ describe("openHowOf, dispositionFor, bangDisposition", () => {
     expect(bangDisposition("new-tab", "default")).toBe("new-tab");
     expect(bangDisposition("current", "new-tab")).toBe("new-tab");
     expect(bangDisposition("current", "new-window")).toBe("new-tab");
+    expect(bangDisposition("new-row", "default")).toBe("new-row");
     expect(bangDisposition("current", "background-tab")).toBe("background-tab");
   });
 });

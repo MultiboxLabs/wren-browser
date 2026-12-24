@@ -1,8 +1,9 @@
 // The app's database: what the browser keeps of its own, as opposed to what
 // Chromium keeps for a profile. For now that is spaces, their pins and the
 // profiles' favourites, the windows open at quit, the user's settings and
-// shortcuts, what analytics keeps between runs, whether the user has been
-// through onboarding, and the size the user last gave a Mini Wren.
+// shortcuts, which row a tab is in, what analytics keeps between runs, whether
+// the user has been through onboarding, and the size the user last gave a Mini
+// Wren.
 // It is used on the main thread only, and its methods take `&self`. The
 // sidebar's state is kept in a file beside it (sidebar.rs).
 
@@ -13,6 +14,7 @@ mod mini_wren;
 mod onboarding;
 mod pins;
 mod profiles;
+mod rows;
 mod settings;
 mod shortcuts;
 mod sidebar;

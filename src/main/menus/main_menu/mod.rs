@@ -201,7 +201,7 @@ fn main_menu(
         view_menu(),
         spaces_menu(spaces),
         history_menu(),
-        tab_menu(),
+        tab_menu(front.stacked),
         window_menu(vec![
             MenuItem::role(MenuRole::Zoom),
             MenuItem::Separator,
@@ -261,6 +261,26 @@ mod tests {
             }
         }
         None
+    }
+
+    // They keep their IDs, and so the user's keys for them.
+    #[test]
+    fn a_stack_moves_between_rows_in_place_of_moving_tabs() {
+        let label = |stacked, id| {
+            let front = Front {
+                stacked,
+                ..base_front()
+            };
+            match find_item(&main_menu(&[], front, true, None, None), id) {
+                Some(MenuItem::Item { label, .. }) => label.clone(),
+                _ => panic!("the main menu has no {id}"),
+            }
+        };
+        use strings::menus::tab;
+        assert_eq!(label(false, MOVE_TAB_UP), tab::MOVE_TAB_UP);
+        assert_eq!(label(false, MOVE_TAB_DOWN), tab::MOVE_TAB_DOWN);
+        assert_eq!(label(true, MOVE_TAB_UP), tab::ROW_ABOVE);
+        assert_eq!(label(true, MOVE_TAB_DOWN), tab::ROW_BELOW);
     }
 
     #[test]

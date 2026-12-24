@@ -29,3 +29,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 pub fn send_toggle_sidebar(window: &BrowserWindow) {
     let _ = window.page.web_view.send("sidebar.toggle", &());
 }
+
+/// Tells the page of a window laid out as a stack to go to the row above the
+/// one that shows (`by` -1) or below it (1), as the main menu asks.
+pub fn send_step_row(window: &BrowserWindow, by: isize) {
+    let _ = window.page.web_view.send("canvas.stepRow", &by);
+}

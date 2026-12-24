@@ -9,7 +9,7 @@ use super::{
     OPEN_AS_TAB, OPEN_COMMAND_BAR, SPACE,
 };
 use crate::app::State;
-use crate::db::SpaceId;
+use crate::db::{LayoutMode, SpaceId};
 use crate::peeks;
 use crate::tabs;
 use crate::windows::Kind;
@@ -30,6 +30,9 @@ pub struct Front {
     /// Go Back does something in the active tab of the window in use
     /// (`tabs::back::can_go_back`).
     pub back: bool,
+    /// Browser windows are laid out as a stack, whose rows Move Tab Up and
+    /// Move Tab Down go between instead, under names that say so.
+    pub stacked: bool,
 }
 
 // The app's items a dialog over the window in front greys out, as Chrome
@@ -71,6 +74,7 @@ pub(in crate::menus) fn front_menu(state: &State) -> Front {
                 .and_then(|browser| browser.active_tab())
                 .is_some_and(|tab| tabs::back::can_go_back(&window, tab))
         }),
+        stacked: state.db.layout_mode() == LayoutMode::Stack,
     }
 }
 
@@ -148,6 +152,7 @@ pub(super) mod tests {
             mini_wren: false,
             peek: false,
             back: false,
+            stacked: false,
         }
     }
 
@@ -194,6 +199,7 @@ pub(super) mod tests {
             back: true,
             mini_wren: false,
             switching: true,
+            stacked: false,
         };
         assert!(is_allowed(OPEN_AS_TAB, blocked));
         assert!(!is_allowed(CLOSE_PEEK, blocked));

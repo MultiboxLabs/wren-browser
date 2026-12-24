@@ -114,4 +114,12 @@ pub const MIGRATIONS: &[&str] = &[
     "
     ALTER TABLE windows ADD COLUMN frame_maximized INTEGER NOT NULL DEFAULT 0;
     ",
+    // Which row each tab is in, by its persistent ID, for those that joined
+    // another's (tabs/rows.rs).
+    "
+    CREATE TABLE tab_rows (
+      tab TEXT PRIMARY KEY,
+      row TEXT NOT NULL
+    );
+    ",
 ];

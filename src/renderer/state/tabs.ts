@@ -26,6 +26,7 @@ import {
 import { updateReceived } from "@/perf/measure";
 import { settle } from "@/utils/settle";
 import { Marks } from "./marks";
+import { rowsOf, settleRows, type TabRow } from "./rows";
 
 /** A tab of the sidebar's list, as far as where its row goes. */
 export type TabShape = { id: number; group: string | null; split: string | null };
@@ -51,6 +52,8 @@ export type BrowserShape = {
    * are among these.
    */
   listed: TabShape[];
+  /** Its tabs by their rows, for a window laid out as a stack. */
+  rows: TabRow[];
   groups: TabGroup[];
   splits: TabSplit[];
   /** The pins open in the Browser, each with its tabs. */
@@ -109,6 +112,7 @@ function spaceTabs(said: BrowserTabs, kept: SpaceTabs | undefined): SpaceTabs {
       kept?.shape.listed,
       listed.map(({ id, group, split }) => ({ id, group, split }))
     ),
+    rows: settleRows(kept?.shape.rows, rowsOf(tabs)),
     groups: said.groups,
     splits: said.splits,
     links: said.links,

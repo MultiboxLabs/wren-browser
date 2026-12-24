@@ -38,7 +38,7 @@ export function OmniboxRow({
 }) {
   // Said only for a new tab: over the address, the narrow list
   // keeps to the titles, though an open tab's still switches.
-  const switches = target === "new-tab" && switchesToTab(item, target);
+  const switches = target !== "current" && switchesToTab(item, target);
   const [title, address] = linesOf(item);
   // A favicon sits on white while its row is selected.
   const favicon = item.type === "tab" || (item.type === "suggestion" && item.suggestion.icon !== null);
