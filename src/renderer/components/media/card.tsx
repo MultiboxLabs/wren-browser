@@ -10,6 +10,7 @@ import { SoundIcon } from "@/components/icons/icons";
 import { NextTrackIcon, PauseIcon, PlayIcon, PreviousTrackIcon } from "@/components/icons/media-icons";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
+import { Notes } from "@/components/ui/notes";
 import { artworkUrl, browser, media as calls, type MediaAction } from "@/ipc";
 import { useWindowTab } from "@/state/browser";
 import type { HeardMedia } from "@/state/media";
@@ -48,12 +49,14 @@ function Act({ media, action }: { media: HeardMedia; action: MediaAction }) {
 
 type CardProps = {
   media: HeardMedia;
+  /** The pile is fanned out, and it shows all it has. */
   open: boolean;
   /** It opens and closes at once, with no motion. */
   instant: boolean;
 };
 
-export function MediaCard({ media, open, instant }: CardProps) {
+/** `front`: it is the pile's front card, the only one notes come off. */
+export function MediaCard({ media, open, instant, front }: CardProps & { front: boolean }) {
   const tab = useWindowTab(media.tab);
   const muted = tab?.muted ?? false;
   const show = () => void calls.show(media.tab).catch(logFailure);
@@ -71,7 +74,12 @@ export function MediaCard({ media, open, instant }: CardProps) {
         style={{ height: CARD.closed }}
       >
         <Button
-          icon={<Favicon url={tab?.url ?? ""} icon={tab?.favicon} />}
+          icon={
+            // Open, what plays is where they would float.
+            <Notes playing={front && media.playing && !muted} hidden={open}>
+              <Favicon url={tab?.url ?? ""} icon={tab?.favicon} />
+            </Notes>
+          }
           iconTone="full"
           className={BUTTON}
           label={strings.media.player.goToTab({ title: media.title })}

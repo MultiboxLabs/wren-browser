@@ -5,12 +5,13 @@
 // window, so they take its scheme and its space's colour as the page's
 // theme changes.
 
-import { Bookmark, Check, Plus, Search, Settings, Star } from "lucide-react";
+import { Bookmark, Check, Music, Plus, Search, Settings, Star } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Glyph, type GlyphWeight } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
+import { Notes } from "@/components/ui/notes";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { TextField } from "@/components/ui/text-field";
@@ -158,6 +159,7 @@ function Controls() {
   const [offset, setOffset] = useState(4);
   const [on, setOn] = useState(true);
   const [checked, setChecked] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [sort, setSort] = useState<Sort>("name");
   return (
     <Section title="Controls">
@@ -180,6 +182,18 @@ function Controls() {
         <Checkbox checked={checked} onCheckedChange={setChecked}>
           Show Bookmarks
         </Checkbox>
+        <Button
+          variant="raised"
+          icon={
+            <Notes playing={playing}>
+              <Glyph icon={Music} size={16} />
+            </Notes>
+          }
+          pressed={playing}
+          onClick={() => setPlaying(!playing)}
+        >
+          Play
+        </Button>
         <Menu
           trigger={<Button variant="raised">Sort by {SORTS.find(({ id }) => id === sort)?.label}</Button>}
           items={SORTS}

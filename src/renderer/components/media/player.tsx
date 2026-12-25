@@ -139,7 +139,7 @@ function PiledCard({ media, at, of, moment }: { media: HeardMedia; at: number; o
           behind && "opacity-0"
         )}
       >
-        <MediaCard media={media} open={open} instant={instant} />
+        <MediaCard media={media} open={open} instant={instant} front={depth === 0} />
       </div>
     </motion.div>
   );

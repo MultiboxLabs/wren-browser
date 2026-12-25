@@ -557,6 +557,7 @@ body,
 @import "./components/tab-view/loading-bar.css";
 @import "./components/tab-view/loading-line.css";
 @import "./components/ui/toast.css";
+@import "./components/ui/notes.css";
 @import "./components/window/updated.css";
 @import "./components/window/window-controls.css";
 
