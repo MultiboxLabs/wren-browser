@@ -2,18 +2,15 @@
 // (components/media/player.tsx), from what each plays (ipc/media.ts) and which
 // are on screen. A card comes as media plays in a tab out of sight, and stays
 // while it is paused, so it can be played again; it goes once the tab is on
-// screen or its media stops. Media paused before its tab was left has none, or
-// every tab with a video half watched would leave one.
+// screen or closed, or a moment after its media stops. Media paused before its
+// tab was left has none, or every tab with a video half watched would leave one.
 
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { follow, hasApp, media, type TabMedia } from "@/ipc";
-import { type BrowserShape, useTabShape } from "./browser";
+import { type BrowserShape, useTabShape, useWindowTabIds } from "./browser";
 
 /** What a tab plays, and when the page heard so, by `performance.now()`: where its position moves on from. */
 export type HeardMedia = TabMedia & { heardAt: number };
-
-/** A tab out of sight whose media has played there, since when, and whether it was playing as last heard. */
-export type Kept = { tab: number; since: number; active: boolean };
 
 /**
  * How long a tab is kept before its card shows, in milliseconds. A video goes
@@ -21,6 +18,12 @@ export type Kept = { tab: number; since: number; active: boolean };
  * and its card would show until then.
  */
 export const COME_AFTER = 200;
+
+/**
+ * How long a card stays once its tab has no media, in milliseconds. A page has
+ * none for a moment between two tracks, and its card would go and come back.
+ */
+export const GO_AFTER = 1000;
 
 let heard: HeardMedia[] = [];
 const listeners = new Set<() => void>();
@@ -47,43 +50,64 @@ export function onScreen({ active, selected, splits }: Pick<BrowserShape, "activ
   return tabs;
 }
 
+/** What a card goes by of what its tab plays. */
+type Played = Pick<TabMedia, "tab" | "playing" | "pictureInPicture">;
+
+/** A tab out of sight whose media has played there. */
+export type Kept<T extends Played = Played> = {
+  tab: number;
+  since: number;
+  /** Its media as last heard. */
+  media: T;
+  /** Since when it has had none, its card still showing; null while it has. */
+  gone: number | null;
+};
+
+/** Plays, or has its video in Picture in Picture. */
+const isActive = ({ playing, pictureInPicture }: Played) => playing || pictureInPicture;
+
+/** Its media has been gone too long for its card to stay. */
+const expired = ({ gone }: Kept, now: number) => gone !== null && now - gone >= GO_AFTER;
+
 /**
  * The tabs kept, the one that last started to play at the end, from those kept
  * before and what plays now. A video in Picture in Picture is kept as if it
- * played: as that window closes, which may pause it, its card comes.
+ * played: as that window closes, which may pause it, its card comes. A card
+ * that shows stays for `GO_AFTER` once its media is gone, while its tab is open
+ * and out of sight.
  */
-export function nextKept(
-  was: readonly Kept[],
-  playing: readonly Pick<TabMedia, "tab" | "playing" | "pictureInPicture">[],
+export function nextKept<T extends Played>(
+  was: readonly Kept<T>[],
+  playing: readonly T[],
   seen: ReadonlySet<number>,
+  open: ReadonlySet<number>,
   now: number
-): Kept[] {
-  const stayed: Kept[] = [];
-  const started: Kept[] = [];
+): Kept<T>[] {
+  const stayed: Kept<T>[] = [];
+  const started: Kept<T>[] = [];
   const media = new Map(playing.filter(({ tab }) => !seen.has(tab)).map((each) => [each.tab, each]));
   for (const kept of was) {
+    if (expired(kept, now)) continue;
     const each = media.get(kept.tab);
-    if (!each) continue;
+    if (!each) {
+      const shows = now - kept.since >= COME_AFTER && !kept.media.pictureInPicture;
+      if (shows && open.has(kept.tab) && !seen.has(kept.tab)) stayed.push({ ...kept, gone: kept.gone ?? now });
+      continue;
+    }
     media.delete(kept.tab);
-    const active = each.playing || each.pictureInPicture;
-    (active && !kept.active ? started : stayed).push({ ...kept, active });
+    (isActive(each) && !isActive(kept.media) ? started : stayed).push({ ...kept, media: each, gone: null });
   }
   for (const each of media.values()) {
-    if (each.playing || each.pictureInPicture) started.push({ tab: each.tab, since: now, active: true });
+    if (isActive(each)) started.push({ tab: each.tab, since: now, media: each, gone: null });
   }
   return [...stayed, ...started];
 }
 
 /** The media with a card, of the tabs `kept`, in their order. */
-export function cardsOf<T extends Pick<TabMedia, "tab" | "pictureInPicture">>(
-  kept: readonly Kept[],
-  media: readonly T[],
-  now: number
-): T[] {
-  return kept.flatMap(({ tab, since }) => {
-    const each = media.find((each) => each.tab === tab);
-    return each && !each.pictureInPicture && now - since >= COME_AFTER ? [each] : [];
-  });
+export function cardsOf<T extends Played>(kept: readonly Kept<T>[], now: number): T[] {
+  return kept.flatMap((each) =>
+    !each.media.pictureInPicture && now - each.since >= COME_AFTER && !expired(each, now) ? [each.media] : []
+  );
 }
 
 /** Where the media is at `now`, in milliseconds from its start; null if that isn't known. */
@@ -98,19 +122,21 @@ export function useMediaCards(): HeardMedia[] {
   const list = useSyncExternalStore(subscribe, () => heard);
   // By its fields: the shape is a new object at each draw until the tabs are said.
   const { active, selected, splits } = useTabShape();
-  const [kept, setKept] = useState<Kept[]>([]);
+  const ids = useWindowTabIds();
+  const [kept, setKept] = useState<Kept<HeardMedia>[]>([]);
   const [now, setNow] = useState(0);
   useLayoutEffect(() => {
     const now = performance.now();
     setNow(now);
-    setKept((was) => nextKept(was, list, onScreen({ active, selected, splits }), now));
-  }, [list, active, selected, splits]);
-  // Looks again as the next one has been kept long enough.
+    setKept((was) => nextKept(was, list, onScreen({ active, selected, splits }), new Set(ids), now));
+  }, [list, active, selected, splits, ids]);
+  // Looks again as the next card is due to come or go.
   useEffect(() => {
-    const waits = kept.map(({ since }) => since + COME_AFTER - now).filter((wait) => wait > 0);
+    const due = kept.flatMap(({ since, gone }) => [since + COME_AFTER, ...(gone === null ? [] : [gone + GO_AFTER])]);
+    const waits = due.map((at) => at - now).filter((wait) => wait > 0);
     if (waits.length === 0) return;
     const timer = setTimeout(() => setNow(performance.now()), Math.min(...waits) + 1);
     return () => clearTimeout(timer);
   }, [kept, now]);
-  return cardsOf(kept, list, now);
+  return cardsOf(kept, now);
 }
