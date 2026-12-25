@@ -12,6 +12,7 @@ import { DownloadFlights } from "@/components/downloads/flight";
 import { Indicator } from "@/components/downloads/indicator";
 import { Shelf, useShelf } from "@/components/downloads/shelf";
 import { LibraryIcon, SidebarIcon } from "@/components/icons/icons";
+import type { LibraryPull } from "@/components/library/motion";
 import { MediaPlayer } from "@/components/media/player";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { Button } from "@/components/ui/button";
@@ -57,8 +58,13 @@ export type SidebarProps = {
   onOpenLibrary: () => void;
   /** Opens the Library at the spaces. */
   onManageSpaces: () => void;
+  onCloseLibrary: () => void;
   /** The Library is open in its place. */
   libraryOpen: boolean;
+  /** The Library, as a swipe past the first space moves it. */
+  librarySwipe: LibraryPull;
+  /** The box of the sidebar and the Library, which swipes are heard on. */
+  swipeArea: RefObject<HTMLElement | null>;
   /** It is out, and not the Library in its place: the downloads' shelf may show by itself. */
   visible: boolean;
 };
@@ -198,7 +204,10 @@ export function Sidebar({
   address,
   onOpenLibrary,
   onManageSpaces,
+  onCloseLibrary,
   libraryOpen,
+  librarySwipe,
+  swipeArea,
   visible
 }: SidebarProps) {
   const {
@@ -231,7 +240,7 @@ export function Sidebar({
     return () => over.abort();
   }, []);
   // A swipe across the sidebar goes to the next space or the previous one;
-  // the space being made is after the last.
+  // the space being made is after the last, and the Library before the first.
   const area = useRef<HTMLDivElement>(null);
   // How far apart the spaces' content is side by side, as the sidebar is wide.
   const { pitch } = slide;
@@ -245,16 +254,21 @@ export function Sidebar({
   }, []);
   const at = newSpace ? spaces.length : spaces.findIndex(({ id }) => id === space.id);
   const neighbour = (by: 1 | -1) => (at < 0 ? undefined : spaces[at + by]);
-  useSpaceSwipe(
-    area,
-    slide,
-    showNow,
-    (by) => neighbour(by) !== undefined,
-    (by) => {
+  // Not while a space is made, whose form is left by its own buttons or by another space.
+  const canOpenLibrary = !newSpace;
+  useSpaceSwipe(swipeArea, slide, librarySwipe, {
+    canOpenLibrary,
+    go: showNow,
+    step: (by) => {
+      if (libraryOpen) {
+        if (by === 1) onCloseLibrary();
+        return;
+      }
       const next = neighbour(by);
       if (next) show(next.id);
+      else if (by === -1 && canOpenLibrary) onOpenLibrary();
     }
-  );
+  });
   // A drag held at either side of the sidebar goes to the space that way too.
   useEdgeSwitch(area, neighbour);
   const swipe = slide.x;

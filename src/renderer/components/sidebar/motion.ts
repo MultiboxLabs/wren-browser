@@ -18,9 +18,11 @@ export type Presentation = "anchored" | "floating" | "hidden";
 /** How far in from the window's edges the sidebar floats. */
 export const FLOATING_INSET = 5;
 
-// The sidebar's padding: left of its content, right of it as it floats, and
-// the gap after it to the page as it is docked.
-const PADDING = 8;
+/**
+ * The sidebar's padding: left of its content, right of it as it floats, and
+ * the gap after it to the page as it is docked.
+ */
+export const PADDING = 8;
 // How far the floating sidebar's shadow reaches past it, to slide it out too.
 const SHADOW_REACH = 32;
 // Brisk enough to use all day: most of the way there at once, settled in

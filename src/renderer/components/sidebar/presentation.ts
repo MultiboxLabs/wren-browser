@@ -13,7 +13,7 @@ import { useHolds } from "@/components/ui/hold";
 import type { LibraryReveal } from "@/components/library/library";
 import { LIBRARY_RAIL, useLibraryMotion } from "@/components/library/motion";
 import { useSidebarHover } from "./hover";
-import { type Presentation, rightEdge, useSidebarMotion, useWindowButtons } from "./motion";
+import { PADDING, type Presentation, rightEdge, useSidebarMotion, useWindowButtons } from "./motion";
 import type { SavedSidebar } from "./state";
 
 /** The docked sidebar's width, its left padding in it. */
@@ -85,7 +85,7 @@ export function useSidebarPresentation(
   // Floating, it is out while either keeps it out, and goes once neither does.
   const presentation: Presentation = docked ? "anchored" : pointer.over || held ? "floating" : "hidden";
 
-  const library = useLibraryMotion(libraryOpen);
+  const library = useLibraryMotion(libraryOpen, setLibraryOpen);
   const motion = useSidebarMotion(presentation, width, library.rail);
   useWindowButtons(motion.box, library);
 
@@ -96,6 +96,8 @@ export function useSidebarPresentation(
     /** Docked beside the page. */
     open: docked,
     width,
+    /** How wide its content is: the docked width, less its left padding. */
+    contentWidth: width - PADDING,
     setWidth,
     /** A drag of its edge is over: the width it left is kept. */
     endResize: () => save({ open: docked, width }),

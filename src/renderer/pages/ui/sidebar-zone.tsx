@@ -5,7 +5,7 @@
 // is here, so a window without one runs none of it.
 
 import { motion, type MotionValue } from "motion/react";
-import { type ComponentProps, type RefObject, useLayoutEffect } from "react";
+import { type ComponentProps, type RefObject, useLayoutEffect, useRef } from "react";
 import { Library, MakesWay } from "@/components/library/library";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { SIDEBAR_WIDTH, useSidebarPresentation } from "@/components/sidebar/presentation";
@@ -49,6 +49,9 @@ export function SidebarZone({
 }) {
   const sidebar = useSidebarPresentation(saved, omnibox.shown !== null && omnibox.shown.place !== "center", fullScreen);
   const { motion: moving, right, open, toggle } = sidebar;
+  // What a swipe between the spaces and the Library is heard on: the box of
+  // both, so it goes on as one takes the other's place under the fingers.
+  const swipeArea = useRef<HTMLDivElement>(null);
   // Before the page is painted, so the other zones are never seen without it.
   // The values that move are handed over as they are, so the page moves in the
   // same frame as the sidebar.
@@ -85,8 +88,8 @@ export function SidebarZone({
         </motion.div>
         {/* What the sidebar opens holds it out while it floats. */}
         <HoldContext value={sidebar.hold}>
-          <div className="relative h-full">
-            <MakesWay open={sidebar.library.open} motion={sidebar.library.motion}>
+          <div ref={swipeArea} className="relative h-full">
+            <MakesWay open={sidebar.library.open} width={sidebar.contentWidth} motion={sidebar.library.motion}>
               <Sidebar
                 open={sidebar.open}
                 onToggle={sidebar.toggle}
@@ -94,14 +97,17 @@ export function SidebarZone({
                 address={address}
                 onOpenLibrary={() => sidebar.library.setOpen(true)}
                 onManageSpaces={() => sidebar.library.openAt({ section: "spaces" })}
+                onCloseLibrary={() => sidebar.library.setOpen(false)}
                 libraryOpen={sidebar.library.open}
+                librarySwipe={sidebar.library.motion.swipe}
+                swipeArea={swipeArea}
                 visible={sidebar.presentation !== "hidden" && !sidebar.library.open}
               />
             </MakesWay>
             <Library
               open={sidebar.library.open}
               onClose={() => sidebar.library.setOpen(false)}
-              width={sidebar.width}
+              width={sidebar.contentWidth}
               motion={sidebar.library.motion}
               overhang={sidebar.motion.overhang}
               reveal={sidebar.library.reveal}

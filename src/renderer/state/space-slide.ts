@@ -36,7 +36,7 @@
 
 import { animate, type MotionValue, useMotionValue } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { prefersReducedMotion } from "@/utils/motion";
+import { prefersReducedMotion, SWIPE_GLIDE } from "@/utils/motion";
 
 /** How far the content is from its place as it starts to slide in, or once it has slid out, in points. */
 export const SLIDE = 96;
@@ -61,16 +61,7 @@ const spring = {
   damping: (4 * Math.PI) / PRESS_RESPONSE,
   mass: 1
 } as const;
-// A swipe's glide: critically damped, with a response of 0.255s, so it
-// takes the fingers' speed and slows into place rather than snapping there.
-const RESPONSE = 0.255;
-const glide = {
-  type: "spring",
-  stiffness: ((2 * Math.PI) / RESPONSE) ** 2,
-  damping: (4 * Math.PI) / RESPONSE,
-  mass: 1
-} as const;
-type Motion = typeof spring | typeof glide;
+type Motion = typeof spring | typeof SWIPE_GLIDE;
 
 /**
  * How near, in spaces, a slot is to where the strip has got for its space to
@@ -358,7 +349,7 @@ export function useSpaceSlide(current: number | null, ids: number[], order: (id:
       if (still()) {
         x.jump(0);
         rest();
-      } else glideToSlot(to, glide, velocity);
+      } else glideToSlot(to, SWIPE_GLIDE, velocity);
       const id = to === 0 ? undefined : drawnAt(to);
       if (id !== undefined) asked.current.add(id);
       return id;

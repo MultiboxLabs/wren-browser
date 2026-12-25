@@ -23,7 +23,7 @@ import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 import { hasNativeWindowButtons } from "@/utils/platform";
 import { DefaultBrowserCard } from "./default-browser";
-import { LIBRARY_RAIL, type LibraryMotion, listShift, railShift, sidebarShift } from "./motion";
+import { LIBRARY_RAIL, type LibraryMotion, listClip, listShift, RAIL_PANEL, railShift, sidebarShift } from "./motion";
 import { CreateDialog } from "./profile-dialogs";
 import { type Section, SectionList } from "./sections";
 
@@ -55,7 +55,7 @@ const DEFAULT_SECTION: Section = "spaces";
 export type LibraryProps = {
   open: boolean;
   onClose: () => void;
-  /** The docked sidebar's width, its left padding in it: the list's, past the rail. */
+  /** The list's, past the rail: as wide as the docked sidebar's content. */
   width: number;
   /** Its steps in and out, which the sidebar and the window's buttons follow too. */
   motion: LibraryMotion;
@@ -79,14 +79,16 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
   // `serial` makes each opening a dialog of its own.
   const [newProfile, setNewProfile] = useState<{ open: boolean; serial: number } | null>(null);
   const serial = useRef(0);
-  const { profiles, failed, reload, create, rename, remove, openWindow } = useProfiles(open);
-  const spaces = useSpaces(open);
+  // Read as soon as any of it shows: a swipe draws it before it is open.
+  const { profiles, failed, reload, create, rename, remove, openWindow } = useProfiles(steps.present);
+  const spaces = useSpaces(steps.present);
   const filter = useDownloadsFilter(profiles);
   const { startNewSpace } = useSpace();
   const shown = sections.find(({ id }) => id === section)!;
   const railX = useTransform(() => railShift(steps));
   const railTop = useTransform(() => -overhang.get());
   const listX = useTransform(() => listShift(steps));
+  const clipPath = useTransform(() => listClip(steps));
   // Out past the window's edge, it is hidden: its panel's edge would show.
   const railVisibility = useTransform(() => (steps.rail.get() === 0 ? "hidden" : "visible"));
 
@@ -135,7 +137,7 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
       <motion.nav
         aria-label={strings.library.panel.label}
         // Up to the panel's top, with its buttons left where they are.
-        style={{ x: railX, visibility: railVisibility, width: LIBRARY_RAIL + 8, top: railTop, paddingTop: overhang }}
+        style={{ x: railX, visibility: railVisibility, width: RAIL_PANEL, top: railTop, paddingTop: overhang }}
         className="absolute inset-y-0 -left-2 flex flex-col bg-fill/45"
       >
         {/* Room for movable native window buttons on macOS. */}
@@ -180,7 +182,7 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
       </motion.nav>
 
       <motion.div
-        style={{ x: listX, opacity: steps.list, left: LIBRARY_RAIL, width: width - 8 }}
+        style={{ x: listX, clipPath, opacity: steps.list, left: LIBRARY_RAIL, width }}
         className="absolute inset-y-0 flex flex-col pl-2.5"
       >
         {/* As tall as the address field, and as far down as the window's
@@ -272,21 +274,24 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
 
 /**
  * The sidebar's content, which makes way for the Library while it is open:
- * kept as it was, and hidden rather than transparent once it has gone.
+ * kept as it was, and hidden rather than transparent once it has gone. It
+ * keeps its `width` as the rail widens the sidebar, so it doesn't stretch.
  */
 export function MakesWay({
   open,
+  width,
   motion: steps,
   children
 }: {
   open: boolean;
+  width: number;
   motion: LibraryMotion;
   children: ReactNode;
 }) {
   const x = useTransform(() => sidebarShift(steps));
   const visibility = useTransform(() => (steps.sidebar.get() === 0 ? "hidden" : "visible"));
   return (
-    <motion.div inert={open} style={{ opacity: steps.sidebar, x, visibility }} className="h-full">
+    <motion.div inert={open} style={{ width, opacity: steps.sidebar, x, visibility }} className="h-full">
       {children}
     </motion.div>
   );

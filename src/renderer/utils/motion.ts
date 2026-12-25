@@ -16,6 +16,16 @@ export const EASE_DRAWER = [0.32, 0.72, 0, 1] as const;
 /** A quadratic ease-out, 1 − (1 − t)², drawn exactly: brisk and even, for a bar sliding out of an edge and back, as Chromium's find bar moves. */
 export const EASE_OUT_QUAD = [1 / 3, 2 / 3, 2 / 3, 1] as const;
 
+// A critically damped spring's response, in seconds: about how long it takes.
+const GLIDE_RESPONSE = 0.255;
+/** How what fingers swiped goes on as they lift, a space or the Library: it takes their speed and slows into place, rather than snapping there. */
+export const SWIPE_GLIDE = {
+  type: "spring",
+  stiffness: ((2 * Math.PI) / GLIDE_RESPONSE) ** 2,
+  damping: (4 * Math.PI) / GLIDE_RESPONSE,
+  mass: 1
+} as const;
+
 /** A curve as CSS writes it, for a Web Animation or a style. */
 export const cssEase = (curve: Curve) => `cubic-bezier(${curve.join(", ")})`;
 
