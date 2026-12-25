@@ -8,20 +8,24 @@
 // Address Bar setting puts the address atop the page, atop each side of a split, or
 // each page of a canvas (tab-slot.tsx). Only the active tab's bar carries
 // Chromium's marks (field.tsx). The omnibox it opens is the one in the middle of
-// the window, not one over the bar.
+// the window, not one over the bar. Where the window has no top bar, this is its
+// title bar, and the window's buttons are over its end (window/page-controls.tsx).
 
 import { GripVertical, Search } from "lucide-react";
-import { type CSSProperties, useRef } from "react";
+import { useRef } from "react";
 import { CloseIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import type { Grip } from "@/components/tab-view/placement";
+import { ControlsRoom } from "@/components/window/page-controls";
+import { onTitleBarContextMenu } from "@/components/window/window-controls";
 import { browser, type BrowserTab } from "@/ipc";
 import { useExtensionActions, useShowing } from "@/state/browser";
+import { useButtonPlaces } from "@/state/window-buttons";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
-import { inkOn } from "@/utils/theme/ink";
 import { address, isNewTab } from "@/utils/url";
+import { barInk } from "./bar-ink";
 import { PinnedAction } from "./field";
 import { Navigation } from "./navigation";
 import { PageInfoButton } from "./page-info";
@@ -32,6 +36,7 @@ export function PageAddressBar({
   closable,
   grip,
   topColour,
+  underButtons,
   onOpenCommandBar
 }: {
   tab: BrowserTab;
@@ -43,6 +48,8 @@ export function PageAddressBar({
   grip?: Grip;
   /** The colour along its page's top, as "#rrggbb"; null while it has none, and the bar follows the space. */
   topColour: string | null;
+  /** The window's buttons are over its end. */
+  underButtons: boolean;
   /** A click on the address, once its tab is the active one: the omnibox for it. */
   onOpenCommandBar: () => void;
 }) {
@@ -56,7 +63,7 @@ export function PageAddressBar({
   // the close button, which names its tab and needs no tab made active.
   const close = useRef<HTMLButtonElement>(null);
   const activate = () => (active ? Promise.resolve(null) : browser.activate(tab.id));
-  const ink = topColour === null ? undefined : inkOn(topColour);
+  const titleBar = useButtonPlaces().windows === "page";
   return (
     // A handle for the window, as a toolbar is, where a press misses its
     // buttons and its address.
@@ -64,17 +71,8 @@ export function PageAddressBar({
       onPointerDownCapture={(event) => {
         if (!(event.target instanceof Node && close.current?.contains(event.target))) void activate().catch(logFailure);
       }}
-      data-content-scheme={ink?.scheme}
-      style={
-        ink
-          ? ({
-              "--page-bar": topColour,
-              "--glyph-2": ink.second,
-              "--glyph-3": ink.third,
-              "--glyph-4": ink.fourth
-            } as CSSProperties)
-          : undefined
-      }
+      onContextMenu={titleBar ? onTitleBarContextMenu : undefined}
+      {...barInk(topColour)}
       className="page-bar drag flex h-page-bar shrink-0 items-center gap-1 border-b border-page-bar-edge bg-page-bar px-1.5"
     >
       {/* Its two sides as wide, so the host is in the bar's middle while
@@ -130,6 +128,7 @@ export function PageAddressBar({
             onClick={() => void browser.close(tab.id)}
           />
         )}
+        {underButtons && <ControlsRoom />}
       </div>
     </header>
   );

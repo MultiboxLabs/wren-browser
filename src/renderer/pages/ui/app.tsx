@@ -1,18 +1,25 @@
 import { MotionConfig } from "motion/react";
+import type { ReactNode } from "react";
 import { AppleSignIn } from "@/components/apple-sign-in/apple-sign-in";
 import { useSavedSidebar } from "@/components/sidebar/state";
 import { TabInputLockContext } from "@/components/ui/tab-input-lock";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Perf } from "@/perf/mount";
 import { AddressBarContext, useAddressBarSetting } from "@/state/address-bar";
-import { BrowserProvider } from "@/state/browser";
+import { BrowserProvider, useTabShape } from "@/state/browser";
 import { useLayoutModeSetting } from "@/state/layout-mode";
 import { useWindowMarginsSetting, WindowMarginsContext } from "@/state/margins";
 import { PinsProvider } from "@/state/pins";
 import { SpaceProvider } from "@/state/space";
 import { lockTabInput } from "@/state/tab-input-lock";
-import { TopBarContext, useTopBarSetting } from "@/state/top-bar";
 import { useWindowMiniWren } from "@/state/window";
+import {
+  ButtonPlacesContext,
+  type ButtonsMode,
+  buttonsModeShowing,
+  placesOf,
+  useButtonsModeSetting
+} from "@/state/window-buttons";
 import { useWindowCorner, useWindowRadiusOffsetSetting } from "@/state/window-corner";
 import { BrowserWindow } from "./browser-window";
 import { MiniWrenWindow } from "./mini-wren";
@@ -29,7 +36,7 @@ export function App() {
   const layoutMode = useLayoutModeSetting();
   const margins = useWindowMarginsSetting(layoutMode);
   const addressBar = useAddressBarSetting(layoutMode);
-  const topBar = useTopBarSetting(layoutMode);
+  const buttonsMode = useButtonsModeSetting(layoutMode, addressBar, margins);
   useWindowCorner(radiusOffset);
   return (
     // With Reduced Motion, Motion keeps what fades, and leaves out what moves
@@ -52,12 +59,12 @@ export function App() {
                       radiusOffset !== undefined &&
                       addressBar !== undefined &&
                       layoutMode !== undefined &&
-                      topBar !== undefined && (
+                      buttonsMode !== undefined && (
                         <WindowMarginsContext value={margins}>
                           <AddressBarContext value={addressBar}>
-                            <TopBarContext value={topBar}>
+                            <ButtonsOfWindow setting={buttonsMode}>
                               <BrowserWindow layout={layoutMode} saved={saved} />
-                            </TopBarContext>
+                            </ButtonsOfWindow>
                           </AddressBarContext>
                         </WindowMarginsContext>
                       )}
@@ -71,4 +78,10 @@ export function App() {
       </BrowserProvider>
     </MotionConfig>
   );
+}
+
+/** Tells the window where its buttons go: as the settings say, as far as what it shows allows. */
+function ButtonsOfWindow({ setting, children }: { setting: ButtonsMode; children: ReactNode }) {
+  const mode = buttonsModeShowing(setting, useTabShape());
+  return <ButtonPlacesContext value={placesOf(mode)}>{children}</ButtonPlacesContext>;
 }

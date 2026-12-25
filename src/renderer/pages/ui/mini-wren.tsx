@@ -58,7 +58,7 @@ export function MiniWrenWindow({ miniWren }: { miniWren: WindowMiniWren }) {
   // other first.
   const onNewTabPage = useWindowOnNewTabPage();
   useShowWindow(onNewTabPage !== undefined);
-  useWindowButtons(onNewTabPage);
+  useNativeButtons(onNewTabPage);
   if (onNewTabPage === undefined) return null;
   return onNewTabPage ? <NewTabOmnibox /> : <PageWithToolbar miniWren={miniWren} />;
 }
@@ -132,7 +132,7 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
 // window's top and left as the sidebar has them, which is the middle of the
 // toolbar's height. On the New Tab page it has none: its omnibox has a
 // button that closes it.
-function useWindowButtons(onNewTabPage: boolean | undefined) {
+function useNativeButtons(onNewTabPage: boolean | undefined) {
   useEffect(() => {
     if (!hasApp || !hasNativeWindowButtons() || onNewTabPage === undefined) return;
     appWindow.setButtons(onNewTabPage ? null : [WINDOW_BUTTONS.inset, WINDOW_BUTTONS.inset]);

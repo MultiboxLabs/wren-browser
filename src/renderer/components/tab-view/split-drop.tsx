@@ -30,6 +30,7 @@ import { dropSpace } from "@/components/sidebar/drag/item-drop";
 import { browser, type ItemRef, items, type SplitSide } from "@/ipc";
 import { useBrowser, useTab, useWindowPeeks, useWindowSplits } from "@/state/browser";
 import { useSpace } from "@/state/space";
+import { splitOf } from "@/state/tabs";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 import { EASE_OUT, scaleTo } from "@/utils/motion";
@@ -136,7 +137,7 @@ function useBack(tab: number, showing: boolean): number | null {
     };
   }, [showing, tab]);
   if (usedBefore === null) return null;
-  const inSplit = windowSplits.some((split) => split.first === usedBefore || split.second === usedBefore);
+  const inSplit = splitOf(windowSplits, usedBefore) !== undefined;
   const behindPeek = windowPeeks.some((peek) => peek.behind === usedBefore);
   return inSplit || behindPeek ? null : usedBefore;
 }

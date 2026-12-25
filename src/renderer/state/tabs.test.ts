@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BrowserTab, BrowserTabs, Peek, PinLink, TabGroup, TabSplit } from "@/ipc";
 import { Marks } from "./marks";
-import { TabsStore } from "./tabs";
+import { splitOf, TabsStore } from "./tabs";
 
 function makeTab(id: number, overrides: Partial<BrowserTab> = {}): BrowserTab {
   return {
@@ -454,5 +454,15 @@ describe("Marks", () => {
     expect(a).toBe(2);
     marks.clear();
     expect(marks.any).toBe(false);
+  });
+});
+
+describe("splitOf", () => {
+  test("finds the split a tab is either side of", () => {
+    const split: TabSplit = { id: "a", first: 1, second: 2, ratio: 0.5, stacked: false };
+    expect(splitOf([split], 1)).toBe(split);
+    expect(splitOf([split], 2)).toBe(split);
+    expect(splitOf([split], 3)).toBeUndefined();
+    expect(splitOf([split], null)).toBeUndefined();
   });
 });

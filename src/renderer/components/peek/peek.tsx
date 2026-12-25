@@ -36,6 +36,8 @@ import { logFailure } from "@/utils/log";
 // (tab-view.tsx).
 const SIDE = "round(nearest, 9%, 1px)";
 const END = "round(nearest, max(10px, 1.2cqh), 1px)";
+// Its top is further down by what the box keeps clear (`--peek-below`).
+const TOP = `calc(var(--peek-below, 0px) + ${END})`;
 
 /**
  * Where a peek's card sits in the box of the tab behind it. Its corners are
@@ -43,7 +45,7 @@ const END = "round(nearest, max(10px, 1.2cqh), 1px)";
  * not they are (card.css).
  */
 export const PEEK_FRAME = {
-  top: END,
+  top: TOP,
   right: SIDE,
   bottom: END,
   left: SIDE,
@@ -51,7 +53,7 @@ export const PEEK_FRAME = {
 } as CSSProperties;
 // The buttons' column: beside the card's right edge, a little below its top.
 const BUTTONS: CSSProperties = {
-  top: `calc(${END} + 8px)`,
+  top: `calc(${TOP} + 8px)`,
   left: `calc(100% - ${SIDE} + 14px)`
 };
 

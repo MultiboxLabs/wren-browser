@@ -1,12 +1,12 @@
 // The platform's own window buttons, where it has ones that Wren places
 // (macOS): in the sidebar's top row (sidebar/motion.ts), or in the top bar,
-// where the window has one (state/top-bar.ts). One of the two places them at
-// a time.
+// where the window has one (state/window-buttons.ts). One of the two places them
+// at a time.
 
 import { cancelFrame, frame, type MotionValue } from "motion/react";
 import { useEffect } from "react";
 import { appWindow, hasApp } from "@/ipc";
-import { useTopBar } from "@/state/top-bar";
+import { useButtonPlaces } from "@/state/window-buttons";
 import { hasNativeWindowButtons } from "@/utils/platform";
 import { type AutoHideCaption, CAPTION_HEIGHT } from "./auto-hide-caption";
 
@@ -58,10 +58,10 @@ export function placeNativeButtons(place: () => Place, values: MotionValue<numbe
 
 /** The buttons in the top bar, at its left: always there in the fixed one, and coming down with the one that hides. */
 export function useNativeButtonsInTopBar({ reach }: AutoHideCaption) {
-  const topBar = useTopBar();
+  const { topBar } = useButtonPlaces();
   useEffect(() => {
     const { inset } = WINDOW_BUTTONS;
-    if (topBar === "none") return;
+    if (topBar === null) return;
     if (topBar === "fixed") return placeNativeButtons(() => [inset, inset], []);
     return placeNativeButtons(() => (reach.get() > 0 ? [inset, inset + reach.get() - CAPTION_HEIGHT] : null), [reach]);
   }, [topBar]);

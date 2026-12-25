@@ -27,7 +27,7 @@ import { type SettingsState, useSettings } from "@/state/settings";
 import { useShortcut } from "@/state/shortcuts";
 import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/state/space";
 import { SLIDE, spacing } from "@/state/space-slide";
-import { useTopBar } from "@/state/top-bar";
+import { useButtonPlaces } from "@/state/window-buttons";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { withKeys } from "@/utils/shortcut";
@@ -343,11 +343,11 @@ export function Sidebar({
 
   const themeEditor = useSpaceThemeEditor(libraryOpen);
 
-  const topBar = useTopBar();
+  const { windows, wrens } = useButtonPlaces();
 
   return (
     <div ref={area} className="relative flex h-full flex-col">
-      {topBar === "none" && (
+      {windows === "sidebar" && (
         <div className="flex h-10 shrink-0 items-center">
           <div className="w-[max(0px,calc(var(--window-buttons)-8px))] shrink-0" />
           <Button
@@ -363,7 +363,7 @@ export function Sidebar({
         </div>
       )}
 
-      {topBar === "autoHide" && (
+      {windows !== "sidebar" && wrens === "sidebar" && (
         // As far in from the window's edge as in the caption bar.
         <div onContextMenu={onTitleBarContextMenu} className="-ml-0.5 flex h-10 shrink-0 items-center gap-1">
           <BarButtons open={open} onToggle={onToggle} />

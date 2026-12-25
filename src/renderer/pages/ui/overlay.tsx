@@ -13,6 +13,7 @@ import { Updated } from "@/components/window/updated";
 import { useAddressBar } from "@/state/address-bar";
 import { useTabShape } from "@/state/browser";
 import { pageInset, useWindowMargins } from "@/state/margins";
+import { useButtonPlaces } from "@/state/window-buttons";
 
 export function Overlay({
   pageTop,
@@ -25,8 +26,9 @@ export function Overlay({
   const inset = pageInset(useWindowMargins());
   const { active, fullScreen } = useTabShape();
   // The page at the window's top right has its address bar atop it, which
-  // the toast keeps below.
-  const pageBar = useAddressBar() === "top" && active !== null && fullScreen === null;
+  // the toast keeps below, or the window's buttons alone, with no tab.
+  const buttonsInPage = useButtonPlaces().windows === "page";
+  const pageBar = useAddressBar() === "top" && (active !== null || buttonsInPage) && fullScreen === null;
   // As far in from the page's top as from its right.
   const toastTop = useTransform(() => pageTop.get() - inset);
   return (

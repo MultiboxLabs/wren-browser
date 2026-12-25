@@ -133,6 +133,10 @@ function spaceTabs(said: BrowserTabs, kept: SpaceTabs | undefined): SpaceTabs {
   };
 }
 
+/** The split the tab is one side of, if it is in one; none for no tab. */
+export const splitOf = (splits: readonly TabSplit[], tab: number | null) =>
+  splits.find(({ first, second }) => first === tab || second === tab);
+
 /** Each field the same object, or value. */
 const sameShape = (a: BrowserShape, b: BrowserShape) =>
   (Object.keys(a) as (keyof BrowserShape)[]).every((key) => a[key] === b[key]);

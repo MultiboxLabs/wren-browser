@@ -8,6 +8,7 @@ import { Glyph } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { iconUrl, sidePanel, type SidePanelState } from "@/ipc";
+import { ControlsRoom } from "@/components/window/page-controls";
 import { useWindowMargins } from "@/state/margins";
 import { strings } from "@/strings";
 
@@ -25,10 +26,13 @@ export const SIDE_PANEL_WIDTH = { min: 360, max: 640, initial: 360 };
 
 export function SidePanel({
   browser,
+  underButtons,
   panel: { id: panel, title, icon, width: chromiumWidth }
 }: {
   /** The Browser's ID, which names its panel's element. */
   browser: number;
+  /** The window's buttons are over its header's end. */
+  underButtons: boolean;
   /** The open panel: one of the menu's, by Chromium's name for it, or another (an extension's, Customize Chromium). */
   panel: SidePanelState;
 }) {
@@ -74,6 +78,7 @@ export function SidePanel({
           />
           <div className="flex-1" />
           <Button icon={X} label={strings.pageInfo.sidePanel.close} iconSize={15} onClick={sidePanel.close} />
+          {underButtons && <ControlsRoom />}
         </header>
         <div className="relative min-h-0 flex-1">
           <wren-view data-id={`sidepanel-${browser}`} className="absolute inset-0 block" />

@@ -1,14 +1,14 @@
 // The top bar, a zone of the browser's window (browser-window.tsx), with the
-// bar state/top-bar.ts names. Fixed, it is across the window, above the
+// bar state/window-buttons.ts names. Fixed, it is across the window, above the
 // sidebar and the view area. Hiding by itself, it is over the view area alone,
 // or in a stack over the strip too, and pushes them down as it comes out.
 // It takes no room where there is none, and the window's buttons are in the
-// sidebar.
+// sidebar, or over the view area (components/window/page-controls.tsx).
 
 import type { ReactNode } from "react";
 import type { AutoHideCaption } from "@/components/window/auto-hide-caption";
 import { AutoHideCaptionBar, CaptionBar } from "@/components/window/window-caption";
-import { useTopBar } from "@/state/top-bar";
+import { useButtonPlaces } from "@/state/window-buttons";
 
 export function TopBar({
   caption,
@@ -19,8 +19,8 @@ export function TopBar({
   /** Wren's own buttons, which the fixed bar has with the window's. */
   buttons?: ReactNode;
 }) {
-  switch (useTopBar()) {
-    case "none":
+  switch (useButtonPlaces().topBar) {
+    case null:
       return null;
     case "fixed":
       return <CaptionBar>{buttons}</CaptionBar>;

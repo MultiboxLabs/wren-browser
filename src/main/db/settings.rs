@@ -56,7 +56,7 @@ pub struct Settings {
     /// the page fills the window (pages/ui/view-area.tsx).
     pub window_margins: bool,
     /// The window's top bar hides until its top edge is pointed at, and its
-    /// buttons but the window's own are in the sidebar (state/top-bar.ts).
+    /// buttons but the window's own are in the sidebar (state/window-buttons.ts).
     /// Settings shows it only where the window has that bar: in a stack, and
     /// on Windows.
     pub auto_hide_top_bar: bool,

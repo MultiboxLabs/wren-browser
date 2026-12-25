@@ -5,22 +5,24 @@
 // buttons at the end of a title bar that the sidebar and the page sit
 // under, the page clipped to the window so it never spills past its frame.
 // With that bar hidden (Auto-Hide Window Top Bar), the page reaches up to
-// where it was, and the sidebar's field stays below the sidebar's own row.
+// where it was, and the sidebar's field stays below the sidebar's own row. So
+// it does where the page's own bar has the buttons (state/window-buttons.ts).
 
 import { useId } from "react";
 import type { AddressBar } from "@/ipc";
+import { type ButtonsMode, placesOf } from "@/state/window-buttons";
 import { strings } from "@/strings";
 import { isMac } from "@/utils/platform";
 
 export function WindowPreview({
   address,
   margins,
-  topBar = true
+  buttons = "fixed"
 }: {
   address: AddressBar;
   margins: boolean;
-  /** Whether the title bar shows, where the window has one of Wren's. */
-  topBar?: boolean;
+  /** Where the window's buttons go, where Wren draws them. */
+  buttons?: ButtonsMode;
 }) {
   const Window = isMac() ? MacWindow : WindowsWindow;
   return (
@@ -34,13 +36,13 @@ export function WindowPreview({
         <path d="M-20 100Q20 70 72 122M105 134Q169 99 215 24" stroke="#7eacff" strokeWidth="32" />
       </g>
       <g fill="white">
-        <Window sidebar={address === "sidebar"} margins={margins} topBar={topBar} />
+        <Window sidebar={address === "sidebar"} margins={margins} buttons={buttons} />
       </g>
     </svg>
   );
 }
 
-type WindowProps = { sidebar: boolean; margins: boolean; topBar: boolean };
+type WindowProps = { sidebar: boolean; margins: boolean; buttons: ButtonsMode };
 
 function MacWindow({ sidebar, margins }: WindowProps) {
   const pageTop = margins ? 24 : 18;
@@ -91,13 +93,20 @@ const BAR = 24;
 const BUTTONS_INSET = 11;
 const BUTTONS_Y = FRAME.y + BUTTONS_INSET + 3;
 const CLOSE_X = RIGHT - BUTTONS_INSET - 3;
+// What they take of the end of the page's bar when they are in it, where the
+// address is smaller and the page wider, to fit it beside them.
+const BUTTONS_ROOM = RIGHT - CLOSE_X + 27;
+const PAGE_WITH_BUTTONS_X = SIDEBAR_END - 18;
 
-function WindowsWindow({ sidebar, margins, topBar }: WindowProps) {
+function WindowsWindow({ sidebar, margins, buttons }: WindowProps) {
   const id = useId().replace(/[^\w-]/g, "");
-  const top = topBar ? TITLE_BAR : FRAME.y;
+  const { topBar, windows } = placesOf(buttons);
+  const inPage = windows === "page";
+  const top = topBar === "fixed" ? TITLE_BAR : FRAME.y;
+  const pageX = inPage ? PAGE_WITH_BUTTONS_X : SIDEBAR_END;
   const page = margins
     ? { x: SIDEBAR_END, y: top + GAP, width: RIGHT - GAP - SIDEBAR_END, radius: FIELD.radius }
-    : { x: SIDEBAR_END, y: top, width: RIGHT - SIDEBAR_END, radius: 0 };
+    : { x: pageX, y: top, width: RIGHT - pageX, radius: 0 };
   return (
     <>
       <defs>
@@ -119,7 +128,7 @@ function WindowsWindow({ sidebar, margins, topBar }: WindowProps) {
         stroke="white"
         strokeOpacity=".18"
       />
-      {topBar && (
+      {topBar !== "autoHide" && (
         <g fill="none" stroke="white" strokeOpacity=".46" strokeWidth="1.2" strokeLinecap="round">
           <path d={`M${CLOSE_X - 27} ${BUTTONS_Y}h6`} />
           <rect x={CLOSE_X - 15} y={BUTTONS_Y - 3} width="6" height="6" rx="1.2" />
@@ -136,9 +145,9 @@ function WindowsWindow({ sidebar, margins, topBar }: WindowProps) {
         <rect x={FIELD.x} y={FIELD.y} width={FIELD.width} height={FIELD.height} rx={FIELD.radius} opacity=".16" />
       )}
       <Address
-        x={sidebar ? FIELD.x + FIELD.width / 2 : page.x + page.width / 2}
+        x={sidebar ? FIELD.x + FIELD.width / 2 : page.x + (page.width - (inPage ? BUTTONS_ROOM : 0)) / 2}
         y={(sidebar ? FIELD.y : page.y) + 15}
-        size={10}
+        size={inPage ? 7 : 10}
       />
     </>
   );

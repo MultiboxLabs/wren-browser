@@ -19,14 +19,15 @@
 // drop would make (split-drop.tsx): the page takes the other half, at its
 // own size, clipped, and the dragged tab's half is drawn beside it.
 
-import { motion } from "motion/react";
+import { motion, type MotionStyle } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useClosingPeek } from "@/components/peek/closing";
 import { PEEK_FRAME, PeekCover } from "@/components/peek/peek";
 import { appWindow, hasApp, type Peek, type TabSplit } from "@/ipc";
-import { useAddressBar, useMatchPageColour } from "@/state/address-bar";
+import { useAddressBar } from "@/state/address-bar";
 import { useWindowPeeks, useWindowSplits, useWindowTabIds } from "@/state/browser";
 import { useWindowMargins } from "@/state/margins";
+import { splitOf } from "@/state/tabs";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 import { type Arranged, joinOf, type Placement, WHOLE } from "./placement";
@@ -46,6 +47,7 @@ export function TabView({
   fullScreen = false,
   bare = false,
   besidePanel = false,
+  underButtons = false,
   omniboxOpen = false,
   onOpenCommandBar
 }: {
@@ -64,6 +66,8 @@ export function TabView({
   bare?: boolean;
   /** The side panel is at the page's right, which its cards meet. */
   besidePanel?: boolean;
+  /** The window's buttons are over the end of its page's address bar. */
+  underButtons?: boolean;
   /** The omnibox is open over the window, so switching tabs does not take the keyboard from it. */
   omniboxOpen?: boolean;
   /** What a click on the address atop a page opens; with none, no page has an address bar atop it. */
@@ -73,7 +77,6 @@ export function TabView({
   const windowSplits = useWindowSplits();
   const windowPeeks = useWindowPeeks();
   const setting = useAddressBar();
-  const matchPageColour = useMatchPageColour();
   const margins = useWindowMargins();
   const box = useRef<HTMLDivElement>(null);
   // The peek's card, which its cover moves, and the canvas it is drawn in
@@ -118,7 +121,14 @@ export function TabView({
       ref={box}
       // Motion leaves a value it no longer has on the element, so a layout's clip
       // is undone, not only left out: it would cut the card's shadow off.
-      style={{ clipPath: "none", ...(!fullScreen && arranged?.style) }}
+      style={
+        {
+          clipPath: "none",
+          ...(!fullScreen && arranged?.style),
+          // A peek stands clear of the window's buttons, which stay over the bar behind it.
+          ...(underButtons && { "--peek-below": "var(--spacing-page-bar)" })
+        } as MotionStyle
+      }
       className="relative isolate flex min-h-0 min-w-0 flex-1 [container-type:size]"
     >
       {/* Under the tabs, as the page's frame slides over it. */}
@@ -160,7 +170,7 @@ export function TabView({
             active={visible && id === active}
             surface={surface}
             bar={bar}
-            tinted={bar && matchPageColour}
+            underButtons={underButtons && !asPeek}
             join={join}
             ahead={laid?.ahead.has(id) ?? false}
             half={half}
@@ -233,7 +243,7 @@ function peekPlaces(
   const peekBehind = new Map<number, number>();
   for (const peek of peeks) {
     peekTabs.add(peek.tab);
-    const split = splits.find(({ first, second }) => first === peek.behind || second === peek.behind);
+    const split = splitOf(splits, peek.behind);
     for (const id of split ? [split.first, split.second] : [peek.behind]) peekBehind.set(id, peek.tab);
   }
   return { peekTabs, peekBehind };

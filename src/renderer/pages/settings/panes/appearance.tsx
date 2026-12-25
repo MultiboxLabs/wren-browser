@@ -2,7 +2,7 @@
 // sidebar to put it in (state/address-bar.ts). Each preview
 // (window-preview.tsx) also shows what Window Margins and Auto-Hide Window Top
 // Bar do, the second of which shows only where the window has that bar
-// (state/top-bar.ts). Match Page Colour is for the address bar above the page,
+// (state/window-buttons.ts). Match Page Colour is for the address bar above the page,
 // so it shows while that is where it is. Favourites per Row is how many tiles
 // the sidebar puts across. Window Radius Offset says what radius Wren expects, for people
 // to adjust from.
@@ -20,7 +20,7 @@ import {
 } from "@/state/settings";
 import { addressBarFor } from "@/state/address-bar";
 import { partsOf } from "@/state/layout-mode";
-import { hasTopBar } from "@/state/top-bar";
+import { buttonsModeFor, canHaveTopBar } from "@/state/window-buttons";
 import { expectedWindowRadius, MAX_WINDOW_RADIUS_OFFSET } from "@/state/window-corner";
 import { strings } from "@/strings";
 import { WindowPreview } from "./window-preview";
@@ -63,7 +63,16 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
           chosen={values.addressBar}
           onChoose={(addressBar) => update({ addressBar })}
           preview={(address) => (
-            <WindowPreview address={address} margins={values.windowMargins} topBar={!values.autoHideTopBar} />
+            <WindowPreview
+              address={address}
+              margins={values.windowMargins}
+              buttons={buttonsModeFor({
+                layout: values.layoutMode,
+                autoHide: values.autoHideTopBar,
+                addressBar: address,
+                margins: values.windowMargins
+              })}
+            />
           )}
         />
       )}
@@ -91,7 +100,7 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
           onChange={(windowMargins) => update({ windowMargins })}
         />
       )}
-      {hasTopBar(values.layoutMode) && (
+      {canHaveTopBar(values.layoutMode) && (
         <SwitchRow
           label={strings.settings.autoHideTopBar.name}
           description={strings.settings.autoHideTopBar.about}

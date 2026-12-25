@@ -34,8 +34,11 @@ export function BrowserToast({ belowBar = false }: { belowBar?: boolean }) {
   return (
     <ToastView
       // The page's top right, as far in from the top as from the right; below
-      // the bar (h-9), as far in from it.
-      className={cn("absolute right-4.5 z-30", belowBar ? "top-13.5" : "top-4.5")}
+      // the bar, as far in from it.
+      className={cn(
+        "absolute right-4.5 z-30",
+        belowBar ? "top-[calc(var(--spacing-page-bar)+--spacing(4.5))]" : "top-4.5"
+      )}
       toast={
         toast && {
           // Another toast comes in afresh. The same one asked for again

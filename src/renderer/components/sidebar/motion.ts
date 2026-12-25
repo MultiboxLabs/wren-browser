@@ -3,7 +3,7 @@
 import { animate, type MotionValue, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect } from "react";
 import { pageInset, useWindowMargins } from "@/state/margins";
-import { useTopBar } from "@/state/top-bar";
+import { useButtonPlaces } from "@/state/window-buttons";
 import { placeNativeButtons, WINDOW_BUTTONS } from "@/components/window/native-buttons";
 import { LIBRARY_RAIL, type LibraryMotion, windowButtonsShift } from "@/components/library/motion";
 import { EASE_SLIDE } from "@/utils/motion";
@@ -86,7 +86,7 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
     to(shown, presentation === "hidden" ? 0 : 1);
   }, [presentation]);
 
-  const underBar = useTopBar() === "fixed";
+  const underBar = useButtonPlaces().topBar === "fixed";
   // As wide as it is shown: the docked width, and the Library's rail.
   // The rail in whole points, so that the page it pushes is never a fraction
   // wider or narrower on the way, which would lay it out again.
@@ -148,9 +148,9 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
  * beside its search field. They go over to the rail as it opens; as it closes,
  * they go out with the rail, and come back on the sidebar's content.
  *
- * On macOS alone: elsewhere they are in the top bar (state/top-bar.ts).
+ * On macOS alone: elsewhere they are never in the sidebar (state/window-buttons.ts).
  */
-export function useWindowButtons(
+export function useNativeButtonsInSidebar(
   { left, top }: { left: MotionValue<number>; top: MotionValue<number> },
   library: LibraryMotion
 ) {

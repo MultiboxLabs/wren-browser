@@ -13,7 +13,7 @@ import { useHolds } from "@/components/ui/hold";
 import type { LibraryReveal } from "@/components/library/library";
 import { LIBRARY_RAIL, useLibraryMotion } from "@/components/library/motion";
 import { useSidebarHover } from "./hover";
-import { PADDING, type Presentation, rightEdge, useSidebarMotion, useWindowButtons } from "./motion";
+import { PADDING, type Presentation, rightEdge, useSidebarMotion, useNativeButtonsInSidebar } from "./motion";
 import type { SavedSidebar } from "./state";
 
 /** The docked sidebar's width, its left padding in it. */
@@ -87,7 +87,7 @@ export function useSidebarPresentation(
 
   const library = useLibraryMotion(libraryOpen, setLibraryOpen);
   const motion = useSidebarMotion(presentation, width, library.rail);
-  useWindowButtons(motion.box, library);
+  useNativeButtonsInSidebar(motion.box, library);
 
   return {
     presentation,

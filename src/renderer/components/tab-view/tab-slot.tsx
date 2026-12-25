@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { browser, type BrowserTab, type SplitSide } from "@/ipc";
 import { useTab } from "@/state/browser";
 import { useWindowMargins } from "@/state/margins";
-import { useTopColour } from "@/state/top-colour";
+import { useBarColour, useFollowTopColour } from "@/state/top-colour";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
@@ -37,7 +37,7 @@ export const TabSlot = memo(function TabSlot({
   active,
   surface,
   bar,
-  tinted,
+  underButtons,
   join,
   ahead,
   half,
@@ -61,8 +61,8 @@ export const TabSlot = memo(function TabSlot({
   surface: Surface;
   /** The address bar sits atop the page (reserves its height while hidden too). */
   bar: boolean;
-  /** The bar takes the colour along its page's top, as Match Page Colour in Settings says. */
-  tinted: boolean;
+  /** The window's buttons are over the bar's end. */
+  underButtons: boolean;
   /** The card's edges that are square, where they meet another card (`joinOf`). */
   join?: string;
   /** It is drawn ahead, still out of sight (card.css). */
@@ -80,8 +80,8 @@ export const TabSlot = memo(function TabSlot({
 }) {
   const ownSlot = useRef<HTMLDivElement>(null);
   const slot = slotRef ?? ownSlot;
-  // Kept here, as the slot outlasts its bar, which goes while the tab is hidden.
-  const topColour = useTopColour(id, tinted && !hidden);
+  // Followed here, as the slot outlasts its bar, which goes while the tab is hidden.
+  useFollowTopColour(id, bar && !hidden);
   // Its page keeps its size as its frame slides into its half and back,
   // clipped there, so it is not laid out again.
   const keepsSize = useDropFrame(slot, half, place.beside === true);
@@ -136,7 +136,7 @@ export const TabSlot = memo(function TabSlot({
                 active={active}
                 closable={place.closable}
                 gripOf={gripOf}
-                topColour={tinted ? topColour : null}
+                underButtons={underButtons}
                 onOpenCommandBar={onOpenCommandBar}
               />
             )
@@ -205,17 +205,18 @@ function TabAddressBar({
   active,
   closable = false,
   gripOf,
-  topColour,
+  underButtons,
   onOpenCommandBar
 }: {
   id: number;
   active: boolean;
   closable?: boolean;
   gripOf?: (tab: number) => Grip;
-  topColour: string | null;
+  underButtons: boolean;
   onOpenCommandBar: () => void;
 }) {
   const tab = useTab(id);
+  const topColour = useBarColour(id);
   return tab ? (
     <PageAddressBar
       tab={tab}
@@ -223,8 +224,8 @@ function TabAddressBar({
       closable={closable}
       // A pin's tab stays where it is.
       grip={tab.role === "pin" ? undefined : gripOf?.(id)}
-      // A crashed tab shows Wren's own page, not the one the colour was read from.
-      topColour={tab.crashed ? null : topColour}
+      topColour={topColour}
+      underButtons={underButtons}
       onOpenCommandBar={onOpenCommandBar}
     />
   ) : (

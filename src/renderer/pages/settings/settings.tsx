@@ -20,7 +20,7 @@ import { HistoryButtons } from "@/components/ui/history-buttons";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useQuitWarning, useSettings } from "@/state/settings";
 import { partsOf } from "@/state/layout-mode";
-import { hasTopBar } from "@/state/top-bar";
+import { canHaveTopBar } from "@/state/window-buttons";
 import { useShowWindow, useSystemWindowTheme } from "@/state/window";
 import { useWindowCorner } from "@/state/window-corner";
 import { SettingsPerf } from "@/perf/mount";
@@ -62,7 +62,7 @@ export function SettingsWindow() {
 
   const { sections, matchesMore } = searchSettings(query, settings.read ? settings.values.channel : undefined, {
     quitWarning: quitWarning.state?.supported ?? false,
-    topBar: hasTopBar(settings.values.layoutMode),
+    topBar: canHaveTopBar(settings.values.layoutMode),
     sidebar: partsOf(settings.values.layoutMode).sidebar,
     marginsOptional: partsOf(settings.values.layoutMode).marginsOptional
   });

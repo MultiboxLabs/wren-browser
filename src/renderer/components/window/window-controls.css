@@ -2,6 +2,12 @@
    targets with 10px glyphs, system hover/press fills, and #c42b1c close hover.
    When the window is inactive, glyphs dim to match Windows 11's title bar. */
 
+:root {
+  --window-control: 46px;
+  /* All three, where a page's bar leaves room for them (page-controls.tsx). */
+  --window-controls: calc(3 * var(--window-control));
+}
+
 @layer components {
   .window-controls {
     display: inline-flex;
@@ -14,7 +20,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 46px;
+    width: var(--window-control);
     height: 100%;
     border-radius: 0;
     color: var(--fg);

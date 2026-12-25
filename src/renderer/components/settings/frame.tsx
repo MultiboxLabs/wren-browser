@@ -66,7 +66,7 @@ export function SettingsFrame({
   /** The pane's groups of rows. */
   children: ReactNode;
 }) {
-  useWindowButtons();
+  useNativeButtons();
   const scroller = useRef<HTMLDivElement>(null);
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -194,7 +194,7 @@ function PaneBlur() {
 
 // Puts the window's buttons at the sidebar's top, where the
 // platform's stylesheet says (--settings-buttons-*).
-function useWindowButtons() {
+function useNativeButtons() {
   useEffect(() => {
     if (!hasApp || !hasNativeWindowButtons()) return;
     const style = getComputedStyle(document.documentElement);

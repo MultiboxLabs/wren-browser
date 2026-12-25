@@ -18,7 +18,7 @@ import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 import { address, isNewTab } from "@/utils/url";
 import { useExtensionActions, useShowing } from "@/state/browser";
-import { useTopBar } from "@/state/top-bar";
+import { useButtonPlaces } from "@/state/window-buttons";
 import { strings } from "@/strings";
 import { ExtensionIcon, PageInfoButton } from "./page-info";
 import type { Tab } from "@/state/space";
@@ -44,7 +44,7 @@ export function AddressField({
   // A button is pressed while what it opens is open: one of Chromium's
   // bubbles hanging off its mark.
   const showing = useShowing();
-  const topBar = useTopBar();
+  const { windows } = useButtonPlaces();
   return (
     // Lit while its address is hovered or pressed, as a favourite is; its own
     // buttons light themselves.
@@ -55,7 +55,7 @@ export function AddressField({
         // Off the row the platform's own window buttons are in. Under Wren's
         // bar or, as that hides, the sidebar's row in its place, it starts at
         // the same height, so nothing moves as the setting changes.
-        topBar === "none" && "mt-0.5"
+        windows === "sidebar" && "mt-0.5"
       )}
     >
       <div

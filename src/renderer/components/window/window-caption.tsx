@@ -1,10 +1,11 @@
-// The bar across a browser window's top, where it has one (state/top-bar.ts),
+// The bar across a browser window's top, where it has one (state/window-buttons.ts),
 // with the window's buttons: Wren's at its right on Windows
 // (window-controls.tsx), and the platform's own at its left on macOS
 // (native-buttons.ts). It is always there, with Wren's own buttons too where
 // there is a sidebar (`CaptionBar`), or, as Auto-Hide Window Top Bar in
 // Settings says, out only as the window's top edge is pointed at
-// (`AutoHideCaptionBar`), with Wren's in the sidebar's top row.
+// (`AutoHideCaptionBar`), with Wren's in the sidebar's top row. Where the
+// page's address bar has the window's buttons, there is none (page-controls.tsx).
 
 import { motion, useTransform } from "motion/react";
 import type { MouseEvent, ReactNode } from "react";

@@ -1,4 +1,5 @@
-/* The address bar atop a page, in its card (page-bar.tsx). */
+/* The address bar atop a page, in its card (page-bar.tsx), and the window's
+   buttons where they are over it (window/page-controls.tsx). */
 @theme inline {
   --color-page-bar: var(--page-bar);
   --color-page-bar-edge: var(--page-bar-edge);

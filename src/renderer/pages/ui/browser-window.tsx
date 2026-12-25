@@ -2,8 +2,9 @@
 //
 //   top bar              The top bar is across the window while it is fixed,
 //   ────────┬──────────  and over the view area alone while it hides by
-//   sidebar │ view area  itself. The overlay is over all three, and takes no
-//                        room of its own.
+//   sidebar │ view area  itself. There is none where the page's address bar has
+//                        the window's buttons (state/window-buttons.ts). The overlay
+//                        is over all three, and takes no room of its own.
 //
 // A stack (Layout Mode in Settings, state/layout-mode.ts) has no sidebar: it is
 // not in the page at all, and a narrow strip of the tabs is in its place
@@ -38,7 +39,7 @@ import { partsOf } from "@/state/layout-mode";
 import { pageInset, useWindowMargins } from "@/state/margins";
 import { useSpace } from "@/state/space";
 import { useSpaceBlend } from "@/state/space-blend";
-import { useTopBar } from "@/state/top-bar";
+import { useButtonPlaces } from "@/state/window-buttons";
 import { useFullScreen, useShowWindow, useWindowBlocked, useWindowTheme } from "@/state/window";
 import { cn } from "@/utils/cn";
 import { hasNativeWindowButtons } from "@/utils/platform";
@@ -92,7 +93,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
 
   const canvas = useCanvas(parts.canvas ? selected : null);
 
-  const topBar = useTopBar();
+  const { topBar } = useButtonPlaces();
   const fixedBar = topBar === "fixed" && !fullScreen;
   // Across the window, rather than over the view area alone.
   const barAcross = fixedBar || strip;
