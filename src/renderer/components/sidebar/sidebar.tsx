@@ -1,7 +1,8 @@
 // The sidebar: the toolbar beside the window's buttons, the address, the
 // favourites, and the space's tabs (tab-list.tsx); or, while the window is
-// on no space, the form for a new one (spaces/new-space.tsx). At the bottom, a
-// new version of Wren, if there is one (update.tsx).
+// on no space, the form for a new one (spaces/new-space.tsx). At the bottom,
+// what plays in tabs out of sight (components/media/player.tsx), and a new
+// version of Wren, if there is one (update.tsx).
 
 import { motion, type MotionValue, useMotionValue, useMotionValueEvent, useTransform } from "motion/react";
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -11,6 +12,7 @@ import { DownloadFlights } from "@/components/downloads/flight";
 import { Indicator } from "@/components/downloads/indicator";
 import { Shelf, useShelf } from "@/components/downloads/shelf";
 import { LibraryIcon, SidebarIcon } from "@/components/icons/icons";
+import { MediaPlayer } from "@/components/media/player";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { Button } from "@/components/ui/button";
 import { BarButtons } from "@/components/window/window-caption";
@@ -268,11 +270,16 @@ export function Sidebar({
   const indicator = useDownloadIndicator();
   // The latest downloads, over the bottom of the content, which fades out under them.
   const shelf = useShelf(visible && !newSpace);
-  // How far the update's card reaches up over the content as it opens; the
-  // content is cut off there, as the shelf fades it.
+  // How far what is at the bottom reaches up over the content as it opens; the
+  // content is cut off there, as the shelf fades it. The media player is right
+  // under the content, and the update's card is under the player, whose room it
+  // covers first.
   const update = useMotionValue(0);
+  const media = useMotionValue(0);
+  const mediaRoom = useMotionValue(0);
+  const cover = useTransform(() => Math.max(0, media.get(), update.get() - mediaRoom.get()));
   const mask = useTransform(() => {
-    const height = update.get();
+    const height = cover.get();
     const layers = [
       shelf.mask.get(),
       height > 0 ? `linear-gradient(black calc(100% - ${height}px), transparent 0)` : "none"
@@ -280,15 +287,15 @@ export function Sidebar({
     return layers.filter((layer) => layer !== "none").join(", ") || "none";
   });
   // Where the list is cut off, a hairline, while any of it goes on below:
-  // at its bottom edge, or where the card reaches. Edge to edge: past the
+  // at its bottom edge, or where a card reaches. Edge to edge: past the
   // content's padding on the left, and on the right, the floating sidebar's
   // padding or, docked, the gap to the page, as wide; but inside the
   // floating sidebar's 1px edge (`.floating-panel`), which it would otherwise cross.
   const below = useMotionValue(0);
-  const edge = useTransform(update, (height) => -height);
+  const edge = useTransform(cover, (height) => -height);
   const [cutOff, setCutOff] = useState(false);
   useMotionValueEvent(
-    useTransform(() => below.get() + update.get() > 1),
+    useTransform(() => below.get() + cover.get() > 1),
     "change",
     setCutOff
   );
@@ -377,7 +384,8 @@ export function Sidebar({
         </motion.div>
       </motion.div>
 
-      {/* Above the buttons: the update, if there is one, and the shelf over
+      {/* Above the buttons: the update, if there is one, the media player above
+          it, if anything plays out of sight, and the shelf over
           the bottom of the content, above it; over them, where the list is
           cut off, its hairline, which the shelf takes the place of while it
           is up, as it sits right above the buttons. */}
@@ -390,6 +398,7 @@ export function Sidebar({
           )}
         />
         <Shelf shelf={shelf} />
+        {!newSpace && <MediaPlayer cover={media} room={mediaRoom} />}
         {!newSpace && <UpdateCard cover={update} />}
       </div>
 

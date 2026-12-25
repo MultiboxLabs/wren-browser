@@ -1,0 +1,8 @@
+/* The sidebar's media player (player.tsx): what sets its cards off the sidebar,
+   a hairline of light on a dark one, and a faint shadow under a light one. */
+:root[data-scheme="light"] {
+  --media-edge: 0 0.5px 2px rgb(0 0 0 / 0.1);
+}
+:root[data-scheme="dark"] {
+  --media-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.14);
+}

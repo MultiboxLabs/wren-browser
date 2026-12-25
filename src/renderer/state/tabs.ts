@@ -245,6 +245,15 @@ export class TabsStore {
     return false;
   };
 
+  /** Tab `id`, in whichever of the window's Browsers it is; undefined once it is in none. */
+  tab = (id: number) => {
+    for (const space of this.spaces.values()) {
+      const tab = space.byId.get(id);
+      if (tab) return tab;
+    }
+    return undefined;
+  };
+
   /** The window's tabs; undefined until the app has said them. */
   window = () => (this.front === undefined ? undefined : this.spaces.get(this.front));
 

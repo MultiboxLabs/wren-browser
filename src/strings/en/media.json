@@ -1,0 +1,15 @@
+{
+  "player": {
+    "label": "Media",
+    "goToTab": "Go to {title}",
+    "position": "Position",
+    "positionOf": "{at} of {duration}"
+  },
+  "actions": {
+    "play": "Play",
+    "pause": "Pause",
+    "stop": "Stop",
+    "previousTrack": "Previous Track",
+    "nextTrack": "Next Track"
+  }
+}

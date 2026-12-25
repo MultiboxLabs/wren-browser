@@ -302,7 +302,7 @@ function Shell({
               initial={false}
               animate={{ opacity: open ? 1 : 0 }}
               transition={ease}
-              className="absolute inset-0 rounded-[inherit] bg-(--update-card) shadow-[inset_0_0_0_1px_var(--update-edge),0_6px_20px_rgb(0_0_0/0.18)]"
+              className="absolute inset-0 rounded-[inherit] bg-(--sidebar-card) shadow-[inset_0_0_0_1px_var(--update-edge),0_6px_20px_rgb(0_0_0/0.18)]"
             />
             <div className="relative overflow-hidden rounded-[inherit]">{children}</div>
           </div>

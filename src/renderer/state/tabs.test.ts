@@ -48,6 +48,18 @@ function makeBrowserTabs(overrides: Partial<BrowserTabs> = {}): BrowserTabs {
 }
 
 describe("TabsStore", () => {
+  test("finds a tab in whichever space it is, until it closes", () => {
+    const store = new TabsStore();
+    store.take([
+      makeBrowserTabs({ tabs: [makeTab(1)] }),
+      makeBrowserTabs({ browser: 2, space: 20, front: false, tabs: [makeTab(2)] })
+    ]);
+    expect(store.tab(2)?.title).toBe("Tab 2");
+    store.take([makeBrowserTabs({ browser: 2, space: 20, front: false })]);
+    expect(store.tab(2)).toBeUndefined();
+    expect(store.tab(1)?.id).toBe(1);
+  });
+
   test("initial take populates space, front window, role filters, active, and fullScreen", () => {
     const store = new TabsStore();
     expect(store.window()).toBeUndefined();

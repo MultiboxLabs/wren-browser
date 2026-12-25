@@ -5,7 +5,7 @@ mod dev_server;
 mod embedded;
 pub mod icons;
 mod policy;
-pub mod previews;
+pub mod tab_images;
 
 #[cfg(debug_assertions)]
 use std::rc::Rc;
@@ -257,14 +257,17 @@ impl Source {
 }
 
 /// The state for serving `wren://`: where files come from, the dev server
-/// fetcher pool in debug builds, and the cached icons and tab previews.
+/// fetcher pool in debug builds, and the cached icons and tab images.
 #[derive(Clone)]
 pub struct Pages {
     source: Source,
     #[cfg(debug_assertions)]
     dev_server: Option<Rc<dev_server::DevServer>>,
     pub icons: icons::Icons,
-    pub previews: previews::Previews,
+    /// Pictures of the tabs' pages.
+    pub previews: tab_images::TabImages,
+    /// The artwork of what the tabs play.
+    pub artwork: tab_images::TabImages,
 }
 
 impl Pages {
@@ -279,7 +282,8 @@ impl Pages {
             #[cfg(debug_assertions)]
             dev_server,
             icons: icons::Icons::default(),
-            previews: previews::Previews::default(),
+            previews: tab_images::TabImages::previews(),
+            artwork: tab_images::TabImages::artwork(),
         }
     }
 
@@ -319,7 +323,7 @@ impl Pages {
         } else {
             path
         };
-        // The icons the app names to a page, and the UI's tabs' previews,
+        // The icons the app names to a page, and the images of the UI's tabs,
         // come from the app, whatever serves its files.
         if page.icons
             && let Some(name) = path.strip_prefix(icons::PATH)
@@ -328,9 +332,15 @@ impl Pages {
             return;
         }
         if page.host == UI.host
-            && let Some(name) = path.strip_prefix(previews::PATH)
+            && let Some(name) = path.strip_prefix(tab_images::PREVIEWS_PATH)
         {
             let _ = request.respond(self.previews.serve(name));
+            return;
+        }
+        if page.host == UI.host
+            && let Some(name) = path.strip_prefix(tab_images::ARTWORK_PATH)
+        {
+            let _ = request.respond(self.artwork.serve(name));
             return;
         }
         match &self.source {

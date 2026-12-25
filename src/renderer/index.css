@@ -564,6 +564,7 @@ body,
 @import "./components/sidebar/rows/folder-icon.css";
 @import "./components/sidebar/rows/tab-alert.css";
 @import "./components/sidebar/update.css";
+@import "./components/media/media.css";
 @import "./components/ui/switch.css";
 @import "./components/ui/switch.mac.css";
 @import "./components/ui/switch.windows.css";

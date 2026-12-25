@@ -2,7 +2,7 @@
 // hairline is drawn at each while any of the list goes on past it, so it can
 // be seen to scroll on: at the top by the list itself (tab-list.tsx); at the
 // bottom by the sidebar (sidebar.tsx), and higher, as the update's card
-// covers the bottom of the list as it opens.
+// or the media player covers the bottom of the list as it opens.
 
 import type { MotionValue } from "motion/react";
 import { createContext, type RefObject, useContext, useEffect, useState } from "react";

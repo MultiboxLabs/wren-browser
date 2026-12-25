@@ -260,6 +260,16 @@ export function useTab(id: number | null | undefined, space?: number | null) {
   );
 }
 
+/** Tab `id` of any of the window's Browsers, drawn again only as it changes; none once it closes. */
+export function useWindowTab(id: number) {
+  const store = useContext(TabsContext);
+  if (!store) throw new Error("useWindowTab is used outside a BrowserProvider");
+  return useSyncExternalStore(
+    (listener) => store.subscribeTab(id, listener),
+    () => store.tab(id)
+  );
+}
+
 /**
  * The peek in front of one of `tabs`, a row's, as `useTab` reads the tab of
  * a Browser; drawn again only as that changes.

@@ -1,11 +1,12 @@
 // Switching a window between its spaces: as the user asks, as Chromium asks
-// for a Browser in the background, and as a space it is on is deleted; and
-// a window on a profile going with the profile. A window of spaces can also
-// leave its space for none, while the user makes one, and come back.
+// for a Browser in the background, to show a tab of another space, and as a
+// space it is on is deleted; and a window on a profile going with the profile.
+// A window of spaces can also leave its space for none, while the user makes
+// one, and come back.
 
 use std::rc::Rc;
 
-use wren::{Browser, MainThread};
+use wren::{Browser, BrowserTab, MainThread};
 
 use crate::analytics::Event;
 use crate::app::State;
@@ -166,6 +167,22 @@ pub fn switch_space(state: &State, id: WindowId, space: SpaceId) -> Result<(), S
     show_space(state, id, space)?;
     state.analytics.record(Event::SpaceSwitched);
     Ok(())
+}
+
+/// Shows `tab`, one of window `id`'s, as the user asks: its space comes in
+/// front if another is, with the tab active already, so the one that was never
+/// shows on the way.
+pub fn show_tab(state: &State, id: WindowId, tab: BrowserTab) -> Result<(), String> {
+    let window = state.windows.get(id).ok_or("The window is closing.")?;
+    let place = tab
+        .browser()
+        .and_then(|browser| window.place_of(&browser))
+        .ok_or("The tab is in another window.")?;
+    tab.activate().map_err(|error| format!("{error:?}"))?;
+    match place.space() {
+        Some(space) if window.space() != Some(space) => switch_space(state, id, space),
+        _ => Ok(()),
+    }
 }
 
 /// Chromium asked for `browser` to come forward. A restore asks for the

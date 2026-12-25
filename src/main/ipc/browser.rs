@@ -149,8 +149,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     let weak = window.clone();
     let _ = web_view.handle("tabs.setMuted", move |set: SetMuted| {
-        with_browser(&weak, |_, browser| {
-            tab(mt, browser, set.id)?
+        with_window(&weak, |window| {
+            window_tab(mt, window, set.id)?
                 .set_muted(set.muted)
                 .map_err(failed)
         })
@@ -237,5 +237,20 @@ fn link(tab: BrowserTab) -> Option<String> {
 pub(super) fn tab(mt: MainThread, browser: &Browser, id: i32) -> Result<BrowserTab, String> {
     BrowserTab::from_id(mt, id)
         .filter(|tab| tab.browser().as_ref() == Some(browser))
+        .ok_or_else(|| "There is no such tab.".into())
+}
+
+// The tab an ID from the page names, in any of the window's Browsers: for what
+// the sidebar's media player asks, whose tab may be in another space.
+pub(super) fn window_tab(
+    mt: MainThread,
+    window: &BrowserWindow,
+    id: i32,
+) -> Result<BrowserTab, String> {
+    BrowserTab::from_id(mt, id)
+        .filter(|tab| {
+            tab.browser()
+                .is_some_and(|browser| window.has_browser(&browser))
+        })
         .ok_or_else(|| "There is no such tab.".into())
 }

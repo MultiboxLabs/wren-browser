@@ -19,6 +19,7 @@ mod extensions;
 mod find;
 mod groups;
 mod items;
+mod media;
 mod menu;
 mod migrate;
 mod omnibox;
@@ -68,6 +69,7 @@ pub use downloads::{
 };
 pub use extensions::send_extensions;
 pub use find::{send_find, show_find_bar};
+pub use media::send_media_changes;
 pub use menu::send_toggle_sidebar;
 pub use migrate::handle_migrate;
 pub use omnibox::{
@@ -129,6 +131,7 @@ pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     browser::handle(web_view, window, mt);
     canvas::handle(web_view, window, mt);
     tabs::handle(web_view, window);
+    media::handle(web_view, window, mt);
     groups::handle(web_view, window, mt);
     splits::handle(web_view, window, mt);
     side_panel::handle(web_view, window);

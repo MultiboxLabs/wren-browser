@@ -1,0 +1,147 @@
+// What a tab plays, on a card of the sidebar's media player (player.tsx): a
+// bar with the tab's icon, the controls, and its sound. Open, what plays, Stop
+// and how far it has got are above the bar, so that what was under the pointer
+// stays there. A press anywhere on it but on a control goes to the tab.
+
+import { X } from "lucide-react";
+import { type MouseEvent, type ReactElement, useState } from "react";
+import { Favicon } from "@/components/icons/favicon";
+import { SoundIcon } from "@/components/icons/icons";
+import { NextTrackIcon, PauseIcon, PlayIcon, PreviousTrackIcon } from "@/components/icons/media-icons";
+import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
+import { artworkUrl, browser, media as calls, type MediaAction } from "@/ipc";
+import { useWindowTab } from "@/state/browser";
+import type { HeardMedia } from "@/state/media";
+import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
+import { logFailure } from "@/utils/log";
+import { CARD } from "./pile";
+import { PositionLine } from "./position";
+
+// A button's corners beside the card's, which are 3 points out from its own: the
+// buttons are that far in from every edge, as a bar 34 points tall leaves round
+// one of 28.
+const BUTTON = "rounded-[calc(var(--radius-field)-3px)]";
+
+const ACTIONS: Record<MediaAction, { icon: ReactElement; label: string }> = {
+  play: { icon: <PlayIcon size={18} />, label: strings.media.actions.play },
+  pause: { icon: <PauseIcon size={18} />, label: strings.media.actions.pause },
+  stop: { icon: <Glyph icon={X} size={13} />, label: strings.media.actions.stop },
+  previousTrack: { icon: <PreviousTrackIcon />, label: strings.media.actions.previousTrack },
+  nextTrack: { icon: <NextTrackIcon />, label: strings.media.actions.nextTrack }
+};
+
+/** A button for one of the media's actions, dimmed while the page doesn't offer it. */
+function Act({ media, action }: { media: HeardMedia; action: MediaAction }) {
+  const { icon, label } = ACTIONS[action];
+  return (
+    <Button
+      icon={icon}
+      label={label}
+      className={BUTTON}
+      disabled={!media.actions.includes(action)}
+      onClick={() => void calls.control(media.tab, action).catch(logFailure)}
+    />
+  );
+}
+
+type CardProps = {
+  media: HeardMedia;
+  open: boolean;
+  /** It opens and closes at once, with no motion. */
+  instant: boolean;
+};
+
+export function MediaCard({ media, open, instant }: CardProps) {
+  const tab = useWindowTab(media.tab);
+  const muted = tab?.muted ?? false;
+  const show = () => void calls.show(media.tab).catch(logFailure);
+  return (
+    // The tab's icon is the button for it that the keyboard and VoiceOver find.
+    <div
+      className="size-full"
+      onClick={(event: MouseEvent<HTMLElement>) => {
+        if (!(event.target as Element).closest("button, [role=slider]")) show();
+      }}
+    >
+      <Details media={media} open={open} instant={instant} />
+      <div
+        className="absolute inset-x-0 bottom-0 flex items-center justify-between px-0.75"
+        style={{ height: CARD.closed }}
+      >
+        <Button
+          icon={<Favicon url={tab?.url ?? ""} icon={tab?.favicon} />}
+          iconTone="full"
+          className={BUTTON}
+          label={strings.media.player.goToTab({ title: media.title })}
+          // Open, its name is above it.
+          tooltip={false}
+          onClick={show}
+        />
+        <div className="flex gap-2">
+          <Act media={media} action="previousTrack" />
+          <Act media={media} action={media.playing ? "pause" : "play"} />
+          <Act media={media} action="nextTrack" />
+        </div>
+        <Button
+          icon={<SoundIcon muted={muted} size={16} />}
+          className={BUTTON}
+          label={muted ? strings.sidebar.alerts.unmuteTab : strings.sidebar.alerts.muteTab}
+          onClick={() => void browser.setMuted(media.tab, !muted).catch(logFailure)}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What plays, over how far it has got, above the bar while the card is open,
+ * and Stop in the corner. Its edges are in line with the icons at the bar's
+ * ends, 9 points in.
+ */
+function Details({ media, open, instant }: CardProps) {
+  return (
+    <div
+      inert={!open}
+      // It settles into place just behind the card's edge, and sinks back as the
+      // edge comes over it.
+      className={cn(
+        "absolute inset-x-0.75 pt-2.25",
+        !instant && "transition-[opacity,translate] ease-out-strong",
+        open ? "delay-30 duration-180" : "opacity-0 duration-120",
+        !open && !instant && "translate-y-1.5"
+      )}
+      style={{ bottom: CARD.closed, height: CARD.open - CARD.closed }}
+    >
+      <div className="mx-1.5 flex h-8 w-[calc(100%-36px)] items-center gap-2">
+        {media.artwork && <Artwork key={media.artwork} id={media.artwork} />}
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-subtitle leading-4 font-medium text-fg">{media.title}</span>
+          <span className="truncate text-caption leading-3.5 text-fg-3">{media.artist || media.source}</span>
+        </span>
+      </div>
+      <span className="absolute top-0.75 right-0 grid">
+        <Act media={media} action="stop" />
+      </span>
+      <div className="pt-2">
+        <PositionLine media={media} shown={open} />
+      </div>
+    </div>
+  );
+}
+
+/** The media's artwork: square, or as wide as a video. Nothing once its image is gone. */
+function Artwork({ id }: { id: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <img
+      src={artworkUrl(id)}
+      draggable={false}
+      onError={() => setFailed(true)}
+      // A hairline, so that one as light or as dark as the card has an edge.
+      className="h-8 max-w-14.25 min-w-8 shrink-0 rounded-control object-cover outline-[0.5px] -outline-offset-[0.5px] outline-separator"
+    />
+  );
+}

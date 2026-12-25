@@ -1,5 +1,5 @@
 // Pictures of tabs' pages, for the page to draw a tab by where its icon is
-// too little, as the tab switcher does (pages/previews.rs keeps and serves
+// too little, as the tab switcher does (pages/tab_images.rs keeps and serves
 // them). Each tab's is taken as it stops being shown, as the user leaves it
 // for another, and is stale once its page changes after. What draws them
 // asks for one (`request`): a tab with none, a stale one, or the one shown

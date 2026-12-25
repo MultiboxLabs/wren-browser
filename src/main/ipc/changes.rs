@@ -26,6 +26,7 @@ pub fn apply(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool 
 }
 
 fn apply_batch(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool {
+    ipc::send_media_changes(state, window, changes);
     let mut behind = collect_behind(state, window, changes);
     let Some(browser) = window.browser() else {
         send_tab_changes(state, window, behind);
