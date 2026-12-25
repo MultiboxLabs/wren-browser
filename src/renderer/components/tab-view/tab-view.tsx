@@ -116,7 +116,9 @@ export function TabView({
     // A size container, whose size a page keeps in a half (split-drop-frame.ts).
     <motion.div
       ref={box}
-      style={fullScreen ? undefined : arranged?.style}
+      // Motion leaves a value it no longer has on the element, so a layout's clip
+      // is undone, not only left out: it would cut the card's shadow off.
+      style={{ clipPath: "none", ...(!fullScreen && arranged?.style) }}
       className="relative isolate flex min-h-0 min-w-0 flex-1 [container-type:size]"
     >
       {/* Under the tabs, as the page's frame slides over it. */}
