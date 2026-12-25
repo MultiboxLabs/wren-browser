@@ -242,6 +242,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             let open_new = |disposition, place| {
                 open_in_new_tab(&state, mt, browser, result, index, disposition, place)
             };
+            // TODO(Wren Runtime): in a Mini Wren on the New Tab page, open this,
+            // and a bang's address below, in the New Tab page's place in the
+            // tab's history, once it can (0.9.0). Until then Back there returns
+            // to the omnibox.
             let opened = match open.disposition {
                 Disposition::Current => {
                     browser.open_suggestion(result, index, OpenDisposition::CurrentTab)
