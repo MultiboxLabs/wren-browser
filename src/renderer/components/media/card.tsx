@@ -125,7 +125,7 @@ function Details({ media, open, instant }: CardProps) {
       <div className="mx-1.5 flex h-8 w-[calc(100%-36px)] items-center gap-2">
         {media.artwork && <Artwork key={media.artwork} id={media.artwork} />}
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-subtitle leading-4 font-medium text-fg">{media.title}</span>
+          <span className="truncate text-subtitle leading-4 font-medium text-menu-fg">{media.title}</span>
           <span className="truncate text-caption leading-3.5 text-fg-3">{media.artist || media.source}</span>
         </span>
       </div>

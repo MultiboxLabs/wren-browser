@@ -125,7 +125,7 @@ function PiledCard({ media, at, of, moment }: { media: HeardMedia; at: number; o
       exit={{ ...goesTo(depth, moment), ...(open && { zIndex: -1 }), transition: LEAVE }}
       transition={transitionsOf(moment).card}
       style={{ zIndex: at, originY: 0 }}
-      className="absolute inset-x-0 bottom-0 rounded-field bg-(--sidebar-card) shadow-(--media-edge)"
+      className="absolute inset-x-0 bottom-0 rounded-field bg-(--media-card) shadow-(--media-edge)"
     >
       {/* Behind another, only its edge is seen. What is on it is cut off by that
           edge, which passes over it as the card folds. */}
