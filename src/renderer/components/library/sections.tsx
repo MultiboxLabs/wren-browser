@@ -104,8 +104,8 @@ function Boosts({ query, selected, onSelect }: ListProps) {
   );
 }
 
-// The site's icon on a light tile, as Arc shows a boost. Off, the tile is
-// faint, and struck through in the space's colour.
+// The site's icon on a light tile. Off, the tile is faint, and struck
+// through in the space's colour.
 function BoostTile({ boost }: { boost: Boost }) {
   return (
     <span
