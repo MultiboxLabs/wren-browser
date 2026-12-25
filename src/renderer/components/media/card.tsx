@@ -20,10 +20,10 @@ import { logFailure } from "@/utils/log";
 import { CARD } from "./pile";
 import { PositionLine } from "./position";
 
-// A button's corners beside the card's, which are 3 points out from its own: the
-// buttons are that far in from every edge, as a bar 34 points tall leaves round
-// one of 28.
-const BUTTON = "rounded-[calc(var(--radius-field)-3px)]";
+// A button's corners, beside the card's. A bar 35 points tall leaves 3.5 above
+// and below a button of 28, and the corners are the card's less that. The buttons
+// at its ends are further in from the sides, 6 points.
+const BUTTON = "rounded-[calc(var(--radius-field)-3.5px)]";
 
 const ACTIONS: Record<MediaAction, { icon: ReactElement; label: string }> = {
   play: { icon: <PlayIcon size={18} />, label: strings.media.actions.play },
@@ -70,7 +70,7 @@ export function MediaCard({ media, open, instant, front }: CardProps & { front: 
     >
       <Details media={media} open={open} instant={instant} />
       <div
-        className="absolute inset-x-0 bottom-0 flex items-center justify-between px-0.75"
+        className="absolute inset-x-0 bottom-0 flex items-center justify-between px-1.5"
         style={{ height: CARD.closed }}
       >
         <Button
@@ -106,7 +106,7 @@ export function MediaCard({ media, open, instant, front }: CardProps & { front: 
 /**
  * What plays, over how far it has got, above the bar while the card is open,
  * and Stop in the corner. Its edges are in line with the icons at the bar's
- * ends, 9 points in.
+ * ends, 12 points in.
  */
 function Details({ media, open, instant }: CardProps) {
   return (
@@ -115,7 +115,7 @@ function Details({ media, open, instant }: CardProps) {
       // It settles into place just behind the card's edge, and sinks back as the
       // edge comes over it.
       className={cn(
-        "absolute inset-x-0.75 pt-2.25",
+        "absolute inset-x-1.5 pt-[9.5px]",
         !instant && "transition-[opacity,translate] ease-out-strong",
         open ? "delay-30 duration-180" : "opacity-0 duration-120",
         !open && !instant && "translate-y-1.5"
@@ -129,7 +129,7 @@ function Details({ media, open, instant }: CardProps) {
           <span className="truncate text-caption leading-3.5 text-fg-3">{media.artist || media.source}</span>
         </span>
       </div>
-      <span className="absolute top-0.75 right-0 grid">
+      <span className="absolute top-[3.5px] right-0 grid">
         <Act media={media} action="stop" />
       </span>
       <div className="pt-2">

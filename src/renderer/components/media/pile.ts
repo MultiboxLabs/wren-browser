@@ -3,7 +3,7 @@
 // (player.tsx).
 
 /** A card's height, closed and open. */
-export const CARD = { closed: 34, open: 96 } as const;
+export const CARD = { closed: 35, open: 97 } as const;
 
 // How much of a card behind shows above the one in front of it, how many do,
 // how much narrower each is, and how much fainter.
