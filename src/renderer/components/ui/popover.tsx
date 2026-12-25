@@ -138,6 +138,19 @@ function PopoverPanel({
 
 // Measures Radix.Content and Radix.Arrow to render the arrow cap and
 // continuous perimeter rim around the native blurred body.
+//
+// TODO(Wren Runtime): blur the arrow with the body, once Wren Runtime's
+// backdrop-filter follows `border-shape` (0.9.0). Until then only a rounded
+// rect blurs beside Liquid Glass, so the arrow is a cap with the fill alone.
+// - Set the whole outline (`popoverPaths`) as the popover's `border-shape`, a
+//   `path()` in its own box's coordinates, and drop the cap. The background,
+//   blur and shadow then follow it.
+// - Make the box hold the arrow: pad it by ARROW.height on the arrow's side,
+//   and take that off `sideOffset`. A background paints only within its box,
+//   so an arrow outside it would blur with no fill and look like a second blur.
+//   The size measured below then includes the arrow, so take it off for the
+//   body's outline, which the rim draws too.
+// - Don't use `clip-path` or `mask`: either turns off glass in the window.
 function ArrowedPopover({ children }: { children: ReactNode }) {
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const [shape, setShape] = useState<Shape | null>(null);
