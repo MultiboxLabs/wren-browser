@@ -2,9 +2,9 @@
 // it from the Wren Menu button (ipc/menu.rs). It is the main menu's own
 // items, as it has them now, arranged as a popup arranges them, so an item
 // added to the main menu shows here, or the test below fails. Chromium's
-// commands get labels of Wren's, as Wren Runtime labels them only on macOS,
-// and the system's items it keeps become the app's. A command chosen in it
-// enters the core as the menu bar's do (`app::commands::menu_command`).
+// commands get Chrome's labels, as Wren Runtime adds them only to a menu it
+// draws, and the system's items it keeps become the app's. A command chosen
+// in it enters the core as the menu bar's do (`app::commands::menu_command`).
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -158,7 +158,7 @@ pub fn show_popup(
     closed: impl FnOnce() + 'static,
 ) -> Result<(), String> {
     let browser = window.browser();
-    let items = popup(state, browser.as_ref());
+    let items = popup(state, mt, browser.as_ref());
     let style = crate::menus::style(state, windows::menu_look(window));
     let owner = window.page.web_view.view();
     let state = state.clone();
@@ -173,7 +173,7 @@ pub fn show_popup(
 
 // The main menu as it is now, arranged as the popup. A Chromium command is
 // greyed out where `browser` would not run it.
-fn popup(state: &State, browser: Option<&Browser>) -> Vec<MenuItem> {
+fn popup(state: &State, mt: MainThread, browser: Option<&Browser>) -> Vec<MenuItem> {
     let front = front_menu(state);
     let menu = main_menu(
         &spaces::ordered(state),
@@ -186,7 +186,8 @@ fn popup(state: &State, browser: Option<&Browser>) -> Vec<MenuItem> {
         !front.blocked
             && browser.is_some_and(|browser| browser.is_chromium_command_enabled(command))
     };
-    lay_out(POPUP, &mut Found::of(menu), &runs)
+    let label = |command| label_of(command, |command| mt.chromium_command_label(command));
+    lay_out(POPUP, &mut Found::of(menu), &runs, &label)
 }
 
 // The main menu's items, by what they are.
@@ -225,8 +226,14 @@ impl Found {
 
 // The items `slots` place, taken from `found`. A slot for an item the main
 // menu lacks now, such as the development menu's outside a development
-// build, is left out.
-fn lay_out(slots: &[Slot], found: &mut Found, runs: &dyn Fn(Command) -> bool) -> Vec<MenuItem> {
+// build, is left out. A command `runs` refuses is greyed out, and one without
+// a label of the main menu's takes `label_for`'s.
+fn lay_out(
+    slots: &[Slot],
+    found: &mut Found,
+    runs: &dyn Fn(Command) -> bool,
+    label_for: &dyn Fn(Command) -> Option<String>,
+) -> Vec<MenuItem> {
     let mut items = Vec::with_capacity(slots.len());
     for slot in slots {
         let item = match slot {
@@ -234,7 +241,7 @@ fn lay_out(slots: &[Slot], found: &mut Found, runs: &dyn Fn(Command) -> bool) ->
             Chromium(command) => match found.commands.remove(command) {
                 Some(MenuItem::Chromium { label, enabled, .. }) => Some(MenuItem::Chromium {
                     command: *command,
-                    label: label.or_else(|| label_of(*command).map(Into::into)),
+                    label: label.or_else(|| label_for(*command)),
                     enabled: enabled && runs(*command),
                 }),
                 _ => None,
@@ -250,52 +257,35 @@ fn lay_out(slots: &[Slot], found: &mut Found, runs: &dyn Fn(Command) -> bool) ->
                     std::mem::take(&mut found.spaces),
                 )
             }),
-            Submenu(label, slots) => Some(MenuItem::submenu(*label, lay_out(slots, found, runs))),
+            Submenu(label, slots) => Some(MenuItem::submenu(
+                *label,
+                lay_out(slots, found, runs, label_for),
+            )),
         };
         items.extend(item);
     }
     items
 }
 
-// The label of Chromium's command. Wren Runtime fills one in only in a menu it
-// draws, and on Windows the popup is Wren's.
-// TODO(Wren Runtime): ask Wren Runtime for each command's label, once it can
-// (0.9.0), and keep only those it has no text for. A label the main menu sets,
-// such as Close Tabs Below, still comes first.
-fn label_of(command: Command) -> Option<&'static str> {
-    Some(match command {
-        Command::NewSplitTab => strings::menus::chromium::NEW_SPLIT_TAB,
-        Command::ReopenClosedTab => strings::menus::chromium::REOPEN_CLOSED_TAB,
-        Command::SavePage => strings::menus::chromium::SAVE_PAGE,
-        Command::QrCode => strings::menus::chromium::QR_CODE,
-        Command::Print => strings::menus::chromium::PRINT,
-        Command::PrintUsingSystemDialog => strings::menus::chromium::PRINT_USING_SYSTEM_DIALOG,
-        Command::Find => strings::menus::chromium::FIND,
-        Command::FindNext => strings::menus::chromium::FIND_NEXT,
-        Command::FindPrevious => strings::menus::chromium::FIND_PREVIOUS,
-        Command::Reload => strings::menus::chromium::RELOAD,
-        Command::ForceReload => strings::menus::chromium::FORCE_RELOAD,
-        Command::Stop => strings::menus::chromium::STOP,
-        Command::ActualSize => strings::menus::chromium::ACTUAL_SIZE,
-        Command::ZoomIn => strings::menus::chromium::ZOOM_IN,
-        Command::ZoomOut => strings::menus::chromium::ZOOM_OUT,
-        Command::Cast => strings::menus::chromium::CAST,
-        Command::DeveloperTools => strings::menus::chromium::DEVELOPER_TOOLS,
-        Command::JavascriptConsole => strings::menus::chromium::JAVASCRIPT_CONSOLE,
-        Command::InspectElements => strings::menus::chromium::INSPECT_ELEMENTS,
-        Command::ViewSource => strings::menus::chromium::VIEW_SOURCE,
-        Command::Forward => strings::menus::chromium::FORWARD,
-        Command::Home => strings::menus::chromium::HOME,
-        Command::History => strings::menus::chromium::HISTORY,
-        Command::ClearBrowsingData => strings::menus::chromium::CLEAR_BROWSING_DATA,
-        Command::MuteSite => strings::menus::chromium::MUTE_SITE,
-        Command::GroupTab => strings::menus::chromium::GROUP_TAB,
-        Command::CloseOtherTabs => strings::menus::chromium::CLOSE_OTHER_TABS,
-        Command::Extensions => strings::menus::chromium::EXTENSIONS,
-        Command::PasswordManager => strings::menus::chromium::PASSWORD_MANAGER,
-        Command::TaskManager => strings::menus::chromium::TASK_MANAGER,
-        _ => return None,
-    })
+// The label of Chromium's command, for one the main menu gives none: Chrome's,
+// as Wren Runtime fills one in only in a menu it draws, and on Windows the
+// popup is Wren's. `chrome` answers "" for a command Chrome has none for.
+fn label_of(command: Command, chrome: impl FnOnce(Command) -> String) -> Option<String> {
+    let label = chrome(command);
+    if label.is_empty() {
+        own_label(command).map(Into::into)
+    } else {
+        Some(label)
+    }
+}
+
+// Wren's label for a command Chrome has none for on Windows.
+fn own_label(command: Command) -> Option<&'static str> {
+    match command {
+        Command::FindNext => Some(strings::menus::chromium::FIND_NEXT),
+        Command::FindPrevious => Some(strings::menus::chromium::FIND_PREVIOUS),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -355,7 +345,7 @@ mod tests {
     #[test]
     fn places_only_what_the_main_menu_has() {
         let mut found = whole_main_menu();
-        let menu = lay_out(POPUP, &mut found, &|_| true);
+        let menu = lay_out(POPUP, &mut found, &|_| true, &|_| None);
         let (mut apps, mut commands) = (Vec::new(), Vec::new());
         placed(POPUP, &mut apps, &mut commands);
         let (mut shown_apps, mut shown_commands) = (Vec::new(), Vec::new());
@@ -372,9 +362,38 @@ mod tests {
         );
     }
 
+    // What Chrome has no label for on Windows, as WrenCommands.h lists it.
+    fn chrome_label(command: Command) -> String {
+        let has_none = matches!(
+            command,
+            Command::SelectTab1
+                | Command::SelectTab2
+                | Command::SelectTab3
+                | Command::SelectTab4
+                | Command::SelectTab5
+                | Command::SelectTab6
+                | Command::SelectTab7
+                | Command::SelectTab8
+                | Command::SelectLastTab
+                | Command::MoveTabNext
+                | Command::MoveTabPrevious
+                | Command::PagePasswords
+                | Command::SelectNextTab
+                | Command::SelectPreviousTab
+                | Command::FindNext
+                | Command::FindPrevious
+        );
+        if has_none {
+            String::new()
+        } else {
+            "Chrome's".into()
+        }
+    }
+
     #[test]
     fn labels_every_command_and_calls_quit_exit() {
-        let menu = lay_out(POPUP, &mut whole_main_menu(), &|_| true);
+        let label = |command| label_of(command, chrome_label);
+        let menu = lay_out(POPUP, &mut whole_main_menu(), &|_| true, &label);
         for item in all(&menu) {
             if let MenuItem::Chromium { command, label, .. } = item {
                 assert!(label.is_some(), "{command:?} has no label");
