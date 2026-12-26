@@ -5,13 +5,15 @@
 
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { Popover as Radix } from "radix-ui";
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT, scaleTo } from "@/utils/motion";
 import { useHoldWhile } from "./hold";
-import { ARROW, type PopoverArrow, popoverPaths, type PopoverSide, SHAPE_PAD } from "./popover-shape";
+import { ARROW, popoverOutline, type PopoverSide } from "./popover-shape";
 
-type Shape = { w: number; h: number; outline: string; cap: string | null };
+/** An arrowed popover's box, its arrow in it, and its outline there. */
+type Shape = { w: number; h: number; outline: string };
 
 // Critically damped spring for interruptible, origin-anchored entry; fast
 // ease-out exit back into the trigger.
@@ -97,6 +99,14 @@ function PopoverPanel({
 }) {
   const still = useReducedMotion();
   const present = useIsPresent();
+  const [shape, setShape] = useState<Shape | null>(null);
+  const showShape = useCallback(
+    (next: Shape) =>
+      setShape((prev) =>
+        prev && prev.w === next.w && prev.h === next.h && prev.outline === next.outline ? prev : next
+      ),
+    []
+  );
   return (
     <Radix.Portal forceMount>
       <Radix.Content
@@ -116,6 +126,12 @@ function PopoverPanel({
       >
         <motion.div
           data-scheme="system"
+          style={
+            {
+              "--popover-arrow": `${ARROW.height}px`,
+              "--popover-outline": shape ? `path("${shape.outline}")` : "none"
+            } as CSSProperties
+          }
           inert={!present}
           initial={{ opacity: 0, ...scaleTo(still, 0.94) }}
           animate={{ opacity: 1, ...scaleTo(still, 1), transition: POPOVER_IN }}
@@ -129,31 +145,33 @@ function PopoverPanel({
             arrow && "popover-shell"
           )}
         >
-          {arrow ? <ArrowedPopover>{children}</ArrowedPopover> : children}
+          {arrow ? (
+            <ArrowedPopover shape={shape} onShape={showShape}>
+              {children}
+            </ArrowedPopover>
+          ) : (
+            children
+          )}
         </motion.div>
       </Radix.Content>
     </Radix.Portal>
   );
 }
 
-// Measures Radix.Content and Radix.Arrow to render the arrow cap and
-// continuous perimeter rim around the native blurred body.
-//
-// TODO(Wren Runtime): blur the arrow with the body, once Wren Runtime's
-// backdrop-filter follows `border-shape` (0.9.0). Until then only a rounded
-// rect blurs beside Liquid Glass, so the arrow is a cap with the fill alone.
-// - Set the whole outline (`popoverPaths`) as the popover's `border-shape`, a
-//   `path()` in its own box's coordinates, and drop the cap. The background,
-//   blur and shadow then follow it.
-// - Make the box hold the arrow: pad it by ARROW.height on the arrow's side,
-//   and take that off `sideOffset`. A background paints only within its box,
-//   so an arrow outside it would blur with no fill and look like a second blur.
-//   The size measured below then includes the arrow, so take it off for the
-//   body's outline, which the rim draws too.
-// - Don't use `clip-path` or `mask`: either turns off glass in the window.
-function ArrowedPopover({ children }: { children: ReactNode }) {
+// Measures the popover's box and where its arrow goes for its outline
+// (popover.css), and draws the rims along it. The box holds the arrow, as a
+// background paints only within its box. Never cut it with `clip-path` or
+// `mask`: either turns off glass in the window.
+function ArrowedPopover({
+  shape,
+  onShape,
+  children
+}: {
+  shape: Shape | null;
+  onShape: (shape: Shape) => void;
+  children: ReactNode;
+}) {
   const arrowRef = useRef<SVGSVGElement | null>(null);
-  const [shape, setShape] = useState<Shape | null>(null);
 
   useLayoutEffect(() => {
     const tipNode = arrowRef.current?.parentElement;
@@ -163,66 +181,43 @@ function ArrowedPopover({ children }: { children: ReactNode }) {
       if (content.dataset.state === "closed") return;
       const w = content.offsetWidth;
       const h = content.offsetHeight;
-      if (!w || !h) return;
+      const side = content.dataset.side as PopoverSide | undefined;
+      if (!w || !h || !side) return;
       const radius = parseFloat(getComputedStyle(content).getPropertyValue("--surface-radius")) || 20;
-      let placed: PopoverArrow | null = null;
-      const shownSide = content.dataset.side as PopoverSide | undefined;
-      if (shownSide && tipNode.style.visibility !== "hidden") {
+      let center: number | null = null;
+      if (tipNode.style.visibility !== "hidden") {
         const box = content.getBoundingClientRect();
         const tip = tipNode.getBoundingClientRect();
-        const across = shownSide === "left" || shownSide === "right";
+        const across = side === "left" || side === "right";
         const scale = (across ? box.height / h : box.width / w) || 1;
-        const center = across
-          ? (tip.top + tip.height / 2 - box.top) / scale
-          : (tip.left + tip.width / 2 - box.left) / scale;
-        placed = { side: shownSide, center };
+        center = across ? (tip.top + tip.height / 2 - box.top) / scale : (tip.left + tip.width / 2 - box.left) / scale;
       }
-      const { outline, cap } = popoverPaths(w, h, radius, placed);
-      setShape((prev) =>
-        prev && prev.w === w && prev.h === h && prev.outline === outline && prev.cap === cap
-          ? prev
-          : { w, h, outline, cap }
-      );
+      onShape({ w, h, outline: popoverOutline(w, h, radius, side, center) });
     };
     measure();
-    const moves = new MutationObserver(measure);
+    // Drawn before the next frame, or a popover that changes sides shows for
+    // one with its outline on the wrong side.
+    const follow = () => flushSync(measure);
+    const moves = new MutationObserver(follow);
     moves.observe(content, { attributes: true, attributeFilter: ["data-side"] });
     moves.observe(tipNode, { attributes: true, attributeFilter: ["style"] });
-    const resizes = new ResizeObserver(measure);
+    const resizes = new ResizeObserver(follow);
     resizes.observe(content);
     return () => {
       moves.disconnect();
       resizes.disconnect();
     };
-  }, []);
-
-  const svgWidth = shape ? shape.w + SHAPE_PAD * 2 : 0;
-  const svgHeight = shape ? shape.h + SHAPE_PAD * 2 : 0;
+  }, [onShape]);
 
   return (
     <>
-      {shape?.cap && (
-        <svg
-          aria-hidden
-          width={svgWidth}
-          height={svgHeight}
-          style={{ inset: -SHAPE_PAD }}
-          className="pointer-events-none absolute overflow-visible"
-        >
-          <path d={shape.cap} fill="var(--surface-fill)" />
-        </svg>
-      )}
       <div className="relative">{children}</div>
-      {shape && <PopoverRim width={svgWidth} height={svgHeight} outline={shape.outline} />}
-      {/* Invisible anchor so Radix Popper computes the arrow's exact place and
-          sets `--radix-popover-content-transform-origin` before first paint. */}
-      <Radix.Arrow asChild width={ARROW.width} height={ARROW.height}>
-        <svg
-          ref={arrowRef}
-          viewBox={`0 0 ${ARROW.width} ${ARROW.height}`}
-          aria-hidden
-          className="pointer-events-none invisible"
-        />
+      {shape && <PopoverRim {...shape} />}
+      {/* Where the arrow goes along the box's edge, which Radix works out. It has
+          no height, as the box holds the arrow, so the popover is placed by its
+          tip and grows from there. */}
+      <Radix.Arrow asChild width={ARROW.width} height={0}>
+        <svg ref={arrowRef} aria-hidden className="pointer-events-none invisible" />
       </Radix.Arrow>
     </>
   );
@@ -230,20 +225,14 @@ function ArrowedPopover({ children }: { children: ReactNode }) {
 
 // Draws the outer dark hairline strictly outside the silhouette and the
 // beveled specular rim strictly inside it so neither softens the other.
-function PopoverRim({ width, height, outline }: { width: number; height: number; outline: string }) {
+function PopoverRim({ w: width, h: height, outline }: Shape) {
   const id = useId().replace(/[^\w-]/g, "");
   const clipId = `popover-clip-${id}`;
   const outerMaskId = `popover-outer-${id}`;
   const rimId = `popover-rim-${id}`;
   const maskPad = 4;
   return (
-    <svg
-      aria-hidden
-      width={width}
-      height={height}
-      style={{ inset: -SHAPE_PAD }}
-      className="pointer-events-none absolute overflow-visible"
-    >
+    <svg aria-hidden width={width} height={height} className="pointer-events-none absolute inset-0 overflow-visible">
       <defs>
         <clipPath id={clipId}>
           <path d={outline} />

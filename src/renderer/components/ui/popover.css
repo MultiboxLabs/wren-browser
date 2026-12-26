@@ -11,9 +11,23 @@
   transform-origin: var(--radix-popover-content-transform-origin, var(--radix-hover-card-content-transform-origin));
 }
 
-/* With an arrow, the rim and the edge are drawn along the outline that
-   runs round the arrow too (popover.tsx), so the box draws its shadow
-   alone. */
+/* With an arrow, the box is as large as the body and the arrow together, and
+   cut to the outline of both (popover.tsx), so the fill, the blur and the
+   shadow are one round them. The rim and the edge are drawn along that
+   outline too, so the box draws its shadow alone. */
 .popover-shell {
+  border-shape: var(--popover-outline);
   box-shadow: var(--surface-shadow);
+}
+.popover-shell[data-side="bottom"] {
+  padding-top: var(--popover-arrow);
+}
+.popover-shell[data-side="top"] {
+  padding-bottom: var(--popover-arrow);
+}
+.popover-shell[data-side="right"] {
+  padding-left: var(--popover-arrow);
+}
+.popover-shell[data-side="left"] {
+  padding-right: var(--popover-arrow);
 }
