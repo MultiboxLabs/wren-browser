@@ -33,8 +33,8 @@ use windows::Win32::Graphics::Gdi::{ClientToScreen, InvalidateRect};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use wren::{
-    Browser, ContextMenu, ContextMenuRequest, ContextMenuTrigger, MainThread, MenuItem, NativeView,
-    PopoverAnswer, Shortcut,
+    Browser, ContextMenu, ContextMenuRequest, MainThread, MenuItem, NativeView, PopoverAnswer,
+    Shortcut,
 };
 
 use crate::platform::{MenuIcon, MenuLook, PageMenuList};
@@ -81,15 +81,6 @@ impl MenuStyle {
     ) -> MenuStyle {
         MenuStyle { look, keys, icon }
     }
-}
-
-// Where a menu opens.
-#[derive(Clone, Copy, Debug)]
-enum Anchor {
-    // Logical DIPs from the top left of the owner view's client area.
-    Client(f64, f64),
-    // Physical screen pixels.
-    Screen(i32, i32),
 }
 
 struct Panel {
@@ -142,7 +133,6 @@ pub fn show_context_menu(
     done: impl FnOnce(Option<String>) + 'static,
 ) -> Result<(), String> {
     let entries = entries(items, &style, None);
-    let anchor = Anchor::Client(point.0, point.1);
     let done = Box::new(move |choice| match choice {
         Some(Choice::App(id)) => done(Some(id)),
         Some(Choice::Chromium(command)) => {
@@ -153,7 +143,7 @@ pub fn show_context_menu(
         }
         Some(Choice::Page(_)) | None => done(None),
     });
-    open(mt, owner, anchor, style.look, entries, None, done)
+    open(mt, owner, point, style.look, entries, None, done)
 }
 
 pub fn show_page_menu(
@@ -167,27 +157,15 @@ pub fn show_page_menu(
     let Some(owner) = owner else {
         return PopoverAnswer::Chromium;
     };
-    // A tab's or side panel's view is drawn inside the window's page by
-    // `<wren-view>`, not placed as a window of its own, and the point Chromium
-    // gives is from the view's top left, not the window's. The pointer is
-    // where it was clicked, read now, before it moves.
-    // TODO(Wren Runtime): use the point Wren Runtime gives from the containing
-    // web view, once it can (0.9.0), and drop the pointer's. Until then a menu
-    // opened from the keyboard is off by where the view sits.
-    let cursor = match request.trigger {
-        ContextMenuTrigger::Mouse | ContextMenuTrigger::Touch => cursor_screen_pos(),
-        _ => None,
-    };
     let menu = request.menu;
     mt.later(move |_| {
         let Ok(request) = menu.read() else {
             let _ = menu.close();
             return;
         };
-        let anchor = cursor.map_or(
-            Anchor::Client(request.point.0, request.point.1),
-            |(x, y)| Anchor::Screen(x, y),
-        );
+        // From the top left of `owner`, the web view whose `<wren-view>` shows
+        // the page. `request.point` is from the page's own.
+        let point = request.container_point;
         let entries = list_page(&request, &style, list);
         let look = style.look;
         let page = PageMenu { menu, style, list };
@@ -203,7 +181,7 @@ pub fn show_page_menu(
                 let _ = menu.close();
             }
         });
-        if let Err(error) = open(mt, owner, anchor, look, entries, Some(page), done) {
+        if let Err(error) = open(mt, owner, point, look, entries, Some(page), done) {
             eprintln!("Wren showed no page menu: {error}");
             let _ = menu.close();
         }
@@ -238,18 +216,13 @@ fn list_page(
     }
 }
 
-// The pointer, in physical screen pixels.
-fn cursor_screen_pos() -> Option<(i32, i32)> {
-    let mut pt = POINT::default();
-    unsafe { GetCursorPos(&mut pt) }.ok().map(|()| (pt.x, pt.y))
-}
-
-// Shows `entries`, owned by `owner_view`'s top-level window, as the one
-// menu open. `done` runs once, from the event loop, after it closes.
+// Shows `entries` at `point`, in logical DIPs from the top left of
+// `owner_view`, owned by its top-level window, as the one menu open. `done`
+// runs once, from the event loop, after it closes.
 fn open(
     mt: MainThread,
     owner_view: NativeView,
-    anchor: Anchor,
+    (x, y): (f64, f64),
     look: MenuLook,
     entries: Vec<ContextMenuEntry>,
     page: Option<PageMenu>,
@@ -271,19 +244,14 @@ fn open(
     let owner = unsafe { GetAncestor(view_hwnd, GA_ROOT) };
     let owner = if owner.is_invalid() { view_hwnd } else { owner };
 
-    let anchor = match anchor {
-        Anchor::Screen(x, y) => POINT { x, y },
-        Anchor::Client(x, y) => {
-            let view_dpi = unsafe { GetDpiForWindow(view_hwnd) }.max(96);
-            let view_scale = f64::from(view_dpi) / 96.0;
-            let mut pt = POINT {
-                x: (x * view_scale).round() as i32,
-                y: (y * view_scale).round() as i32,
-            };
-            let _ = unsafe { ClientToScreen(view_hwnd, &mut pt) };
-            pt
-        }
+    let view_dpi = unsafe { GetDpiForWindow(view_hwnd) }.max(96);
+    let view_scale = f64::from(view_dpi) / 96.0;
+    // In physical screen pixels.
+    let mut anchor = POINT {
+        x: (x * view_scale).round() as i32,
+        y: (y * view_scale).round() as i32,
     };
+    let _ = unsafe { ClientToScreen(view_hwnd, &mut anchor) };
 
     let renderer = Renderer::new()?;
     let dark = is_dark_for_menu(look == MenuLook::Dark);
