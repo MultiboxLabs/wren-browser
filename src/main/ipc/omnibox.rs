@@ -249,11 +249,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     browser.open_suggestion(result, index, disposition, Some(at))
                 })
             };
-            // TODO(Wren Runtime): in a Mini Wren on the New Tab page, open this,
-            // and a bang's address below, in the New Tab page's place in the
-            // tab's history, once it can (0.9.0). Until then Back there returns
-            // to the omnibox.
             let opened = match open.disposition {
+                Disposition::Current if replaces_page(window) => {
+                    open_as(OpenDisposition::ReplacePage)
+                }
                 Disposition::Current => open_as(OpenDisposition::CurrentTab),
                 Disposition::NewTab => open_new(OpenDisposition::NewTab, new_place),
                 Disposition::NewRow => open_new(OpenDisposition::NewTab, NewPlace::TOP),
@@ -311,7 +310,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     let tab = browser
                         .active_tab()
                         .ok_or("There is no tab to open it in.")?;
-                    tab.navigate(&url).map_err(failed)?;
+                    if replaces_page(window) {
+                        tab.replace_page(&url).map_err(failed)?;
+                    } else {
+                        tab.navigate(&url).map_err(failed)?;
+                    }
                 }
                 BangDisposition::NewRow => open_new(NewPlace::TOP, true)?,
                 _ => open_new(new_place, true)?,
@@ -387,6 +390,13 @@ pub fn stop_omnibox(window: &BrowserWindow) {
     if let Some(browser) = window.take_omnibox_query() {
         let _ = browser.stop_omnibox();
     }
+}
+
+// Whether what opens in the active tab takes the place of its page in the
+// tab's history. A Mini Wren's New Tab page gives its place up: it is drawn as
+// the omnibox alone, which is no page for Back to return to.
+fn replaces_page(window: &BrowserWindow) -> bool {
+    window.is_on_new_tab_page()
 }
 
 // The active tab's page has the keyboard once what was chosen opens. Not a
