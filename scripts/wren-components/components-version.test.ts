@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const folder = fileURLToPath(new URL("../../extensions/wren-components/", import.meta.url));
 
 /** The version the worker last changed in, and the digest of its scripts then. */
-const LAST = { version: "0.1.3", digest: "8fcd25c59a4378d8" };
+const LAST = { version: "0.1.4", digest: "e63cf58237ea6c9d" };
 
 test("a changed worker has a new version", async () => {
   const { version } = await Bun.file(`${folder}manifest.json`).json();

@@ -9,7 +9,10 @@
 //
 // Any other site's page with a video being watched has a port too
 // (extensions/wren-components/auto-pip/). Its first message says which tab it
-// is in, and each after how the page is, which is tabs/auto_pip.rs's to act on.
+// is in, by the ID extensions know the tab by, and each after how the page is,
+// which is tabs/auto_pip.rs's to act on. The port keeps that ID and looks the
+// tab up as it is needed: a popup's page moved to a tab is a new tab to the
+// app, while its port stays open.
 // The app says on it whether the page's window is in use.
 
 use std::cell::RefCell;
@@ -19,7 +22,7 @@ use std::rc::Rc;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use wren::{BrowserTab, NativePort, NativePortEvent, Profile};
+use wren::{BrowserTab, MainThread, NativePort, NativePortEvent, Profile};
 
 use crate::app::State;
 use crate::pages::{self, Page, SCHEME};
@@ -36,9 +39,10 @@ enum Session {
         page: &'static str,
         incognito: bool,
     },
-    /// A page of this tab has a video being watched in it.
+    /// A page of the tab extensions know by this ID has a video being watched
+    /// in it.
     Watched {
-        tab: BrowserTab,
+        extension_tab: i32,
     },
 }
 
@@ -150,7 +154,7 @@ fn send_to(port: NativePort, message: &Value) {
 }
 
 /// Each event of each of Wren Components' ports (components.rs).
-pub fn serve(state: &State, port: NativePort, event: NativePortEvent) {
+pub fn serve(state: &State, mt: MainThread, port: NativePort, event: NativePortEvent) {
     match event {
         NativePortEvent::Opened => {
             state
@@ -160,15 +164,16 @@ pub fn serve(state: &State, port: NativePort, event: NativePortEvent) {
                 .borrow_mut()
                 .insert(port, Session::Waiting);
         }
-        NativePortEvent::Message(json) => receive(state, port, &json),
+        NativePortEvent::Message(json) => receive(state, mt, port, &json),
         NativePortEvent::Closed => {
             let mut sessions = state.extensions.bridge.sessions.borrow_mut();
             let closed = sessions.remove(&port);
             // Each of a tab's frames with a video has a port of its own.
             let is_last = !sessions.values().any(|session| Some(*session) == closed);
             drop(sessions);
-            if let Some(Session::Watched { tab }) = closed
+            if let Some(Session::Watched { extension_tab }) = closed
                 && is_last
+                && let Some(tab) = BrowserTab::from_extension_tab_id(mt, extension_tab)
             {
                 auto_pip::seen(state, tab);
             }
@@ -176,7 +181,7 @@ pub fn serve(state: &State, port: NativePort, event: NativePortEvent) {
     }
 }
 
-fn receive(state: &State, port: NativePort, json: &str) {
+fn receive(state: &State, mt: MainThread, port: NativePort, json: &str) {
     let Ok(message) = serde_json::from_str::<Value>(json) else {
         return refuse(state, port);
     };
@@ -189,7 +194,7 @@ fn receive(state: &State, port: NativePort, json: &str) {
         .copied();
     match session {
         // Its first message: which page it is, or which tab's.
-        Some(Session::Waiting) => match opened(&message).or_else(|| watched(state, &message)) {
+        Some(Session::Waiting) => match opened(&message).or_else(|| watched(mt, &message)) {
             Some(session) => {
                 state
                     .extensions
@@ -197,15 +202,22 @@ fn receive(state: &State, port: NativePort, json: &str) {
                     .sessions
                     .borrow_mut()
                     .insert(port, session);
-                if let Session::Watched { tab } = session {
+                if let Session::Watched { extension_tab } = session
+                    && let Some(tab) = BrowserTab::from_extension_tab_id(mt, extension_tab)
+                {
                     auto_pip::opened(state, tab);
                 }
             }
             None => refuse(state, port),
         },
         Some(Session::Open { page, incognito }) => call(state, port, page, incognito, message),
-        Some(Session::Watched { tab }) => match serde_json::from_value(message) {
-            Ok(report) => auto_pip::reported(state, tab, report),
+        Some(Session::Watched { extension_tab }) => match serde_json::from_value(message) {
+            Ok(report) => {
+                // None as the tab closes, before its port does.
+                if let Some(tab) = BrowserTab::from_extension_tab_id(mt, extension_tab) {
+                    auto_pip::reported(state, tab, report);
+                }
+            }
             Err(_) => refuse(state, port),
         },
         None => refuse(state, port),
@@ -226,34 +238,23 @@ fn opened(message: &Value) -> Option<Session> {
     })
 }
 
-// The session of a page with a video being watched, by where Chromium told the
-// service worker its tab is. An extension's ID of a window is its Browser's.
-//
-// TODO(Wren Runtime): keep the extension's own ID of the tab, and look the tab
-// up by it for each message, once Wren Runtime can (the version after 0.8.2).
-// The index can change before it is read here, and a popup's page moved to a
-// tab gets a new tab while its port stays open.
-fn watched(state: &State, message: &Value) -> Option<Session> {
-    let place = message.get("watched")?;
-    let id = place.get("browser")?.as_i64()?;
-    let index = usize::try_from(place.get("index")?.as_u64()?).ok()?;
-    let browser = state
-        .windows
-        .all()
-        .iter()
-        .flat_map(|window| window.browsers())
-        .find(|browser| i64::from(browser.id()) == id)?;
-    let tab = browser.tab_at(index)?;
-    Some(Session::Watched { tab })
+// The session of a page with a video being watched, by the ID Chromium told the
+// service worker its tab has. None for one that is no tab open now.
+fn watched(mt: MainThread, message: &Value) -> Option<Session> {
+    let extension_tab = i32::try_from(message.get("watched")?.as_i64()?).ok()?;
+    BrowserTab::from_extension_tab_id(mt, extension_tab)?;
+    Some(Session::Watched { extension_tab })
 }
 
 /// The tabs with a page that has a video being watched.
-pub fn watched_tabs(state: &State) -> HashSet<BrowserTab> {
+pub fn watched_tabs(state: &State, mt: MainThread) -> HashSet<BrowserTab> {
     let sessions = state.extensions.bridge.sessions.borrow();
     sessions
         .values()
         .filter_map(|session| match session {
-            Session::Watched { tab } => Some(*tab),
+            Session::Watched { extension_tab } => {
+                BrowserTab::from_extension_tab_id(mt, *extension_tab)
+            }
             _ => None,
         })
         .collect()
@@ -262,6 +263,9 @@ pub fn watched_tabs(state: &State) -> HashSet<BrowserTab> {
 /// Tells the pages of `tab` with a video being watched whether its window is
 /// in use. Each answers with how it is.
 pub fn tell_window_in_use(state: &State, tab: BrowserTab, in_use: bool) {
+    let Some(extension_tab) = tab.extension_tab_id() else {
+        return;
+    };
     let message = json!({ "windowInUse": in_use });
     let ports: Vec<NativePort> = state
         .extensions
@@ -269,7 +273,7 @@ pub fn tell_window_in_use(state: &State, tab: BrowserTab, in_use: bool) {
         .sessions
         .borrow()
         .iter()
-        .filter(|(_, session)| **session == Session::Watched { tab })
+        .filter(|(_, session)| **session == Session::Watched { extension_tab })
         .map(|(port, _)| *port)
         .collect();
     for port in ports {

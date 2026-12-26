@@ -141,7 +141,7 @@ pub(super) fn open_page_window(
             }
         }
         // What covers the window changes with which is in front.
-        tabs::auto_pip::window_use_changed(&state, &window);
+        tabs::auto_pip::window_use_changed(&state, mt, &window);
         ipc::show_active(&window.page, active);
     });
     // Whether the pointer is over the sidebar or the top bar, as it moves,

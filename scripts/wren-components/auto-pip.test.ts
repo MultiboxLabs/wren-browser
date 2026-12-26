@@ -250,11 +250,11 @@ test("the worker names the page's tab first, then passes on what each end says",
   connected?.(tabless);
   expect(tabless.isClosed()).toBe(true);
 
-  const page = end({ tab: { id: 9, windowId: 7, index: 2 } });
+  const page = end({ tab: { id: 9 } });
   connected?.(page);
   page.hear({ hidden: true, watched: true });
   app.hear({ windowInUse: false });
-  expect(app.said).toEqual([{ watched: { browser: 7, index: 2 } }, { hidden: true, watched: true }]);
+  expect(app.said).toEqual([{ watched: 9 }, { hidden: true, watched: true }]);
   expect(page.said).toEqual([{ windowInUse: false }]);
   page.drop();
   expect(app.isClosed()).toBe(true);

@@ -42,7 +42,7 @@ pub fn ready(state: &Rc<State>, mt: MainThread) {
         HOST,
         Some(Box::new(move |port, event| {
             if let Some(state) = weak.upgrade() {
-                bridge::serve(&state, port, event);
+                bridge::serve(&state, mt, port, event);
             }
         })),
     ) {

@@ -17,7 +17,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use serde::Deserialize;
-use wren::{BrowserTab, Change, MediaActions, TabAlerts, TabFields};
+use wren::{BrowserTab, Change, MainThread, MediaActions, TabAlerts, TabFields};
 
 use crate::app::State;
 use crate::extensions::bridge;
@@ -67,9 +67,9 @@ pub fn opened(state: &State, tab: BrowserTab) {
 
 /// `window` came into use or went out of it, so what covers it may have
 /// changed: its pages are told, and each says at once how it is.
-pub fn window_use_changed(state: &State, window: &BrowserWindow) {
+pub fn window_use_changed(state: &State, mt: MainThread, window: &BrowserWindow) {
     let in_use = window.page.is_active();
-    for tab in bridge::watched_tabs(state) {
+    for tab in bridge::watched_tabs(state, mt) {
         if window_of(state, tab).is_some_and(|its| its.id == window.id) {
             bridge::tell_window_in_use(state, tab, in_use);
         }
