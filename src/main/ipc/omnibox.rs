@@ -239,6 +239,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             };
             let state = weak.state()?;
             let new_place = tabs::place_of_new(&state, browser);
+            let open_as = |disposition| {
+                browser
+                    .open_suggestion(result, index, disposition, None)
+                    .map(drop)
+            };
             let open_new = |disposition, place| {
                 open_in_new_tab(&state, mt, browser, result, index, disposition, place)
             };
@@ -247,18 +252,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             // tab's history, once it can (0.9.0). Until then Back there returns
             // to the omnibox.
             let opened = match open.disposition {
-                Disposition::Current => {
-                    browser.open_suggestion(result, index, OpenDisposition::CurrentTab)
-                }
+                Disposition::Current => open_as(OpenDisposition::CurrentTab),
                 Disposition::NewTab => open_new(OpenDisposition::NewTab, new_place),
                 Disposition::NewRow => open_new(OpenDisposition::NewTab, NewPlace::TOP),
                 Disposition::BackgroundTab => open_new(OpenDisposition::BackgroundTab, new_place),
-                Disposition::NewWindow => {
-                    browser.open_suggestion(result, index, OpenDisposition::NewWindow)
-                }
-                Disposition::Switch => {
-                    browser.open_suggestion(result, index, OpenDisposition::SwitchToTab)
-                }
+                Disposition::NewWindow => open_as(OpenDisposition::NewWindow),
+                Disposition::Switch => open_as(OpenDisposition::SwitchToTab),
             };
             if opened.is_ok() {
                 let chose = Event::OmniboxChose { kind, opens_in };
@@ -419,7 +418,7 @@ fn open_in_new_tab(
     place: NewPlace,
 ) -> Result<(), wren::Error> {
     let before = tabs::all(browser);
-    browser.open_suggestion(result, index, disposition)?;
+    browser.open_suggestion(result, index, disposition, None)?;
     match tabs::all(browser)
         .into_iter()
         .find(|tab| !before.contains(tab))
@@ -468,7 +467,8 @@ fn kind(kind: SuggestionKind) -> &'static str {
         SuggestionKind::OpenTab => "open-tab",
         SuggestionKind::Calculator => "calculator",
         SuggestionKind::Clipboard => "clipboard",
-        SuggestionKind::Other => "other",
+        // Pedals are off unless the app turns them on, and Wren doesn't.
+        SuggestionKind::Pedal | SuggestionKind::AppPedal | SuggestionKind::Other => "other",
     }
 }
 

@@ -1,6 +1,6 @@
 import { engineUrl, shownUrl } from "@/utils/url";
 
-/** What a suggestion is, as Chromium sorts them; each without a favicon draws its own icon. */
+/** What a suggestion is, as Chromium sorts them; each without a picture draws its own icon. */
 export type SuggestionKind =
   "search" | "search-history" | "url" | "history" | "bookmark" | "open-tab" | "calculator" | "clipboard" | "other";
 
@@ -26,7 +26,7 @@ export type Suggestion = {
   /** The keyword Tab enters keyword mode with ("youtube.com"), and its chip's name ("YouTube"); "" for none. */
   keyword: string;
   keywordName: string;
-  /** Its page's favicon's icon ID (iconUrl), once Chromium has it. */
+  /** The icon ID (iconUrl) of its page's favicon, or of the picture a search engine sent with it, once Chromium has it. */
   icon: string | null;
 };
 

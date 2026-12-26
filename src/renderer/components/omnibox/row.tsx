@@ -104,16 +104,19 @@ export function OmniboxRow({
 }
 
 /**
- * A tab's favicon; a suggestion's page's once Chromium has it, or else a
- * glyph for its kind, in `glyph`'s colour (a text colour class): bright in
- * the field, dim in the list, white on the selected row.
+ * A tab's favicon; a suggestion's page's, or the picture a search engine sent
+ * with it, of any shape, once Chromium has it; or else a glyph for its kind,
+ * in `glyph`'s colour (a text colour class): bright in the field, dim in the
+ * list, white on the selected row.
  */
 export function OmniboxIcon({ item, glyph }: { item: OmniboxItem; glyph: string }) {
   if (item.type === "bang") return <Glyph icon={Zap} size={15} className={glyph} />;
   if (item.type === "tab") return <Favicon url={item.tab.url} icon={item.tab.favicon} />;
   const { suggestion } = item;
   if (suggestion.icon) {
-    return <img aria-hidden src={iconUrl(suggestion.icon)} width={16} height={16} className="rounded-favicon" />;
+    return (
+      <img aria-hidden src={iconUrl(suggestion.icon)} width={16} height={16} className="rounded-favicon object-cover" />
+    );
   }
   return <Glyph icon={kindIcons[suggestion.kind]} size={15} className={glyph} />;
 }

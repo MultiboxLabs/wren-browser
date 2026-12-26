@@ -17,10 +17,7 @@ export const runtimeResourcesPak = isWindows
 
 /** The Rust target triple for this host (used by `cargo metadata --filter-platform`). */
 export function hostTargetTriple(): string {
-  if (isMac) {
-    if (process.arch === "arm64") return "aarch64-apple-darwin";
-    if (process.arch === "x64") return "x86_64-apple-darwin";
-  }
+  if (isMac && process.arch === "arm64") return "aarch64-apple-darwin";
   if (isWindows && process.arch === "x64") return "x86_64-pc-windows-msvc";
   throw new Error(`Unsupported host platform: ${process.platform} ${process.arch}`);
 }

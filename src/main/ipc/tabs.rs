@@ -188,7 +188,7 @@ fn drawn() -> TabFields {
         | TabFields::FAVICON
         | TabFields::SHOWS_LOADING
         | TabFields::LOAD_PROGRESS
-        | TabFields::HISTORY
+        | TabFields::NAVIGATION_HISTORY
         | TabFields::CRASHED
         | TabFields::SIGN_IN_WITH_APPLE
         | TabFields::ALERTS

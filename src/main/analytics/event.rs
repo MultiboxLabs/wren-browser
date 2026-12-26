@@ -213,7 +213,10 @@ impl From<SuggestionKind> for OmniboxPick {
             SuggestionKind::OpenTab => OmniboxPick::OpenTab,
             SuggestionKind::Calculator => OmniboxPick::Calculator,
             SuggestionKind::Clipboard => OmniboxPick::Clipboard,
-            SuggestionKind::Other => OmniboxPick::Other,
+            // Pedals are off unless the app turns them on, and Wren doesn't.
+            SuggestionKind::Pedal | SuggestionKind::AppPedal | SuggestionKind::Other => {
+                OmniboxPick::Other
+            }
         }
     }
 }
