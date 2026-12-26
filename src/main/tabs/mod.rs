@@ -263,15 +263,26 @@ pub fn open_new(
     Ok(())
 }
 
-/// Puts `tab`, which Chromium has just opened for the user, at `place`.
-pub fn put_new(
+/// Opens a tab at `place` with `open`, which is given the Browser's index for
+/// it and answers with the tab, if one opened. A popup's new tab opens in
+/// another Browser, which `place` says nothing of, so it stays where Chromium
+/// puts it.
+pub fn open_new_with(
     state: &State,
     mt: MainThread,
     browser: &Browser,
-    tab: BrowserTab,
     place: NewPlace,
+    open: impl FnOnce(usize) -> Result<Option<BrowserTab>, Error>,
 ) -> Result<(), Error> {
+    let opened = open(at_list(state, browser, place.index))?;
+    let Some(tab) = opened.filter(|tab| tab.browser().as_ref() == Some(browser)) else {
+        return Ok(());
+    };
     rows::place(state, tab, place.beside);
+    // It opened in its place. Only its group can differ, as an index names none.
+    if tab.state()?.group == place.group {
+        return Ok(());
+    }
     move_tab(state, mt, browser, tab, place.index, place.group)
 }
 

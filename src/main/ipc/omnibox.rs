@@ -245,7 +245,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     .map(drop)
             };
             let open_new = |disposition, place| {
-                open_in_new_tab(&state, mt, browser, result, index, disposition, place)
+                tabs::open_new_with(&state, mt, browser, place, |at| {
+                    browser.open_suggestion(result, index, disposition, Some(at))
+                })
             };
             // TODO(Wren Runtime): in a Mini Wren on the New Tab page, open this,
             // and a bang's address below, in the New Tab page's place in the
@@ -402,30 +404,6 @@ fn give_page_keyboard(state: &State, window: &BrowserWindow, browser: &Browser) 
 fn stop(window: &BrowserWindow, browser: &Browser) -> Result<(), wren::Error> {
     window.take_omnibox_query();
     browser.stop_omnibox()
-}
-
-// A new tab goes to `place`, where Chromium's would not: it is the one opening
-// the suggestion added.
-// TODO(Wren Runtime): have Wren Runtime place the tab or name it, once it can
-// (0.9.0), and stop comparing the Browser's tabs.
-fn open_in_new_tab(
-    state: &State,
-    mt: MainThread,
-    browser: &Browser,
-    result: OmniboxResult,
-    index: usize,
-    disposition: OpenDisposition,
-    place: NewPlace,
-) -> Result<(), wren::Error> {
-    let before = tabs::all(browser);
-    browser.open_suggestion(result, index, disposition, None)?;
-    match tabs::all(browser)
-        .into_iter()
-        .find(|tab| !before.contains(tab))
-    {
-        Some(tab) => tabs::put_new(state, mt, browser, tab, place),
-        None => Ok(()),
-    }
 }
 
 fn suggestions(app: &State, browser: &Browser) -> Option<Suggestions> {
