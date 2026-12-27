@@ -25,13 +25,14 @@ mod theme;
 mod windows;
 
 use std::fs::File;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 
 pub use analytics::{UsageCounts, record_crash};
 pub use imports::{Added, ImportedPin, ImportedSpace, NamedPin};
 pub use onboarding::FirstSpace;
+pub use open::Cause;
 pub use pins::{NewPin, PinId, PinKind, PinLayout, PinPage, PinPlace, PinRow};
 pub use rows::TabRow;
 pub use settings::{AddressBar, LayoutMode, LinksFromApps, Settings, SettingsChange};
@@ -59,10 +60,10 @@ enum Source {
     AsLeft,
     /// The file, just made, in the place of one there was before if `replaces`.
     Made { replaces: bool },
-    /// The file, a backup in a damaged one's place.
-    Restored,
-    /// Memory alone, as the file did not open.
-    Memory,
+    /// The file, a backup taken then, in Unix seconds, in a damaged one's place.
+    Restored(i64),
+    /// Memory alone, as the file in `data` did not open.
+    Memory { cause: Cause, data: PathBuf },
 }
 
 impl Db {
@@ -80,7 +81,10 @@ impl Db {
                 eprintln!("Wren could not open its database: {error}");
                 Db {
                     conn: in_memory(),
-                    source: Source::Memory,
+                    source: Source::Memory {
+                        cause: error.cause,
+                        data: data.to_owned(),
+                    },
                     _lock: None,
                 }
             }
@@ -90,7 +94,7 @@ impl Db {
     /// Whether `Db::open` fell back to an in-memory database after failing to
     /// open or migrate `wren.sqlite`.
     pub fn fell_back(&self) -> bool {
-        matches!(self.source, Source::Memory)
+        self.failure().is_some()
     }
 
     /// Whether it holds what the last run left in it. A backup, a database
@@ -98,6 +102,43 @@ impl Db {
     /// window whose tabs Chromium still brings back.
     pub fn is_as_left(&self) -> bool {
         matches!(self.source, Source::AsLeft)
+    }
+
+    /// Why the file did not open, in a run without it.
+    pub fn failure(&self) -> Option<Cause> {
+        match self.source {
+            Source::Memory { cause, .. } => Some(cause),
+            _ => None,
+        }
+    }
+
+    /// When the backup that took a damaged file's place in this run was
+    /// taken, in Unix seconds.
+    pub fn restored(&self) -> Option<i64> {
+        match self.source {
+            Source::Restored(taken) => Some(taken),
+            _ => None,
+        }
+    }
+
+    /// In a run without the file, whether the next run could open it now.
+    pub fn try_file(&self) -> Result<(), Cause> {
+        let Source::Memory { data, .. } = &self.source else {
+            return Ok(());
+        };
+        open::probe(data, &SCHEMA).map_err(|error| {
+            eprintln!("Wren still could not open its database: {error}");
+            error.cause
+        })
+    }
+
+    /// In a run without the file, puts the damaged file with the backups, so
+    /// the next run makes a new one.
+    pub fn set_file_aside(&self) -> Result<(), String> {
+        let Source::Memory { data, .. } = &self.source else {
+            return Err("The database is in use.".into());
+        };
+        open::set_aside(data).map_err(|error| error.to_string())
     }
 }
 
@@ -166,6 +207,28 @@ mod tests {
     }
 
     #[test]
+    fn a_damaged_file_set_aside_leaves_room_for_a_new_one() {
+        let dir = std::env::temp_dir().join(format!("wren-db-aside-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(FILE), b"damaged").unwrap();
+        let db = Db::open(&dir);
+        assert_eq!(db.failure(), Some(Cause::Corrupt));
+        db.set_file_aside().unwrap();
+        // A new one, but the profiles are not, so it is no first run.
+        let new = Db::open(&dir);
+        assert_eq!(new.failure(), None);
+        assert!(!new.is_first_run());
+        assert!(new.set_file_aside().is_err());
+        drop(new);
+        let kept = fs::read_dir(dir.join("wren-backups"))
+            .unwrap()
+            .map(|entry| fs::read(entry.unwrap().path()).unwrap());
+        assert_eq!(kept.collect::<Vec<_>>(), vec![b"damaged".to_vec()]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn open_reports_fallback_when_path_is_unwritable() {
         let dir = std::env::temp_dir().join(format!("wren-db-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -176,6 +239,8 @@ mod tests {
         let fallback = Db::open(&blocked);
         assert!(fallback.fell_back());
         assert!(!fallback.is_as_left());
+        assert_eq!(fallback.failure(), Some(Cause::NoAccess));
+        assert_eq!(fallback.try_file(), Err(Cause::NoAccess));
 
         let made = Db::open(&dir.join("ok"));
         assert!(!made.fell_back());

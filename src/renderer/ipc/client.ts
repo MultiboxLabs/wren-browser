@@ -744,6 +744,9 @@ export type QuitWarning = { supported: boolean; on: boolean; managed: boolean };
 /** What became of the keys asked for a command, as the page hears it. */
 export type Recorded = { kind: "set" } | { kind: "used"; by: string } | { kind: "reserved" };
 
+/** What a window's page says of the database. */
+export type RecoveryNotice = { kind: "temporary" } | { kind: "restored"; taken: number };
+
 /** One permission asked for. */
 export type RequestedPermission = {
   /** Chromium's name for it: "geolocation", "media-stream-camera". */
@@ -2046,6 +2049,15 @@ export const quit = {
   onHide: (listener: (value: null) => void) => appLink.on<null>("quit.hide", listener),
   /** Answers the warning this window's page shows. */
   answer: (answer: QuitAnswer) => appLink.invoke<null>("quit.answer", { answer })
+};
+
+export const recovery = {
+  /** What the window says of the database, if anything. */
+  notice: () => appLink.invoke<RecoveryNotice | null>("recovery.notice", {}),
+  onNoticeChanged: (listener: (value: RecoveryNotice | null) => void) =>
+    appLink.on<RecoveryNotice | null>("recovery.noticeChanged", listener),
+  /** Read: a backup's notice goes, in every window. */
+  dismiss: () => appLink.invoke<null>("recovery.dismiss", {})
 };
 
 export const settings = {

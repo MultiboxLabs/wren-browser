@@ -1,0 +1,25 @@
+{
+  "dialog": {
+    "title": "Wren Can’t Open Your Spaces and Pins",
+    "busy": "Another app is using the file they’re kept in. Nothing has been deleted.",
+    "corrupt": "The file they’re kept in is damaged, and there’s no backup to restore. You can start fresh with new ones, and Wren will keep the damaged file.",
+    "diskFull": "Your disk is full. Free up some space, then try again. Nothing has been deleted.",
+    "noAccess": "Wren isn’t allowed to read or change the file they’re kept in. Nothing has been deleted.",
+    "newer": "They were last used by a newer version of Wren. Update Wren to open them. Nothing has been deleted.",
+    "failed": "Something went wrong as Wren opened them. Nothing has been deleted.",
+    "temporary": "If you continue without them, changes to your spaces, pins and settings won’t be kept."
+  },
+  "buttons": {
+    "tryAgain": "Try Again",
+    "continueTemporarily": "Continue Temporarily",
+    "startFresh": "Start Fresh",
+    "getLatest": "Get the Latest Version",
+    "quit": "Quit",
+    "exit": "Exit"
+  },
+  "notice": {
+    "temporary": "Changes to spaces, pins and settings won’t be kept",
+    "restored": "Spaces and pins restored from a backup made {when}",
+    "done": "Done"
+  }
+}

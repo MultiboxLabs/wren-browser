@@ -2,6 +2,7 @@
 
 pub mod apps;
 pub mod context_menu;
+pub mod dialog;
 pub mod files;
 pub mod installed_apps;
 pub mod keyboard;

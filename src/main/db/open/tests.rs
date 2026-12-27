@@ -106,7 +106,7 @@ fn restores_the_newest_good_backup_and_keeps_the_damaged_file() {
     folder.damage();
 
     let opened = folder.open().unwrap();
-    assert!(matches!(opened.source, Source::Restored));
+    assert!(matches!(opened.source, Source::Restored(_)));
     assert_eq!(noted(&opened.conn).as_deref(), Some("second"));
     let damaged = folder.backups("damaged");
     assert_eq!(damaged.len(), 1);
@@ -124,6 +124,22 @@ fn leaves_a_damaged_file_where_it_is_with_no_backup() {
         fs::read(folder.0.join(FILE)).unwrap(),
         b"no database at all"
     );
+}
+
+#[test]
+fn a_probe_changes_nothing() {
+    let folder = Folder::new("probe");
+    let probed = || probe(&folder.0, &SCHEMA).map_err(|error| error.cause);
+    assert_eq!(probed(), Ok(()));
+    assert!(!folder.0.join(FILE).exists());
+    folder.note("kept");
+    drop(folder.open().unwrap());
+    assert_eq!(probed(), Ok(()));
+    // There is a backup, which the run that opens the file restores.
+    folder.damage();
+    assert_eq!(probed(), Err(Cause::Corrupt));
+    let opened = folder.open().unwrap();
+    assert!(matches!(opened.source, Source::Restored(_)));
 }
 
 #[test]

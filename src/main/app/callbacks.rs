@@ -23,6 +23,7 @@ use crate::features::pins;
 use crate::features::popovers;
 use crate::features::profiles::{self, filling};
 use crate::features::quit_warning;
+use crate::features::recovery;
 use crate::features::settings;
 use crate::features::sidebar::items;
 use crate::features::tab_switcher;
@@ -271,8 +272,12 @@ impl App for Wren {
     }
 
     // The Dock icon, with no tabbed window open: a new one; or onboarding,
-    // until the user is through it.
+    // until the user is through it; or nothing, while they are asked what to
+    // do without the database.
     fn reopen(&self, mt: MainThread, _: bool) {
+        if recovery::is_asking(&self.state) {
+            return;
+        }
         if let Some(onboarding) = onboarding::window(&self.state) {
             return onboarding.bring_forward();
         }

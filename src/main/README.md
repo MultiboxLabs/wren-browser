@@ -37,6 +37,7 @@ Architecture guide, call-direction rules and invariants index for the Rust main 
 | [`popovers/`](features/popovers/README.md)     | Chromium `App::popover` UI drawn by Wren (toasts, find bar, permission prompts)                                     |
 | [`profiles/`](features/profiles/README.md)     | Creating, renaming and deleting profiles; syncing Password Manager and Autofill                                     |
 | `quit_warning.rs`                              | Warn Before Quitting prompt (`App::quit_prompt`) and sole owner of the quit-warning setting                         |
+| `recovery.rs`                                  | What the user is asked and told when the database did not open as they left it                                      |
 | [`settings/`](features/settings/README.md)     | Single write path for persisted settings, Settings `PageWindow` and default-browser state                           |
 | [`shortcuts/`](features/shortcuts/README.md)   | Shortcut table, user customisations and Wren Runtime shortcut list generation                                       |
 | [`sidebar/`](features/sidebar/README.md)       | Sidebar persistence, drag/drop resolution (`items/`) and cross-window/cross-profile moves                           |

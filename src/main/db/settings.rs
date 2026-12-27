@@ -447,7 +447,7 @@ pub(super) fn set(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db::{Source, test_db as db};
+    use crate::db::{Cause, Source, test_db as db};
 
     #[test]
     fn update_channel_follows_the_build_until_the_user_chooses() {
@@ -617,7 +617,10 @@ mod tests {
         // The file's choice is unknown while memory stands in for it, and
         // changing another setting does not turn it on.
         db.forget(SHARE_USAGE_DATA).unwrap();
-        db.source = Source::Memory;
+        db.source = Source::Memory {
+            cause: Cause::Failed,
+            data: Default::default(),
+        };
         assert!(!db.settings().unwrap().share_usage_data);
         let change = SettingsChange {
             autofill: Some(false),

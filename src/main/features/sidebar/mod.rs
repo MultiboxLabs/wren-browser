@@ -38,8 +38,11 @@ pub fn load_state(state: &State) -> Option<SidebarState> {
 
 /// Saves the sidebar's state as the page has it, and counts a change of
 /// whether it is docked. It is saved as its width is dragged too, which
-/// counts nothing.
+/// counts nothing. A temporary run (recovery.rs) keeps nothing, this included.
 pub fn save_state(state: &State, saved: &SidebarState) -> Result<(), String> {
+    if state.db.fell_back() {
+        return Ok(());
+    }
     let docked = saved.is_docked();
     let toggled = state
         .sidebar

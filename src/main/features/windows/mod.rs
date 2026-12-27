@@ -79,6 +79,7 @@ use wren::{Browser, MainThread};
 use crate::app::{State, strings};
 use crate::features::analytics::{self, Event};
 use crate::features::onboarding;
+use crate::features::recovery;
 
 /// Names `window` for its active tab, or with none, for the space it
 /// shows, or the profile, as the page names it; or for the space the
@@ -118,9 +119,14 @@ pub fn show_side_panel(state: &State, browser: &Browser, id: &str) -> Result<(),
 }
 
 /// Opens the Mini Wren and the tabs held, if the app can now: not before
-/// startup opens the windows, not during onboarding, nor while restoring.
+/// startup opens the windows, not during onboarding, nor while restoring, nor
+/// while the user is asked what to do without the database.
 pub(super) fn open_held(state: &Rc<State>, mt: MainThread) {
-    if state.ui_profile.borrow().is_none() || onboarding::is_open(state) || is_restoring(state) {
+    if state.ui_profile.borrow().is_none()
+        || onboarding::is_open(state)
+        || recovery::is_asking(state)
+        || is_restoring(state)
+    {
         return;
     }
     mini_wren::open_held(state, mt);

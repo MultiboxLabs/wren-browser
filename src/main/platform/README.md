@@ -4,7 +4,7 @@ OS abstraction layer for everything that differs between macOS and Windows. See 
 
 ## Owns
 
-- Cross-platform interface files at `platform/*.rs` (`window.rs`, `context_menu.rs`, `files.rs`, `secrets.rs`, `updater.rs`, `system.rs`, `paths.rs`, `keyboard.rs`, `shortcut.rs`, `apps.rs`, `installed_apps.rs`, `property_list.rs`).
+- Cross-platform interface files at `platform/*.rs` (`window.rs`, `context_menu.rs`, `dialog.rs`, `files.rs`, `secrets.rs`, `updater.rs`, `system.rs`, `paths.rs`, `keyboard.rs`, `shortcut.rs`, `apps.rs`, `installed_apps.rs`, `property_list.rs`).
 - Per-OS implementations in `platform/macos/` and `platform/windows/` mirroring the same filenames. Where one OS replaces Wren Runtime's implementation (such as Windows context menus), the other OS's file delegates to Wren Runtime.
 
 ## Does not own

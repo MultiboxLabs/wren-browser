@@ -323,8 +323,8 @@ pub mod tests {
     use crate::ipc::{
         ad_block, analytics, anchors, browser, canvas, default_browser, downloads, extensions,
         find, groups, items, media, menu, migrate, omnibox, onboarding, peeks, perf, permission,
-        pins, profile_move, profiles, quit, settings, shortcuts, side_panel, sidebar, site, spaces,
-        splits, tab_switcher, tabs, toast, update, window,
+        pins, profile_move, profiles, quit, recovery, settings, shortcuts, side_panel, sidebar,
+        site, spaces, splits, tab_switcher, tabs, toast, update, window,
     };
     use crate::pages::{self, Page};
 
@@ -353,6 +353,7 @@ pub mod tests {
         ("profile_move", profile_move::CONTRACT),
         ("profiles", profiles::CONTRACT),
         ("quit", quit::CONTRACT),
+        ("recovery", recovery::CONTRACT),
         ("settings", settings::CONTRACT),
         ("shortcuts", shortcuts::CONTRACT),
         ("side_panel", side_panel::CONTRACT),

@@ -19,7 +19,7 @@ Pure persistence layer for state Wren stores on disk. See [src/main/README.md](.
 - **One process backs up and restores.** The app opens the database before Wren Runtime ends a second launch, so only the holder of `wren.lock` (`open.rs`) copies or replaces the file. A damaged file is moved to `wren-backups/`, never deleted.
 - **Row-count eviction and cascade indexes.** `rows.rs` evicts `tab_rows` by actual row count (not `max(rowid)`), and `pins_by_parent` / `pins_by_space` index `pins` foreign keys so cascading deletes stay fast.
 - **Main-thread only.** `Db` lives on `State` and is never shared across threads (`!Send` via `rusqlite::Connection`).
-- **Known caveat on open failure.** `Db::open` (`mod.rs`) falls back to an in-memory SQLite database if `wren.sqlite` fails to open or migrate and no backup can take its place, meaning changes in that session are not saved; `Db::fell_back()` lets callers skip destructive or first-run-only actions when disk state is unavailable. Revisit as a product decision if startup error UX is added.
+- **Known caveat on open failure.** `Db::open` (`mod.rs`) falls back to an in-memory SQLite database if `wren.sqlite` fails to open or migrate and no backup can take its place, meaning changes in that session are not saved; `Db::fell_back()` lets callers skip destructive or first-run-only actions when disk state is unavailable. `features/recovery.rs` asks the user before such a run and says so in its windows.
 
 ## Rules
 

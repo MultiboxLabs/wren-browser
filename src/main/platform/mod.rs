@@ -15,6 +15,7 @@ use macos as current;
 
 mod apps;
 mod context_menu;
+mod dialog;
 mod files;
 mod installed_apps;
 mod keyboard;
@@ -31,6 +32,7 @@ pub use context_menu::{
     MenuIcon, MenuLook, MenuStyle, PageMenuList, page_menu_changed, show_context_menu,
     show_page_menu,
 };
+pub use dialog::{QUIT_BUTTON, ask};
 pub use files::{
     SHOW_IN_FILE_MANAGER, drag_file, file_kind, file_thumbnail, file_type_icon, is_file_in_use,
 };

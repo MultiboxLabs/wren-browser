@@ -1,5 +1,5 @@
 // The overlay, a zone of the browser's window (browser-window.tsx): what comes
-// over the whole window for a while, and takes no room in it. The toast, the
+// over the whole window for a while, and takes no room in it. The toasts, the
 // dialogs, the tab switcher, the omnibox, and the light as Wren has updated.
 
 import { motion, type MotionValue, useTransform } from "motion/react";
@@ -8,6 +8,7 @@ import type { OmniboxState } from "@/components/omnibox/shown";
 import { TabSwitcher } from "@/components/tab-switcher/tab-switcher";
 import { ProfileMoveDialog } from "@/components/window/profile-move-dialog";
 import { QuitDialog } from "@/components/window/quit-dialog";
+import { RecoveryNoticeToast } from "@/components/window/recovery-notice";
 import { BrowserToast } from "@/components/window/toast";
 import { Updated } from "@/components/window/updated";
 import { useAddressBar } from "@/state/address-bar";
@@ -38,6 +39,7 @@ export function Overlay({
       <motion.div className="absolute inset-x-0" style={{ top: toastTop }}>
         <BrowserToast belowBar={pageBar} />
       </motion.div>
+      <RecoveryNoticeToast />
       <QuitDialog />
       <ProfileMoveDialog />
       <TabSwitcher />

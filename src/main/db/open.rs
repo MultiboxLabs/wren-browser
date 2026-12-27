@@ -11,9 +11,9 @@ use std::fs::{self, File};
 use std::io;
 use std::path::Path;
 
-use rusqlite::{Connection, ErrorCode};
+use rusqlite::{Connection, ErrorCode, OpenFlags};
 
-use super::backups::{Backups, Kind};
+use super::backups::{Backups, Kind, check};
 use super::migrations::Schema;
 use super::settings::{get, set};
 use super::{FILE, Source, now};
@@ -121,11 +121,37 @@ pub(super) fn open(data: &Path, schema: &Schema) -> Result<Opened, OpenError> {
             };
             eprintln!("Wren restored its database from a backup taken at {taken}.");
             let conn = open_file(&file, schema, Some(backups))?;
-            (conn, Source::Restored)
+            (conn, Source::Restored(taken))
         }
         (Err(error), _) => return Err(error),
     };
     Ok(Opened { conn, lock, source })
+}
+
+/// Whether the file could open now, or there is none and one could be made. It
+/// changes nothing: the run that opens the file has to know if it was restored
+/// or made (`Source`).
+pub(super) fn probe(data: &Path, schema: &Schema) -> Result<(), OpenError> {
+    fs::create_dir_all(data)?;
+    let file = data.join(FILE);
+    if !file.exists() {
+        return Ok(());
+    }
+    let conn = Connection::open_with_flags(&file, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    check_usable(&conn, schema.steps.len())?;
+    check(&conn)?;
+    // Fails if the file can't be written, or another process is writing.
+    conn.execute_batch("BEGIN IMMEDIATE; ROLLBACK;")?;
+    Ok(())
+}
+
+/// Puts the damaged file with the backups, which leaves none.
+pub(super) fn set_aside(data: &Path) -> Result<(), OpenError> {
+    let Some(_lock) = lock(data) else {
+        return Err(OpenError::new(Cause::Busy, "another process has it"));
+    };
+    Backups::new(data).set_aside(&data.join(FILE), now())?;
+    Ok(())
 }
 
 // The lock, if no other process has it. It goes with the process, however

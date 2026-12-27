@@ -14,6 +14,7 @@ pub mod pins;
 pub mod popovers;
 pub mod profiles;
 pub mod quit_warning;
+pub mod recovery;
 pub mod settings;
 pub mod shortcuts;
 pub mod sidebar;

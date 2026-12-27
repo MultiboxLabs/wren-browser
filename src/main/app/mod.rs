@@ -32,6 +32,7 @@ use crate::features::peeks::Peeks;
 use crate::features::pins::Pins;
 use crate::features::profiles::{self, Profiles};
 use crate::features::quit_warning::QuitWarning;
+use crate::features::recovery::{self, Recovery};
 use crate::features::settings::{self, SettingsState};
 use crate::features::shortcuts::Shortcuts;
 use crate::features::sidebar::Sidebar;
@@ -81,6 +82,9 @@ pub struct State {
     pub perf: Option<Perf>,
     /// The warning before quitting a window's page shows (quit_warning.rs).
     pub quit_warning: QuitWarning,
+    /// What the user was asked and told as the database did not open as they
+    /// left it (recovery.rs).
+    pub recovery: Recovery,
     /// The tab switcher, while it is open, and what hears the keys that end it
     /// (tab_switcher.rs).
     pub tab_switcher: TabSwitcher,
@@ -143,6 +147,7 @@ impl State {
             import: Import::default(),
             perf,
             quit_warning: QuitWarning::default(),
+            recovery: Recovery::default(),
             tab_switcher: TabSwitcher::default(),
             commands: Commands::default(),
             onboarding,
@@ -156,8 +161,13 @@ impl State {
     // the user's own Profile, the one Chromium starts with, and each profile
     // they wait for, with the tabs they had (windows/session.rs). Onboarding
     // comes first, until the user has been through it; it calls this again
-    // once they have. A performance run has none.
+    // once they have. A performance run has none. Before all of it, a database
+    // that did not open is the user's to decide on (recovery.rs), which calls
+    // this again too.
     pub(crate) fn start(self: &Rc<Self>, mt: MainThread) {
+        if recovery::holds_start(self, mt) {
+            return;
+        }
         if self.perf.is_none() && !self.db.fell_back() && !self.db.onboarded() {
             commands::ready_for_onboarding(self);
             if !onboarding::open(self, mt) {
@@ -199,6 +209,7 @@ impl State {
                 windows::restore_finished(&state, mt);
                 // Replay any Jump List / Dock menu commands received during cold start.
                 commands::replay_pending(&state, mt);
+                recovery::started(&state, mt);
             }
             Err(error) => {
                 eprintln!("Wren opened no Profile: {error:?}");

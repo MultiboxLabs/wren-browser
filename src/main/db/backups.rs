@@ -127,7 +127,7 @@ impl Backups {
 
     /// Moves the database's files here, all or none: a log left behind would
     /// be taken for the next database's.
-    fn set_aside(&self, file: &Path, now: i64) -> io::Result<()> {
+    pub fn set_aside(&self, file: &Path, now: i64) -> io::Result<()> {
         fs::create_dir_all(&self.folder)?;
         let kept = self.folder.join(format!("damaged-{now}.sqlite"));
         let mut moved: Vec<(PathBuf, PathBuf)> = Vec::new();
@@ -201,8 +201,8 @@ fn copy(conn: &Connection, to: &Path) -> Result<(), OpenError> {
     check(&copy).map_err(|error| OpenError::new(Cause::Failed, format!("a bad copy: {error}")))
 }
 
-// Reads the whole database for damage, which opening it can miss.
-fn check(conn: &Connection) -> Result<(), OpenError> {
+/// Reads the whole database for damage, which opening it can miss.
+pub(super) fn check(conn: &Connection) -> Result<(), OpenError> {
     let found: String = conn.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
     match found.as_str() {
         "ok" => Ok(()),
