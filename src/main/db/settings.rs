@@ -1,5 +1,6 @@
 // Each setting has a row of its own, with its value in JSON. A missing
-// or unreadable value takes the setting's default.
+// or unreadable value takes the setting's default, except whether usage data
+// is shared, which is off unless the user's choice is known (`shares_usage`).
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -15,6 +16,8 @@ use crate::app::channel::Channel;
 // Auto-Hide Window Top Bar's row, named from when only Windows had that bar:
 // under another name, a choice already made would be lost.
 const AUTO_HIDE_TOP_BAR: &str = "windowsAutoHideTopbar";
+
+const SHARE_USAGE_DATA: &str = "shareUsageData";
 
 /// Every setting, as the page has them.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, TS)]
@@ -244,7 +247,11 @@ impl Db {
             automatic_updates: take(&mut rows, "automaticUpdates", defaults.automatic_updates),
             beta_updates: take(&mut rows, "betaUpdates", defaults.beta_updates),
             channel: defaults.channel,
-            share_usage_data: take(&mut rows, "shareUsageData", defaults.share_usage_data),
+            share_usage_data: shares_usage(
+                rows.remove(SHARE_USAGE_DATA).as_deref(),
+                self.fell_back(),
+                defaults.share_usage_data,
+            ),
             block_ads_in_new_profiles: take(
                 &mut rows,
                 "blockAdsInNewProfiles",
@@ -314,7 +321,7 @@ impl Db {
         )?;
         set_if(&transaction, "automaticUpdates", &automatic_updates)?;
         set_if(&transaction, "betaUpdates", &beta_updates)?;
-        set_if(&transaction, "shareUsageData", &share_usage_data)?;
+        set_if(&transaction, SHARE_USAGE_DATA, &share_usage_data)?;
         set_if(
             &transaction,
             "blockAdsInNewProfiles",
@@ -384,6 +391,17 @@ fn take<T: DeserializeOwned>(map: &mut HashMap<String, String>, key: &str, defau
     map.remove(key)
         .and_then(|json| parse_setting(key, &json))
         .unwrap_or(default)
+}
+
+// Whether usage data is shared, from its row's value. The user may have turned
+// it off where that can't be read, in a value that doesn't parse or in the
+// file an in-memory fallback stands in for, so it is off there. Only a row
+// known to be missing takes the default.
+fn shares_usage(saved: Option<&str>, fell_back: bool, default: bool) -> bool {
+    match saved {
+        Some(json) => parse_setting(SHARE_USAGE_DATA, json).unwrap_or(false),
+        None => default && !fell_back,
+    }
 }
 
 fn set_if<T: Serialize>(
@@ -587,6 +605,31 @@ mod tests {
         assert_eq!(db.note_version("1.0.0").unwrap(), None);
         assert_eq!(db.note_version("1.1.0").unwrap().as_deref(), Some("1.0.0"));
         assert_eq!(db.note_version("1.1.0").unwrap(), None);
+    }
+
+    #[test]
+    fn shares_no_usage_data_unless_the_choice_is_known() {
+        let mut db = db();
+        assert!(db.settings().unwrap().share_usage_data);
+        set(&db.conn, SHARE_USAGE_DATA, &"garbled").unwrap();
+        assert!(!db.settings().unwrap().share_usage_data);
+
+        // The file's choice is unknown while memory stands in for it, and
+        // changing another setting does not turn it on.
+        db.forget(SHARE_USAGE_DATA).unwrap();
+        db.fell_back = true;
+        assert!(!db.settings().unwrap().share_usage_data);
+        let change = SettingsChange {
+            autofill: Some(false),
+            ..SettingsChange::default()
+        };
+        assert!(!db.update_settings(change).unwrap().share_usage_data);
+        // Turned on in that run, it is the user's own choice.
+        let change = SettingsChange {
+            share_usage_data: Some(true),
+            ..SettingsChange::default()
+        };
+        assert!(db.update_settings(change).unwrap().share_usage_data);
     }
 
     #[test]

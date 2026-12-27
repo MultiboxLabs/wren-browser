@@ -21,7 +21,7 @@ use wren::{MainThread, Profile};
 
 use channel::Channel;
 
-use crate::db::Db;
+use crate::db::{Db, Settings};
 use crate::features::analytics::Analytics;
 use crate::features::commands::{self, Commands};
 use crate::features::downloads::Downloads;
@@ -107,10 +107,18 @@ impl State {
         ad_block_at: Option<usize>,
     ) -> State {
         let db = Db::open(&data);
-        let settings = db.settings().unwrap_or_default();
+        let settings = db.settings();
+        // Off where the settings can't be read, as the user may have turned
+        // it off.
+        let on = settings
+            .as_ref()
+            .is_ok_and(|settings| settings.share_usage_data);
+        let settings = settings.unwrap_or_else(|error| {
+            eprintln!("Wren could not read its settings: {error}");
+            Settings::default()
+        });
         let profiles = Profiles::new(&settings);
         let onboarding = Onboarding::new(&db);
-        let on = settings.share_usage_data;
         // The one place that notes the version: noting it forgets the last.
         let updated_from = db.note_version(updates::VERSION).unwrap_or_else(|error| {
             eprintln!("Wren could not note its version: {error}");
