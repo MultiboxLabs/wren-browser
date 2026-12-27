@@ -19,9 +19,10 @@ use wren::{MainThread, UpdateState, UpdateStatus};
 
 use crate::app::State;
 use crate::db::Settings;
-use crate::ipc::{self, OwnToast};
+use crate::ipc;
 use crate::menus;
 use crate::platform::{Updater, UpdaterOptions, UpdaterState};
+use crate::popovers::toasts::{self, OwnToast};
 use crate::windows::{Kind, WindowId};
 
 /// The version that runs: `Cargo.toml`'s, which a release sets along with the
@@ -255,7 +256,7 @@ impl Updates {
         match toast {
             Some(toast) => {
                 if let Some(browser) = window.browser() {
-                    let _ = ipc::show_toast(&browser, toast);
+                    let _ = toasts::show(&browser, toast);
                 }
             }
             None => {

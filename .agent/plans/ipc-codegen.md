@@ -2,7 +2,7 @@
 
 ## Progress and current state
 
-- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stages 1 to 3 are done. The next step is stage 4.
+- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stages 1 to 4 are done. The next step is stage 5. Not yet tried in a running app: everything stages 3 and 4 moved ("The user tries", below).
 - **Starts from:** `b1f34ab8` on `main`.
 - **Tried in a scratch crate, not in Wren:** the `contract!` form below, and `ts-rs` 12.0.1 on copies of Wren's hardest payloads (`Destination`, `Moving`, a recursive `Pin`, `UpdaterState`, a partial change). Each came out as the TypeScript written by hand today.
 - **Measured on this Mac in a scratch clone:** `cargo test --no-run` took 23 s after a cold `cargo clippy`, and about 2 s after a touch of `src/main/ipc/mod.rs`.
@@ -36,6 +36,7 @@
    - `src/main/ipc/README.md`, "Each file pairs with one in `src/renderer/ipc/`" becomes: "**Each file declares its calls and messages in one `contract!`,** and registers and sends them only through `contract.rs`. A name or a type written anywhere else can drift from the page's." This one waits for stage 5, when there is a `contract.rs`, as does `AGENTS.md`'s.
    - `src/main/README.md`, layer rule 2 becomes: "**Chromium's own UI is a part too.** Where Wren's page draws something Chromium decides, such as the omnibox, what Wren does about it is a part's, and `ipc/` only carries it. A Wren Runtime callback asks the part."
    - `src/main/README.md`, layer rule 3 drops `changes.rs` from `ipc/`'s own files, and gains `contract.rs` and `page.rs` in stage 5. The table of parts gains the parts of stage 4 as they land, and the READMEs of `downloads/` and `extensions/` stop sending Chromium's bubble and buttons to `ipc/`.
+   - `src/main/README.md`, the rule for a part's name also lets small things of one kind share a part named for the kind, for `popovers/`. The user asked for a rule that takes in what fits, not an exception.
 
 ## Where it lands
 
@@ -82,7 +83,7 @@ send::<TopColourChanged>(&page.web_view, &top);
 
 **The renderer.** `src/renderer/ipc/client.ts` is generated: every type, and each object (`browser`, `pins`, `appWindow`) with today's method names, positional arguments and doc comments, so most of the 163 imports of `@/ipc` don't change. Where the two sides' comments differ, the fuller one moves to Rust. By hand there remain `index.ts`, `link.ts` (`wren`, and `hasApp`), `tab-page.ts`, `follow.ts` and `icons.ts`. What the hand-written files did beyond calling moves to its user: the omnibox's rewriting of `chrome://` addresses to `components/omnibox/`, `THINGS` to `state/migrate.ts`, a run's settings and reports to `src/renderer/perf/`, and default arguments to the call sites.
 
-**Behaviour that leaves `ipc/`.** No new `State` fields. Three change owner: `downloads_shelf`, `tab_switcher` and `quit_prompt`. A fourth, `profile_move`, went into `Sidebar`, as a part's state is one field.
+**Behaviour that leaves `ipc/`.** No new `State` fields. Two went: `profile_move` into `Sidebar` and `downloads_shelf` into `Downloads`, as a part's state is one field. `tab_switcher` and `quit_warning` (once `quit_prompt`) are their new parts'.
 
 | From `src/main/ipc/`                                                                                                 | To                                                           | README line that gives it a home                                        |
 | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
@@ -95,7 +96,7 @@ send::<TopColourChanged>(&page.web_view, &top);
 | `extensions.rs`, `side_panel.rs`: counting                                                                           | actions in `extensions/` and `windows/`                      | `ipc/`: "Never count in a handler"                                      |
 | `downloads.rs`: the bubble and its request (`State.downloads_shelf`)                                                 | `downloads/shelf.rs`                                         | `downloads/`: "The downloads the shelf and the Library list"            |
 | `omnibox.rs`, `tab_switcher.rs` (`State.tab_switcher`), `quit.rs`                                                    | new parts `omnibox.rs`, `tab_switcher.rs`, `quit_warning.rs` | decision 5's layer rule 2                                               |
-| `toast.rs`, `find.rs`, `permission.rs`: what each callback decides                                                   | new parts `toasts.rs`, `find_bar.rs`, `permission_prompt.rs` | the same                                                                |
+| `toast.rs`, `find.rs`, `permission.rs`: what each callback decides                                                   | one new part, `popovers/`                                    | the rule for parts of one kind                                          |
 | `site.rs`: doing what its menus chose                                                                                | new part `page_info.rs`                                      | the same                                                                |
 
 `migrate.progress` goes the other way: `onboarding.rs` and `import/run.rs` send it themselves today, and will call `ipc/migrate.rs`.

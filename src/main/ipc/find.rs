@@ -1,21 +1,12 @@
-// Find in page: Chromium finds, and the page draws the bar (components/
-// find-bar.tsx), which the app answers its request with (`App::popover`).
-// Chromium decides when a find opens, by ⌘F or by Find Next, and when it
-// ends, as when its tab is switched away from; the page's field sets the
-// string, steps through the matches, and closes it.
-
-use std::rc::Rc;
+// The find bar the page draws (components/tab-view/find-bar.tsx), and its
+// calls. popovers/find_bar.rs says when it opens and what a find is on.
+// src/renderer/ipc/find.ts is the page's side.
 
 use serde::{Deserialize, Serialize};
-use wren::{
-    Browser, BrowserTab, Find, MainThread, PageToken, Popover, PopoverAnswer, PopoverKind,
-    PopoverRequest, PopoverTrigger, WebView,
-};
+use wren::{Browser, BrowserTab, Find, WebView};
 
 use super::{WindowRef, failed, with_browser};
-use crate::analytics::Event;
-use crate::app::State;
-use crate::tabs::input;
+use crate::popovers::find_bar;
 use crate::windows::BrowserWindow;
 
 /// The find open in the active tab, as the page's bar shows it.
@@ -70,7 +61,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("find.set", move |text: String| {
         with_browser(&weak, |_, browser| {
-            let page = open(browser)?;
+            let page = find_bar::page(browser)?;
             browser.set_find_string(page, &text).map_err(failed)
         })
     });
@@ -79,7 +70,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("find.step", move |step: Step| {
         with_browser(&weak, |_, browser| {
-            let page = open(browser)?;
+            let page = find_bar::page(browser)?;
             let find = if step.backwards {
                 Find::Previous
             } else {
@@ -94,19 +85,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("find.end", move |end: End| {
         with_browser(&weak, |_, browser| {
-            if end.activate {
-                browser
-                    .find(open(browser)?, Find::EndActivate)
-                    .map_err(failed)?;
-            } else {
-                popover(browser)
-                    .ok_or("There is no find open.")?
-                    .close()
-                    .map_err(failed)?;
-            }
-            let state = weak.state()?;
-            input::give_back_keyboard(&state, browser);
-            Ok(())
+            find_bar::end(&*weak.state()?, browser, end.activate)
         })
     });
 }
@@ -130,9 +109,6 @@ pub fn send_show_find(
     tab: Option<BrowserTab>,
     focus: bool,
 ) {
-    if focus {
-        let _ = window.page.web_view.focus();
-    }
     let shown = Shown {
         tab: tab.map(BrowserTab::id),
         query: browser
@@ -145,46 +121,8 @@ pub fn send_show_find(
     send_find(window, browser);
 }
 
-/// Chromium's find bar, for `App::popover`: the page draws the bar, at the
-/// active tab's, and hears of it once Chromium's call is over, when the
-/// request is open.
-pub fn show_find_bar(state: &Rc<State>, mt: MainThread, request: &PopoverRequest) -> PopoverAnswer {
-    // A find the user opened takes the keyboard; one that comes back with
-    // its tab does not.
-    let focus = request.trigger != PopoverTrigger::Automatic;
-    if focus {
-        state.analytics.record(Event::FindOpened);
-    }
-    let state = Rc::downgrade(state);
-    let browser = request.browser.clone();
-    let tab = request.tab;
-    mt.later(move |_| {
-        let Some(state) = state.upgrade() else { return };
-        if let Some(window) = state.windows.of(&browser)
-            && window.is_front(&browser)
-        {
-            send_show_find(&window, &browser, tab, focus);
-        }
-    });
-    PopoverAnswer::App
-}
-
-// The request the app answered with its own bar, while the find is open.
-fn popover(browser: &Browser) -> Option<Popover> {
-    browser.open_popover(PopoverKind::Find)
-}
-
-// The active tab's page, if it has a find open, which the calls act on.
-fn open(browser: &Browser) -> Result<PageToken, String> {
-    popover(browser)
-        .and_then(|_| browser.find_info().ok())
-        .filter(|info| info.open)
-        .map(|info| info.page)
-        .ok_or_else(|| "There is no find open.".into())
-}
-
 fn bar(browser: &Browser) -> Option<FindBar> {
-    popover(browser)?;
+    find_bar::request(browser)?;
     let info = browser.find_info().ok().filter(|info| info.open)?;
     Some(FindBar {
         query: info.text,

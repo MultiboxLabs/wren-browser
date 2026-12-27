@@ -8,8 +8,8 @@ use std::rc::Rc;
 use wren::{
     App, Browser, BrowserType, Change, ChangeKind, ContextMenuRequest, MainThread,
     NavigationAnswer, NavigationRequest, OpenTabAnswer, OpenTabRequest, OpenURLsRequest,
-    PopoverAnswer, PopoverKind, PopoverRequest, ProfileExtensionsRequest, QuitPrompt,
-    ShortcutAnswer, ShortcutEvent, WindowRequest,
+    PopoverAnswer, PopoverRequest, ProfileExtensionsRequest, QuitPrompt, ShortcutAnswer,
+    ShortcutEvent, WindowRequest,
 };
 
 use super::{State, commands};
@@ -22,6 +22,7 @@ use crate::onboarding;
 use crate::pages::SCHEME;
 use crate::peeks;
 use crate::platform::{self, MenuLook};
+use crate::popovers;
 use crate::profiles::{self, filling};
 use crate::quit_warning;
 use crate::settings;
@@ -186,23 +187,10 @@ impl App for Wren {
         commands::shortcut(&self.state, mt, event)
     }
 
-    // Toasts and the find bar are the page's: the toast at the window's top
-    // right, Chromium's and the app's own alike (ipc/toast.rs), and the bar
-    // at the active tab's (ipc/find.rs). The zoom is a toast of the app's
-    // instead. A page's request for permissions is the page's too, a prompt
-    // off its page info button (ipc/permission.rs), and the download bubble
-    // is its shelf or Library (ipc/downloads.rs). The rest of Chromium's
-    // popovers are its own still.
+    // Chromium opens a popover: Wren draws some itself, and the rest are
+    // Chromium's still (popovers/).
     fn popover(&self, mt: MainThread, request: &PopoverRequest) -> PopoverAnswer {
-        let state = &self.state;
-        match request.kind {
-            PopoverKind::Zoom => ipc::show_zoom_bubble(mt, request),
-            PopoverKind::Downloads => ipc::show_downloads_bubble(state, mt, request),
-            PopoverKind::Permission => ipc::show_permission_prompt(state, mt, request),
-            PopoverKind::Toast => ipc::show_requested_toast(state, mt, request),
-            PopoverKind::Find => ipc::show_find_bar(state, mt, request),
-            _ => PopoverAnswer::Chromium,
-        }
+        popovers::answer(&self.state, mt, request)
     }
 
     // A pin's tab watches its navigations, and one that leaves for another

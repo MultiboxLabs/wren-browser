@@ -28,7 +28,6 @@ use crate::db::{Db, LayoutMode};
 use crate::downloads::Downloads;
 use crate::extensions::Extensions;
 use crate::import::Import;
-use crate::ipc::DownloadsShelf;
 use crate::menus;
 use crate::onboarding;
 use crate::pages::{Pages, Source};
@@ -88,9 +87,6 @@ pub struct State {
     /// The tab switcher, while it is open, and what hears the keys that end it
     /// (tab_switcher.rs).
     pub tab_switcher: TabSwitcher,
-    /// The window whose shelf shows for Chromium's download bubble
-    /// (ipc/downloads.rs).
-    pub downloads_shelf: DownloadsShelf,
     /// Main menu commands that came before the startup profile opened, as
     /// one from the Windows taskbar's Jump List on a cold launch can. The
     /// `menu_command` callback holds them, `start` runs them once the profile
@@ -159,7 +155,6 @@ impl State {
             perf,
             quit_warning: QuitWarning::default(),
             tab_switcher: TabSwitcher::default(),
-            downloads_shelf: DownloadsShelf::default(),
             pending_menu_commands: RefCell::default(),
             onboarding: RefCell::default(),
             settings_window: RefCell::default(),

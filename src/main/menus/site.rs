@@ -1,6 +1,5 @@
 // The page info popover's menus: a permission's settings, and the site's
-// other settings. What is chosen is done by ipc/site.rs, as page info is
-// Chromium's.
+// other settings. What is chosen is done by page_info.rs.
 
 use wren::{MenuItem, PermissionSetting, SiteAction, SitePermission};
 

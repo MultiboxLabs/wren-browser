@@ -7,6 +7,7 @@
 use wren::{Browser, Change, ChangeKind, Download, Profile, TabFields};
 
 use crate::app::State;
+use crate::downloads;
 use crate::ipc;
 use crate::omnibox;
 use crate::tabs;
@@ -45,7 +46,7 @@ fn tell_batch(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool
     let mut downloads_changed: Vec<(&Download, &Profile)> = Vec::new();
     for change in changes {
         // Not a Browser's but a profile's.
-        if ipc::downloads_changed(change, &browser) {
+        if downloads::is_listed_change(change, &browser) {
             match (change.kind, &change.download, &change.profile) {
                 (ChangeKind::Download, Some(download), Some(profile)) => {
                     downloads_changed.push((download, profile));

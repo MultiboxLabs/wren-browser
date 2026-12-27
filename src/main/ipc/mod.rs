@@ -60,18 +60,17 @@ pub use browser::send_status;
 pub use canvas::{CanvasStep, send_canvas_step};
 pub use default_browser::broadcast_default_browser;
 pub use downloads::{
-    DownloadsShelf, downloads_changed, send_download_changes, send_downloads, send_indicator,
-    send_reveal, show_downloads_bubble,
+    send_download_changes, send_downloads, send_indicator, send_reveal, send_show_shelf,
 };
 pub use extensions::send_extensions;
-pub use find::{send_find, show_find_bar};
+pub use find::{send_find, send_show_find};
 pub use media::send_media_changes;
 pub use menu::send_toggle_sidebar;
 pub use migrate::{handle_migrate, send_migrate_progress, send_migrate_progress_in};
 pub use omnibox::{send_close_omnibox, send_omnibox, send_show_omnibox};
 pub use onboarding::handle_onboarding;
 pub use peeks::send_expand_peek;
-pub use permission::{send_permission, show_permission_prompt};
+pub use permission::send_permission;
 pub use pins::{broadcast_pin_used, broadcast_pins};
 pub use profile_move::send_profile_move_question;
 pub use quit::{send_hide_quit, send_show_quit};
@@ -85,7 +84,7 @@ pub use tab_switcher::{
     send_tab_switcher_cancel, send_tab_switcher_release, send_tab_switcher_step,
 };
 pub use tabs::{TabChanges, send_no_tabs_for, send_tabs};
-pub use toast::{OwnToast, send_toast, show_requested_toast, show_toast, show_zoom_bubble};
+pub use toast::send_toast;
 pub use told::Told;
 pub use update::{broadcast_update, send_open_update};
 pub use window::{

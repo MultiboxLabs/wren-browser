@@ -1,9 +1,8 @@
 // Warn Before Quitting: Chromium decides when ⌘Q warns (Chrome's setting is
-// on), and the app asks in the page of the window used last
-// (ipc/quit.rs, components/window/quit-dialog.tsx) in place of Chromium's "Hold ⌘Q to
-// Quit" (`App::quit_prompt`). The quit waits for the page's answer. ⌘Q again
-// while it asks quits, as Chrome's warning does on a second press, and hides
-// it.
+// on), and the app asks in the page of the window used last (ipc/quit.rs,
+// components/window/quit-dialog.tsx) in place of Chromium's "Hold ⌘Q to Quit"
+// (`App::quit_prompt`). The quit waits for the page's answer. ⌘Q again while
+// it asks quits, as Chrome's warning does on a second press, and hides it.
 
 use std::cell::RefCell;
 use std::rc::Rc;

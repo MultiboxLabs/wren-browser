@@ -1,9 +1,14 @@
+// The active tab's site, as the page info popover shows it, with its menus and
+// buttons. page_info.rs does what they ask. src/renderer/ipc/site.ts is the
+// page's side.
+
 use serde::Serialize;
 use wren::unstable_ui::UIText;
 use wren::{Browser, Error, MainThread, PermissionSetting, SiteAction, SiteSecurity, WebView};
 
 use super::{MenuAt, WindowRef, failed, menu_call, with_browser};
 use crate::menus;
+use crate::page_info;
 use crate::windows::BrowserWindow;
 
 /// The active tab's site, as the page info popover shows it.
@@ -62,17 +67,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     .find(|permission| permission.id == at.id)
                     .ok_or_else(|| failed(Error::InvalidArgument))?;
                 let items = menus::permission_menu_items(permission);
-                // The page the menu is about: a choice made once the tab shows
-                // another does nothing.
                 let page = site.state.page;
                 let browser = browser.clone();
                 let id = at.id;
                 let chose = move |chosen: Option<String>| {
-                    let setting = chosen.as_deref().and_then(menus::site::chosen_setting);
-                    if let Some(setting) = setting
-                        && let Err(error) = browser.set_site_permission(page, &id, setting)
-                    {
-                        eprintln!("Wren set no permission {id}: {error:?}");
+                    if let Some(chosen) = &chosen {
+                        page_info::choose_permission(&browser, page, &id, chosen);
                     }
                     done(chosen);
                 };
@@ -88,15 +88,13 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             &weak,
             call,
             |state, found, browser, at: MenuAt<()>, done| {
-                // The page the menu is about, as above.
                 let site_state = browser.site().ok().map(|site| site.state);
                 let web = site_state.is_some_and(|site| site.security != SiteSecurity::Internal);
                 let items = menus::site_menu_items(web);
                 let browser = browser.clone();
                 let chose = move |chosen: Option<String>| {
-                    let action = chosen.as_deref().and_then(menus::site::chosen_action);
-                    if let (Some(action), Some(site_state)) = (action, site_state) {
-                        let _ = browser.site_action(site_state.page, action);
+                    if let (Some(chosen), Some(site)) = (&chosen, site_state) {
+                        page_info::choose(&browser, site.page, chosen);
                     }
                     done(chosen);
                 };
@@ -109,21 +107,17 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("site.certificate", move |()| {
         with_browser(&weak, |_, browser| {
-            site_action(browser, SiteAction::Certificate)
+            page_info::act(browser, SiteAction::Certificate)
         })
     });
 
     // Reloads the page, for the changes made to apply.
     let weak = window.clone();
     let _ = web_view.handle("site.reload", move |()| {
-        with_browser(&weak, |_, browser| site_action(browser, SiteAction::Reload))
+        with_browser(&weak, |_, browser| {
+            page_info::act(browser, SiteAction::Reload)
+        })
     });
-}
-
-// Acts on the active tab's page as it is now.
-fn site_action(browser: &Browser, action: SiteAction) -> Result<(), String> {
-    let page = browser.site().map_err(failed)?.state.page;
-    browser.site_action(page, action).map_err(failed)
 }
 
 /// Tells the page the active tab's site changed: another page, its

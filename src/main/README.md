@@ -28,6 +28,8 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 | `omnibox.rs`                          | The omnibox. When it opens and closes, and where what is chosen in it opens                                                    |
 | `tab_switcher.rs`                     | The tab switcher. The keys that open it, turn it and end it                                                                    |
 | `quit_warning.rs`                     | Warn Before Quitting. Which window asks, and what its answer does                                                              |
+| [`popovers/`](popovers/README.md)     | Chromium's popovers that Wren draws itself, such as toasts, the find bar and permission prompts                                |
+| `page_info.rs`                        | Page info. What its menus and buttons do                                                                                       |
 | [`downloads/`](downloads/README.md)   | The downloads the shelf and the Library list                                                                                   |
 | [`settings/`](settings/README.md)     | The Settings window, what follows a change to the settings, and whether Wren is the default browser, which it shows            |
 | [`shortcuts/`](shortcuts/README.md)   | The keys Wren runs, and the user's choice of them in Settings                                                                  |

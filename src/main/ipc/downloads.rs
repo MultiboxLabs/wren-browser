@@ -1,23 +1,16 @@
 // Downloads, as the page draws them (components/downloads/): the indicator
 // on the Library button while they run, the shelf of the latest above it,
 // and the Library's Downloads. A window shows the downloads downloads/ lists
-// for its Browser in front, and Chromium's download bubble is the shelf or
-// the Library instead.
-
-use std::cell::Cell;
-use std::rc::Rc;
+// for its Browser in front.
 
 use serde::{Deserialize, Serialize};
-use wren::{
-    Browser, Change, ChangeKind, Download, MainThread, Popover, PopoverAnswer, PopoverRequest,
-    PopoverTrigger, Profile, WebView,
-};
+use wren::{Browser, Download, MainThread, Profile, WebView};
 
 use super::{MenuAt, WindowRef, failed, menu_call, with_browser};
 use crate::app::State;
-use crate::downloads::{self, Indicator, thumbnails};
+use crate::downloads::{self, Indicator, shelf, thumbnails};
 use crate::menus;
-use crate::windows::{BrowserWindow, WindowId};
+use crate::windows::BrowserWindow;
 
 /// What `downloads.perform` takes.
 #[derive(Deserialize)]
@@ -34,11 +27,6 @@ struct Started {
     id: String,
     at: Option<(f64, f64)>,
 }
-
-/// The window whose shelf shows for Chromium's download bubble, and the
-/// bubble's request, which closes as the shelf goes.
-#[derive(Default)]
-pub struct DownloadsShelf(Cell<Option<(WindowId, Popover)>>);
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // The downloads the window lists; "downloads.list" says when they
@@ -156,16 +144,10 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         )
     });
 
-    // The shelf Chromium's bubble showed has gone, so the bubble's request
-    // closes. Any other shelf going is no request's.
+    // The page's shelf has gone.
     let weak = window.clone();
     let _ = web_view.handle("downloads.shelfDone", move |()| {
-        let state = weak.state()?;
-        if let Some((id, _)) = state.downloads_shelf.0.get()
-            && id == weak.id
-        {
-            close_shelf_request(&state);
-        }
+        shelf::done(&*weak.state()?, weak.id);
         Ok::<_, String>(())
     });
 }
@@ -238,16 +220,6 @@ fn send_list(state: &State, window: &BrowserWindow, browser: &Browser) {
     }
 }
 
-/// Whether `change` is to downloads `browser`'s window lists: to its lists,
-/// or to one download's progress or state.
-pub fn downloads_changed(change: &Change, browser: &Browser) -> bool {
-    matches!(change.kind, ChangeKind::Downloads | ChangeKind::Download)
-        && change
-            .profile
-            .as_ref()
-            .is_some_and(|changed| downloads::lists(browser, &changed.id()))
-}
-
 /// Tells `window`'s page of its indicator.
 pub fn send_indicator(window: &BrowserWindow, browser: &Browser) {
     let _ = window
@@ -270,62 +242,9 @@ pub fn send_reveal(window: &BrowserWindow, download: Option<String>) {
     let _ = window.page.web_view.send("downloads.reveal", &download);
 }
 
-/// Chromium's download bubble, for `App::popover`. Its short list, shown as
-/// all downloads are done, is the shelf of the window in front, for the few
-/// seconds Chrome shows it; the full list, or one download's warning, opens
-/// the Library at the downloads, and Chromium shows nothing. A Mini Wren
-/// has neither: the indicator is in the browser window.
-pub fn show_downloads_bubble(
-    state: &Rc<State>,
-    mt: MainThread,
-    request: &PopoverRequest,
-) -> PopoverAnswer {
-    let Some(window) = state.windows.of(&request.browser) else {
-        return PopoverAnswer::None;
-    };
-    let automatic = request.trigger == PopoverTrigger::Automatic && request.download.is_none();
-    if window.is_mini_wren() || (automatic && !window.is_front(&request.browser)) {
-        return PopoverAnswer::None;
-    }
-    let id = window.id;
-    let popover = request.popover;
-    let download = request.download.map(|download| download.id().to_string());
-    let state = Rc::downgrade(state);
-    mt.later(move |_| {
-        let Some(state) = state.upgrade() else {
-            if automatic {
-                let _ = popover.close();
-            }
-            return;
-        };
-        let window = state.windows.get(id);
-        match window {
-            Some(window) if automatic => {
-                // One shelf at a time: a request it showed for before closes.
-                close_shelf_request(&state);
-                state.downloads_shelf.0.set(Some((id, popover)));
-                let _ = window.page.web_view.send("downloads.showShelf", &());
-            }
-            Some(window) => send_reveal(&window, download),
-            // The window went in the meantime.
-            None if automatic => {
-                let _ = popover.close();
-            }
-            None => {}
-        }
-    });
-    if automatic {
-        PopoverAnswer::App
-    } else {
-        PopoverAnswer::None
-    }
-}
-
-// Closes the request of Chromium's bubble a shelf shows for, if one does.
-fn close_shelf_request(state: &State) {
-    if let Some((_, popover)) = state.downloads_shelf.0.take() {
-        let _ = popover.close();
-    }
+/// Shows the shelf in `window`'s page, for as long as the page keeps it.
+pub fn send_show_shelf(window: &BrowserWindow) {
+    let _ = window.page.web_view.send("downloads.showShelf", &());
 }
 
 #[cfg(test)]

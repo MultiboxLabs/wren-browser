@@ -41,9 +41,10 @@ use crate::analytics::{Crash, Event, TabFrom};
 use crate::app::{State, strings};
 use crate::clipboard;
 use crate::db::Db;
-use crate::ipc::{self, OwnToast};
+use crate::ipc;
 use crate::peeks;
 use crate::pins;
+use crate::popovers::toasts::{self, OwnToast};
 use crate::sidebar::items;
 use crate::windows::{self, Place};
 
@@ -768,7 +769,7 @@ pub fn copy_url(browser: &Browser) -> Result<(), Error> {
         return Ok(());
     }
     copy_link(browser, tab)?;
-    ipc::show_toast(browser, OwnToast::UrlCopied)
+    toasts::show(browser, OwnToast::UrlCopied)
 }
 
 /// Puts the address of `tab`, one of `browser`'s, on the clipboard, with

@@ -1,20 +1,14 @@
-// A page's request for permissions, such as location or the camera, as the
-// page draws it: a prompt off the page info button
-// (components/address/permission-prompt.tsx), in place of Chromium's, or a
-// dot on the button for a quiet request. The app answers the request with
-// its own (`show_permission_prompt`), and the page answers it here.
-
-use std::rc::Rc;
+// A page's request for permissions, as the page draws it: a prompt off the
+// page info button (components/address/permission-prompt.tsx), or a dot on
+// the button for a quiet request; and its answer. popovers/permission_prompt.rs says
+// when it shows. src/renderer/ipc/permission.ts is the page's side.
 
 use serde::{Deserialize, Serialize};
 use wren::unstable_ui::UIText;
-use wren::{
-    Browser, MainThread, PermissionAnswer, PermissionQuiet, Popover, PopoverAnswer, PopoverKind,
-    PopoverRequest, WebView,
-};
+use wren::{Browser, PermissionAnswer, PermissionQuiet, WebView};
 
 use super::{WindowRef, failed, with_browser};
-use crate::app::State;
+use crate::popovers::permission_prompt;
 use crate::windows::BrowserWindow;
 
 /// The open request, as the page draws it.
@@ -77,7 +71,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
                 "dismiss" => PermissionAnswer::Dismiss,
                 _ => return Err("There is no such answer.".into()),
             };
-            find(browser, answer.id)?
+            permission_prompt::named(browser, answer.id)?
                 .answer_permission_prompt(chosen)
                 .map_err(failed)
         })
@@ -87,40 +81,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("permission.showFull", move |named: Named| {
         with_browser(&weak, |_, browser| {
-            find(browser, named.id)?
+            permission_prompt::named(browser, named.id)?
                 .show_full_permission_prompt()
                 .map_err(failed)
         })
     });
-}
-
-/// A page's request for permissions, for `App::popover`: the page's prompt
-/// off its page info button, which the page hears of once Chromium's call
-/// is over. Whether it is quiet can be read only then: Wren Runtime gives
-/// out a request's data once the app has answered it as its own. Chromium's
-/// prompt shows while a page has the window, which hides the button.
-pub fn show_permission_prompt(
-    state: &Rc<State>,
-    mt: MainThread,
-    request: &PopoverRequest,
-) -> PopoverAnswer {
-    let Some(window) = state.windows.of(&request.browser) else {
-        return PopoverAnswer::Chromium;
-    };
-    if window.is_full_screen_for_page() {
-        return PopoverAnswer::Chromium;
-    }
-    let state = Rc::downgrade(state);
-    let browser = request.browser.clone();
-    mt.later(move |_| {
-        let Some(state) = state.upgrade() else { return };
-        if let Some(window) = state.windows.of(&browser)
-            && window.is_front(&browser)
-        {
-            send_permission(&window, &browser);
-        }
-    });
-    PopoverAnswer::App
 }
 
 /// Tells the page a request came or went.
@@ -139,19 +104,8 @@ pub fn send_no_permission(window: &BrowserWindow) {
         .send("permission.state", &None::<PermissionPrompt>);
 }
 
-fn open(browser: &Browser) -> Option<Popover> {
-    browser.open_popover(PopoverKind::Permission)
-}
-
-// The open request, if it is still the one the page names.
-fn find(browser: &Browser, id: u64) -> Result<Popover, String> {
-    open(browser)
-        .filter(|popover| popover.id() == id)
-        .ok_or_else(|| "The request has gone.".into())
-}
-
 fn prompt(browser: &Browser) -> Option<PermissionPrompt> {
-    let popover = open(browser)?;
+    let popover = permission_prompt::open(browser)?;
     let prompt = popover.permission_prompt().ok()?;
     Some(PermissionPrompt {
         id: popover.id(),

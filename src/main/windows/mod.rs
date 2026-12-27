@@ -18,7 +18,6 @@
 // - session.rs: keeping the windows, so each comes back as it was;
 // - request.rs: what Chromium asks of a window, done;
 // - changes.rs: what each of Chromium's changes tells a window's page;
-// - side_panel.rs: opening one of Chromium's side panels;
 // - close.rs: the close button, ⌘W, and a window as one of its Browsers
 //   closes;
 // - layout.rs: what a window has, as Layout Mode in Settings lays it out;
@@ -45,7 +44,6 @@ mod open_urls;
 mod request;
 mod session;
 mod show_page;
-mod side_panel;
 mod switch;
 mod window;
 
@@ -69,7 +67,6 @@ pub use session::{forget, is_restoring, open_saved, restore_sessions, save, save
 use session::{is_left_by_closed_window, new_key, place_tagged};
 pub(crate) use session::{restore_finished, restore_started};
 pub use show_page::show_page;
-pub use side_panel::show_side_panel;
 pub use switch::{
     cancel_new_space, foreground_requested, leave_gone_profiles, leave_gone_spaces, new_space,
     show_space, show_tab, switch_space,
@@ -78,8 +75,9 @@ pub use window::{BrowserWindow, HoverRegions, MiniWren, Place, Tag, WindowId, ma
 
 use std::rc::Rc;
 
-use wren::MainThread;
+use wren::{Browser, MainThread};
 
+use crate::analytics::Event;
 use crate::app::{State, strings};
 
 /// Names `window` for its active tab, or with none, for the space it
@@ -108,6 +106,15 @@ pub fn update_title(state: &State, window: &BrowserWindow) {
     window
         .page
         .set_title(title.as_deref().unwrap_or(strings::common::app::NAME));
+}
+
+/// Opens `browser`'s side panel of `id`, Chromium's name for it, and counts it.
+pub fn show_side_panel(state: &State, browser: &Browser, id: &str) -> Result<(), String> {
+    browser
+        .show_side_panel(id)
+        .map_err(|error| format!("{error:?}"))?;
+    state.analytics.record(Event::SidePanelOpened);
+    Ok(())
 }
 
 /// Opens the Mini Wren and the tabs held, if the app can now: not before

@@ -5,9 +5,10 @@
 // A window on the record lists those of every profile that is open, as the
 // user's spaces are of any profile; one off the record lists only its own
 // profile's. And the Library button's indicator while they run. Their
-// thumbnails are in thumbnails.rs. What a download's menu does is here too
-// (`choose`).
+// thumbnails are in thumbnails.rs, and Chromium's bubble in shelf.rs. What a
+// download's menu does is here too (`choose`).
 
+pub mod shelf;
 pub mod thumbnails;
 
 use std::cell::RefCell;
@@ -17,8 +18,9 @@ use std::path::Path;
 use serde::Serialize;
 use wren::unstable_ui::UIText;
 use wren::{
-    Browser, Download, DownloadActions, DownloadFailure, DownloadIcon, DownloadInfo, DownloadState,
-    DownloadStatus, DownloadWarning, Error, MainThread, NativeView, Profile, ProfileKind,
+    Browser, Change, ChangeKind, Download, DownloadActions, DownloadFailure, DownloadIcon,
+    DownloadInfo, DownloadState, DownloadStatus, DownloadWarning, Error, MainThread, NativeView,
+    Profile, ProfileKind,
 };
 
 use crate::app::State;
@@ -26,13 +28,25 @@ use crate::clipboard;
 use crate::menus::download as menu;
 use crate::platform;
 
-/// What `downloads/` keeps between calls: cached file kinds by extension and
-/// file thumbnails / type icons (thumbnails.rs).
+/// What `downloads/` keeps between calls: cached file kinds by extension,
+/// file thumbnails / type icons (thumbnails.rs), and the shelf that shows for
+/// Chromium's bubble (shelf.rs).
 #[derive(Default)]
 pub struct Downloads {
     // Each kind of file, by its name's extension.
     kinds: RefCell<HashMap<String, String>>,
     pub(crate) thumbnails: thumbnails::Thumbnails,
+    pub(crate) shelf: shelf::Shelf,
+}
+
+/// Whether `change` is to downloads `browser`'s window lists: to its lists,
+/// or to one download's progress or state.
+pub fn is_listed_change(change: &Change, browser: &Browser) -> bool {
+    matches!(change.kind, ChangeKind::Downloads | ChangeKind::Download)
+        && change
+            .profile
+            .as_ref()
+            .is_some_and(|changed| lists(browser, &changed.id()))
 }
 
 /// A download, as the page draws it.
