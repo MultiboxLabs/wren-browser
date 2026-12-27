@@ -19,7 +19,7 @@
 }
 /* Its blur is the surface's own (surface.css), and off with the window. */
 :root[data-platform="windows"] .ui-menu[data-scheme="system"] {
-  --surface-over-page-blur: blur(30px) saturate(1.25);
+  --surface-over-page-blur: var(--fluent-flyout-blur);
 }
 :root[data-platform="windows"][data-active="false"] .ui-menu {
   background: var(--fluent-flyout-inactive);

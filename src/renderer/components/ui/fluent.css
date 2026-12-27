@@ -17,6 +17,7 @@
   --fluent-accent-base: var(--system-accent, oklch(from var(--space) 0.55 c h));
   --fluent-radius: 4px;
   --fluent-radius-overlay: 8px;
+  --fluent-flyout-blur: blur(30px) saturate(1.25);
 }
 
 :root[data-platform="windows"][data-scheme="light"],
@@ -55,7 +56,11 @@
   --fluent-card: rgb(255 255 255 / 0.7);
   --fluent-card-stroke: rgb(0 0 0 / 0.058);
 
-  --fluent-flyout: rgb(249 249 249 / 0.96);
+  /* Its window shows in it by a little of its space's colour, and not by
+     thinning the fill: nothing on Windows blurs a page in a tab, whose text
+     would show through. The alpha is set last, as a window with no space's
+     colour mixes in `transparent`, which would thin it too. */
+  --fluent-flyout: rgb(from color-mix(in oklab, var(--space) 8%, rgb(249 249 249)) r g b / 0.96);
   --fluent-flyout-inactive: rgb(243 243 243);
   --fluent-flyout-stroke: rgb(0 0 0 / 0.058);
   --fluent-flyout-shadow: 0 8px 16px rgb(0 0 0 / 0.14);
@@ -95,8 +100,16 @@
   --fluent-card: rgb(255 255 255 / 0.051);
   --fluent-card-stroke: rgb(0 0 0 / 0.1);
 
-  --fluent-flyout: rgb(44 44 44 / 0.96);
+  --fluent-flyout: rgb(from color-mix(in oklab, var(--space) 10%, rgb(44 44 44)) r g b / 0.96);
   --fluent-flyout-inactive: rgb(40 40 40);
   --fluent-flyout-stroke: rgb(0 0 0 / 0.2);
   --fluent-flyout-shadow: 0 8px 16px rgb(0 0 0 / 0.26);
+}
+
+/* With no blur behind it, a flyout is solid. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-platform="windows"][data-scheme],
+  :root[data-platform="windows"][data-system-scheme] [data-scheme="system"] {
+    --fluent-flyout: var(--fluent-flyout-inactive);
+  }
 }

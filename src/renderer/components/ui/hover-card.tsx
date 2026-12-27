@@ -5,13 +5,13 @@
 // elsewhere, focus moving to a tab's <wren-view> or out of the window, a
 // context menu, or a drag of what it is beside.
 
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { HoverCard as Radix } from "radix-ui";
 import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
 import { useHoldWhile } from "./hold";
-import { POPOVER_IN, POPOVER_OUT } from "./popover";
+import { POPOVER_IN, POPOVER_OUT, useKeepsSize } from "./popover";
 import { useSafeTriangle } from "./safe-triangle";
 
 // How long the pointer may be off the trigger and the card, and off the way
@@ -179,7 +179,7 @@ function HoverCardPanel({
   className?: string;
   children: ReactNode;
 }) {
-  const still = useReducedMotion();
+  const still = useKeepsSize();
   const present = useIsPresent();
   return (
     <Radix.Portal forceMount>

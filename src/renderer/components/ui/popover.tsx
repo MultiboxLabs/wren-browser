@@ -1,7 +1,8 @@
 // A popover, as macOS draws one: a frosted blurred card merged with its arrow
 // into one continuous silhouette, with a beveled specular inner rim and
-// downward depth shadow. Light or dark as the system is, not the space. Closes
-// on Escape or a click elsewhere.
+// downward depth shadow; on Windows, a flyout, with no arrow, which slides
+// where macOS' grows (popover.windows.css). Light or dark as the system is,
+// not the space. Closes on Escape or a click elsewhere.
 
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { Popover as Radix } from "radix-ui";
@@ -18,6 +19,7 @@ import {
 import { flushSync } from "react-dom";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT, scaleTo } from "@/utils/motion";
+import { isMac } from "@/utils/platform";
 import { useHoldWhile } from "./hold";
 import { ARROW, popoverOutline, type PopoverSide } from "./popover-shape";
 
@@ -27,8 +29,8 @@ type Shape = { w: number; h: number; outline: string };
 /** A Radix primitive's `Arrow`, as each kind of content has its own. */
 type RadixArrow = ComponentType<{ asChild?: boolean; width?: number; height?: number; children?: ReactNode }>;
 
-/** How far an arrow's tip is from the trigger. */
-export const ARROW_OFFSET = 3;
+/** How far a popover is from its trigger: the tip of its arrow, which is drawn on macOS alone, or its box. */
+export const popoverOffset = (arrow: boolean) => (arrow && isMac() ? 3 : 5);
 
 // Critically damped spring for interruptible, origin-anchored entry; fast
 // ease-out exit back into the trigger.
@@ -40,6 +42,12 @@ export const POPOVER_OUT = {
   scale: { duration: 0.12, ease: EASE_OUT },
   opacity: { duration: 0.1, ease: EASE_LEAVE }
 } as const;
+
+/** Whether a popover keeps its size as it comes and goes: with Reduced Motion, and on Windows, where it slides (popover.windows.css). */
+export function useKeepsSize(): boolean {
+  const reduced = useReducedMotion();
+  return reduced === true || !isMac();
+}
 
 export function Popover({
   open,
@@ -71,7 +79,7 @@ export function Popover({
   label: string;
   /** Which side of the trigger it opens on, if there is room; below by default. */
   side?: PopoverSide;
-  /** Draws the arrow pointing to the trigger; false for full-bleed cards such as the theme picker. */
+  /** Draws the arrow pointing to the trigger, on macOS; false for full-bleed cards such as the theme picker. */
   arrow?: boolean;
   children: ReactNode;
 }) {
@@ -119,7 +127,7 @@ function PopoverPanel({
         forceMount
         aria-label={label}
         side={side}
-        sideOffset={arrow ? ARROW_OFFSET : 5}
+        sideOffset={popoverOffset(arrow)}
         // The least room it keeps from the window's sides.
         collisionPadding={8}
         // Opened by a click, it takes no focus ring to its first control.
@@ -141,17 +149,18 @@ function PopoverPanel({
  * ref it takes. `Popover`'s, or a menu's that looks as one (held-menu.tsx).
  */
 export function PopoverBox({
-  arrow,
+  arrow: Arrow,
   className,
   style,
   children,
   ...props
 }: Omit<ComponentProps<typeof motion.div>, "children"> & {
-  /** The arrow of the content's own Radix primitive, which places it; none draws no arrow. */
+  /** The arrow of the content's own Radix primitive, which places it; drawn on macOS alone. None draws no arrow. */
   arrow?: RadixArrow;
   children: ReactNode;
 }) {
-  const still = useReducedMotion();
+  const arrow = isMac() ? Arrow : undefined;
+  const still = useKeepsSize();
   const present = useIsPresent();
   const [shape, setShape] = useState<Shape | null>(null);
   const showShape = useCallback(
@@ -168,7 +177,7 @@ export function PopoverBox({
       style={
         {
           ...style,
-          "--popover-arrow": `${ARROW.height}px`,
+          "--popover-arrow": `${arrow ? ARROW.height : 0}px`,
           "--popover-outline": shape ? `path("${shape.outline}")` : "none"
         } as ComponentProps<typeof motion.div>["style"]
       }

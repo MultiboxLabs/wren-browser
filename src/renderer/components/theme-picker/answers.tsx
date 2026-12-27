@@ -8,9 +8,10 @@ import { press } from "@/components/ui/press";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 
-// Their corners follow the popover's, which they are in by their margin (p-2).
+// Their corners follow the popover's, which they are in by their margin (p-2),
+// and are never square, as they would be in the small ones of Windows'.
 const BUTTON = cn(
-  "h-8 flex-1 rounded-[calc(var(--radius-surface-large)-8px)] font-medium outline-none",
+  "h-8 flex-1 rounded-[max(calc(var(--radius-surface-large)-8px),4px)] font-medium outline-none",
   "transition-[background-color,color] duration-100 ease-out",
   "focus-visible:ring-2 focus-visible:ring-(--picker-foreground)"
 );

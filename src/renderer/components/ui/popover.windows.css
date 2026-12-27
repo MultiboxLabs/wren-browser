@@ -1,0 +1,69 @@
+/* Windows 11's flyout, as the menus there are (menu.windows.css): an
+   8px-round surface with a hairline and a soft shadow, which points at
+   nothing (popover.tsx leaves out the arrow) and slides in from its
+   trigger's side. The controls in it take the platform's corners and fills.
+   It sets the tokens that a surface (surface.css) and what is on it read,
+   whatever its size and fill, so that Reduce Transparency still makes it
+   solid. */
+:root[data-platform="windows"] .popover[data-scheme="system"] {
+  --radius-surface-small: var(--fluent-radius-overlay);
+  --radius-surface: var(--fluent-radius-overlay);
+  --radius-surface-large: var(--fluent-radius-overlay);
+  --radius-tile: var(--fluent-radius);
+  --radius-control: var(--fluent-radius);
+  --radius-field: var(--fluent-radius);
+
+  --surface: var(--fluent-flyout-inactive);
+  --surface-glass: var(--fluent-flyout);
+  --surface-deep: var(--fluent-flyout);
+  --surface-blur: var(--fluent-flyout-blur);
+
+  --fill: var(--fluent-control);
+  --hover: var(--fluent-subtle-hover);
+  --pressed: var(--fluent-subtle-pressed);
+  --separator: var(--fluent-divider);
+  --raised: var(--fluent-control);
+  --raised-hover: var(--fluent-control-hover);
+  /* Round the fill and not over it, where the two would add up to a bright
+     outline. */
+  --raised-edge:
+    0 -1px 0 var(--fluent-border-top), 0 1px 0 var(--fluent-border-bottom), 1px 0 0 var(--fluent-stroke),
+    -1px 0 0 var(--fluent-stroke);
+
+  box-shadow:
+    0 0 0 1px var(--surface-edge),
+    var(--fluent-flyout-shadow);
+}
+/* Increase Contrast has a line of its own. */
+@media not (prefers-contrast: more) {
+  :root[data-platform="windows"] .popover[data-scheme="system"] {
+    --surface-edge: var(--fluent-flyout-stroke);
+  }
+}
+:root[data-platform="windows"][data-active="false"] .popover[data-scheme="system"] {
+  --surface-glass: var(--fluent-flyout-inactive);
+  --surface-deep: var(--fluent-flyout-inactive);
+}
+
+/* It slides as a menu does, while Motion fades it in and out. Its `translate`
+   is apart from Motion's transform. With Reduce Motion it only fades. */
+@keyframes popover-slide {
+  from {
+    translate: var(--popover-travel);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-platform="windows"] .popover {
+    --popover-travel: 0 -8px;
+    animation: popover-slide 180ms var(--ease-out-strong);
+  }
+  :root[data-platform="windows"] .popover[data-side="top"] {
+    --popover-travel: 0 8px;
+  }
+  :root[data-platform="windows"] .popover[data-side="right"] {
+    --popover-travel: -8px 0;
+  }
+  :root[data-platform="windows"] .popover[data-side="left"] {
+    --popover-travel: 8px 0;
+  }
+}

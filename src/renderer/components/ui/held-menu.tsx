@@ -18,7 +18,7 @@ import {
 } from "react";
 import { logFailure } from "@/utils/log";
 import { useHoldWhile } from "./hold";
-import { ARROW_OFFSET, PopoverBox } from "./popover";
+import { PopoverBox, popoverOffset } from "./popover";
 
 export type HeldMenuItem = {
   id: string;
@@ -135,7 +135,7 @@ export function HeldMenu({
               forceMount
               aria-label={label}
               aria-labelledby={undefined}
-              sideOffset={ARROW_OFFSET}
+              sideOffset={popoverOffset(true)}
               collisionPadding={8}
               // A right-click in it is not one on what it is opened from, such
               // as the window's title bar, whose menu would open over it.
