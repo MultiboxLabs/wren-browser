@@ -142,17 +142,26 @@ fn pin_tab_quiet(
                 ratio,
             };
             let id = state.db.create_pin(&to, index, pin)?;
-            split.unsplit().map_err(|error| error.to_string())?;
-            let sides = vec![(first, first_page), (second, second_page)];
-            open::link(state, browser, id, sides, Some((layout, ratio)))
-                .map_err(|error| error.to_string())?;
+            let linked = split
+                .unsplit()
+                .and_then(|()| {
+                    let sides = vec![(first, first_page), (second, second_page)];
+                    open::link(state, browser, id, sides, Some((layout, ratio)))
+                })
+                .map_err(|error| error.to_string());
+            if let Err(error) = linked {
+                let _ = state.db.delete_pin(id);
+                return Err(error);
+            }
             Ok(id)
         }
         _ => {
             let page = page_for(tab, captured);
             let id = state.db.create_pin(&to, index, NewPin::Tab(page.clone()))?;
-            open::link(state, browser, id, vec![(tab, page)], None)
-                .map_err(|error| error.to_string())?;
+            if let Err(error) = open::link(state, browser, id, vec![(tab, page)], None) {
+                let _ = state.db.delete_pin(id);
+                return Err(error.to_string());
+            }
             Ok(id)
         }
     }

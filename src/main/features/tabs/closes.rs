@@ -314,15 +314,19 @@ pub fn forget_gone(state: &State) {
 }
 
 fn take_gone(state: &State) -> Vec<TabFrom> {
-    let mut gone = Vec::new();
-    state.tabs.closes.0.borrow_mut().retain(|tab, from| {
-        let open = tab.browser().is_some();
-        if !open {
-            gone.push(*from);
-        }
-        open
-    });
-    gone
+    let tracked: Vec<BrowserTab> = state.tabs.closes.0.borrow().keys().copied().collect();
+    let closed: Vec<BrowserTab> = tracked
+        .into_iter()
+        .filter(|tab| tab.browser().is_none())
+        .collect();
+    if closed.is_empty() {
+        return Vec::new();
+    }
+    let mut map = state.tabs.closes.0.borrow_mut();
+    closed
+        .into_iter()
+        .filter_map(|tab| map.remove(&tab))
+        .collect()
 }
 
 #[cfg(test)]

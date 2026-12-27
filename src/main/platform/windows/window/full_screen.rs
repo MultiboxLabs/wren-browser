@@ -125,7 +125,7 @@ impl PageWindow {
                 SetWindowLongW(
                     hwnd,
                     GWL_STYLE,
-                    saved.style & !((WS_CAPTION | WS_THICKFRAME).0 as i32),
+                    saved.style & !((WS_CAPTION | WS_THICKFRAME | WS_MAXIMIZE).0 as i32),
                 );
                 SetWindowLongW(
                     hwnd,

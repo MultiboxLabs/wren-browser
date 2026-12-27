@@ -353,7 +353,7 @@ pub fn move_to(
             if let Some(window) = state.windows.of(browser) {
                 ipc::send_tabs(state, &window, browser);
             }
-            Err(format!("{error:?}"))
+            Err(error.to_string())
         }
     }
 }

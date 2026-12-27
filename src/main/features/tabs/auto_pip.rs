@@ -284,8 +284,32 @@ fn put_in(state: &State, tab: BrowserTab) {
 
 /// Forgets the tabs that have closed.
 pub fn forget_closed(state: &State) {
-    entries(state).retain(|tab, _| tab.state().is_ok());
-    out_of_sight(state).retain(|tab| tab.state().is_ok());
+    let closed_entries: Vec<BrowserTab> = entries(state)
+        .keys()
+        .copied()
+        .collect::<Vec<_>>()
+        .into_iter()
+        .filter(|tab| tab.state().is_err())
+        .collect();
+    if !closed_entries.is_empty() {
+        let mut map = entries(state);
+        for tab in closed_entries {
+            map.remove(&tab);
+        }
+    }
+    let closed_hidden: Vec<BrowserTab> = out_of_sight(state)
+        .iter()
+        .copied()
+        .collect::<Vec<_>>()
+        .into_iter()
+        .filter(|tab| tab.state().is_err())
+        .collect();
+    if !closed_hidden.is_empty() {
+        let mut set = out_of_sight(state);
+        for tab in closed_hidden {
+            set.remove(&tab);
+        }
+    }
 }
 
 /// Follows a tab's video in and out of Picture in Picture, however it goes:
