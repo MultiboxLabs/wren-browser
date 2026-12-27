@@ -14,6 +14,7 @@ import { Choice } from "@/pages/onboarding/choice";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";
+import { logFailure } from "@/utils/log";
 import { isMac } from "@/utils/platform";
 
 export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
@@ -24,7 +25,7 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
   const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (!hasApp) return;
-    defaultBrowser.get().then(setState, () => {});
+    defaultBrowser.get().then(setState, logFailure);
   }, []);
   const go = () => {
     if (asking) return;
@@ -33,7 +34,7 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
     // On, whether the user kept their browser or not: they were asked.
     defaultBrowser
       .set()
-      .then(setState, () => {})
+      .then(setState, logFailure)
       .finally(() => {
         setAsking(false);
         next();

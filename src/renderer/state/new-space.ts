@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { DEFAULT_ICON } from "@/components/space/space-icon";
 import { appWindow, type ProfileEntry, type SpaceTheme, spaces } from "@/ipc";
+import { logFailureThen } from "@/utils/log";
 import { defaultTheme } from "@/utils/theme/theme";
 import type { SpaceSlide } from "./space-slide";
 
@@ -70,13 +71,13 @@ export function useNewSpace(making: boolean, listed: ProfileEntry[] | null, slid
       throw error;
     });
   };
-  const cancel = () => slide.leave(-1, () => void appWindow.cancelNewSpace().catch(slide.settle));
+  const cancel = () => slide.leave(-1, () => void appWindow.cancelNewSpace().catch(logFailureThen(slide.settle)));
 
   const state: NewSpaceState | null = making ? { draft, profile, change, ready, create, cancel } : null;
   const start = (profile?: string) => {
     setDraft(fresh(profile));
     // Refused, the content that slid out for it comes back.
-    appWindow.startNewSpace().catch(slide.settle);
+    appWindow.startNewSpace().catch(logFailureThen(slide.settle));
   };
   return { state, start };
 }

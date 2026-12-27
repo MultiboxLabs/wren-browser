@@ -7,13 +7,14 @@ import { hasApp, settings, type Versions } from "@/ipc";
 import type { PaneProps } from "@/pages/settings/pane";
 import { aboutLinks, openSettingsLink } from "@/pages/settings/links";
 import { strings } from "@/strings";
+import { logFailure } from "@/utils/log";
 import { acknowledgementsPage } from "./acknowledgements";
 import { WrenFlight } from "./wren-flight";
 
 export function AboutPane({ settings: { values, read }, open }: PaneProps) {
   const [versions, setVersions] = useState<Versions | null>(null);
   useEffect(() => {
-    if (hasApp) settings.versions().then(setVersions, () => {});
+    if (hasApp) settings.versions().then(setVersions, logFailure);
   }, []);
   const channel = {
     dev: strings.settings.about.dev,

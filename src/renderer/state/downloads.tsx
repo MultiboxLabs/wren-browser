@@ -5,7 +5,8 @@
 // history's one item, and the rest stay the objects they were.
 
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
-import { type Download, type DownloadIndicator, downloads, follow, hasApp, iconUrl } from "@/ipc";
+import { type Download, type DownloadIndicator, downloads, follow, hasApp, iconUrl, noBrowserYet } from "@/ipc";
+import { logFailureThen } from "@/utils/log";
 
 const ListContext = createContext<Download[]>([]);
 const HistoryContext = createContext<Download[]>([]);
@@ -15,8 +16,8 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
   const [list, setList] = useState<Download[]>([]);
   const [history, setHistory] = useState<Download[]>([]);
   const [indicator, setIndicator] = useState<DownloadIndicator | null>(null);
-  useEffect(() => (hasApp ? follow(downloads.list, downloads.onList, setList) : undefined), []);
-  useEffect(() => (hasApp ? follow(downloads.history, downloads.onHistory, setHistory) : undefined), []);
+  useEffect(() => (hasApp ? follow(downloads.list, downloads.onList, setList, noBrowserYet) : undefined), []);
+  useEffect(() => (hasApp ? follow(downloads.history, downloads.onHistory, setHistory, noBrowserYet) : undefined), []);
   useEffect(
     () =>
       hasApp
@@ -24,7 +25,10 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
         : undefined,
     []
   );
-  useEffect(() => (hasApp ? follow(downloads.indicator, downloads.onIndicator, setIndicator) : undefined), []);
+  useEffect(
+    () => (hasApp ? follow(downloads.indicator, downloads.onIndicator, setIndicator, noBrowserYet) : undefined),
+    []
+  );
   return (
     <ListContext value={list}>
       <HistoryContext value={history}>
@@ -75,10 +79,12 @@ export function useDownloadThumbnail(download: Download) {
     if (!hasApp) return;
     let asked = thumbnails.get(key);
     if (!asked) {
-      asked = downloads.thumbnail(download.id).catch(() => {
-        thumbnails.delete(key);
-        return null;
-      });
+      asked = downloads.thumbnail(download.id).catch(
+        logFailureThen(() => {
+          thumbnails.delete(key);
+          return null;
+        })
+      );
       thumbnails.set(key, asked);
     }
     let current = true;

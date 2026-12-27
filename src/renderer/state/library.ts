@@ -13,6 +13,7 @@ import {
   type SpaceEntry,
   spaces
 } from "@/ipc";
+import { logFailureThen } from "@/utils/log";
 
 /**
  * The user's profiles, as the app lists them, while `open`: read again each
@@ -30,7 +31,10 @@ export function useProfiles(open: boolean) {
   const [failed, setFailed] = useState(false);
   const refresh = () => {
     setFailed(false);
-    return profiles.list().then(setList, () => setFailed(true));
+    return profiles.list().then(
+      setList,
+      logFailureThen(() => setFailed(true))
+    );
   };
   useEffect(() => {
     if (open && hasApp) refresh();
@@ -55,7 +59,7 @@ export function useProfiles(open: boolean) {
     await refresh();
   };
   // One deleted in the meantime fails it: the list is read again, without it.
-  const openWindow = (id: string) => void profiles.openWindow(id).catch(refresh);
+  const openWindow = (id: string) => void profiles.openWindow(id).catch(logFailureThen(refresh));
   return { profiles: list, failed, reload: refresh, create, rename, remove, openWindow };
 }
 
@@ -71,7 +75,10 @@ export function useSpaces(open: boolean) {
   const [failed, setFailed] = useState(false);
   const refresh = () => {
     setFailed(false);
-    return spaces.list().then(setList, () => setFailed(true));
+    return spaces.list().then(
+      setList,
+      logFailureThen(() => setFailed(true))
+    );
   };
   useEffect(() => {
     if (open && hasApp) refresh();
@@ -113,11 +120,9 @@ export function useAdBlock(profileId: string | null) {
   };
   const showAnswer = (profileId: string, call: Promise<AdBlock | null>) => {
     const asked = generation.current;
-    void call
-      .catch(() => null)
-      .then((state) => {
-        if (generation.current === asked) show(profileId, state);
-      });
+    void call.catch(logFailureThen(() => null)).then((state) => {
+      if (generation.current === asked) show(profileId, state);
+    });
   };
   useEffect(() => {
     generation.current++;
@@ -132,10 +137,7 @@ export function useAdBlock(profileId: string | null) {
     if (!profileId || !shown?.canChange) return;
     const enabled = !shown.enabled;
     show(profileId, { ...shown, enabled });
-    showAnswer(
-      profileId,
-      adBlock.set(profileId, enabled).catch(() => adBlock.get(profileId))
-    );
+    showAnswer(profileId, adBlock.set(profileId, enabled).catch(logFailureThen(() => adBlock.get(profileId))));
   };
   return { adBlock: shown, toggle };
 }

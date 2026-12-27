@@ -60,7 +60,7 @@ export function DownloadRow({
         onClick={() => can("open") && perform("open")}
         onContextMenu={(event) => {
           event.preventDefault();
-          const closed = downloads.menu(download.id, event.clientX, event.clientY).catch(() => null);
+          const closed = downloads.menu(download.id, event.clientX, event.clientY).catch(logFailure);
           onMenu?.(closed);
         }}
         data-download={download.id}

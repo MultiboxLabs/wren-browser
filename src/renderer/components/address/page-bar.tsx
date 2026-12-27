@@ -97,7 +97,7 @@ export function PageAddressBar({
         tabIndex={-1}
         aria-label={strings.address.field.openCommandBar}
         title={url || undefined}
-        onClick={() => activate().then(onOpenCommandBar, () => {})}
+        onClick={() => activate().then(onOpenCommandBar, logFailure)}
         className="no-drag flex h-7 min-w-0 items-center rounded-control px-3 text-fg-2 hover:bg-hover active:bg-pressed"
       >
         {url ? (

@@ -19,6 +19,7 @@ import { hasApp, migrate as migrateIpc, onboarding, type SpaceTheme } from "@/ip
 import { type MigrateState, useMigrate } from "@/state/migrate";
 import { NEW_SPACE, neutralSpace, personal, type Space } from "@/state/space";
 import { useShowWindow, useSystemScheme, useWindowTheme } from "@/state/window";
+import { logFailureThen } from "@/utils/log";
 import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme/theme";
 import type { Choices, Step } from "./step";
 import { AdBlock } from "./steps/ad-block";
@@ -162,7 +163,7 @@ function Steps({
     const space = chosen.spaces ? { icon: null, theme: null } : { icon: chosen.icon, theme: chosen.theme };
     onboarding
       .finish({ space, adBlock: chosen.adBlock, passwordManager: chosen.passwordManager })
-      .catch(() => setFinishing(false));
+      .catch(logFailureThen(() => setFinishing(false)));
   };
   const back = at.index > 0 ? () => setAt({ index: at.index - 1, direction: -1 }) : undefined;
   const backTo = (Content: Step["Content"]) => {

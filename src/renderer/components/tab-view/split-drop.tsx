@@ -128,10 +128,7 @@ function useBack(tab: number, showing: boolean): number | null {
   useEffect(() => {
     if (!showing) return;
     let live = true;
-    browser.usedBefore(tab).then(
-      (id) => live && setUsedBefore(id),
-      () => {}
-    );
+    browser.usedBefore(tab).then((id) => live && setUsedBefore(id), logFailure);
     return () => {
       live = false;
     };

@@ -19,6 +19,7 @@ import {
   useReducedMotion
 } from "motion/react";
 import { type MouseEvent, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { logFailureThen } from "@/utils/log";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";
 
 /** How far the pointer goes before a press is a drag. */
@@ -257,7 +258,7 @@ export function useSpaceReorder(
     const next = order.filter((other) => other !== id);
     next.splice(index, 0, id);
     setMoved(next);
-    move(id, index).catch(() => setMoved(null));
+    move(id, index).catch(logFailureThen(() => setMoved(null)));
   };
 
   const onPointerDown = (id: number) => (event: PointerEvent<HTMLElement>) => {

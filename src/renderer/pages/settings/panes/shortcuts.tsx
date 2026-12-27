@@ -34,7 +34,7 @@ import {
 } from "@/state/shortcuts";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
-import { logFailure } from "@/utils/log";
+import { logFailure, logFailureThen } from "@/utils/log";
 import { formatKeys, formatModifiers } from "@/utils/shortcut";
 
 /** The size of the icons at a row's end, the globe's and the wren's alike. */
@@ -95,10 +95,7 @@ function useSearch() {
     // Asked again only for a new key, not as modifiers are held over it.
     if (query.by === "key" && next.keys === query.keys) return;
     const keys = next.keys;
-    shortcuts.owner(keys).then(
-      (owner) => setOwned({ keys, owner }),
-      () => {}
-    );
+    shortcuts.owner(keys).then((owner) => setOwned({ keys, owner }), logFailure);
   };
   return { query, search, found: find(query, owned, all) };
 }
@@ -136,7 +133,7 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
   // Why the keys recorded last can't be the command's, until recording stops.
   const [refusal, setRefusal] = useState<string>();
   const record = async (keys: Keys | null) => {
-    const answer = await shortcuts.record(command.id, keys).catch(() => undefined);
+    const answer = await shortcuts.record(command.id, keys).catch(logFailureThen(() => undefined));
     if (keys && answer?.kind === "used") {
       setRefusal(strings.settings.shortcuts.taken({ keys: formatKeys(keys), command: commandName(answer.by) }));
     } else if (keys && answer?.kind === "reserved") {

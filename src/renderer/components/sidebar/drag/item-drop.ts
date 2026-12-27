@@ -13,7 +13,7 @@ import { type DragEvent, useLayoutEffect, useRef, useState } from "react";
 import { noteDrop } from "@/components/sidebar/rows/arrival";
 import { type Destination, items } from "@/ipc";
 import { useDrawnSpace } from "@/state/space";
-import { logFailure } from "@/utils/log";
+import { logFailure, logFailureThen } from "@/utils/log";
 import { useDropSide } from "./drop-side";
 import { addressesOf } from "./dropped-address";
 import { useEdgeScroll } from "./edge-scroll";
@@ -158,7 +158,7 @@ export function useItemDrop({
         // If it does not move, there is nothing to slide to.
         const forget = () => settling.current === taking && (settling.current = null);
         window.setTimeout(forget, SETTLE_WAIT_MS);
-        moved.catch(forget);
+        moved.catch(logFailureThen(forget));
       },
 
       // Over, wherever it was let go, in the sidebar or out of the window.

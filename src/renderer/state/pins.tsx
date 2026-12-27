@@ -7,6 +7,7 @@
 
 import { createContext, type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { hasApp, type Pin, type Pins, type PinUsed, pins as pinsIpc, type WindowProfile } from "@/ipc";
+import { logFailure, logFailureThen } from "@/utils/log";
 import { type Space, useSpace } from "./space";
 
 type PinFolder = Extract<Pin, { kind: "folder" }>;
@@ -121,12 +122,7 @@ export function PinsProvider({ children }: { children: ReactNode }) {
       do {
         again = false;
         await Promise.all(
-          owners.map((owner) =>
-            pinsIpc.list(owner).then(
-              (pins) => live && store.set(owner, pins),
-              () => {}
-            )
-          )
+          owners.map((owner) => pinsIpc.list(owner).then((pins) => live && store.set(owner, pins), logFailure))
         );
       } while (again && live);
       reading = false;
@@ -158,7 +154,7 @@ export function usePins(space: Owner | undefined) {
   const setFolderOpen = (folder: number, open: boolean) => {
     if (space === undefined) return;
     store.setOpen(space, folder, open);
-    pinsIpc.setOpen(folder, open).catch(() => store.setOpen(space, folder, !open));
+    pinsIpc.setOpen(folder, open).catch(logFailureThen(() => store.setOpen(space, folder, !open)));
   };
   return { ...(shown ?? NONE), read: shown !== undefined, setFolderOpen };
 }

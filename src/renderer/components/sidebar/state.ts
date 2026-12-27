@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { hasApp, sidebar, type SidebarState } from "@/ipc";
-import { logFailure } from "@/utils/log";
+import { logFailure, logFailureThen } from "@/utils/log";
 
 export type SavedSidebar = {
   /** What the app has: null if nothing, or outside the app (Vite in a browser). */
@@ -22,7 +22,10 @@ export function useSavedSidebar(): SavedSidebar | undefined {
   const [state, setState] = useState<SidebarState | null | undefined>(hasApp ? undefined : null);
   useEffect(() => {
     if (!hasApp) return;
-    sidebar.state().then(setState, () => setState(null));
+    sidebar.state().then(
+      setState,
+      logFailureThen(() => setState(null))
+    );
   }, []);
   if (state === undefined) return undefined;
   const save = (next: SidebarState) => {

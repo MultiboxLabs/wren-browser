@@ -67,6 +67,8 @@ function useLink(tab: number) {
     let heard = false;
     browser.status(tab).then(
       (next) => heard || setLink(next),
+      // Fails for a tab of a space behind the one in front, as the app looks
+      // in the Browser in front alone. The pointer is on no link of its.
       () => {}
     );
     const off = browser.onStatus((status) => {

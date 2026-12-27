@@ -6,6 +6,7 @@
 
 import { useSyncExternalStore } from "react";
 import { follow, hasApp, type Settings, settings } from "@/ipc";
+import { logFailureThen } from "@/utils/log";
 
 // Undefined until the app says, and null if it couldn't.
 let kept: Settings | null | undefined;
@@ -18,7 +19,7 @@ function subscribe(read: () => void) {
   if (hasApp && !following) {
     following = true;
     follow<Settings | null>(
-      () => settings.get().catch(() => null),
+      () => settings.get().catch(logFailureThen(() => null)),
       settings.onChanged,
       (values) => {
         kept = values;

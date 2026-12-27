@@ -116,18 +116,15 @@ export function useItemActions(
     // row's is its own, and leaves none marked.
     const marked = marking.with(item).map(refOf);
     if (!marked.length) marking.clear();
-    holdUntil(items.menu({ item: named, side, marked }, x, y)).then(
-      ({ chosen, folder }) => {
-        if (chosen === "rename") startRename(itemKey(item));
-        else if (chosen === "delete-folder" && item.kind === "folder") setDeleting({ folder: item, open: true });
-        else if (folder !== null) {
-          // Made in a folder, which opens to show it.
-          if (item.kind === "folder" && !item.open) setFolderOpen(item.pin, true);
-          startRename(`pin:${folder}`);
-        }
-      },
-      () => {}
-    );
+    holdUntil(items.menu({ item: named, side, marked }, x, y)).then(({ chosen, folder }) => {
+      if (chosen === "rename") startRename(itemKey(item));
+      else if (chosen === "delete-folder" && item.kind === "folder") setDeleting({ folder: item, open: true });
+      else if (folder !== null) {
+        // Made in a folder, which opens to show it.
+        if (item.kind === "folder" && !item.open) setFolderOpen(item.pin, true);
+        startRename(`pin:${folder}`);
+      }
+    }, logFailure);
   };
 
   const onRename = (item: Item, name: string | null) => {

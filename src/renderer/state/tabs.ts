@@ -24,6 +24,7 @@ import {
   type TabSplit
 } from "@/ipc";
 import { updateReceived } from "@/perf/measure";
+import { logFailure } from "@/utils/log";
 import { settle } from "@/utils/settle";
 import { Marks } from "./marks";
 import { rowsOf, settleRows, type TabRow } from "./rows";
@@ -325,10 +326,7 @@ export class TabsStore {
       tabs.onChanged((changed) => this.change(changed)),
       tabs.onActive((changed) => this.activate(changed))
     ];
-    tabs.list().then(
-      (every) => live && this.take(every),
-      () => {}
-    );
+    tabs.list().then((every) => live && this.take(every), logFailure);
     return () => {
       live = false;
       stops.forEach((stop) => stop());

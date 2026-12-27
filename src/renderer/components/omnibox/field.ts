@@ -16,6 +16,7 @@ import {
 } from "react";
 import { type OmniboxTarget, omnibox, type Suggestion, type Suggestions } from "@/ipc";
 import { type BangMatch, findBang, loadBangs } from "@/utils/bangs";
+import { logFailure, logFailureThen } from "@/utils/log";
 import { engineQuery, shownSuggestions } from "./addresses";
 import { defaultIndex, fillOf, itemsOf, type OmniboxTabs, type OpenHow, openHowOf, openItem } from "./items";
 import { isMac } from "@/utils/platform";
@@ -135,14 +136,11 @@ export function useOmniboxField(
           onFocus: options.onFocus ?? false
         })
       )
-      .then(
-        (suggestions) => {
-          if (query !== asked.current) return;
-          answered.current = query;
-          take(suggestions && shownSuggestions(suggestions), typed);
-        },
-        () => {}
-      );
+      .then((suggestions) => {
+        if (query !== asked.current) return;
+        answered.current = query;
+        take(suggestions && shownSuggestions(suggestions), typed);
+      }, logFailure);
   };
   useEffect(
     () =>
@@ -189,7 +187,7 @@ export function useOmniboxField(
     if (done.current) return;
     done.current = true;
     const closed = () => onDone(false);
-    omnibox.close().then(closed, closed);
+    omnibox.close().then(closed, logFailureThen(closed));
   };
   const open = async (index: number | null, how: OpenHow = "default") => {
     if (done.current) return;
@@ -205,13 +203,13 @@ export function useOmniboxField(
       // spent by this one, so it is asked again.
       openItem(item, field.suggestions?.result, target, how).then(
         () => ask(latest.current.typed, { noInline: true, onFocus: isIdle(latest.current) }),
-        () => {}
+        logFailure
       );
       return;
     }
     done.current = true;
     const opened = () => onDone(true);
-    openItem(item, field.suggestions?.result, target, how).then(opened, opened);
+    openItem(item, field.suggestions?.result, target, how).then(opened, logFailureThen(opened));
   };
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {

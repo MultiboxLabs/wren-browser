@@ -21,7 +21,7 @@ import {
   type SettingsChange
 } from "@/ipc";
 import { strings } from "@/strings";
-import { logFailure } from "@/utils/log";
+import { logFailure, logFailureThen } from "@/utils/log";
 
 /** The app's own (db/settings.rs). */
 export const DEFAULT_ARCHIVE_AFTER: ArchiveAfter = "12h";
@@ -120,12 +120,12 @@ export function useSettings() {
   }, []);
   const update = (change: SettingsChange) => {
     setShown((shown) => ({ ...shown, ...change }));
-    if (hasApp) settings.update(change).catch(readSettings).then(show);
+    if (hasApp) settings.update(change).catch(logFailureThen(readSettings)).then(show);
   };
   return { values: shown, read: status === "read", ready: status !== "loading", update };
 }
 
-const readSettings = () => settings.get().catch(() => null);
+const readSettings = () => settings.get().catch(logFailureThen(() => null));
 
 /**
  * Whether Wren is the default browser, asked as the page mounts and followed
@@ -138,7 +138,7 @@ export function useDefaultBrowser() {
     return follow(defaultBrowser.get, defaultBrowser.onChanged, setShown);
   }, []);
   const set = () => {
-    if (hasApp) defaultBrowser.set().then(setShown, () => {});
+    if (hasApp) defaultBrowser.set().then(setShown, logFailure);
   };
   return { state: shown, set };
 }
@@ -154,7 +154,7 @@ export function useQuitWarning() {
     if (!hasApp) return;
     // A failed lookup must not leave the Settings window waiting to open.
     return follow(
-      () => settings.quitWarning().catch(() => UNSUPPORTED_QUIT_WARNING),
+      () => settings.quitWarning().catch(logFailureThen(() => UNSUPPORTED_QUIT_WARNING)),
       settings.onQuitWarningChanged,
       show
     );

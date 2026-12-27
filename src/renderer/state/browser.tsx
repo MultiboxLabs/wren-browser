@@ -34,6 +34,7 @@ import {
   type Peek,
   type PinLink,
   hasApp,
+  noBrowserYet,
   permission,
   type PermissionPrompt,
   type SidePanelState,
@@ -415,9 +416,9 @@ export const usePermissionPrompt = () =>
   useFromApp<PermissionPrompt | null>(permission.state, permission.onState) ?? null;
 
 /**
- * A value the app keeps, asked for once and heard whenever it changes. Null
- * until the app has said, and outside the app. One `same` as the last is
- * kept as that, so what reads it isn't drawn again.
+ * A value the app keeps of the Browser in front, asked for once and heard
+ * whenever it changes. Null until the app has said, and outside the app. One
+ * `same` as the last is kept as that, so what reads it isn't drawn again.
  */
 function useFromApp<T>(
   read: () => Promise<T>,
@@ -428,7 +429,12 @@ function useFromApp<T>(
   useEffect(
     () =>
       hasApp
-        ? follow(read, listen, (next) => setValue((was) => (was !== null && same(was, next) ? was : next)))
+        ? follow(
+            read,
+            listen,
+            (next) => setValue((was) => (was !== null && same(was, next) ? was : next)),
+            noBrowserYet
+          )
         : undefined,
     []
   );

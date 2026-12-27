@@ -21,6 +21,7 @@ import { TextField } from "@/components/ui/text-field";
 import { useProfiles } from "@/state/library";
 import type { NewSpaceState, SpaceDraft } from "@/state/new-space";
 import { strings } from "@/strings";
+import { logFailure } from "@/utils/log";
 
 export function NewSpaceForm({ state }: { state: NewSpaceState }) {
   const { draft, change, ready } = state;
@@ -42,7 +43,8 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
     event.preventDefault();
     if (!ready || busy) return;
     setBusy(true);
-    state.create().catch(() => {
+    state.create().catch((error) => {
+      logFailure(error);
       setFailed(true);
       setBusy(false);
     });

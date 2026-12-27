@@ -9,6 +9,7 @@ import { type Channel, follow, hasApp, type UpdateInfo, updates } from "@/ipc";
 import type { PaneProps } from "@/pages/settings/pane";
 import { updateChannels } from "@/state/settings";
 import { strings } from "@/strings";
+import { logFailureThen } from "@/utils/log";
 
 export function UpdateGroup({ settings: { values, ready, update } }: Pick<PaneProps, "settings">) {
   const [info, setInfo] = useState<UpdateInfo | null>();
@@ -16,7 +17,7 @@ export function UpdateGroup({ settings: { values, ready, update } }: Pick<PanePr
   useEffect(() => {
     if (!hasApp) return;
     return follow(
-      () => updates.info().catch(() => null),
+      () => updates.info().catch(logFailureThen(() => null)),
       updates.onInfoChanged,
       (next) => {
         setFailed(false);
@@ -62,7 +63,7 @@ function UpdateRow({
   const run = () => {
     if (!action) return;
     setFailed(false);
-    action().catch(() => setFailed(true));
+    action().catch(logFailureThen(() => setFailed(true)));
   };
   return (
     <Row

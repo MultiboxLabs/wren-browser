@@ -7,6 +7,7 @@
 
 import { useSyncExternalStore } from "react";
 import { hasApp, type UpdateShown, updates } from "@/ipc";
+import { logFailure } from "@/utils/log";
 import { useSettings } from "./settings";
 
 export type Update = UpdateShown & {
@@ -45,10 +46,9 @@ const subscribe = (listener: () => void) => {
 if (hasApp) {
   updates.onChanged(set);
   updates.onOpen(() => set({ asked: true }));
-  void updates.state().then(
-    ({ sweep, ...now }) => set({ ...now, swept: sweep ? shown.swept + 1 : shown.swept }),
-    () => {}
-  );
+  void updates
+    .state()
+    .then(({ sweep, ...now }) => set({ ...now, swept: sweep ? shown.swept + 1 : shown.swept }), logFailure);
 }
 
 export function useUpdate(): Update {

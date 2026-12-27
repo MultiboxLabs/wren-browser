@@ -16,6 +16,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Dialog as Radix } from "radix-ui";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { strings } from "@/strings";
+import { logFailure } from "@/utils/log";
 import { answerOf } from "./answer-keys";
 import { Button } from "./button";
 import { useDialogTurn } from "./dialog-turn";
@@ -32,8 +33,8 @@ export type DialogAction = {
   label: string;
   /**
    * What it does. The dialog closes once it is done: at once, or when the
-   * promise it returns resolves. One that rejects keeps the dialog open,
-   * to show why.
+   * promise it returns resolves. One that rejects is logged, and keeps
+   * the dialog open, to show why.
    */
   onPress: () => void | Promise<unknown>;
   disabled?: boolean;
@@ -159,7 +160,8 @@ function Card({
         clearTimeout(timer);
         onOpenChange(false);
       },
-      () => {
+      (error) => {
+        logFailure(error);
         clearTimeout(timer);
         setPending(false);
         setSlow(false);

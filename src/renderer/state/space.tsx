@@ -33,6 +33,7 @@ import {
   type WindowSpace
 } from "@/ipc";
 import { strings } from "@/strings";
+import { logFailureThen } from "@/utils/log";
 import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme/theme";
 import { useProfiles, useSpaces } from "./library";
 import { NO_PROFILE_COLOR, type NewSpaceState, type SpaceDraft, useNewSpace } from "./new-space";
@@ -291,7 +292,7 @@ export function SpaceProvider({
   };
   // A switch that fails leaves the content where it was.
   const showNow = (id: number) => {
-    if (hasApp) appWindow.showSpace(id).catch(slide.settle);
+    if (hasApp) appWindow.showSpace(id).catch(logFailureThen(slide.settle));
   };
   // While the content moves, the window's space may be chosen again, to go
   // back to it.

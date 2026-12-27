@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { appWindow, follow, hasApp, type WindowMiniWren } from "@/ipc";
-import { logFailure } from "@/utils/log";
+import { logFailure, logFailureThen } from "@/utils/log";
 import { cssColor } from "@/utils/theme/color";
 import { neutralSpace, type Space, themeKey } from "./space";
 
@@ -38,7 +38,11 @@ export function useWindowActive() {
 export function useWindowMiniWren() {
   const [miniWren, setMiniWren] = useState<WindowMiniWren | null | undefined>(hasApp ? undefined : null);
   useEffect(() => {
-    if (hasApp) appWindow.miniWren().then(setMiniWren, () => setMiniWren(null));
+    if (hasApp)
+      appWindow.miniWren().then(
+        setMiniWren,
+        logFailureThen(() => setMiniWren(null))
+      );
   }, []);
   return miniWren;
 }
@@ -140,7 +144,11 @@ export function useSystemWindowTheme() {
   useEffect(() => {
     if (!hasApp) return;
     // A failed colour lookup must not leave the window waiting to open.
-    return follow(() => appWindow.accentColour().catch(() => SYSTEM_BLUE), appWindow.onAccentColour, setAccent);
+    return follow(
+      () => appWindow.accentColour().catch(logFailureThen(() => SYSTEM_BLUE)),
+      appWindow.onAccentColour,
+      setAccent
+    );
   }, []);
   useLayoutEffect(() => {
     if (!accent) return;

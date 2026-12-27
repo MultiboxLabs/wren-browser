@@ -11,8 +11,8 @@
 
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { appWindow, hasApp, omnibox, type OmniboxTarget } from "@/ipc";
-import type { OmniboxPlace } from "./omnibox";
 import { logFailure } from "@/utils/log";
+import type { OmniboxPlace } from "./omnibox";
 
 export type ShownOmnibox = {
   target: OmniboxTarget;
@@ -61,10 +61,7 @@ export function useShownOmnibox(address: RefObject<HTMLElement | null> | null, h
     const open = () => setShown({ target, place, key });
     if (!unready) return open();
     // Unless another opening came in the meantime.
-    omnibox.prepare().then(
-      () => opened.current === key && open(),
-      () => {}
-    );
+    omnibox.prepare().then(() => opened.current === key && open(), logFailure);
   };
   useEffect(() => (hasApp ? omnibox.onShow(({ target, toggles }) => show(target, toggles)) : undefined), []);
   useEffect(() => (hasApp ? omnibox.onHide(() => latest.current && hide()) : undefined), []);
@@ -100,9 +97,6 @@ export function useOpenWithoutActiveTab(shown: OmniboxState, ready: boolean) {
   useEffect(() => {
     if (!hasApp || !ready || decided.current) return;
     decided.current = true;
-    appWindow.hasActiveTab().then(
-      (has) => has || shown.toggle("new-tab"),
-      () => {}
-    );
+    appWindow.hasActiveTab().then((has) => has || shown.toggle("new-tab"), logFailure);
   }, [ready]);
 }

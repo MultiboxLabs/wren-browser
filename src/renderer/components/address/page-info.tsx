@@ -264,15 +264,12 @@ function PageInfo({
               onClick={(event) => {
                 const button = event.currentTarget;
                 const box = button.getBoundingClientRect();
-                site.menu(box.left + 6, box.bottom + 4).then(
-                  (chosen) => {
-                    // The native menu gives focus back as if by the
-                    // keyboard, which would ring the button.
-                    button.blur();
-                    if (chosen) onClose();
-                  },
-                  () => {}
-                );
+                site.menu(box.left + 6, box.bottom + 4).then((chosen) => {
+                  // The native menu gives focus back as if by the
+                  // keyboard, which would ring the button.
+                  button.blur();
+                  if (chosen) onClose();
+                }, logFailure);
               }}
             />
           </div>
@@ -328,12 +325,7 @@ function CopyLinkTile({ disabled, onCopied }: { disabled: boolean; onCopied: () 
       iconSize={17}
       label={copied ? strings.pageInfo.popover.copied : strings.pageInfo.popover.copyLink}
       disabled={disabled}
-      onClick={() =>
-        browser.copyLink().then(
-          () => setCopied(true),
-          () => {}
-        )
-      }
+      onClick={() => browser.copyLink().then(() => setCopied(true), logFailure)}
     />
   );
 }
@@ -410,7 +402,7 @@ function PermissionRow({ permission }: { permission: SitePermission }) {
         site.permissionMenu(permission.id, box.left + 6, box.bottom + 4).then(
           // As the More menu's: no ring from the focus it gives back.
           () => row.blur(),
-          () => {}
+          logFailure
         );
       }}
       className="flex h-10 items-center gap-2.5 rounded-tile p-1.5 text-left"

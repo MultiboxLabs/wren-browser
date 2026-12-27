@@ -9,6 +9,7 @@
 // `{ wren: "disconnected" }`; pending calls reject, the cached port clears,
 // and active listeners or the next call reconnect automatically.
 
+import { logFailure } from "@/utils/log";
 import type { Link } from "./link";
 
 /**
@@ -48,7 +49,7 @@ export function relayed({ timeoutMs = CONNECT_TIMEOUT, target = window }: Relaye
     const error = new Error("Wren Components disconnected.");
     for (const call of pending.values()) call.reject(error);
     pending.clear();
-    if (hasListeners()) void connect().catch(() => {});
+    if (hasListeners()) void connect().catch(logFailure);
   };
 
   const receive = (source: MessagePort, message: Message) => {
@@ -102,7 +103,7 @@ export function relayed({ timeoutMs = CONNECT_TIMEOUT, target = window }: Relaye
       });
     },
     on<Value>(event: string, listener: (value: Value) => void) {
-      void connect().catch(() => {});
+      void connect().catch(logFailure);
       const set = listeners.get(event) ?? new Set();
       listeners.set(event, set);
       const each = listener as (value: unknown) => void;
