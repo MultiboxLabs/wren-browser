@@ -1,6 +1,6 @@
 // Each setting has a row of its own, with its value in JSON. A missing
 // or unreadable value takes the setting's default, except whether usage data
-// is shared, which is off unless the user's choice is known (`shares_usage`).
+// is shared, which is off unless the user's choice is known (`knows_usage_choice`).
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -17,126 +17,130 @@ use crate::app::channel::Channel;
 // under another name, a choice already made would be lost.
 const AUTO_HIDE_TOP_BAR: &str = "windowsAutoHideTopbar";
 
+const LAYOUT_MODE: &str = "layoutMode";
 const SHARE_USAGE_DATA: &str = "shareUsageData";
 
-/// Every setting, as the page has them.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct Settings {
-    pub archive_after: ArchiveAfter,
+/// Declares the settings, each once, with its type, its default and the row it
+/// is in: `Settings`, `SettingsChange`, and how both are read and written.
+macro_rules! settings {
+    ($(
+        $(#[doc = $doc:literal])*
+        $name:ident: $type:ty = $default:expr, in $row:expr;
+    )*) => {
+        /// Every setting, as the page has them.
+        #[derive(Clone, Copy, Debug, PartialEq, Serialize, TS)]
+        #[serde(rename_all = "camelCase")]
+        pub struct Settings {
+            $(
+                $(#[doc = $doc])*
+                pub $name: $type,
+            )*
+            /// The installed build's channel, independent of the updates the
+            /// user wants. It is no setting, and has no row.
+            pub channel: Channel,
+        }
+
+        impl Default for Settings {
+            fn default() -> Self {
+                Settings {
+                    $($name: $default,)*
+                    channel: Channel::current(),
+                }
+            }
+        }
+
+        impl Settings {
+            // Each from its row, or its default.
+            fn from_rows(rows: &HashMap<String, String>) -> Settings {
+                let defaults = Settings::default();
+                Settings {
+                    $($name: read(rows, $row).unwrap_or(defaults.$name),)*
+                    channel: defaults.channel,
+                }
+            }
+        }
+
+        /// What a change sets; each it leaves out stays as it is.
+        #[derive(Clone, Copy, Debug, Default, Deserialize, TS)]
+        #[serde(rename_all = "camelCase")]
+        #[ts(optional_fields)]
+        pub struct SettingsChange {
+            $(pub $name: Option<$type>,)*
+        }
+
+        impl SettingsChange {
+            fn write(&self, conn: &rusqlite::Connection) -> Result<(), String> {
+                $(
+                    if let Some(value) = &self.$name {
+                        set(conn, $row, value)?;
+                    }
+                )*
+                Ok(())
+            }
+        }
+    };
+}
+
+settings! {
+    archive_after: ArchiveAfter = ArchiveAfter::default(), in "archiveAfter";
     /// The user closed the box that shows where favourites go while there
     /// are none.
-    pub favorites_tip_dismissed: bool,
+    favorites_tip_dismissed: bool = false, in "favoritesTipDismissed";
     /// How many favourites the sidebar puts in a row
     /// (components/sidebar/favorites.tsx).
-    pub favorites_per_row: FavoritesPerRow,
+    favorites_per_row: FavoritesPerRow = FavoritesPerRow::default(), in "favoritesPerRow";
     /// The user closed the card under the Library's list that offers to
     /// make Wren the default browser.
-    pub default_browser_card_dismissed: bool,
+    default_browser_card_dismissed: bool = false, in "defaultBrowserCardDismissed";
     /// New versions of Wren download by themselves, to install as it
     /// restarts or quits.
-    pub automatic_updates: bool,
+    automatic_updates: bool = true, in "automaticUpdates";
     /// Wren takes beta versions too. On by default in a Beta build.
-    pub beta_updates: bool,
-    /// The installed build's channel, independent of the updates the user wants.
-    pub channel: Channel,
+    beta_updates: bool = Channel::current() == Channel::Beta, in "betaUpdates";
     /// Wren sends which of its features are used, and its crashes
     /// (analytics/).
-    pub share_usage_data: bool,
+    share_usage_data: bool = true, in SHARE_USAGE_DATA;
     /// The ad blocker starts on in a profile made from now on; each
     /// profile's is the user's to turn on or off after
     /// (extensions/ad_block.rs).
-    pub block_ads_in_new_profiles: bool,
+    block_ads_in_new_profiles: bool = true, in "blockAdsInNewProfiles";
     /// Chromium's password manager is on in every profile; off, it saves,
     /// fills and suggests no password (profiles/filling.rs).
-    pub password_manager: bool,
+    password_manager: bool = true, in "passwordManager";
     /// Chromium's autofill is on in every profile; off, it saves, fills and
     /// suggests no address, payment method or value typed before
     /// (profiles/filling.rs).
-    pub autofill: bool,
+    autofill: bool = true, in "autofill";
     /// How a browser window is laid out. In a stack, it has no sidebar, and
     /// has a top bar (pages/ui/browser-window.tsx).
-    pub layout_mode: LayoutMode,
+    layout_mode: LayoutMode = LayoutMode::default(), in LAYOUT_MODE;
     /// A gap is left round the page, between it and the window's edges; off,
     /// the page fills the window (pages/ui/view-area.tsx).
-    pub window_margins: bool,
+    window_margins: bool = true, in "windowMargins";
     /// The window's top bar hides until its top edge is pointed at, and its
     /// buttons but the window's own are in the sidebar (state/window-buttons.ts).
     /// Settings shows it only where the window has that bar: in a stack, and
     /// on Windows.
-    pub auto_hide_top_bar: bool,
+    auto_hide_top_bar: bool = false, in AUTO_HIDE_TOP_BAR;
     /// How much rounder, in CSS pixels, the window's corners are than Wren
     /// expects on this platform, or less round below 0. The page's corners
     /// follow it (state/window-corner.ts).
-    pub window_radius_offset: i8,
+    window_radius_offset: i8 = 0, in "windowRadiusOffset";
     /// Where the page's address shows: atop the sidebar, or atop the page,
     /// in its card (components/tab-view/tab-slot.tsx). In a stack it is always
     /// atop the page (state/address-bar.ts).
-    pub address_bar: AddressBar,
+    address_bar: AddressBar = AddressBar::default(), in "addressBar";
     /// The address bar atop the page takes the colour along the page's top
     /// (tabs/top_colour.rs); off, it has the space's light or dark look.
-    pub match_page_colour: bool,
+    match_page_colour: bool = true, in "matchPageColour";
     /// Wren asks before tabs go to another profile's space, where they are
     /// made again without their history (sidebar/items/crossing.rs).
-    pub ask_before_profile_move: bool,
+    ask_before_profile_move: bool = true, in "askBeforeProfileMove";
     /// A video being watched plays in Picture in Picture while its page is out
     /// of sight (tabs/auto_pip.rs).
-    pub auto_picture_in_picture: bool,
+    auto_picture_in_picture: bool = true, in "autoPictureInPicture";
     /// Where a link from another app opens (windows/open_urls.rs).
-    pub links_from_apps: LinksFromApps,
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Settings {
-            archive_after: ArchiveAfter::default(),
-            favorites_tip_dismissed: false,
-            favorites_per_row: FavoritesPerRow::default(),
-            default_browser_card_dismissed: false,
-            automatic_updates: true,
-            beta_updates: Channel::current() == Channel::Beta,
-            channel: Channel::current(),
-            share_usage_data: true,
-            block_ads_in_new_profiles: true,
-            password_manager: true,
-            autofill: true,
-            layout_mode: LayoutMode::default(),
-            window_margins: true,
-            auto_hide_top_bar: false,
-            window_radius_offset: 0,
-            address_bar: AddressBar::default(),
-            match_page_colour: true,
-            ask_before_profile_move: true,
-            auto_picture_in_picture: true,
-            links_from_apps: LinksFromApps::default(),
-        }
-    }
-}
-
-/// What a change sets; each it leaves out stays as it is.
-#[derive(Clone, Copy, Debug, Default, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(optional_fields)]
-pub struct SettingsChange {
-    pub archive_after: Option<ArchiveAfter>,
-    pub favorites_tip_dismissed: Option<bool>,
-    pub favorites_per_row: Option<FavoritesPerRow>,
-    pub default_browser_card_dismissed: Option<bool>,
-    pub automatic_updates: Option<bool>,
-    pub beta_updates: Option<bool>,
-    pub share_usage_data: Option<bool>,
-    pub block_ads_in_new_profiles: Option<bool>,
-    pub password_manager: Option<bool>,
-    pub autofill: Option<bool>,
-    pub layout_mode: Option<LayoutMode>,
-    pub window_margins: Option<bool>,
-    pub auto_hide_top_bar: Option<bool>,
-    pub window_radius_offset: Option<i8>,
-    pub address_bar: Option<AddressBar>,
-    pub match_page_colour: Option<bool>,
-    pub ask_before_profile_move: Option<bool>,
-    pub auto_picture_in_picture: Option<bool>,
-    pub links_from_apps: Option<LinksFromApps>,
+    links_from_apps: LinksFromApps = LinksFromApps::default(), in "linksFromApps";
 }
 
 /// How a browser window is laid out: with its tabs in the sidebar, or as a
@@ -213,7 +217,7 @@ impl ArchiveAfter {
 impl Db {
     /// How browser windows are laid out, without reading every setting.
     pub fn layout_mode(&self) -> LayoutMode {
-        self.setting("layoutMode")
+        self.setting(LAYOUT_MODE)
             .unwrap_or_else(|error| {
                 eprintln!("Wren could not read the layout mode: {error}");
                 None
@@ -226,126 +230,31 @@ impl Db {
             .conn
             .prepare("SELECT key, value FROM settings")
             .map_err(sql)?;
-        let mut rows: HashMap<String, String> = query
+        let rows: HashMap<String, String> = query
             .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
             .and_then(|rows| rows.collect())
             .map_err(sql)?;
-        let defaults = Settings::default();
+        let settings = Settings::from_rows(&rows);
         Ok(Settings {
-            archive_after: take(&mut rows, "archiveAfter", defaults.archive_after),
-            favorites_tip_dismissed: take(
-                &mut rows,
-                "favoritesTipDismissed",
-                defaults.favorites_tip_dismissed,
-            ),
-            favorites_per_row: take(&mut rows, "favoritesPerRow", defaults.favorites_per_row),
-            default_browser_card_dismissed: take(
-                &mut rows,
-                "defaultBrowserCardDismissed",
-                defaults.default_browser_card_dismissed,
-            ),
-            automatic_updates: take(&mut rows, "automaticUpdates", defaults.automatic_updates),
-            beta_updates: take(&mut rows, "betaUpdates", defaults.beta_updates),
-            channel: defaults.channel,
-            share_usage_data: shares_usage(
-                rows.remove(SHARE_USAGE_DATA).as_deref(),
-                self.fell_back(),
-                defaults.share_usage_data,
-            ),
-            block_ads_in_new_profiles: take(
-                &mut rows,
-                "blockAdsInNewProfiles",
-                defaults.block_ads_in_new_profiles,
-            ),
-            password_manager: take(&mut rows, "passwordManager", defaults.password_manager),
-            autofill: take(&mut rows, "autofill", defaults.autofill),
-            layout_mode: take(&mut rows, "layoutMode", defaults.layout_mode),
-            window_margins: take(&mut rows, "windowMargins", defaults.window_margins),
-            auto_hide_top_bar: take(&mut rows, AUTO_HIDE_TOP_BAR, defaults.auto_hide_top_bar),
-            window_radius_offset: take(
-                &mut rows,
-                "windowRadiusOffset",
-                defaults.window_radius_offset,
-            ),
-            address_bar: take(&mut rows, "addressBar", defaults.address_bar),
-            match_page_colour: take(&mut rows, "matchPageColour", defaults.match_page_colour),
-            ask_before_profile_move: take(
-                &mut rows,
-                "askBeforeProfileMove",
-                defaults.ask_before_profile_move,
-            ),
-            auto_picture_in_picture: take(
-                &mut rows,
-                "autoPictureInPicture",
-                defaults.auto_picture_in_picture,
-            ),
-            links_from_apps: take(&mut rows, "linksFromApps", defaults.links_from_apps),
+            share_usage_data: settings.share_usage_data && self.knows_usage_choice(&rows),
+            ..settings
         })
+    }
+
+    // Whether the user's choice to share usage data, or that they made none, can
+    // be told from `rows`. They may have turned it off in a value that doesn't
+    // parse, or in the file an in-memory fallback stands in for.
+    fn knows_usage_choice(&self, rows: &HashMap<String, String>) -> bool {
+        match rows.contains_key(SHARE_USAGE_DATA) {
+            true => read::<bool>(rows, SHARE_USAGE_DATA).is_some(),
+            false => !self.fell_back(),
+        }
     }
 
     /// Sets what `change` has, and answers with every setting as it is now.
     pub fn update_settings(&self, change: SettingsChange) -> Result<Settings, String> {
-        let SettingsChange {
-            archive_after,
-            favorites_tip_dismissed,
-            favorites_per_row,
-            default_browser_card_dismissed,
-            automatic_updates,
-            beta_updates,
-            share_usage_data,
-            block_ads_in_new_profiles,
-            password_manager,
-            autofill,
-            layout_mode,
-            window_margins,
-            auto_hide_top_bar,
-            window_radius_offset,
-            address_bar,
-            match_page_colour,
-            ask_before_profile_move,
-            auto_picture_in_picture,
-            links_from_apps,
-        } = change;
         let transaction = self.conn.unchecked_transaction().map_err(sql)?;
-        set_if(&transaction, "archiveAfter", &archive_after)?;
-        set_if(
-            &transaction,
-            "favoritesTipDismissed",
-            &favorites_tip_dismissed,
-        )?;
-        set_if(&transaction, "favoritesPerRow", &favorites_per_row)?;
-        set_if(
-            &transaction,
-            "defaultBrowserCardDismissed",
-            &default_browser_card_dismissed,
-        )?;
-        set_if(&transaction, "automaticUpdates", &automatic_updates)?;
-        set_if(&transaction, "betaUpdates", &beta_updates)?;
-        set_if(&transaction, SHARE_USAGE_DATA, &share_usage_data)?;
-        set_if(
-            &transaction,
-            "blockAdsInNewProfiles",
-            &block_ads_in_new_profiles,
-        )?;
-        set_if(&transaction, "passwordManager", &password_manager)?;
-        set_if(&transaction, "autofill", &autofill)?;
-        set_if(&transaction, "layoutMode", &layout_mode)?;
-        set_if(&transaction, "windowMargins", &window_margins)?;
-        set_if(&transaction, AUTO_HIDE_TOP_BAR, &auto_hide_top_bar)?;
-        set_if(&transaction, "windowRadiusOffset", &window_radius_offset)?;
-        set_if(&transaction, "addressBar", &address_bar)?;
-        set_if(&transaction, "matchPageColour", &match_page_colour)?;
-        set_if(
-            &transaction,
-            "askBeforeProfileMove",
-            &ask_before_profile_move,
-        )?;
-        set_if(
-            &transaction,
-            "autoPictureInPicture",
-            &auto_picture_in_picture,
-        )?;
-        set_if(&transaction, "linksFromApps", &links_from_apps)?;
+        change.write(&transaction)?;
         transaction.commit().map_err(sql)?;
         self.settings()
     }
@@ -387,32 +296,9 @@ fn parse_setting<T: DeserializeOwned>(key: &str, json: &str) -> Option<T> {
     }
 }
 
-fn take<T: DeserializeOwned>(map: &mut HashMap<String, String>, key: &str, default: T) -> T {
-    map.remove(key)
-        .and_then(|json| parse_setting(key, &json))
-        .unwrap_or(default)
-}
-
-// Whether usage data is shared, from its row's value. The user may have turned
-// it off where that can't be read, in a value that doesn't parse or in the
-// file an in-memory fallback stands in for, so it is off there. Only a row
-// known to be missing takes the default.
-fn shares_usage(saved: Option<&str>, fell_back: bool, default: bool) -> bool {
-    match saved {
-        Some(json) => parse_setting(SHARE_USAGE_DATA, json).unwrap_or(false),
-        None => default && !fell_back,
-    }
-}
-
-fn set_if<T: Serialize>(
-    conn: &rusqlite::Connection,
-    key: &str,
-    value: &Option<T>,
-) -> Result<(), String> {
-    match value {
-        Some(value) => set(conn, key, value),
-        None => Ok(()),
-    }
+// The value of `row`, or none if it was never set or can't be read.
+fn read<T: DeserializeOwned>(rows: &HashMap<String, String>, row: &str) -> Option<T> {
+    parse_setting(row, rows.get(row)?)
 }
 
 // A setting's value in `conn`, or none if it was never set or can't be read.

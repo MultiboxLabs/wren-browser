@@ -792,8 +792,6 @@ export type Settings = {
   automaticUpdates: boolean;
   /** Wren takes beta versions too. On by default in a Beta build. */
   betaUpdates: boolean;
-  /** The installed build's channel, independent of the updates the user wants. */
-  channel: Channel;
   /**
    * Wren sends which of its features are used, and its crashes
    * (analytics/).
@@ -862,6 +860,11 @@ export type Settings = {
   autoPictureInPicture: boolean;
   /** Where a link from another app opens (windows/open_urls.rs). */
   linksFromApps: LinksFromApps;
+  /**
+   * The installed build's channel, independent of the updates the
+   * user wants. It is no setting, and has no row.
+   */
+  channel: Channel;
 };
 
 /** What a change sets; each it leaves out stays as it is. */
