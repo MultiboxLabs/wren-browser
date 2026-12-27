@@ -4,7 +4,7 @@
 
 use serde::Serialize;
 use ts_rs::TS;
-use wren::{Error, TabGroup, TabGroupColor};
+use wren::{Browser, BrowserTab, Error, MainThread, TabGroup, TabGroupColor};
 
 use crate::app::strings;
 
@@ -107,11 +107,61 @@ pub fn name(group: TabGroup) -> String {
     }
 }
 
+/// Puts `tabs` in a new group, which is named "Group 1", "Group 2" and so on
+/// and takes the colour the Browser's groups use least, so it is never left
+/// untitled and grey.
+pub fn new_group(
+    mt: MainThread,
+    browser: &Browser,
+    tabs: &[BrowserTab],
+) -> Result<TabGroup, Error> {
+    let groups = browser.tabs().map(|tabs| tabs.groups).unwrap_or_default();
+    let used: Vec<_> = groups.iter().map(|group| group.color).collect();
+    let titles: Vec<_> = groups.into_iter().map(|group| group.title).collect();
+    let number = next_group_number(&titles);
+    let group = BrowserTab::group(mt, tabs)?;
+    group.set_visuals(
+        &strings::sidebar::groups::numbered(number),
+        least_used_color(&used),
+        false,
+    )?;
+    Ok(group)
+}
+
+/// The group an ID from a page names, if it is `browser`'s.
+pub fn group(mt: MainThread, browser: &Browser, id: &str) -> Option<TabGroup> {
+    TabGroup::parse(mt, id).filter(|group| group.browser().as_ref() == Some(browser))
+}
+
+/// The tabs of `group`, in their order.
+pub fn in_group(browser: &Browser, group: TabGroup) -> Vec<BrowserTab> {
+    super::all(browser)
+        .into_iter()
+        .filter(|tab| tab.state().is_ok_and(|state| state.group == Some(group)))
+        .collect()
+}
+
+fn next_group_number(titles: &[String]) -> usize {
+    (1..)
+        .find(|number| !titles.contains(&strings::sidebar::groups::numbered(number)))
+        .unwrap_or(1)
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashSet;
 
     use super::*;
+
+    #[test]
+    fn next_group_number_picks_lowest_unused_positive_number() {
+        assert_eq!(next_group_number(&[]), 1);
+        assert_eq!(next_group_number(&["Work".into()]), 1);
+        let one = strings::sidebar::groups::numbered(1);
+        let three = strings::sidebar::groups::numbered(3);
+        assert_eq!(next_group_number(std::slice::from_ref(&one)), 2);
+        assert_eq!(next_group_number(&[one, three]), 2);
+    }
 
     #[test]
     fn least_used_color_picks_first_minimum_in_menu_order() {

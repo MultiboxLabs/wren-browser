@@ -52,14 +52,61 @@ pub fn close_then(
     }
 }
 
-/// Closes `tab` as the user asked from `from` (`tabs::close`).
+/// Whether closing `tab` may show its page's "Leave site?" prompt, where the
+/// user can keep the tab. Otherwise a tab asked to close does close.
+pub fn may_ask_before_close(tab: BrowserTab) -> bool {
+    tab.state().is_ok_and(|state| state.may_ask_before_close)
+}
+
+/// Closes `tabs` and the peek in front of each without recording analytics.
+/// When they are all the Browser has, a placeholder stands in for them so the
+/// Browser stays (`placeholder`).
+pub fn close_uncounted(state: &State, browser: &Browser, tabs: &[BrowserTab]) -> Result<(), Error> {
+    let tabs = with_peeks(state, tabs);
+    super::placeholder::stand_in(state, browser, &tabs)?;
+    for tab in tabs {
+        tab.close()?;
+    }
+    Ok(())
+}
+
+/// `tabs`, then the peek in front of each that has one (roles.rs): what
+/// closes when the person closes `tabs`, as a peek has no row of its own to
+/// be closed from. A peek whose tab behind closes some other way, such as
+/// its page closing itself, becomes a tab of the list instead (peeks/).
+pub fn with_peeks(state: &State, tabs: &[BrowserTab]) -> Vec<BrowserTab> {
+    let peeks = tabs
+        .iter()
+        .filter_map(|tab| super::roles::peek_of(state, *tab));
+    tabs.iter().copied().chain(peeks).collect()
+}
+
+/// Clears the list: closes its tabs but the active one, or the active one
+/// when it is the only one. The placeholder stays, and so do the pins'
+/// tabs, as neither is the list's.
+pub fn clear(state: &State, browser: &Browser) -> Result<(), Error> {
+    let active = browser.active_tab();
+    let tabs = super::listed(state, browser);
+    let others: Vec<_> = tabs
+        .iter()
+        .copied()
+        .filter(|tab| Some(*tab) != active)
+        .collect();
+    close_uncounted(
+        state,
+        browser,
+        if others.is_empty() { &tabs } else { &others },
+    )
+}
+
+/// Closes `tab` as the user asked from `from` (`close_uncounted` + analytics).
 pub fn close(
     state: &State,
     browser: &Browser,
     tab: BrowserTab,
     from: TabFrom,
 ) -> Result<(), Error> {
-    super::close(state, browser, &[tab])?;
+    close_uncounted(state, browser, &[tab])?;
     state.tabs.closes.0.borrow_mut().insert(tab, from);
     Ok(())
 }
@@ -86,7 +133,7 @@ pub fn close_together_then(
     from: TabFrom,
     gone: impl FnOnce() + 'static,
 ) -> Result<(), Error> {
-    let closing = super::with_peeks(state, tabs);
+    let closing = with_peeks(state, tabs);
     super::placeholder::stand_in(state, browser, &closing)?;
     {
         let mut asked = state.tabs.closes.0.borrow_mut();

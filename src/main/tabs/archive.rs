@@ -46,7 +46,7 @@ pub fn archive_due(state: &State) {
             if due.is_empty() {
                 continue;
             }
-            match super::close(state, &browser, &due) {
+            match super::closes::close_uncounted(state, &browser, &due) {
                 Ok(()) => count += due.len(),
                 Err(error) => eprintln!("Wren archived no tabs: {error:?}"),
             }

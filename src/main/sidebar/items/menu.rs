@@ -382,12 +382,12 @@ fn on_listed(
         command::CLOSE_OTHERS => {
             let mut others = tabs::listed(state, browser);
             others.retain(|each| !row.contains(each));
-            tabs::close(state, browser, &others)
+            tabs::closes::close_uncounted(state, browser, &others)
         }
         command::CLOSE_BELOW => {
             let all = tabs::listed(state, browser);
             let last = all.iter().rposition(|each| row.contains(each));
-            tabs::close(
+            tabs::closes::close_uncounted(
                 state,
                 browser,
                 last.map_or(&[][..], |last| &all[last + 1..]),
@@ -482,7 +482,7 @@ fn on_group(
                 .and_then(|tab| group.add(&[tab]))
         }
         command::UNGROUP => BrowserTab::ungroup(mt, &members),
-        command::CLOSE_GROUP => tabs::close(state, browser, &members),
+        command::CLOSE_GROUP => tabs::closes::close_uncounted(state, browser, &members),
         _ => match chosen.strip_prefix(command::COLOR) {
             Some(at) => tabs::groups::set_color(group, at),
             None => Ok(()),
@@ -504,7 +504,7 @@ fn on_marked(
     let all: Vec<BrowserTab> = tabs.iter().flat_map(|tab| tabs::with_split(*tab)).collect();
     let done = match chosen {
         command::NEW_GROUP => tabs::new_group(mt, browser, &all).map(drop),
-        command::CLOSE => tabs::close(state, browser, &all),
+        command::CLOSE => tabs::closes::close_uncounted(state, browser, &all),
         _ => match chosen.strip_prefix(command::JOIN_GROUP) {
             Some(id) => match tabs::group(mt, browser, id) {
                 Some(group) => group.add(&all),
