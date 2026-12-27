@@ -65,8 +65,11 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
         }
     }
     for opening in openings {
-        let Some(shown) = open::read_kept(state, opening.pin, |kept| {
-            is_shown(kept, browser, place.as_ref())
+        let Some((shown, expected_sides)) = open::read_kept(state, opening.pin, |kept| {
+            (
+                is_shown(kept, browser, place.as_ref()),
+                kept.pages.len().max(1),
+            )
         }) else {
             continue;
         };
@@ -82,9 +85,9 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
             .iter()
             .map(|tab| tab.filter(|tab| pinned.contains(tab)))
             .collect();
-        let Some(whole) = whole(&found) else {
+        let Some(whole) = whole(&found, expected_sides) else {
             changed = true;
-            end_broken(state, &opening, &found);
+            end_broken(state, &opening, &found, expected_sides);
             continue;
         };
         for (side, tab) in whole.iter().enumerate() {
@@ -146,9 +149,12 @@ fn is_open_elsewhere(state: &State, browser: &Browser, pin: PinId) -> bool {
         })
 }
 
-// A pin's tabs, if they are all open and pinned, and a split pin's two are
-// still one split.
-fn whole(found: &[Option<BrowserTab>]) -> Option<Vec<BrowserTab>> {
+// A pin's tabs, if they match `expected_sides`, are all open and pinned, and
+// a split pin's two are still one split.
+fn whole(found: &[Option<BrowserTab>], expected_sides: usize) -> Option<Vec<BrowserTab>> {
+    if found.len() != expected_sides {
+        return None;
+    }
     match found {
         [Some(tab)] => Some(vec![*tab]),
         [Some(first), Some(second)] => {
@@ -163,11 +169,16 @@ fn whole(found: &[Option<BrowserTab>]) -> Option<Vec<BrowserTab>> {
 // open and pinned. A split pin with a tab left keeps that one, unless its
 // tabs are closing: then it waits for the one left to go too. Otherwise
 // its tabs that are still open are tabs of the list.
-fn end_broken(state: &State, opening: &Opening, found: &[Option<BrowserTab>]) {
+fn end_broken(
+    state: &State,
+    opening: &Opening,
+    found: &[Option<BrowserTab>],
+    expected_sides: usize,
+) {
     let left = found.iter().position(Option::is_some);
-    match (left, found.len()) {
+    match (left, expected_sides) {
         (Some(_), _) if opening.closing => {}
-        (Some(side), 2) => keep_side(state, opening, side, found),
+        (Some(side), 2) if side < 2 => keep_side(state, opening, side),
         _ => {
             for tab in opening.tabs() {
                 roles::release(state, tab);
@@ -177,18 +188,14 @@ fn end_broken(state: &State, opening: &Opening, found: &[Option<BrowserTab>]) {
 }
 
 // A split pin keeps the tab on `side` alone: it becomes a tab pin of that
-// page, and the other tab, if still open, is a tab of the list.
-fn keep_side(state: &State, opening: &Opening, side: usize, found: &[Option<BrowserTab>]) {
-    let Some(tab) = found[side] else { return };
-    if let Err(error) = open::split_to_tab(state, opening.pin, side, tab) {
+// page, and every other side's tab in every Browser is released to the list.
+fn keep_side(state: &State, opening: &Opening, side: usize) {
+    if let Err(error) = open::split_to_tab(state, opening.pin, side) {
         eprintln!("Wren could not keep a split pin's tab: {error}");
         for tab in opening.tabs() {
             roles::release(state, tab);
         }
         return;
-    }
-    for other in opening.tabs().into_iter().filter(|other| *other != tab) {
-        roles::release(state, other);
     }
     crate::ipc::broadcast_pins(state);
 }

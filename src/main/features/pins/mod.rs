@@ -332,17 +332,20 @@ pub fn split_with(
     if tab.state().is_ok_and(|state| state.split.is_some()) {
         unsplit(tab)?;
     }
-    state
-        .db
-        .tab_to_split(id, half.index, pin_layout(half.layout), &page)?;
-    let (first, second) = half.order((tab, page), (own, own_page));
+    let (first, second) = half.order((tab, page.clone()), (own, own_page));
     let sides = vec![first, second];
     // Should the two not make a split, the pin's tabs are no longer whole,
     // and it becomes a tab pin again as it is settled (settle.rs).
-    let split = Some((half.layout, 0.5));
-    let linked = open::link(state, browser, id, sides, split);
+    let linked = open::tab_to_split(
+        state,
+        browser,
+        id,
+        (half.index, &page),
+        sides,
+        (half.layout, 0.5),
+    );
     crate::ipc::broadcast_pins(state);
-    linked.map_err(|error| error.to_string())?;
+    linked?;
     tabs::activate(state, tab).map_err(|error| error.to_string())
 }
 
@@ -363,13 +366,14 @@ pub fn open_in(
         return done(open(state, &browser, &place, id));
     }
     let (inner, window) = (state.clone(), window.id);
+    let requested = place.clone();
     windows::open_browser(state, mt, window, place, move || {
         let opened = inner
             .windows
             .get(window)
-            .and_then(|window| Some((window.browser()?, window.place()?)))
+            .and_then(|window| window.browser_of(&requested))
             .ok_or_else(|| "The window has no Browser.".to_string())
-            .and_then(|(browser, place)| open(&inner, &browser, &place, id));
+            .and_then(|browser| open(&inner, &browser, &requested, id));
         done(opened);
     });
 }
@@ -469,16 +473,19 @@ pub fn open_pin(state: &State, browser: &Browser, id: PinId) -> Option<OpenPin> 
     open_pin_of(state, open::opening_near(state, browser, id)?.1)
 }
 
-// An opening as `open_pins` has it, if it is whole.
+// An opening as `open_pins` has it, if it is whole and matches the pin's kept
+// page count.
 fn open_pin_of(state: &State, opening: open::Opening) -> Option<OpenPin> {
     let tabs = opening.whole()?;
     let away = open::read_kept(state, opening.pin, |kept| {
-        kept.pages
-            .iter()
-            .zip(&tabs)
-            .map(|(page, tab)| is_away(&page.url, &tab.url()))
-            .collect()
-    })?;
+        (kept.pages.len() == tabs.len()).then(|| {
+            kept.pages
+                .iter()
+                .zip(&tabs)
+                .map(|(page, tab)| is_away(&page.url, &tab.url()))
+                .collect()
+        })
+    })??;
     Some(OpenPin {
         pin: opening.pin,
         tabs,

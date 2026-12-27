@@ -316,9 +316,11 @@ pub fn set_active(state: &State, pin: PinId, at: i64) -> Result<(), String> {
     Ok(())
 }
 
-/// Makes a split pin a tab pin of its page on `side`, which `tab` stays
-/// open for.
-pub fn split_to_tab(state: &State, pin: PinId, side: usize, tab: BrowserTab) -> Result<(), String> {
+/// Makes a split pin a tab pin of its page on `side`: writes the database,
+/// updates what `pin` keeps, and updates every claim on `pin` across every
+/// Browser (keeping tabs on `side` as side 0 and releasing tabs on the other
+/// side back to the list).
+pub fn split_to_tab(state: &State, pin: PinId, side: usize) -> Result<(), String> {
     state.db.split_to_tab(pin, side)?;
     keep(state, pin, |kept| {
         if side < kept.pages.len() {
@@ -326,8 +328,64 @@ pub fn split_to_tab(state: &State, pin: PinId, side: usize, tab: BrowserTab) -> 
         }
         kept.split = None;
     });
-    roles::update_claim(state, tab, |claim| claim.side = 0);
+    for (tab, claim) in roles::claims_of(state, pin) {
+        match remap_split_to_tab(claim.side, side) {
+            ClaimAction::Keep(new_side) => {
+                roles::update_claim(state, tab, |claim| claim.side = new_side);
+            }
+            ClaimAction::Release => roles::release(state, tab),
+        }
+    }
     Ok(())
+}
+
+/// Makes tab pin `pin` a split pin by adding `added` (`(side, page)`),
+/// releases stale single-tab claims on `pin` in other Browsers so settling
+/// them cannot undo the split, and links `sides` in `browser` as a split of
+/// `split` (`(layout, ratio)`).
+pub fn tab_to_split(
+    state: &State,
+    browser: &Browser,
+    pin: PinId,
+    added: (usize, &PinPage),
+    sides: Vec<(BrowserTab, PinPage)>,
+    split: (SplitLayout, f64),
+) -> Result<(), String> {
+    let (added_side, added_page) = added;
+    let (layout, ratio) = split;
+    state
+        .db
+        .tab_to_split(pin, added_side, pin_layout(layout), added_page)?;
+    let new_tabs: Vec<BrowserTab> = sides.iter().map(|(tab, _)| *tab).collect();
+    for (tab, _) in roles::claims_of(state, pin) {
+        if should_release_on_tab_to_split(&tab, &new_tabs) {
+            roles::release(state, tab);
+        }
+    }
+    link(state, browser, pin, sides, Some((layout, ratio))).map_err(|error| error.to_string())
+}
+
+// What happens to an existing tab's claim on a pin when the pin's shape changes.
+#[derive(Debug, PartialEq, Eq)]
+enum ClaimAction {
+    Keep(usize),
+    Release,
+}
+
+// How a claim on `claim_side` updates when a split pin becomes a tab pin
+// keeping `kept_side`.
+fn remap_split_to_tab(claim_side: usize, kept_side: usize) -> ClaimAction {
+    if claim_side == kept_side {
+        ClaimAction::Keep(0)
+    } else {
+        ClaimAction::Release
+    }
+}
+
+// Whether an existing claim on `tab` should be released when a tab pin becomes
+// a split pin on `new_sides` in another Browser.
+fn should_release_on_tab_to_split<T: PartialEq>(tab: &T, new_sides: &[T]) -> bool {
+    !new_sides.contains(tab)
 }
 
 #[cfg(test)]
@@ -362,5 +420,49 @@ mod tests {
         };
         assert!(missing.tabs().is_empty());
         assert!(missing.whole().is_none());
+    }
+
+    #[test]
+    fn remap_split_to_tab_keeps_surviving_side_as_zero_and_releases_other() {
+        // Two windows each holding sides 0 and 1: keeping side 0 leaves side 0
+        // at 0 and releases side 1 everywhere.
+        let claims = [(10, 0), (11, 1), (20, 0), (21, 1)];
+        let actions: Vec<_> = claims
+            .into_iter()
+            .map(|(tab, side)| (tab, remap_split_to_tab(side, 0)))
+            .collect();
+        assert_eq!(
+            actions,
+            vec![
+                (10, ClaimAction::Keep(0)),
+                (11, ClaimAction::Release),
+                (20, ClaimAction::Keep(0)),
+                (21, ClaimAction::Release),
+            ]
+        );
+
+        // Keeping side 1 remaps side 1 to side 0 and releases side 0 everywhere.
+        let actions: Vec<_> = claims
+            .into_iter()
+            .map(|(tab, side)| (tab, remap_split_to_tab(side, 1)))
+            .collect();
+        assert_eq!(
+            actions,
+            vec![
+                (10, ClaimAction::Release),
+                (11, ClaimAction::Keep(0)),
+                (20, ClaimAction::Release),
+                (21, ClaimAction::Keep(0)),
+            ]
+        );
+    }
+
+    #[test]
+    fn tab_to_split_releases_other_windows_single_tab_claims() {
+        let new_split = [10, 11];
+        assert!(!should_release_on_tab_to_split(&10, &new_split));
+        assert!(!should_release_on_tab_to_split(&11, &new_split));
+        assert!(should_release_on_tab_to_split(&20, &new_split));
+        assert!(should_release_on_tab_to_split(&30, &new_split));
     }
 }
