@@ -258,7 +258,9 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             return windows::mini_wren::open_empty(state, mt);
         }
         AppCommand::Fixed(FixedCommand::ToggleAddressBar) => {
-            let _ = settings::toggle_address_bar(state, mt);
+            if let Err(error) = settings::toggle_address_bar(state, mt) {
+                eprintln!("Wren could not move the address bar: {error}");
+            }
             return;
         }
         AppCommand::Fixed(FixedCommand::CloseTab | FixedCommand::CloseWindow)
@@ -299,8 +301,10 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             return;
         }
         AppCommand::Fixed(FixedCommand::CopyUrl) => {
-            if let Some(browser) = target.and_then(|window| window.browser()) {
-                let _ = tabs::copy_url(&browser);
+            if let Some(browser) = target.and_then(|window| window.browser())
+                && let Err(error) = tabs::copy_url(&browser)
+            {
+                eprintln!("Wren could not copy the address: {error}");
             }
             return;
         }
@@ -410,8 +414,10 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             } else {
                 1
             };
-            if let (Some(tab), Some(place)) = (browser.active_tab(), window.place_of(&browser)) {
-                let _ = tabs::move_by(state, mt, &place, &browser, tab, by);
+            if let (Some(tab), Some(place)) = (browser.active_tab(), window.place_of(&browser))
+                && let Err(error) = tabs::move_by(state, mt, &place, &browser, tab, by)
+            {
+                eprintln!("Wren could not move the tab: {error}");
             }
         }
         AppCommand::Fixed(
@@ -447,8 +453,10 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             }
         }
         AppCommand::Fixed(FixedCommand::DuplicateTab) => {
-            if let Some(tab) = browser.active_tab() {
-                let _ = tabs::duplicate(state, tab);
+            if let Some(tab) = browser.active_tab()
+                && let Err(error) = tabs::duplicate(state, tab)
+            {
+                eprintln!("Wren could not duplicate the tab: {error}");
             }
         }
         AppCommand::Fixed(FixedCommand::SelectNextTab) => {
