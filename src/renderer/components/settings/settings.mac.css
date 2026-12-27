@@ -82,7 +82,6 @@
 /* The switch's knob is white, as the system's is. */
 :root[data-platform="mac"] [data-settings] {
   --switch-knob: white;
-  --switch-knob-on: transparent;
 }
 
 /* A group of rows, and More Settings, each on a capsule. */
