@@ -575,7 +575,9 @@ fn land(
 ) -> Result<Moved, String> {
     let tab = match item {
         Listed::Tab(tab) => tab,
-        Listed::Group(group) => return land_group(state, browser, place, group, target, captured),
+        Listed::Group(group) => {
+            return land_group(state, mt, browser, place, group, target, captured);
+        }
     };
     let now = tab.state().map_err(|error| error.to_string())?;
     let pin = |target, index| {
@@ -621,6 +623,7 @@ fn land(
 // group, or among the pins, where it is kept as a folder of pinned tabs.
 fn land_group(
     state: &State,
+    mt: MainThread,
     browser: &Browser,
     place: &Place,
     group: TabGroup,
@@ -636,7 +639,7 @@ fn land_group(
             Ok(Moved::Placed)
         }
         Target::Pinned { folder, index } => {
-            pins::keep_group(state, browser, place, group, folder, index, captured)?;
+            pins::keep_group(state, mt, browser, place, group, (folder, index), captured)?;
             Ok(Moved::Folder)
         }
         _ => Err(NO_PLACE_FOR_GROUP.into()),

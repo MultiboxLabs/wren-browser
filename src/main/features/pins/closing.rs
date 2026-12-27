@@ -4,8 +4,9 @@
 use super::*;
 
 /// Closes the open pin's tabs in `browser`'s window, and the peek in front
-/// of them, all or none, wherever in it they are, leaving the pin unopened. Each page may ask first, and
-/// if one keeps its tab, every tab stays open and the pin stays as it was.
+/// of them, all or none, wherever in it they are, leaving the pin unopened.
+/// Each page may ask first, and if one keeps its tab, every tab stays open
+/// and the pin stays as it was.
 /// The tabs keep their claims until they have gone (`end_broken` in
 /// settle.rs), marked as closing.
 pub fn close(state: &State, browser: &Browser, id: PinId) -> Result<(), String> {
@@ -150,12 +151,13 @@ pub(super) fn close_where(
     }
 }
 
-// Closes the tabs of a pin that has gone from their Browser, all or none.
-// Until they have closed they are leaving (`Role::Leaving`): no sidebar
-// draws them, as their pin has no row and they are not the list's. One
-// whose page may ask first is a tab of the list at once, to be seen while
-// it asks. If a page keeps its tab, they all stay, as tabs of the list.
-fn let_go(state: &State, browser: &Browser, tabs: Vec<BrowserTab>) {
+// Closes the tabs of a pin that has gone from their Browser, or that could
+// not open on them, all or none. Until they have closed they are leaving
+// (`Role::Leaving`): no sidebar draws them, as they are no pin's and not the
+// list's. One whose page may ask first is a tab of the list at once, to be
+// seen while it asks. If a page keeps its tab, they all stay, as tabs of the
+// list.
+pub(super) fn let_go(state: &State, browser: &Browser, tabs: Vec<BrowserTab>) {
     for tab in &tabs {
         if tabs::may_ask_before_close(*tab) {
             roles::release(state, *tab);

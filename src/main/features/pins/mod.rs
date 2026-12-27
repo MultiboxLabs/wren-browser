@@ -22,7 +22,8 @@ mod open;
 mod settle;
 
 pub use closing::{close, close_many, close_then, delete, delete_many};
-use closing::{close_where, remove};
+use closing::{close_where, let_go, remove};
+use list::{ListedGroup, split_again};
 pub use list::{split_in_list, split_pins, to_list};
 pub use moving::{goes_to_another_profile, move_by, move_pin};
 pub use settle::settle;
@@ -151,6 +152,9 @@ fn pin_tab_quiet(
                 .map_err(|error| error.to_string());
             if let Err(error) = linked {
                 rollback_pin(state, id);
+                if let Err(error) = split_again(first, second, layout, ratio) {
+                    eprintln!("Wren could not split a failed pin's tabs again: {error:?}");
+                }
                 return Err(error);
             }
             Ok(id)
@@ -350,45 +354,47 @@ pub fn set_folder_open(state: &State, id: PinId, open: bool) -> Result<(), Strin
 }
 
 /// Makes `group`, of `browser`'s list, a folder among the pins of the space
-/// of `place`, in `parent` at `index` (None: last), and answers the folder's
-/// ID. The folder takes the group's title, or "New Folder" for an untitled
-/// one, and the group's tabs are pinned into it in their order, a split as
-/// one split pin. The group ends as its last tab is pinned, and its colour
-/// with it, as a folder has none. A folded group makes a folded folder.
-/// Broadcasts pins once after all mutations.
+/// of `place`, at `to`: in a folder, if one is named, and at an index (None:
+/// last). Answers the folder's ID. The folder takes the group's title, or
+/// "New Folder" for an untitled one, and the group's tabs are pinned into it
+/// in their order, a split as one split pin. The group ends as its last tab
+/// is pinned, and its colour with it, as a folder has none. A folded group
+/// makes a folded folder. If a tab can't be pinned, the folder goes, and the
+/// group is as it was (`ListedGroup`). Broadcasts pins once after all
+/// mutations.
 pub fn keep_group(
     state: &State,
+    mt: MainThread,
     browser: &Browser,
     place: &Place,
     group: TabGroup,
-    parent: Option<PinId>,
-    index: Option<usize>,
+    to: (Option<PinId>, Option<usize>),
     captured: &HashMap<BrowserTab, PinPage>,
 ) -> Result<PinId, String> {
+    let (parent, index) = to;
     let to = PinTarget::Space { parent }.resolve(state, place)?;
-    let grouped = tabs::in_group(browser, group);
-    let info = group.info().ok();
-    let folded = info.as_ref().is_some_and(|info| info.collapsed);
-    let name = match info {
-        Some(info) if !info.title.trim().is_empty() => info.title,
-        _ => strings::sidebar::folders::NEW_FOLDER.into(),
+    let before = ListedGroup::read(state, browser, group).map_err(|error| error.to_string())?;
+    let name = match before.info.title.trim() {
+        "" => strings::sidebar::folders::NEW_FOLDER.into(),
+        _ => before.info.title.clone(),
     };
     let folder = state.db.create_pin(&to, index, NewPin::Folder { name })?;
     let inside = PinTarget::Space {
         parent: Some(folder),
     };
     let result = (|| {
-        for tab in grouped {
-            // A split's second tab was pinned with its first.
-            if roles::pin_of(state, tab).is_none() {
-                pin_tab_quiet(state, browser, place, tab, inside, None, captured)?;
-            }
-        }
-        if folded {
+        if before.info.collapsed {
             state.db.set_folder_open(folder, false)?;
+        }
+        for tab in before.rows.iter().filter_map(|row| row.tabs.first()) {
+            pin_tab_quiet(state, browser, place, *tab, inside, None, captured)?;
         }
         Ok(folder)
     })();
+    if result.is_err() {
+        before.restore(state, mt, browser);
+        rollback_pin(state, folder);
+    }
     crate::ipc::broadcast_pins(state);
     result
 }
@@ -421,47 +427,42 @@ fn in_folder(rows: Vec<PinRow>, folder: PinId) -> Option<Vec<PinRow>> {
 /// Opens pin `id` in `browser`, the window's on `place`: selects its tab if
 /// it is open there or in another space of the window, which it moves here
 /// from (`bring`), or else opens it there, in a tab that claims it. A split
-/// pin opens its two pages as a split.
+/// pin opens its two pages as a split. If it can't open whole, the tabs made
+/// for it close, and it stays unopened.
 pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Result<(), String> {
     let pin = pin_for(state, place, id)?;
     if let Some(tab) = bring(state, browser, id, true)? {
         return tabs::activate(state, tab).map_err(|error| error.to_string());
     }
-    match pin.kind {
-        PinKind::Tab(page) => {
-            let tab = browser
-                .add_tab(&page.url, None, true)
-                .map_err(|error| error.to_string())?;
-            open::link(state, browser, id, vec![(tab, page)], None)
-                .map_err(|error| error.to_string())?;
-        }
+    let mut made = Vec::new();
+    let mut add = |url: &str, activate| {
+        let tab = browser.add_tab(url, None, activate)?;
+        made.push(tab);
+        Ok::<_, Error>(tab)
+    };
+    let opened = match pin.kind {
+        PinKind::Tab(page) => add(&page.url, true)
+            .and_then(|tab| open::link(state, browser, id, vec![(tab, page)], None)),
         PinKind::Split {
             first,
             second,
             layout,
             ratio,
-        } => {
-            let one = browser
-                .add_tab(&first.url, None, true)
-                .map_err(|error| error.to_string())?;
-            let two = browser
-                .add_tab(&second.url, None, false)
-                .map_err(|error| error.to_string())?;
-            let split = Some((split_layout(layout), ratio));
-            let sides = vec![(one, first), (two, second)];
-            if let Err(error) = open::link(state, browser, id, sides, split) {
-                let _ = tabs::closes::try_close(
-                    state,
-                    browser,
-                    &[one, two],
-                    tabs::closes::CloseOptions::best_effort(),
-                );
-                return Err(error.to_string());
-            }
-        }
+        } => add(&first.url, true)
+            .and_then(|one| Ok((one, add(&second.url, false)?)))
+            .and_then(|(one, two)| {
+                let split = Some((split_layout(layout), ratio));
+                open::link(state, browser, id, vec![(one, first), (two, second)], split)
+            }),
         PinKind::Folder { .. } => return Err("A folder does not open.".into()),
-    }
-    Ok(())
+    };
+    opened.map_err(|error| {
+        // They give up their claims first, or a split pin that lost one of
+        // its tabs would become a tab pin of the other (settle.rs).
+        let_go(state, browser, made);
+        open::forget_unopened(state);
+        error.to_string()
+    })
 }
 
 /// Whether pin `id` in `place` may become a split with another tab: it must be

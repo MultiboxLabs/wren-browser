@@ -1,5 +1,8 @@
 // Pins to the sidebar's list: a pin's tab, a split's or a folder's tabs
-// taken out of the pins and put in the list, and a split made of pins.
+// taken out of the pins and put in the list, and a split made of pins. A
+// group that could not be kept as a folder goes back to the list here too.
+
+use wren::TabGroupInfo;
 
 use super::*;
 
@@ -65,16 +68,19 @@ pub fn to_list(
             },
             _,
         ) => {
-            let one = tabs::add_at(state, mt, browser, &first.url, index, group, true);
-            let two = tabs::add_at(state, mt, browser, &second.url, index + 1, group, false);
-            let (one, two) = (
-                one.map_err(|error| error.to_string())?,
-                two.map_err(|error| error.to_string())?,
-            );
-            one.split_with(two, split_layout(layout))
-                .and_then(|split| split.set_ratio(ratio, false))
-                .map_err(|error| error.to_string())?;
-            vec![one, two]
+            let mut made = Vec::new();
+            let joined = (|| {
+                let one = tabs::add_at(state, mt, browser, &first.url, index, group, true)?;
+                made.push(one);
+                let two = tabs::add_at(state, mt, browser, &second.url, index + 1, group, false)?;
+                made.push(two);
+                split_again(one, two, split_layout(layout), ratio)
+            })();
+            if let Err(error) = joined {
+                let_go(state, browser, made);
+                return Err(error.to_string());
+            }
+            made
         }
         (PinKind::Folder { .. }, _) => return Err(FOLDER_IS_NO_TAB.into()),
     };
@@ -154,4 +160,116 @@ fn tab_pin_to_list(
         [tab] => Ok(tab),
         _ => Err("The pin did not come to the list as one tab.".into()),
     }
+}
+
+/// A group as it is in the list, read before its tabs are pinned, to put it
+/// back should one of them fail to be (`keep_group`).
+pub(super) struct ListedGroup {
+    group: TabGroup,
+    pub info: TabGroupInfo,
+    pub rows: Vec<ListRow>,
+    // Its first tab's among the listed tabs.
+    index: usize,
+}
+
+/// A row of a group: a tab, or a split's two in their order, with its layout
+/// and ratio.
+pub(super) struct ListRow {
+    pub tabs: Vec<BrowserTab>,
+    split: Option<(SplitLayout, f64)>,
+}
+
+impl ListedGroup {
+    pub fn read(state: &State, browser: &Browser, group: TabGroup) -> Result<ListedGroup, Error> {
+        let mut rows: Vec<ListRow> = Vec::new();
+        for tab in tabs::in_group(browser, group) {
+            // A split's second tab is in the row of its first.
+            if rows.iter().any(|row| row.tabs.contains(&tab)) {
+                continue;
+            }
+            let split = tabs::split_of(tab).and_then(|split| split.state().ok());
+            rows.push(ListRow {
+                tabs: tabs::with_split(tab),
+                split: split.map(|split| (split.layout, split.ratio)),
+            });
+        }
+        let first = rows.first().and_then(|row| row.tabs.first());
+        let index = tabs::listed(state, browser)
+            .iter()
+            .position(|tab| Some(tab) == first)
+            .unwrap_or(0);
+        Ok(ListedGroup {
+            group,
+            info: group.info()?,
+            rows,
+            index,
+        })
+    }
+
+    /// Takes the group's tabs back from the pins, to where they were, in
+    /// their order and splits. A group that ended as its last tab left it is
+    /// made again. A row that can't go back is left in the list.
+    pub fn restore(&self, state: &State, mt: MainThread, browser: &Browser) {
+        let mut home = self.group.browser().is_some().then_some(self.group);
+        let mut at = self.index;
+        for row in &self.rows {
+            let open = row.tabs.iter().copied();
+            let open: Vec<BrowserTab> = open.filter(|tab| tab.browser().is_some()).collect();
+            match self.put_back(state, mt, browser, (&open, row.split), at, home) {
+                Ok(group) => home = group,
+                Err(error) => eprintln!("Wren could not put a tab back in its group: {error:?}"),
+            }
+            at += open.len();
+        }
+    }
+
+    // Puts the `open` tabs of a row that left `home` back in it, at `at` of
+    // the list, or, with none, in the group made again. Answers the group.
+    fn put_back(
+        &self,
+        state: &State,
+        mt: MainThread,
+        browser: &Browser,
+        (open, split): (&[BrowserTab], Option<(SplitLayout, f64)>),
+        at: usize,
+        home: Option<TabGroup>,
+    ) -> Result<Option<TabGroup>, Error> {
+        let Some(&first) = open.first() else {
+            return Ok(home);
+        };
+        if home.is_some() && first.state()?.group == home {
+            return Ok(home);
+        }
+        for tab in open {
+            roles::release(state, *tab);
+        }
+        if let (Some((layout, ratio)), [first, second]) = (split, open) {
+            split_again(*first, *second, layout, ratio)?;
+        }
+        match tabs::split_of(first) {
+            Some(split) => tabs::move_split(state, mt, browser, split, at, home)?,
+            None => tabs::move_tab(state, mt, browser, first, at, home)?,
+        }
+        if home.is_some() {
+            return Ok(home);
+        }
+        let made = BrowserTab::group(mt, open)?;
+        made.set_visuals(&self.info.title, self.info.color, self.info.collapsed)?;
+        Ok(Some(made))
+    }
+}
+
+/// Makes `first` and `second` a split of `layout` and `ratio`, unless they
+/// are in one still.
+pub(super) fn split_again(
+    first: BrowserTab,
+    second: BrowserTab,
+    layout: SplitLayout,
+    ratio: f64,
+) -> Result<(), Error> {
+    let split = tabs::split_of(first);
+    if split.is_some() && split == tabs::split_of(second) {
+        return Ok(());
+    }
+    first.split_with(second, layout)?.set_ratio(ratio, false)
 }

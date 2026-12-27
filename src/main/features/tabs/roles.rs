@@ -39,8 +39,8 @@ pub enum Role {
         behind: BrowserTab,
         from: Option<(i32, i32)>,
     },
-    /// Closing for a pin that has gone from its Browser, and drawn nowhere
-    /// until it has closed. A close that a page refuses ends it
+    /// Closing for a pin that has gone from its Browser, or did not open, and
+    /// drawn nowhere until it has closed. A close that a page refuses ends it
     /// (`let_go` in pins/closing.rs), so it never lasts.
     Leaving,
 }
@@ -229,10 +229,15 @@ pub fn release(state: &State, tab: BrowserTab) {
     state.tabs.roles.release_tab(tab);
 }
 
-/// Makes a pin's tab one that is leaving: it gives up its claim, and stays
-/// pinned until it has closed. Whoever closes it releases it if it stays
-/// open (`let_go` in pins/closing.rs).
+/// Makes a pin's tab, or one made for a pin that did not open, one that is
+/// leaving: it gives up any claim, and is pinned until it has closed. Whoever
+/// closes it releases it if it stays open (`let_go` in pins/closing.rs).
 pub fn leave(state: &State, tab: BrowserTab) {
+    if !expects_pinned(of(state, tab))
+        && let Err(error) = set_pinned(tab, true)
+    {
+        eprintln!("Wren could not pin a leaving tab: {error:?}");
+    }
     set(state, tab, Role::Leaving, String::new());
 }
 
