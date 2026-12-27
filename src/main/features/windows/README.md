@@ -5,7 +5,7 @@ Chromium-hosting windows (`BrowserWindow`, Mini Wren, undocked DevTools), window
 ## Owns
 
 - `Windows` state on `State` (`list.rs`), holding browser windows, undocked DevTools (`devtools.rs`, dropped first), Mini Wren windows (`mini_wren/`), session-restore state and held tabs (`held_tabs.rs`).
-- `BrowserWindow` (`window/mod.rs`) and its per-window opaque state fields from other features (`Told`, `WindowOmnibox`, `WindowInputLocks`, `WindowTopColours`, `PageCounts`), edge hover (`window/hover.rs`) and layout placement (`window/place.rs`, `layout.rs`).
+- `BrowserWindow` (`window/mod.rs`) and its per-window opaque state fields from other features (`Told`, `WindowOmnibox`, `WindowInputLocks`, `TopColours`, `WindowMedia`, `PageCounts`), edge hover (`window/hover.rs`) and layout placement (`window/place.rs`, `layout.rs`).
 - Opening, closing and restoring windows (`open.rs`, `close.rs`, `session.rs`), adopting Chromium-opened Browsers (`browsers.rs`), switching spaces (`switch.rs`), moving tabs across spaces (`move_tabs.rs`) and Chromium window requests (`request.rs`).
 
 ## Does not own

@@ -11,8 +11,6 @@
 //
 // Of its downloads (downloads.rs): the shelf's list and the history, as
 // each was last sent.
-//
-// Of its media (media.rs): the tabs that have any.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -32,8 +30,6 @@ pub struct Told {
     // until it has been told any.
     downloads: RefCell<Option<Vec<downloads::Item>>>,
     history: RefCell<Option<Vec<downloads::Item>>>,
-    /// Of its media: the tabs that have any.
-    pub(super) media: RefCell<HashSet<BrowserTab>>,
 }
 
 impl Told {

@@ -22,6 +22,7 @@ pub mod groups;
 pub mod history;
 pub mod input;
 pub mod list;
+pub mod media;
 pub mod placeholder;
 pub mod previews;
 mod recreate;

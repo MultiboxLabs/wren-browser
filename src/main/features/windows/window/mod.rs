@@ -31,6 +31,7 @@ use wren::{Browser, BrowserTab, BubbleAnchor, Error, RequestedBounds, WindowStat
 use crate::db::SpaceId;
 use crate::features::omnibox::WindowOmnibox;
 use crate::features::tabs::input::{self, InputLock, WindowInputLocks};
+use crate::features::tabs::media::WindowMedia;
 use crate::features::tabs::placeholder;
 use crate::features::tabs::top_colour::TopColours;
 use crate::ipc::Told;
@@ -110,6 +111,8 @@ pub struct BrowserWindow {
     /// The tabs whose page's top colour its page follows
     /// (tabs/top_colour.rs).
     pub top_colours: TopColours,
+    /// Per-window tabs with playable media (tabs/media.rs).
+    pub media: WindowMedia,
     places: RefCell<HashMap<Place, Slot>>,
     // A window on a profile has only that place in front, ever.
     front: RefCell<Front>,
@@ -161,6 +164,7 @@ impl BrowserWindow {
             omnibox: WindowOmnibox::default(),
             input_locks: WindowInputLocks::default(),
             top_colours: TopColours::default(),
+            media: WindowMedia::default(),
             places: RefCell::default(),
             front: RefCell::new(place.map_or(Front::Waiting, Front::Place)),
             framed: Cell::new(framed),

@@ -7,7 +7,7 @@ Tab lifecycle, roles, listed-index moves, groups, splits, Stack rows, closes, hi
 - Opening, duplicating, selecting, reloading, pinning/unpinning, splitting and copying links for tabs (`mod.rs`, `divider.rs`, `back.rs`).
 - Tab role table (`roles.rs::Roles`: `Listed`, `Placeholder`, `Pin`, `Peek`, `Leaving`) and placeholder tab lifecycle (`placeholder.rs`).
 - Listed-tab queries, index conversion and moves (`list.rs::listed`, `at_list`, `move_tab`, `move_by`, `move_split`, `move_group`, `bring_in`).
-- Tab groups (`groups.rs`), tab closes (`closes.rs::try_close`, `try_close_then`, `close_active`, `clear`, `with_peeks`, `may_ask_before_close`), Stack layout rows (`rows.rs`), archiving (`archive.rs`), cross-profile recreation (`recreate.rs`), history (`history.rs`), previews (`previews.rs`), top-edge colour sampling (`top_colour.rs`), auto-PiP (`auto_pip.rs`) and tab input locks (`input.rs`).
+- Tab groups (`groups.rs`), tab closes (`closes.rs::try_close`, `try_close_then`, `close_active`, `clear`, `with_peeks`, `may_ask_before_close`), Stack layout rows (`rows.rs`), archiving (`archive.rs`), cross-profile recreation (`recreate.rs`), history (`history.rs`), previews (`previews.rs`), top-edge colour sampling (`top_colour.rs`), media playback tracking/controls (`media.rs`), auto-PiP (`auto_pip.rs`) and tab input locks (`input.rs`).
 
 ## Does not own
 
