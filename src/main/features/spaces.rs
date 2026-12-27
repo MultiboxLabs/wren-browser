@@ -54,6 +54,22 @@ pub fn is_of(state: &State, space: SpaceId, profile: &Profile) -> bool {
     matches!(state.db.space(space), Ok(Some(row)) if row.profile == profile.id())
 }
 
+/// Whether `space` was deleted. One that can't be read is not taken for
+/// deleted, as its tabs would close.
+pub fn is_gone(state: &State, space: SpaceId) -> bool {
+    found_gone(state.db.space(space))
+}
+
+fn found_gone<T>(found: Result<Option<T>, String>) -> bool {
+    match found {
+        Ok(space) => space.is_none(),
+        Err(error) => {
+            eprintln!("Wren could not tell whether a space is gone: {error}");
+            false
+        }
+    }
+}
+
 /// Notes that `space` is in use now.
 pub fn touch(state: &State, space: SpaceId) {
     if let Err(error) = state.db.touch_space(space) {
@@ -255,6 +271,17 @@ mod tests {
         // After deleting a2, profile "a" picks remaining a1.
         db.delete_space(a2).unwrap();
         assert_eq!(left_in(&db, Some("a")).unwrap(), a1);
+    }
+
+    #[test]
+    fn a_space_that_cannot_be_read_is_not_gone() {
+        let db = test_db();
+        let space = add_space(&db, "a", "A");
+        add_space(&db, "a", "Kept, as the last space can't be deleted");
+        assert!(!found_gone(db.space(space)));
+        db.delete_space(space).unwrap();
+        assert!(found_gone(db.space(space)));
+        assert!(!found_gone::<SpaceRow>(Err("The disk failed.".into())));
     }
 
     #[test]

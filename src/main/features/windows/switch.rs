@@ -116,10 +116,13 @@ fn bring_forward(state: &State, browser: &Browser) {
 /// close with their tabs. A space deleted alone has none left
 /// (`spaces::delete`); a profile's closed with the profile.
 pub fn leave_gone_spaces(state: &State, profile: Option<&str>) {
-    let exists = |space| matches!(state.db.space(space), Ok(Some(_)));
     for window in state.windows.all() {
         let closing = window.is_closing();
-        if !closing && window.space().is_some_and(|current| !exists(current)) {
+        if !closing
+            && window
+                .space()
+                .is_some_and(|current| spaces::is_gone(state, current))
+        {
             let shown =
                 spaces::left(state, profile).and_then(|next| show_space(state, window.id, next));
             if let Err(error) = shown {
@@ -129,7 +132,7 @@ pub fn leave_gone_spaces(state: &State, profile: Option<&str>) {
         let gone = window
             .kept_spaces()
             .into_iter()
-            .filter(|space| !exists(*space));
+            .filter(|space| spaces::is_gone(state, *space));
         for space in gone {
             let place = Place::Space(space);
             // A closing window still needs its open Browsers tracked so
