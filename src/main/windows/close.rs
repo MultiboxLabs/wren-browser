@@ -55,15 +55,7 @@ pub fn close(state: &Rc<State>, mt: MainThread, id: WindowId) {
     let state = Rc::downgrade(state);
     mt.later(move |mt| {
         if let Some(state) = state.upgrade() {
-            if let Some(window) = state.windows.get(id)
-                && window.is_mini_wren()
-            {
-                windows::mini_wren::closed(&state, &window);
-            }
-            state.windows.remove(id);
-            if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
-                mt.quit();
-            }
+            remove(&state, mt, id);
         }
     });
 }
@@ -110,21 +102,12 @@ pub fn browser_closed(state: &Rc<State>, mt: MainThread, browser: &Browser) {
     };
     let place = window.remove(browser);
     if window.is_mini_wren() {
-        windows::mini_wren::closed(state, &window);
-        quit_warning::window_closing(state, window.id);
-        items::forget_crossing(state, window.id);
-        state.windows.remove(window.id);
-        if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
-            mt.quit();
-        }
+        remove(state, mt, window.id);
         return;
     }
     if window.is_closing() {
         if !window.has_browsers() {
-            state.windows.remove(window.id);
-            if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
-                mt.quit();
-            }
+            remove(state, mt, window.id);
         }
         return;
     }
@@ -133,6 +116,24 @@ pub fn browser_closed(state: &Rc<State>, mt: MainThread, browser: &Browser) {
         windows::update_title(state, &window);
     } else if let Some(place) = place {
         ipc::send_no_tabs_for(&window, &place);
+    }
+}
+
+// Removes window `id` through the single cleanup path once its Browsers have
+// closed (or it had none). `windows::forget` stays outside this helper so a
+// sole window on Windows is still kept across quit.
+fn remove(state: &State, mt: MainThread, id: WindowId) {
+    let Some(window) = state.windows.get(id) else {
+        return;
+    };
+    if window.is_mini_wren() {
+        windows::mini_wren::closed(state, &window);
+    }
+    quit_warning::window_closing(state, id);
+    items::forget_crossing(state, id);
+    state.windows.remove(id);
+    if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
+        mt.quit();
     }
 }
 

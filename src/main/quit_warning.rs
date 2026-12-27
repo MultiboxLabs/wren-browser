@@ -57,7 +57,10 @@ pub fn ask(state: &Rc<State>, mt: MainThread, prompt: &QuitPrompt) -> PopoverAns
         }
         return PopoverAnswer::None;
     }
-    let Some(window) = state.windows.last_used(Kind::Any) else {
+    let Some(window) = state
+        .windows
+        .last_used_matching(Kind::Any, |window| !window.is_closing())
+    else {
         return PopoverAnswer::None;
     };
     *state.quit_warning.0.borrow_mut() = Some(Open {
@@ -68,6 +71,9 @@ pub fn ask(state: &Rc<State>, mt: MainThread, prompt: &QuitPrompt) -> PopoverAns
     let id = window.id;
     mt.later(move |mt| {
         let Some(state) = state.upgrade() else { return };
+        if !asks(&state, id) {
+            return;
+        }
         let Some(window) = state.windows.get(id) else {
             // It went in the meantime: the quit goes on without asking.
             return answer_open(&state, true);

@@ -116,13 +116,23 @@ impl Windows {
     /// The window of `kind` used last: the one in use, or else the last
     /// that was, or else the oldest.
     pub fn last_used(&self, kind: Kind) -> Option<Rc<BrowserWindow>> {
-        self.active(kind).or_else(|| {
+        self.last_used_matching(kind, |_| true)
+    }
+
+    /// The window of `kind` matching `matching` used last: the one in use if
+    /// it matches, or else the last matching one that was, or else the oldest.
+    pub fn last_used_matching(
+        &self,
+        kind: Kind,
+        matching: impl Fn(&BrowserWindow) -> bool,
+    ) -> Option<Rc<BrowserWindow>> {
+        self.active(kind).filter(|w| matching(w)).or_else(|| {
             let open = self.open.borrow();
             let used = self.used.borrow();
             used.iter()
                 .filter_map(|id| open.iter().find(|w| w.id == *id))
                 .chain(open.iter())
-                .find(|w| kind.includes(w))
+                .find(|w| kind.includes(w) && matching(w))
                 .cloned()
         })
     }
