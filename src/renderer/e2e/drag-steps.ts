@@ -4,11 +4,11 @@
 // What fires the events and reads the sidebar is dragging.ts, and what runs
 // the scenes is drags.tsx.
 
+import type { ItemPlace } from "@/components/sidebar/drag/item-landing";
 import {
   appWindow,
   browser,
   groups,
-  type ItemPlace,
   items,
   perf,
   type Pin,
@@ -268,7 +268,7 @@ export const marks =
     );
   };
 
-/** Rows marked together, as their menu's call names them (ipc/items.ts). */
+/** Rows marked together, as their menu's call names them (`ItemRef`). */
 export const refsOf = (whats: What[]) => Promise.all(whats.map(async (what) => (await menuRef(what)).item));
 
 /** Fails unless the menu of these rows, marked together, holds `expected`. */

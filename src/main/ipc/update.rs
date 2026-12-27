@@ -3,19 +3,42 @@
 // download or restart Wren.
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{MainThread, WebView};
 
-use super::WindowRef;
+use super::contract::{contract, on, send};
 use super::page::PageRef;
+use super::{WindowRef, broadcast};
 use crate::app::State;
 use crate::settings;
-use crate::updates::Shown;
+use crate::updates::{Shown, UpdateInfo};
 use crate::windows::BrowserWindow;
 
+contract! {
+    /// Where the update is, for Settings.
+    call GetInfo = "updates.info" {} -> UpdateInfo;
+    event InfoChanged = "updates.infoChanged" (UpdateInfo);
+    /// Checks for one now.
+    call Check = "updates.check" {} -> ();
+    /// Where the update is, as a window first reads it.
+    call GetState = "updates.state" {} -> First;
+    event Changed = "updates.changed" (Shown);
+    /// Check for Updates… found an update: the card opens on it.
+    event OpenCard = "updates.open" (());
+    /// "available": downloads it.
+    call Download = "updates.download" {} -> ();
+    /// "ready": quits, installs it and opens the app again, keeping the
+    /// session. A page may hold the quit back.
+    call Restart = "updates.restart" {} -> ();
+    /// Done with the version just installed: its card goes, in every window.
+    call Dismiss = "updates.dismiss" {} -> ();
+}
+
 /// The update as the window's page first reads it.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct First {
+#[ts(rename = "UpdateFirst")]
+pub struct First {
     #[serde(flatten)]
     shown: Shown,
     /// The window opened with the app on a version just installed: it plays
@@ -24,72 +47,61 @@ struct First {
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
-    let weak = window.clone();
-    let _ = web_view.handle("update.state", move |()| {
-        let state = weak.state()?;
-        Ok::<First, String>(First {
+    on(web_view, window, |page, _: GetState| {
+        let state = page.state()?;
+        Ok(First {
             shown: state.updates.shown(),
-            sweep: state.updates.take_sweep(weak.id),
+            sweep: state.updates.take_sweep(page.id),
         })
     });
 
     handle_actions(web_view, window);
 
-    let weak = window.clone();
-    let _ = web_view.handle("update.dismiss", move |()| {
-        let state = weak.state()?;
+    on(web_view, window, |page, _: Dismiss| {
+        let state = page.state()?;
         state.updates.dismiss(&state);
-        Ok::<(), String>(())
+        Ok(())
     });
 }
 
 pub(super) fn handle_settings(web_view: &WebView, page: &impl PageRef) {
     handle_actions(web_view, page);
 
-    let weak = page.clone();
-    let _ = web_view.handle("update.info", move |()| {
-        Ok::<_, String>(weak.app()?.updates.info())
+    on(web_view, page, |page, _: GetInfo| {
+        Ok(page.app()?.updates.info())
     });
 
-    let weak = page.clone();
-    let _ = web_view.handle("update.check", move |()| {
-        weak.app()?.updates.check_now();
-        Ok::<(), String>(())
+    on(web_view, page, |page, _: Check| {
+        page.app()?.updates.check_now();
+        Ok(())
     });
 }
 
 fn handle_actions(web_view: &WebView, page: &impl PageRef) {
-    let weak = page.clone();
-    let _ = web_view.handle("update.download", move |()| {
-        let state = weak.app()?;
+    on(web_view, page, |page, _: Download| {
+        let state = page.app()?;
         state.updates.download(&state);
-        Ok::<(), String>(())
+        Ok(())
     });
 
     // Quits, as Chrome's Relaunch does, and the updater installs the update
-    // before it launches the app again (`Updates::quit_committed`). A page
-    // may hold the quit back.
-    let _ = web_view.handle("update.restart", move |()| {
+    // before it launches the app again (`Updates::quit_committed`).
+    on(web_view, page, |_, _: Restart| {
         let mt = MainThread::get().ok_or("Not on the main thread.")?;
         mt.relaunch();
-        Ok::<(), String>(())
+        Ok(())
     });
 }
 
 /// Tells every window where the update is.
 pub fn broadcast_update(state: &State) {
     if let Some(page) = settings::window::current(state) {
-        let _ = page
-            .web_view
-            .send("update.infoChanged", &state.updates.info());
+        send::<InfoChanged>(&page.web_view, &state.updates.info());
     }
-    let shown = state.updates.shown();
-    for window in state.windows.all() {
-        let _ = window.page.web_view.send("update.changed", &shown);
-    }
+    broadcast::<Changed>(state, &state.updates.shown());
 }
 
 /// Check for Updates… found an update: the window's card opens on it.
 pub fn send_open_update(window: &BrowserWindow) {
-    let _ = window.page.web_view.send("update.open", &());
+    send::<OpenCard>(&window.page.web_view, &());
 }

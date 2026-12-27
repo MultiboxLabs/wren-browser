@@ -31,6 +31,7 @@ pub use crossing::{
 use std::rc::Rc;
 
 use serde::Deserialize;
+use ts_rs::TS;
 use wren::{Browser, BrowserTab, MainThread, SplitLayout, TabGroup};
 
 use crate::analytics::{self, Event, SplitFrom, TabFrom};
@@ -43,7 +44,7 @@ use crate::windows::{self, Place, WindowId};
 /// An item, as the page names it: a tab of the list, which stands for its
 /// split if it is in one; a group, by its ID, which Chromium keeps as the
 /// group moves, to another Browser too; or a pin.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ItemRef {
     Tab(i32),
@@ -79,7 +80,7 @@ impl Listed {
 
 /// Where an item goes: a place in the sidebar of `space`, or of the window's
 /// own place if it names none, as a window on a profile does.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, TS)]
 pub struct Destination {
     pub space: Option<SpaceId>,
     #[serde(flatten)]
@@ -87,8 +88,9 @@ pub struct Destination {
 }
 
 /// A place in a sidebar.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, TS)]
 #[serde(tag = "to", rename_all = "camelCase")]
+#[ts(rename = "ItemPlace")]
 pub enum Target {
     /// Among the favourites, at `index` (None: last).
     Favorites { index: Option<usize> },
@@ -108,8 +110,9 @@ pub enum Target {
 
 /// The side of another tab a tab is dropped on: a half of its row, or an
 /// edge of its page, which a split can stack it above or below.
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "SplitSide")]
 pub enum Side {
     Left,
     Right,

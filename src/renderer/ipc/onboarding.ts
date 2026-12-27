@@ -1,31 +1,8 @@
-// The onboarding window's own calls: src/main/ipc/onboarding.rs is the app's
-// side. Its window's calls are `appWindow`'s (window.ts), as any window's,
-// and bringing things over, wren://migrate's (`onboardingMigrate`).
-
 import { migrateCalls } from "./client";
 import { hasApp } from "./link";
-import type { SpaceTheme } from "./spaces";
-
-/** A first space's icon and theme; null for what is not chosen. */
-export type FirstSpace = { icon: string | null; theme: SpaceTheme | null };
-
-/** What the user chose in onboarding, which the app takes as they finish. */
-export type OnboardingChoices = {
-  /** Their first space's; neither when their spaces came from another browser, with icons and colours of their own. */
-  space: FirstSpace;
-  /** Whether ads and trackers are blocked: in every profile there is, and in each made after. */
-  adBlock: boolean;
-  /** Whether Wren saves and fills in passwords, in every profile: the Password Manager setting. */
-  passwordManager: boolean;
-};
-
-export const onboarding = {
-  /** The user is done, with what they chose: the window closes, and the app starts. */
-  finish: (choices: OnboardingChoices) => wren.invoke<null>("onboarding.finish", choices)
-};
 
 /**
- * Bringing things over, as on wren://migrate. Each profile lands in a new
+ * Bringing things over in the onboarding window, as on wren://migrate. Each profile lands in a new
  * one of its name, and the empty profile Wren started on goes once they
  * have. With no app, every call fails, and nothing is heard.
  */

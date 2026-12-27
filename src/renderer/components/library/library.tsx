@@ -15,7 +15,7 @@ import { Glyph, type Icon } from "@/components/ui/glyph";
 import { useKeyboardWhile } from "@/components/ui/keyboard";
 import { analytics } from "@/ipc/analytics";
 import { hasApp } from "@/ipc/link";
-import { settings } from "@/ipc/settings";
+import { settings } from "@/ipc/client";
 import { useProfiles, useSpaces } from "@/state/library";
 import { useSpace } from "@/state/space";
 import { strings } from "@/strings";

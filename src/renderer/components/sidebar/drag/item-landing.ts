@@ -7,7 +7,7 @@
 // favourites are a grid of tiles (`gridLandingAt`).
 
 import { NESTED_INDENT, ROW_GAP } from "@/components/sidebar/rows/rows";
-import type { ItemPlace } from "@/ipc";
+import type { Destination } from "@/ipc";
 import { type Item, itemKey } from "@/state/items";
 import { type Dragged, ITEM_MARK, type ItemKind, kindOf, refOf, rowBox } from "./item-drag";
 
@@ -35,6 +35,13 @@ export type ListSection = "pinned" | "tabs";
  * over a row, or half of one, that the drop is on.
  */
 export type DropMark = { kind: "line" | "upright" | "box"; top: number; left: number; width: number; height: number };
+
+/** A place in a sidebar: a `Destination` without its space. */
+export type ItemPlace = Destination extends infer Each
+  ? Each extends Destination
+    ? Omit<Each, "space">
+    : never
+  : never;
 
 /**
  * Where a drop would land: the place, as the app takes it; the mark that

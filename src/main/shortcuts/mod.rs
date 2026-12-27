@@ -15,6 +15,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{
     BrowserType, MainThread, MenuItem, Shortcut, ShortcutAction, ShortcutEvent, ShortcutModifiers,
     ShortcutMoment,
@@ -70,7 +71,7 @@ pub struct Shortcuts {
 }
 
 /// What became of the keys asked for a command, as the page hears it.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Recorded {
     /// The command has them now.
@@ -82,7 +83,7 @@ pub enum Recorded {
 }
 
 /// What has some keys now, as the page hears it.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Owner {
     /// The command this names.

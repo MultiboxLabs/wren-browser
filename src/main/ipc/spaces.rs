@@ -2,92 +2,77 @@
 // each done by spaces.rs, and the menu of one. The Library and the sidebar's
 // space switcher show them.
 
-use serde::Deserialize;
 use wren::{MainThread, WebView};
 
-use super::{MenuPoint, WindowRef, asked, with_window};
+use super::contract::{contract, on, on_later};
+use super::{WindowRef, broadcast, with_window};
 use crate::app::State;
-use crate::db::{NewSpace, SpaceChange, SpaceId};
-use crate::menus;
+use crate::db::{NewSpace, SpaceChange, SpaceId, SpaceRow};
+use crate::menus::{self, SpaceMenuChoice};
 use crate::spaces;
 
-/// A space to make: whose it is, then what it has.
-#[derive(Deserialize)]
-struct Create {
-    profile: String,
-    #[serde(flatten)]
-    space: NewSpace,
-}
-
-#[derive(Deserialize)]
-struct Move {
-    id: SpaceId,
-    index: usize,
-}
-
-#[derive(Deserialize)]
-struct Update {
-    id: SpaceId,
-    #[serde(flatten)]
-    change: SpaceChange,
+contract! {
+    /// Every space, of any profile, in the user's order.
+    call List = "spaces.list" {} -> Vec<SpaceRow>;
+    /// Adds one after every other, and answers with it.
+    call Create = "spaces.create" { profile: String, space: NewSpace } -> SpaceRow;
+    /// Changes what is given, and answers with the space as it is now.
+    call Update = "spaces.update" { id: SpaceId, change: SpaceChange } -> SpaceRow;
+    /// Moves one to `index` among every space; past the last puts it last.
+    call Move = "spaces.move" { id: SpaceId, index: usize } -> ();
+    /// Fails for the app's last space, and when a page's "Leave site?" keeps
+    /// it; a profile can be left with none.
+    call Delete = "spaces.delete" { id: SpaceId } -> ();
+    /// Shows a space's context menu at a point in the page; answers with what
+    /// is chosen, for the page to do.
+    call Menu = "spaces.menu" { x: f64, y: f64 } -> Option<SpaceMenuChoice>;
+    /// The spaces changed, here or in another window: read them again.
+    event Changed = "spaces.changed" (());
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    let weak = window.clone();
-    let _ = web_view.handle("spaces.list", move |()| weak.state()?.db.list_spaces());
-
-    // Makes a space at the end of its profile's, and answers with it.
-    let weak = window.clone();
-    let _ = web_view.handle("spaces.create", move |create: Create| {
-        let state = weak.state()?;
-        spaces::create(&state, mt, &create.profile, create.space)
+    on(web_view, window, |page, _: List| {
+        page.state()?.db.list_spaces()
     });
 
-    // Changes what it is given of a space, and answers with it as it is now.
-    let weak = window.clone();
-    let _ = web_view.handle("spaces.update", move |update: Update| {
-        let state = weak.state()?;
-        spaces::update(&state, update.id, update.change)
+    on(web_view, window, move |page, create: Create| {
+        spaces::create(&*page.state()?, mt, &create.profile, create.space)
     });
 
-    // Moves a space to its place among every space, of any profile.
-    let weak = window.clone();
-    let _ = web_view.handle("spaces.move", move |moved: Move| {
-        let state = weak.state()?;
-        spaces::reorder(&state, moved.id, moved.index)
+    on(web_view, window, |page, update: Update| {
+        spaces::update(&*page.state()?, update.id, update.change)
     });
 
-    // Fails for the app's last space, and when a page's "Leave site?" keeps
-    // it. Its Browsers close with their tabs first; then the windows on it
-    // move to another of the profile's, or with none left, to the space used
-    // last.
-    let weak = window.clone();
-    let _ = web_view.handle_call("spaces.delete", move |call| {
-        let Some((id, state, call)) = asked::<SpaceId>(&weak, call) else {
-            return;
-        };
-        spaces::delete(&state, id, move |result| {
-            let _ = match result {
-                Ok(()) => call.answer_json(None),
-                Err(error) => call.fail(&error),
-            };
-        });
+    on(web_view, window, |page, moved: Move| {
+        spaces::reorder(&*page.state()?, moved.id, moved.index)
     });
 
-    // A space's menu, at a point in the page; answers with the item chosen,
-    // which the page does. It needs no Browser, as a space may have none. A
-    // menu that is not shown drops the call, which fails it.
-    let weak = window.clone();
-    let _ = web_view.handle_call("spaces.menu", move |call| {
-        let Some((at, state, call)) = asked::<MenuPoint>(&weak, call) else {
-            return;
-        };
-        let shown = with_window(&weak, |found| {
+    // Its Browsers close with their tabs first; then the windows on it move to
+    // another of the profile's, or with none left, to the space used last.
+    on_later(web_view, window, |page, of: Delete, answer| {
+        match page.state() {
+            Ok(state) => spaces::delete(&state, of.id, move |deleted| answer.give(deleted)),
+            Err(error) => answer.give(Err(error.into())),
+        }
+    });
+
+    // It needs no Browser, as a space may have none. A menu that is not shown
+    // drops the answer, which fails the call.
+    on_later(web_view, window, move |page, at: Menu, answer| {
+        let shown = with_window(page, |window| {
             let items = menus::space_menu_items();
             let done = move |chosen: Option<String>| {
-                let _ = call.answer(&chosen);
+                answer.give(Ok(chosen.as_deref().and_then(menus::space_menu_choice)));
             };
-            super::show_menu(&state, mt, found, (at.x, at.y), &items, None, done)
+            super::show_menu(
+                &*page.state()?,
+                mt,
+                window,
+                (at.x, at.y),
+                &items,
+                None,
+                done,
+            )
         });
         if let Err(error) = shown {
             eprintln!("Wren showed no menu: {error}");
@@ -97,47 +82,5 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
 /// Tells every window's page that the spaces changed, to read them again.
 pub fn broadcast_spaces(state: &State) {
-    for window in state.windows.all() {
-        let _ = window.page.web_view.send("spaces.changed", &());
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn space_ipc_payloads_deserialize_flattened_fields() {
-        let create: Create = serde_json::from_value(json!({
-            "profile": "default",
-            "name": "Personal",
-            "icon": "lucide:home",
-            "theme": {
-                "primary": { "hue": 0.5, "saturation": 0.6, "brightness": 0.7 },
-                "colors": 1,
-                "wheel": "complimentary",
-                "appearance": "auto",
-                "intensity": 0.8,
-                "noise": 0.0,
-                "texture": "grain"
-            }
-        }))
-        .unwrap();
-        assert_eq!(create.profile, "default");
-        assert_eq!(create.space.name, "Personal");
-
-        let moved: Move = serde_json::from_value(json!({ "id": 3, "index": 1 })).unwrap();
-        assert_eq!((moved.id, moved.index), (3, 1));
-
-        let update: Update = serde_json::from_value(json!({
-            "id": 3,
-            "name": "Renamed"
-        }))
-        .unwrap();
-        assert_eq!(update.id, 3);
-        assert_eq!(update.change.name.as_deref(), Some("Renamed"));
-        assert!(update.change.icon.is_none());
-        assert!(update.change.theme.is_none());
-    }
+    broadcast::<Changed>(state, &());
 }

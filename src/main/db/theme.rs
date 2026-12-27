@@ -1,33 +1,37 @@
-// A space's theme, as it is kept (JSON in the `spaces` table) and as the page
-// sends it. The renderer's `utils/theme/theme.ts` has the same shape.
+// A space's theme, as it is kept (JSON in the `spaces` table) and as the pages
+// have it.
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 /// The primary colour, as HSB in Display P3, each part 0–1.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
 pub struct Hsb {
     pub hue: f64,
     pub saturation: f64,
     pub brightness: f64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "ThemeWheel")]
 pub enum Wheel {
     Complimentary,
     Analogous,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "ThemeAppearance")]
 pub enum Appearance {
     Auto,
     Light,
     Dark,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "ThemeTexture")]
 pub enum Texture {
     Grain,
     Sand,
@@ -35,11 +39,11 @@ pub enum Texture {
     Tweed,
 }
 
-/// Missing fields take their defaults, so a later field needs no migration.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// How a space is coloured. Missing fields take their defaults, so a later field needs no migration.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SpaceTheme {
-    /// The others are derived from it.
+    /// The space's other colours are derived from it.
     pub primary: Hsb,
     /// 1–3.
     #[serde(default = "one")]

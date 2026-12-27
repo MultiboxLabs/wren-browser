@@ -1,29 +1,53 @@
 // The commands' keys, which every browser window's page reads for the
 // labels that show one, and the Settings window's Shortcuts pane changes
-// (shortcuts/ does what follows a change); `shortcuts.changed` tells each of
+// (shortcuts/ does what follows a change); `shortcuts.onChanged` tells each of
 // them of one. While a command records its key, the pane says so, so that
-// the key reaches it. src/renderer/ipc/shortcuts.ts is the pages' side.
+// the key reaches it.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
+use ts_rs::TS;
 use wren::{MainThread, WebView};
 
 use super::broadcast_with_settings_window;
+use super::contract::{contract, on};
 use super::page::PageRef;
 use crate::app::State;
 use crate::db::{Keys, Preference};
-use crate::shortcuts::{self, Fixed, Row};
+use crate::shortcuts::{self, Fixed, Owner, Recorded, Row};
 
-/// A command as the page shows it.
-#[derive(Serialize)]
+contract! {
+    /// Every command, as it is now.
+    call Get = "shortcuts.get" {} -> Vec<Shortcut>;
+    /// A command changed, in the Settings window.
+    event Changed = "shortcuts.changed" (Vec<Shortcut>);
+    /// Gives command `id` `keys`, or no key (the Settings window).
+    call Record = "shortcuts.record" { id: String, keys: Option<Keys> } -> Recorded;
+    /// What has `keys` now (the Settings window).
+    call GetOwner = "shortcuts.owner" { keys: Keys } -> Owner;
+    /// Sets who gets command `id`'s key when a site uses it too (the Settings
+    /// window).
+    call Prefer = "shortcuts.prefer" { id: String, preference: Preference } -> ();
+    /// Takes command `id` back to its default key and preference (the Settings
+    /// window).
+    call RestoreDefault = "shortcuts.restoreDefault" { id: String } -> ();
+    /// Says the Settings window records a key, or stopped, so that every key
+    /// reaches it while it does.
+    call SetRecording = "shortcuts.setRecording" { on: bool } -> ();
+}
+
+/// A command, by its ID, as it is now.
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct Shortcut {
+pub struct Shortcut {
     id: &'static str,
+    /// Its key, or none.
     keys: Option<Keys>,
     preference: Preference,
     default_preference: Preference,
     /// Its key or its preference differs from its default.
     changed: bool,
-    /// Why it has no preference to choose, if it has none.
+    /// Why Wren always gets its key, so that it has no preference to choose;
+    /// null if it has one.
     fixed: Option<Fixed>,
 }
 
@@ -40,24 +64,10 @@ fn shortcuts_of(rows: Vec<Row>) -> Vec<Shortcut> {
         .collect()
 }
 
-#[derive(Deserialize)]
-struct Record {
-    id: String,
-    keys: Option<Keys>,
-}
-
-#[derive(Deserialize)]
-struct Prefer {
-    id: String,
-    preference: Preference,
-}
-
 /// Any window's page: the commands as they are now.
 pub fn handle(web_view: &WebView, page: &impl PageRef) {
-    let page = page.clone();
-    let _ = web_view.handle("shortcuts.get", move |()| {
-        let state = page.app()?;
-        Ok::<_, String>(shortcuts_of(shortcuts::rows(&state)))
+    on(web_view, page, |page, _: Get| {
+        Ok(shortcuts_of(shortcuts::rows(&*page.app()?)))
     });
 }
 
@@ -65,38 +75,32 @@ pub fn handle(web_view: &WebView, page: &impl PageRef) {
 pub fn handle_settings(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     handle(web_view, page);
 
-    let weak = page.clone();
-    let _ = web_view.handle("shortcuts.record", move |record: Record| {
-        shortcuts::record(&weak.app()?, mt, &record.id, record.keys)
+    on(web_view, page, move |page, record: Record| {
+        shortcuts::record(&page.app()?, mt, &record.id, record.keys)
     });
 
-    let weak = page.clone();
-    let _ = web_view.handle("shortcuts.owner", move |keys: Keys| {
-        let state = weak.app()?;
-        Ok::<_, String>(shortcuts::owner(&state, &keys))
+    on(web_view, page, |page, of: GetOwner| {
+        Ok(shortcuts::owner(&*page.app()?, &of.keys))
     });
 
-    let weak = page.clone();
-    let _ = web_view.handle("shortcuts.prefer", move |prefer: Prefer| {
-        shortcuts::prefer(&weak.app()?, mt, &prefer.id, prefer.preference)
+    on(web_view, page, move |page, prefer: Prefer| {
+        shortcuts::prefer(&page.app()?, mt, &prefer.id, prefer.preference)
     });
 
-    let weak = page.clone();
-    let _ = web_view.handle("shortcuts.restoreDefault", move |id: String| {
-        shortcuts::restore_default(&weak.app()?, mt, &id)
+    on(web_view, page, move |page, of: RestoreDefault| {
+        shortcuts::restore_default(&page.app()?, mt, &of.id)
     });
 
-    let weak = page.clone();
-    let _ = web_view.handle("shortcuts.setRecording", move |on: bool| {
-        shortcuts::set_recording(&weak.app()?, mt, on);
-        Ok::<(), String>(())
+    on(web_view, page, move |page, set: SetRecording| {
+        shortcuts::set_recording(&page.app()?, mt, set.on);
+        Ok(())
     });
 }
 
 /// Tells every window the commands as `rows` has them, the Settings window
 /// too.
 pub fn broadcast_shortcuts(state: &State, rows: Vec<Row>) {
-    broadcast_with_settings_window(state, "shortcuts.changed", &shortcuts_of(rows));
+    broadcast_with_settings_window::<Changed>(state, &shortcuts_of(rows));
 }
 
 #[cfg(test)]

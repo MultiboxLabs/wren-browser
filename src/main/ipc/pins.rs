@@ -1,21 +1,56 @@
 // The favourites and pins a window's page draws, and what it changes of them
-// (pins/). The page reads them for a space, and hears "pins.changed" when
-// any window changes any, or "pins.used" when only a pin's last use did.
+// (pins/). The page reads them for a space, and hears `pins.onChanged` when
+// any window changes any, or `pins.onUsed` when only a pin's last use did.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
+use ts_rs::TS;
 use wren::{MainThread, WebView};
 
-use super::{WindowRef, with_browser, with_window};
+use super::contract::{contract, on, on_later};
+use super::{WindowRef, broadcast, with_browser, with_window};
 use crate::app::State;
 use crate::db::{PinId, PinKind, PinLayout, PinPage, PinRow, SpaceId};
 use crate::pages::icons::Icons;
 use crate::pins;
 use crate::windows::Place;
 
-/// A pin as the page draws it.
-#[derive(Serialize)]
+contract! {
+    /// A space's favourites and pins; null for the favourites of the profile a
+    /// window on one shows.
+    call List = "pins.list" { space: Option<SpaceId> } -> Pins;
+    /// Pins changed, here or in another window: read them again.
+    event Changed = "pins.changed" (());
+    /// Only a pin's last use changed, as its tab was switched to or from:
+    /// nothing need be read again.
+    event LastUsed = "pins.used" (Used);
+    /// Makes a folder named "New Folder" among a space's pins, at the top or in
+    /// `parent`, at `index` (null: last), and answers its ID.
+    call NewFolder = "pins.newFolder" {
+        space: SpaceId,
+        parent: Option<PinId>,
+        index: Option<usize>
+    } -> PinId;
+    /// Names a pin; null, or nothing but spaces, lets a tab or a split go by
+    /// its page's title again. A folder keeps a name.
+    call Rename = "pins.rename" { id: PinId, name: Option<String> } -> ();
+    /// Opens a pin in the window's space, or selects its tab if it is open.
+    call Open = "pins.open" { id: PinId } -> ();
+    /// Takes an open pin's tab on `side`, its only one or a split's first or
+    /// second, back to the pin's page.
+    call Back = "pins.back" { id: PinId, side: usize } -> ();
+    /// Closes an open pin's tabs, leaving it unopened.
+    call Close = "pins.close" { id: PinId } -> ();
+    /// Opens a folder, or closes it.
+    call SetOpen = "pins.setOpen" { id: PinId, open: bool } -> ();
+    /// Deletes a pin, and what is in it if it is a folder, closing their tabs.
+    call Delete = "pins.delete" { id: PinId } -> ();
+}
+
+/// A tab, a split or a folder the user keeps: a favourite, or one of a space's
+/// pins.
+#[derive(Serialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-enum Pin {
+pub enum Pin {
     Tab {
         id: PinId,
         name: Option<String>,
@@ -29,135 +64,87 @@ enum Pin {
         name: Option<String>,
         pages: [Page; 2],
         layout: Layout,
+        /// The first page's share, between 0 and 1.
         ratio: f64,
         #[serde(rename = "lastActive")]
         last_active: i64,
     },
+    /// Only ever among a space's pins.
     Folder {
         id: PinId,
-        name: Option<String>,
+        name: String,
         open: bool,
         items: Vec<Pin>,
     },
 }
 
-/// A pin's page; its favicon by the ID the page asks for it by (`iconUrl`).
-#[derive(Serialize)]
-struct Page {
+/// A page a pin opens on, as it was when last seen.
+#[derive(Serialize, TS)]
+#[ts(rename = "PinPage")]
+pub struct Page {
     url: String,
     title: String,
+    /// Its favicon's icon ID (`iconUrl`), if it has one.
     favicon: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-enum Layout {
+#[ts(rename = "PinLayout")]
+pub enum Layout {
     SideBySide,
     Stacked,
 }
 
 /// What a space shows: its profile's favourites, and its own pins.
-#[derive(Serialize)]
-struct Pins {
+#[derive(Serialize, TS)]
+pub struct Pins {
     favorites: Vec<Pin>,
     pinned: Vec<Pin>,
 }
 
-/// What "pins.used" says: a pin's last use, which changes as its tabs are
+/// A pin's last use, which changes as its tabs are
 /// switched to and from, more often than anything else of it.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct Used {
+#[ts(rename = "PinUsed")]
+pub struct Used {
     pin: PinId,
     /// In milliseconds since the epoch, as a pin's `last_active` is.
     last_active: i64,
 }
 
-#[derive(Deserialize)]
-struct Rename {
-    id: PinId,
-    /// None, or nothing but spaces: the page's title names it again.
-    name: Option<String>,
-}
-
-/// A folder to make among a space's pins.
-#[derive(Deserialize)]
-struct NewFolder {
-    space: SpaceId,
-    parent: Option<PinId>,
-    /// None: last.
-    index: Option<usize>,
-}
-
-/// One of an open pin's tabs: its only one, or a split's first or second.
-#[derive(Deserialize)]
-struct PinSide {
-    id: PinId,
-    side: usize,
-}
-
-#[derive(Deserialize)]
-struct SetOpen {
-    id: PinId,
-    open: bool,
-}
-
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // A space's favourites and pins; null for the window's profile's
-    // favourites, in a window on a profile.
-    let weak = window.clone();
-    let _ = web_view.handle("pins.list", move |space: Option<SpaceId>| {
-        let state = weak.state()?;
-        match space {
+    on(web_view, window, |page, of: List| {
+        let state = page.state()?;
+        match of.space {
             Some(space) => space_pins(&state, space),
-            None => with_window(&weak, |found| profile_pins(&state, found.place())),
+            None => with_window(page, |window| profile_pins(&state, window.place())),
         }
     });
 
-    // Makes a folder named "New Folder", and answers its ID.
-    let weak = window.clone();
-    let _ = web_view.handle("pins.newFolder", move |new: NewFolder| {
-        let state = weak.state()?;
-        pins::new_folder(&state, new.space, new.parent, new.index)
+    on(web_view, window, |page, new: NewFolder| {
+        pins::new_folder(&*page.state()?, new.space, new.parent, new.index)
     });
 
-    let weak = window.clone();
-    let _ = web_view.handle("pins.rename", move |rename: Rename| {
-        let state = weak.state()?;
-        pins::rename(&state, rename.id, rename.name.as_deref())
+    on(web_view, window, |page, rename: Rename| {
+        pins::rename(&*page.state()?, rename.id, rename.name.as_deref())
     });
 
-    // Opens a folder, or closes it.
-    let weak = window.clone();
-    let _ = web_view.handle("pins.setOpen", move |set: SetOpen| {
-        let state = weak.state()?;
-        pins::set_folder_open(&state, set.id, set.open)
+    on(web_view, window, |page, set: SetOpen| {
+        pins::set_folder_open(&*page.state()?, set.id, set.open)
     });
 
-    // Deletes a pin, and a folder's with it, closing their tabs.
-    let weak = window.clone();
-    let _ = web_view.handle("pins.delete", move |id: PinId| {
-        let state = weak.state()?;
-        pins::delete(&state, id)
+    on(web_view, window, |page, of: Delete| {
+        pins::delete(&*page.state()?, of.id)
     });
 
-    // Opens a pin in the window's place, or selects its tab if it is open.
-    // A place without a Browser gets one first.
-    let weak = window.clone();
-    let _ = web_view.handle_call("pins.open", move |call| {
-        let found = call
-            .value::<PinId>()
-            .map_err(|error| error.to_string())
-            .and_then(|id| Ok((weak.state()?, id)));
-        let (state, id) = match found {
-            Ok(found) => found,
-            Err(error) => {
-                let _ = call.fail(&error);
-                return;
-            }
-        };
-        let opened = with_window(&weak, |window| {
-            pins::open_in(&state, mt, window, id, move |opened| answer(call, opened));
+    // A place without a Browser gets one first. A window that has gone drops
+    // the answer, which fails the call.
+    on_later(web_view, window, move |page, of: Open, answer| {
+        let opened = with_window(page, |window| {
+            let state = page.state()?;
+            pins::open_in(&state, mt, window, of.id, move |opened| answer.give(opened));
             Ok(())
         });
         if let Err(error) = opened {
@@ -165,38 +152,22 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         }
     });
 
-    // Takes an open pin's tab back to the pin's page.
-    let weak = window.clone();
-    let _ = web_view.handle("pins.back", move |at: PinSide| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            pins::back(&state, browser, at.id, at.side)
+    on(web_view, window, |page, of: Back| {
+        with_browser(page, |_, browser| {
+            pins::back(&*page.state()?, browser, of.id, of.side)
         })
     });
 
-    // Closes an open pin's tabs, leaving it unopened.
-    let weak = window.clone();
-    let _ = web_view.handle("pins.close", move |id: PinId| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            pins::close(&state, browser, id)
+    on(web_view, window, |page, of: Close| {
+        with_browser(page, |_, browser| {
+            pins::close(&*page.state()?, browser, of.id)
         })
     });
-}
-
-// Answers a call with what was done, or why not.
-fn answer(call: wren::PageCall, result: Result<(), String>) {
-    let _ = match result {
-        Ok(()) => call.answer(&()),
-        Err(error) => call.fail(&error),
-    };
 }
 
 /// Tells every window's page that pins changed, to read them again.
 pub fn broadcast_pins(state: &State) {
-    for window in state.windows.all() {
-        let _ = window.page.web_view.send("pins.changed", &());
-    }
+    broadcast::<Changed>(state, &());
 }
 
 /// Tells every window's page that pin `pin` was last used at `at`, in
@@ -206,9 +177,7 @@ pub fn broadcast_pin_used(state: &State, pin: PinId, at: i64) {
         pin,
         last_active: millis(at),
     };
-    for window in state.windows.all() {
-        let _ = window.page.web_view.send("pins.used", &used);
-    }
+    broadcast::<LastUsed>(state, &used);
 }
 
 fn space_pins(state: &State, space: SpaceId) -> Result<Pins, String> {
@@ -272,7 +241,7 @@ fn pin(icons: &Icons, row: PinRow) -> Pin {
         },
         PinKind::Folder { open, items } => Pin::Folder {
             id,
-            name,
+            name: name.unwrap_or_default(),
             open,
             items: pins(icons, items),
         },
@@ -391,7 +360,7 @@ mod tests {
     }
 
     #[test]
-    fn pin_request_payloads_deserialize_optional_fields() {
+    fn pin_calls_deserialize_optional_fields() {
         let rename: Rename = serde_json::from_value(json!({ "id": 4, "name": null })).unwrap();
         assert_eq!(rename.id, 4);
         assert_eq!(rename.name, None);
@@ -403,7 +372,7 @@ mod tests {
             (2, Some(9), None)
         );
 
-        let side: PinSide = serde_json::from_value(json!({ "id": 8, "side": 1 })).unwrap();
+        let side: Back = serde_json::from_value(json!({ "id": 8, "side": 1 })).unwrap();
         assert_eq!((side.id, side.side), (8, 1));
 
         let set_open: SetOpen = serde_json::from_value(json!({ "id": 3, "open": true })).unwrap();

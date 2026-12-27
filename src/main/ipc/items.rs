@@ -1,15 +1,17 @@
-// The calls a page makes for the items of its sidebar: an item moved to a
-// place, or several marked ones ("items.move"), an address put at one
-// ("items.add"), an item's menu ("items.menu"), and the end of a drag
-// ("items.dragEnded"). The app decides what each does (items/).
-// src/renderer/ipc/items.ts is the page's side.
+// The calls a page makes for the items of its sidebar. Everything that draws
+// is an item: a tab of the list, a group, or a pin (a pinned tab, a favourite
+// or a folder). The page says which item goes where, and the app decides what
+// that does, builds each item's menu, and does what is chosen
+// (sidebar/items/).
 
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
-use wren::{MainThread, MenuItem, PageCall, WebView};
+use ts_rs::TS;
+use wren::{MainThread, MenuItem, WebView};
 
-use super::{WindowRef, asked};
+use super::WindowRef;
+use super::contract::{contract, on, on_later};
 use crate::app::State;
 use crate::db::PinId;
 use crate::menus;
@@ -18,118 +20,103 @@ use crate::sidebar::items::menu::Subject;
 use crate::sidebar::items::{self, Destination, ItemRef};
 use crate::windows::WindowId;
 
-#[derive(Deserialize)]
-struct Move {
-    items: Vec<Moving>,
-    to: Destination,
+contract! {
+    /// Moves an item to a place, or several that are marked, all tabs of the
+    /// list or all pinned tabs, which land together from that place in the
+    /// order given. A tab of another of the window's spaces, or of another
+    /// window, moves to the destination's space first, or is made again there
+    /// if the space is of another profile, once the user says it may
+    /// (`profileMove`), and the window goes to that space. A private tab stays
+    /// in its own profile. A group moved to the pins becomes a folder of
+    /// pinned tabs. Fails where the item may not go: a group to the
+    /// favourites, a folder anywhere but the pins, or anything but a tab
+    /// alone, of the list or kept, onto another tab. Where one of several may
+    /// not go, none go.
+    call Move = "items.move" { items: Vec<Moving>, to: Destination } -> ();
+    /// A drag of the sidebar's items ended, wherever it was dropped: the app
+    /// renews the tokens it carried.
+    call DragEnded = "items.dragEnded" { tokens: Vec<String> } -> ();
+    /// Puts a web or file address dropped on the sidebar at a place: a tab on
+    /// it in the list, shown, or an unopened pin among the pins or favourites.
+    call Add = "items.add" { url: String, to: Destination } -> ();
+    /// Shows an item's context menu at a point in the page.
+    call Menu = "items.menu" { of: MenuOf, x: f64, y: f64 } -> MenuChoice;
 }
 
-#[derive(Deserialize)]
-struct Add {
-    url: String,
-    to: Destination,
-}
-
-/// An item whose menu is asked for, and the point in the page.
-#[derive(Deserialize)]
-struct MenuAt {
-    #[serde(flatten)]
-    of: MenuOf,
-    x: f64,
-    y: f64,
-}
-
-/// An item, the side of it that was pressed (of a split's two), and, if it
-/// is one of several rows marked together, each of them in the sidebar's
-/// order: all tabs of the list, or all pinned tabs.
-#[derive(Deserialize)]
-pub(super) struct MenuOf {
+/// What a menu is for: an item, a tab of the list named by the tab that was
+/// pressed.
+#[derive(Deserialize, TS)]
+#[ts(rename = "ItemMenuOf")]
+pub struct MenuOf {
     item: ItemRef,
+    /// Which page of a kept tab was pressed, of a split's two.
     side: usize,
-    #[serde(default)]
+    /// If the item is one of several rows marked together, each of them, in
+    /// the sidebar's order: all tabs of the list, or all pinned tabs. The menu
+    /// is for them all.
     marked: Vec<ItemRef>,
 }
 
-/// What was chosen from an item's menu, if anything was, once the app has
-/// done it; for New Folder, the folder's ID, for the page to name it.
-#[derive(Serialize)]
-pub(super) struct MenuChoice {
+/// What was chosen from an item's menu, once the app has done it.
+#[derive(Serialize, TS)]
+pub struct MenuChoice {
+    /// Its ID; null for nothing. "rename" and "delete-folder" are the page's
+    /// to do.
     chosen: Option<String>,
+    /// For "new-folder", the folder made, for the page to name.
     folder: Option<PinId>,
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // An item of the sidebar dropped at a place in it, or several marked
-    // ones. Answered once it is there: a space without a Browser gets one
-    // first.
-    let weak = window.clone();
-    let _ = web_view.handle_call("items.move", move |call| {
-        let Some((moving, state, call)) = asked::<Move>(&weak, call) else {
-            return;
-        };
-        items::ask_and_move(&state, mt, weak.id, moving.items, moving.to, |moved| {
-            answer(call, moved);
-        });
-    });
-
-    // A drag of the sidebar's items ended, wherever it was dropped: the
-    // tokens it carried name nothing once it is over (sidebar/items/carry.rs).
-    let weak = window.clone();
-    let _ = web_view.handle("items.dragEnded", move |tokens: Vec<String>| {
-        let state = weak.state()?;
-        carry::renew(&state, mt, tokens);
-        Ok::<(), String>(())
-    });
-
-    // An item's context menu, at the point the page names. Answered with
-    // what was chosen, once the app has done it. A menu that is not shown
-    // drops the call, which fails it.
-    let weak = window.clone();
-    let _ = web_view.handle_call("items.menu", move |call| {
-        let Some((at, state, call)) = asked::<MenuAt>(&weak, call) else {
-            return;
-        };
-        let found = menu_of(&state, mt, weak.id, &at.of).and_then(|found| {
-            let window = state.windows.get(weak.id).ok_or("The window is closing.")?;
-            Ok((window, found))
-        });
-        let (window, (subject, items)) = match found {
-            Ok(found) => found,
-            Err(error) => {
-                let _ = call.fail(&error);
-                return;
+    // Answered once it is there: a space without a Browser gets one first.
+    on_later(
+        web_view,
+        window,
+        move |page, moving: Move, answer| match page.state() {
+            Ok(state) => {
+                items::ask_and_move(&state, mt, page.id, moving.items, moving.to, |moved| {
+                    answer.give(moved)
+                })
             }
-        };
-        let state_done = state.clone();
-        let shown = super::show_menu(
-            &state,
-            mt,
-            &window,
-            (at.x, at.y),
-            &items,
-            None,
-            move |chosen| {
+            Err(error) => answer.give(Err(error.into())),
+        },
+    );
+
+    on(web_view, window, move |page, ended: DragEnded| {
+        carry::renew(&page.state()?, mt, ended.tokens);
+        Ok(())
+    });
+
+    // A menu that is not shown drops the answer, which fails the call.
+    on_later(web_view, window, move |page, at: Menu, answer| {
+        let shown = page.state().map_err(String::from).and_then(|state| {
+            let (subject, items) = menu_of(&state, mt, page.id, &at.of)?;
+            let window = state.windows.get(page.id).ok_or("The window is closing.")?;
+            let state_done = state.clone();
+            let done = move |chosen| {
                 choose(&state_done, mt, subject, chosen, move |choice| {
-                    let _ = call.answer(&choice);
+                    answer.give(Ok(choice));
                 });
-            },
-        );
+            };
+            super::show_menu(&state, mt, &window, (at.x, at.y), &items, None, done)
+        });
         if let Err(error) = shown {
             eprintln!("Wren showed no menu: {error}");
         }
     });
 
-    // A web address or a file dropped on the sidebar: a tab on it in the
-    // list, or an unopened pin.
-    let weak = window.clone();
-    let _ = web_view.handle_call("items.add", move |call| {
-        let Some((adding, state, call)) = asked::<Add>(&weak, call) else {
-            return;
-        };
-        items::add_address(&state, mt, weak.id, adding.url, adding.to, move |added| {
-            answer(call, added);
-        });
-    });
+    on_later(
+        web_view,
+        window,
+        move |page, adding: Add, answer| match page.state() {
+            Ok(state) => {
+                items::add_address(&state, mt, page.id, adding.url, adding.to, move |added| {
+                    answer.give(added);
+                });
+            }
+            Err(error) => answer.give(Err(error.into())),
+        },
+    );
 }
 
 /// The item the page names in window `window`, or the rows marked with it,
@@ -176,13 +163,6 @@ pub(super) fn choose(
     });
 }
 
-fn answer(call: PageCall, result: Result<(), String>) {
-    let _ = match result {
-        Ok(()) => call.answer(&()),
-        Err(error) => call.fail(&error),
-    };
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -217,10 +197,9 @@ mod tests {
     }
 
     #[test]
-    fn menu_at_defaults_marked_and_menu_choice_serializes() {
-        let menu: MenuAt = serde_json::from_value(json!({
-            "item": { "pin": 5 },
-            "side": 0,
+    fn menu_deserializes_and_menu_choice_serializes() {
+        let menu: Menu = serde_json::from_value(json!({
+            "of": { "item": { "pin": 5 }, "side": 0, "marked": [] },
             "x": 12.5,
             "y": 48.0
         }))

@@ -7,9 +7,10 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
-/// What the sidebar keeps between runs.
-#[derive(Serialize, Deserialize)]
+/// The sidebar as the user left it, for the next run.
+#[derive(Serialize, Deserialize, TS)]
 pub struct SidebarState {
     /// Docked beside the page, rather than away.
     open: bool,

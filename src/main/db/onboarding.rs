@@ -3,6 +3,7 @@
 // they chose for their first space until that space is made.
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::Db;
 use super::settings::set;
@@ -12,9 +13,9 @@ use super::theme::SpaceTheme;
 const ONBOARDED: &str = "onboarded";
 const FIRST_SPACE: &str = "firstSpace";
 
-/// What onboarding chose for the first space; it keeps its own of what was
-/// not chosen.
-#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+/// The icon and theme onboarding chose for the first space; it keeps its own
+/// of what was not chosen.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, TS)]
 pub struct FirstSpace {
     pub icon: Option<String>,
     pub theme: Option<SpaceTheme>,

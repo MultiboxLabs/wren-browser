@@ -30,6 +30,15 @@ export type AdBlock = {
 /** A profile's ad blocker as it is now: null while it has none. */
 export type AdBlockChange = { profileId: string; adBlock: AdBlock | null };
 
+/**
+ * Where the page's address shows, and Chromium's bubbles hang off: atop the
+ * sidebar, or atop the page (each side's, in a split).
+ */
+export type AddressBar = "sidebar" | "top";
+
+/** How long a tab goes unused before it is archived. */
+export type ArchiveAfter = "12h" | "24h" | "7d" | "30d";
+
 /** A tab as the window draws it. */
 export type BrowserTab = {
   id: number;
@@ -137,6 +146,33 @@ export type CanvasStep = { step: CanvasStepOf; by: number };
 /** What a step on the canvas changes. */
 export type CanvasStepOf = "row" | "tab" | "width";
 
+export type Channel = "stable" | "beta" | "dev";
+
+/** Whether Wren is the browser macOS opens web links with. */
+export type DefaultBrowser = {
+  /** Null while macOS does not say. */
+  isDefault: boolean | null;
+  /** The user may make it so: not where policy forbids it. */
+  canSet: boolean;
+};
+
+/**
+ * Where an item goes: a place in the sidebar of `space`, or of the window's
+ * own place if it names none, as a window on a profile does.
+ */
+export type Destination = { space: number | null } & (
+  | { to: "favorites"; index: number | null }
+  | { to: "pinned"; folder: number | null; index: number | null }
+  | { to: "tabs"; group: string | null; index: number }
+  | { to: "split"; with: ItemRef; side: SplitSide }
+);
+
+/**
+ * How many favourites go in a row of the sidebar: as many as its width has
+ * room for, or a number of the user's.
+ */
+export type FavoritesPerRow = "auto" | "3" | "4" | "5";
+
 /** The find open in the active tab, as the page's bar shows it. */
 export type FindBar = {
   /** The string it looks for. */
@@ -166,6 +202,18 @@ export type FindShown = {
    */
   focus: boolean;
 };
+
+/**
+ * The icon and theme onboarding chose for the first space; it keeps its own
+ * of what was not chosen.
+ */
+export type FirstSpace = { icon: string | null; theme: SpaceTheme | null };
+
+/**
+ * Why Wren always gets a command's key, so that it has no preference to
+ * choose.
+ */
+export type Fixed = "inEveryApp" | "whileHeld";
 
 /** One of Chromium's group colours, as the page has a colour for each. */
 export type GroupColor = "grey" | "blue" | "red" | "yellow" | "green" | "pink" | "purple" | "cyan" | "orange";
@@ -211,7 +259,60 @@ export type HoverRegions = {
   out: boolean;
 };
 
+/** The primary colour, as HSB in Display P3, each part 0–1. */
+export type Hsb = { hue: number; saturation: number; brightness: number };
+
+/**
+ * What a menu is for: an item, a tab of the list named by the tab that was
+ * pressed.
+ */
+export type ItemMenuOf = {
+  item: ItemRef;
+  /** Which page of a kept tab was pressed, of a split's two. */
+  side: number;
+  /**
+   * If the item is one of several rows marked together, each of them, in
+   * the sidebar's order: all tabs of the list, or all pinned tabs. The menu
+   * is for them all.
+   */
+  marked: Array<ItemRef>;
+};
+
+/**
+ * An item, as the page names it: a tab of the list, which stands for its
+ * split if it is in one; a group, by its ID, which Chromium keeps as the
+ * group moves, to another Browser too; or a pin.
+ */
+export type ItemRef = { tab: number } | { group: string } | { pin: number };
+
+/**
+ * A key and the modifiers held with it, as Wren Runtime's shortcut list
+ * names them (WrenKeyboard.h): `key` is one character, a letter in lower
+ * case, or a key's name, such as "ArrowUp" or "F5", and `primary` is ⌘ on
+ * the Mac and Ctrl elsewhere. The page writes them the same way.
+ */
+export type Keys = {
+  key: string;
+  primary?: boolean;
+  shift?: boolean;
+  alt?: boolean;
+  /** The Mac's ⌃, which `primary` is elsewhere. */
+  control?: boolean;
+};
+
 export type Landing = { kind: "this" } | { kind: "existing"; id: string } | { kind: "new"; name: string };
+
+/**
+ * How a browser window is laid out: with its tabs in the sidebar, or as a
+ * stack, with their icons in a narrow strip.
+ */
+export type LayoutMode = "vertical" | "stack";
+
+/**
+ * Where a link from another app opens: in a Mini Wren of its own, or in a
+ * new tab of the window the user browses in.
+ */
+export type LinksFromApps = "miniWren" | "tab";
 
 /**
  * Where Windows' layered Snap Layouts maximise overlay goes, in the client
@@ -232,6 +333,17 @@ export type MediaPosition = {
   rate: number;
   /** It may be sought (`media.seek`). */
   seekable: boolean;
+};
+
+/** What was chosen from an item's menu, once the app has done it. */
+export type MenuChoice = {
+  /**
+   * Its ID; null for nothing. "rename" and "delete-folder" are the page's
+   * to do.
+   */
+  chosen: string | null;
+  /** For "new-folder", the folder made, for the page to name. */
+  folder: number | null;
 };
 
 /** Where the page is. */
@@ -289,10 +401,64 @@ export type MigrateSource = {
 export type MigrateStage = "waiting" | "flying" | "landed" | "failed";
 
 /**
+ * What a move makes again in another profile, tabs of the list or a Mini
+ * Wren's page, as the page asks about it.
+ */
+export type MoveQuestion = {
+  /** The space they go to; none for a window on a profile. */
+  space: number | null;
+  /** The profile they go to. */
+  profile: string;
+  /** What goes, for the page to name it. */
+  what: MoveSubject;
+  /** How many tabs go, a split's two counted. */
+  tabs: number;
+};
+
+/** What a move makes again in another profile. */
+export type MoveSubject = "tab" | "group" | "tabs";
+
+/**
+ * An item a move names: as the page knows it, or, dropped from another
+ * window's sidebar, by the token its drag carried.
+ */
+export type MovingRef = { carried: string } | ItemRef;
+
+/** What a space is made with. */
+export type NewSpace = {
+  name: string;
+  /** `lucide:` and an icon's name, or an emoji. */
+  icon: string;
+  theme: SpaceTheme;
+};
+
+/** What the user chose in onboarding, which the app takes as they finish. */
+export type OnboardingChoices = {
+  /**
+   * Their first space's icon and theme; neither if they did not choose
+   * them, as when their spaces come over from another browser.
+   */
+  space: FirstSpace;
+  /**
+   * Whether ads and trackers are blocked, as they are unless the user
+   * says not: in every profile there is, and in each made after.
+   */
+  adBlock: boolean;
+  /**
+   * Whether Wren saves and fills in passwords in every profile, as it
+   * does unless the user says not: the Password Manager setting.
+   */
+  passwordManager: boolean;
+};
+
+/**
  * Where a page of a tab's history opens: in the tab, or in a copy of it
  * after it, shown or behind the active tab.
  */
 export type OpenIn = "current" | "new-tab" | "background-tab";
+
+/** What has some keys now, as the page hears it. */
+export type Owner = { kind: "command"; id: string } | { kind: "wren" } | { kind: "nobody" };
 
 /**
  * A peek, drawn in front of `behind`, the tab that opened it, until it is
@@ -309,13 +475,243 @@ export type Peek = {
 };
 
 /**
+ * A tab, a split or a folder the user keeps: a favourite, or one of a space's
+ * pins.
+ */
+export type Pin =
+  | {
+      kind: "tab";
+      id: number;
+      name: string | null;
+      page: PinPage;
+      /** When it was last used, in milliseconds since the epoch. */
+      lastActive: number;
+    }
+  | {
+      kind: "split";
+      id: number;
+      name: string | null;
+      pages: [PinPage, PinPage];
+      layout: PinLayout;
+      /** The first page's share, between 0 and 1. */
+      ratio: number;
+      lastActive: number;
+    }
+  | { kind: "folder"; id: number; name: string; open: boolean; items: Array<Pin> };
+
+export type PinLayout = "sideBySide" | "stacked";
+
+/**
  * A pin open in the Browser: its tab, or a split pin's two, and whether
  * each is away from the pin's page.
  */
 export type PinLink = { pin: number; tabs: Array<number>; away: Array<boolean> };
 
+/** A page a pin opens on, as it was when last seen. */
+export type PinPage = {
+  url: string;
+  title: string;
+  /** Its favicon's icon ID (`iconUrl`), if it has one. */
+  favicon: string | null;
+};
+
+/**
+ * A pin's last use, which changes as its tabs are
+ * switched to and from, more often than anything else of it.
+ */
+export type PinUsed = {
+  pin: number;
+  /** In milliseconds since the epoch, as a pin's `last_active` is. */
+  lastActive: number;
+};
+
+/** What a space shows: its profile's favourites, and its own pins. */
+export type Pins = { favorites: Array<Pin>; pinned: Array<Pin> };
+
 /** A source's profile the user chose, and where it lands. */
 export type PlanProfile = { id: string; landing: Landing };
+
+/**
+ * Who gets a command's key when a site uses it too: the site, which may
+ * keep it from Wren, or Wren, which keeps it from the site.
+ */
+export type Preference = "site" | "wren";
+
+/** A profile Chromium lists. */
+export type ProfileEntry = {
+  id: string;
+  name: string;
+  /** Its avatar's colour: #rrggbb. */
+  color: string;
+};
+
+/**
+ * The warning before Wren quits: whether this platform has one, whether it is
+ * on, and whether policy sets it.
+ */
+export type QuitWarning = { supported: boolean; on: boolean; managed: boolean };
+
+/** What became of the keys asked for a command, as the page hears it. */
+export type Recorded = { kind: "set" } | { kind: "used"; by: string } | { kind: "reserved" };
+
+/** Every setting, as the page has them. */
+export type Settings = {
+  archiveAfter: ArchiveAfter;
+  /**
+   * The user closed the box that shows where favourites go while there
+   * are none.
+   */
+  favoritesTipDismissed: boolean;
+  /**
+   * How many favourites the sidebar puts in a row
+   * (components/sidebar/favorites.tsx).
+   */
+  favoritesPerRow: FavoritesPerRow;
+  /**
+   * The user closed the card under the Library's list that offers to
+   * make Wren the default browser.
+   */
+  defaultBrowserCardDismissed: boolean;
+  /**
+   * New versions of Wren download by themselves, to install as it
+   * restarts or quits.
+   */
+  automaticUpdates: boolean;
+  /** Wren takes beta versions too. On by default in a Beta build. */
+  betaUpdates: boolean;
+  /** The installed build's channel, independent of the updates the user wants. */
+  channel: Channel;
+  /**
+   * Wren sends which of its features are used, and its crashes
+   * (analytics/).
+   */
+  shareUsageData: boolean;
+  /**
+   * The ad blocker starts on in a profile made from now on; each
+   * profile's is the user's to turn on or off after
+   * (extensions/ad_block.rs).
+   */
+  blockAdsInNewProfiles: boolean;
+  /**
+   * Chromium's password manager is on in every profile; off, it saves,
+   * fills and suggests no password (profiles/filling.rs).
+   */
+  passwordManager: boolean;
+  /**
+   * Chromium's autofill is on in every profile; off, it saves, fills and
+   * suggests no address, payment method or value typed before
+   * (profiles/filling.rs).
+   */
+  autofill: boolean;
+  /**
+   * How a browser window is laid out. In a stack, it has no sidebar, and
+   * has a top bar (pages/ui/browser-window.tsx).
+   */
+  layoutMode: LayoutMode;
+  /**
+   * A gap is left round the page, between it and the window's edges; off,
+   * the page fills the window (pages/ui/view-area.tsx).
+   */
+  windowMargins: boolean;
+  /**
+   * The window's top bar hides until its top edge is pointed at, and its
+   * buttons but the window's own are in the sidebar (state/window-buttons.ts).
+   * Settings shows it only where the window has that bar: in a stack, and
+   * on Windows.
+   */
+  autoHideTopBar: boolean;
+  /**
+   * How much rounder, in CSS pixels, the window's corners are than Wren
+   * expects on this platform, or less round below 0. The page's corners
+   * follow it (state/window-corner.ts).
+   */
+  windowRadiusOffset: number;
+  /**
+   * Where the page's address shows: atop the sidebar, or atop the page,
+   * in its card (components/tab-view/tab-slot.tsx). In a stack it is always
+   * atop the page (state/address-bar.ts).
+   */
+  addressBar: AddressBar;
+  /**
+   * The address bar atop the page takes the colour along the page's top
+   * (tabs/top_colour.rs); off, it has the space's light or dark look.
+   */
+  matchPageColour: boolean;
+  /**
+   * Wren asks before tabs go to another profile's space, where they are
+   * made again without their history (sidebar/items/crossing.rs).
+   */
+  askBeforeProfileMove: boolean;
+  /**
+   * A video being watched plays in Picture in Picture while its page is out
+   * of sight (tabs/auto_pip.rs).
+   */
+  autoPictureInPicture: boolean;
+  /** Where a link from another app opens (windows/open_urls.rs). */
+  linksFromApps: LinksFromApps;
+};
+
+/** What a change sets; each it leaves out stays as it is. */
+export type SettingsChange = {
+  archiveAfter?: ArchiveAfter;
+  favoritesTipDismissed?: boolean;
+  favoritesPerRow?: FavoritesPerRow;
+  defaultBrowserCardDismissed?: boolean;
+  automaticUpdates?: boolean;
+  betaUpdates?: boolean;
+  shareUsageData?: boolean;
+  blockAdsInNewProfiles?: boolean;
+  passwordManager?: boolean;
+  autofill?: boolean;
+  layoutMode?: LayoutMode;
+  windowMargins?: boolean;
+  autoHideTopBar?: boolean;
+  windowRadiusOffset?: number;
+  addressBar?: AddressBar;
+  matchPageColour?: boolean;
+  askBeforeProfileMove?: boolean;
+  autoPictureInPicture?: boolean;
+  linksFromApps?: LinksFromApps;
+};
+
+/** Pages the Settings window can open in a browser tab. */
+export type SettingsLink =
+  | "chromium"
+  | "extensions"
+  | "chromeWebStore"
+  | "releaseNotes"
+  | "reportProblem"
+  | "repository"
+  | "uBlockOrigin"
+  | "kagiBangs"
+  | "sparkle"
+  | "velopack"
+  | "henrikRuscon"
+  | "radianBrowser";
+
+/** A command, by its ID, as it is now. */
+export type Shortcut = {
+  id: string;
+  /** Its key, or none. */
+  keys: Keys | null;
+  preference: Preference;
+  defaultPreference: Preference;
+  /** Its key or its preference differs from its default. */
+  changed: boolean;
+  /**
+   * Why Wren always gets its key, so that it has no preference to choose;
+   * null if it has one.
+   */
+  fixed: Fixed | null;
+};
+
+/** The sidebar as the user left it, for the next run. */
+export type SidebarState = {
+  /** Docked beside the page, rather than away. */
+  open: boolean;
+  /** The docked sidebar's width, in points. */
+  width: number;
+};
 
 /** One of a source's real profiles. */
 export type SourceProfile = {
@@ -330,12 +726,52 @@ export type SourceProfile = {
   picture?: string;
 };
 
+/** What a change gives a space; each it leaves out stays as it is. */
+export type SpaceChange = { name?: string; icon?: string; theme?: SpaceTheme };
+
 /** How many spaces a source keeps, and their pins. */
 export type SpaceCount = {
   spaces: number;
   /** Pins, the favourites and those in folders too. */
   pins: number;
 };
+
+/** A space as it is kept, and as the page has it. */
+export type SpaceEntry = {
+  id: number;
+  /** The profile it belongs to. */
+  profile: string;
+  name: string;
+  icon: string;
+  theme: SpaceTheme;
+};
+
+/**
+ * The items of a space's menu, the same for every space.
+ * What the user chose from a space's menu, each the page's to do.
+ */
+export type SpaceMenuChoice = "changeIcon" | "rename" | "editTheme" | "manage" | "delete";
+
+/** How a space is coloured. Missing fields take their defaults, so a later field needs no migration. */
+export type SpaceTheme = {
+  /** The space's other colours are derived from it. */
+  primary: Hsb;
+  /** 1–3. */
+  colors: number;
+  wheel: ThemeWheel;
+  appearance: ThemeAppearance;
+  /** 0–1. */
+  intensity: number;
+  /** 0–1, in steps of 0.05. */
+  noise: number;
+  texture: ThemeTexture;
+};
+
+/**
+ * The side of another tab a tab is dropped on: a half of its row, or an
+ * edge of its page, which a split can stack it above or below.
+ */
+export type SplitSide = "left" | "right" | "top" | "bottom";
 
 /** An extension of the source's from the Chrome Web Store. */
 export type StoreExtension = {
@@ -462,6 +898,12 @@ export type TabsChanged = {
   links: Array<PinLink>;
 };
 
+export type ThemeAppearance = "auto" | "light" | "dark";
+
+export type ThemeTexture = "grain" | "sand" | "denim" | "tweed";
+
+export type ThemeWheel = "complimentary" | "analogous";
+
 export type Thing = "spaces" | "bookmarks" | "history" | "cookies" | "extensions";
 
 /** How far one thing has come. */
@@ -473,6 +915,59 @@ export type ThingProgress = {
   /** What the user should know: why it failed, or what was left out. */
   note?: string;
 };
+
+/** The update as the window's page first reads it. */
+export type UpdateFirst = {
+  /**
+   * The window opened with the app on a version just installed: it plays
+   * what it shows of it, once.
+   */
+  sweep: boolean;
+  phase: UpdatePhase;
+  /** The new version, from "available" on. */
+  version: string | null;
+  /** "downloading": done so far, from 0 to 1, or null while it is not known. */
+  progress: number | null;
+  /** The version just installed, until its card is closed. */
+  installed: string | null;
+};
+
+/**
+ * Settings shows the running version and follows checks and background
+ * downloads even when the browser window has no card to show.
+ */
+export type UpdateInfo = {
+  current: string;
+  /** Null when this build has no updater. */
+  status: UpdaterState | null;
+};
+
+/** Where the update is, as the card shows it. */
+export type UpdatePhase = "none" | "available" | "downloading" | "ready";
+
+/** The update, as the card shows it. */
+export type UpdateShown = {
+  phase: UpdatePhase;
+  /** The new version, from "available" on. */
+  version: string | null;
+  /** "downloading": done so far, from 0 to 1, or null while it is not known. */
+  progress: number | null;
+  /** The version just installed, until its card is closed. */
+  installed: string | null;
+};
+
+/** What the updater is doing. */
+export type UpdaterState =
+  | { phase: "idle" }
+  | { phase: "checking" }
+  | { phase: "available"; version: string }
+  | { phase: "downloading"; version: string; progress: number | null }
+  | { phase: "ready"; version: string }
+  | { phase: "upToDate" }
+  | { phase: "failed" };
+
+/** The running app and the framework it loaded, for About. */
+export type Versions = { app: string; runtime: string; chromium: string };
 
 /** Which way from the page a tab is on. */
 export type Way = "back" | "forward";
@@ -751,6 +1246,18 @@ export const canvas = {
   move: (tab: number, to: TabMove) => wren.invoke<null>("canvas.move", { tab, to })
 };
 
+export const defaultBrowser = {
+  /** Whether Wren is the default browser now. */
+  get: () => wren.invoke<DefaultBrowser>("defaultBrowser.get", {}),
+  /**
+   * Asks the user, through macOS's own prompt, and answers once it goes
+   * with what they chose. Every page hears of the change after.
+   */
+  set: () => wren.invoke<DefaultBrowser>("defaultBrowser.set", {}),
+  /** It changed: here, in another window, or in System Settings. */
+  onChanged: (listener: (value: DefaultBrowser) => void) => wren.on<DefaultBrowser>("defaultBrowser.changed", listener)
+};
+
 export const find = {
   /**
    * The find open in the active tab, or null while none is. Chromium
@@ -783,6 +1290,35 @@ export const groups = {
   /** Collapses an open group, or opens a collapsed one. */
   toggle: (id: string) => wren.invoke<null>("groups.toggle", { id }),
   rename: (id: string, title: string) => wren.invoke<null>("groups.rename", { id, title })
+};
+
+export const items = {
+  /**
+   * Moves an item to a place, or several that are marked, all tabs of the
+   * list or all pinned tabs, which land together from that place in the
+   * order given. A tab of another of the window's spaces, or of another
+   * window, moves to the destination's space first, or is made again there
+   * if the space is of another profile, once the user says it may
+   * (`profileMove`), and the window goes to that space. A private tab stays
+   * in its own profile. A group moved to the pins becomes a folder of
+   * pinned tabs. Fails where the item may not go: a group to the
+   * favourites, a folder anywhere but the pins, or anything but a tab
+   * alone, of the list or kept, onto another tab. Where one of several may
+   * not go, none go.
+   */
+  move: (items: Array<MovingRef>, to: Destination) => wren.invoke<null>("items.move", { items, to }),
+  /**
+   * A drag of the sidebar's items ended, wherever it was dropped: the app
+   * renews the tokens it carried.
+   */
+  dragEnded: (tokens: Array<string>) => wren.invoke<null>("items.dragEnded", { tokens }),
+  /**
+   * Puts a web or file address dropped on the sidebar at a place: a tab on
+   * it in the list, shown, or an unopened pin among the pins or favourites.
+   */
+  add: (url: string, to: Destination) => wren.invoke<null>("items.add", { url, to }),
+  /** Shows an item's context menu at a point in the page. */
+  menu: (of: ItemMenuOf, x: number, y: number) => wren.invoke<MenuChoice>("items.menu", { of, x, y })
 };
 
 export const media = {
@@ -824,6 +1360,183 @@ export const migrateCalls = (link: Link) => ({
 
 export type MigrateCalls = ReturnType<typeof migrateCalls>;
 
+export const onboarding = {
+  /**
+   * The user is done, with what they chose: the window closes, and the app
+   * starts.
+   */
+  finish: (choices: OnboardingChoices) => wren.invoke<null>("onboarding.finish", { choices })
+};
+
+export const peeks = {
+  /** Closes the peek, and shows the tab behind it again. */
+  close: (tab: number) => wren.invoke<null>("peeks.close", { tab }),
+  /** Makes the peek a tab of the list, at its top. */
+  expand: (tab: number) => wren.invoke<null>("peeks.expand", { tab }),
+  /**
+   * Makes the peek and the tab behind it a split in the list, the peek on
+   * the right.
+   */
+  split: (tab: number) => wren.invoke<null>("peeks.split", { tab }),
+  /** The main menu's Open as Tab asks this peek to expand. */
+  onExpandAsked: (listener: (value: number) => void) => wren.on<number>("peeks.expandAsked", listener)
+};
+
+export const pins = {
+  /**
+   * A space's favourites and pins; null for the favourites of the profile a
+   * window on one shows.
+   */
+  list: (space: number | null) => wren.invoke<Pins>("pins.list", { space }),
+  /** Pins changed, here or in another window: read them again. */
+  onChanged: (listener: (value: null) => void) => wren.on<null>("pins.changed", listener),
+  /**
+   * Only a pin's last use changed, as its tab was switched to or from:
+   * nothing need be read again.
+   */
+  onUsed: (listener: (value: PinUsed) => void) => wren.on<PinUsed>("pins.used", listener),
+  /**
+   * Makes a folder named "New Folder" among a space's pins, at the top or in
+   * `parent`, at `index` (null: last), and answers its ID.
+   */
+  newFolder: (space: number, parent: number | null, index: number | null) =>
+    wren.invoke<number>("pins.newFolder", { space, parent, index }),
+  /**
+   * Names a pin; null, or nothing but spaces, lets a tab or a split go by
+   * its page's title again. A folder keeps a name.
+   */
+  rename: (id: number, name: string | null) => wren.invoke<null>("pins.rename", { id, name }),
+  /** Opens a pin in the window's space, or selects its tab if it is open. */
+  open: (id: number) => wren.invoke<null>("pins.open", { id }),
+  /**
+   * Takes an open pin's tab on `side`, its only one or a split's first or
+   * second, back to the pin's page.
+   */
+  back: (id: number, side: number) => wren.invoke<null>("pins.back", { id, side }),
+  /** Closes an open pin's tabs, leaving it unopened. */
+  close: (id: number) => wren.invoke<null>("pins.close", { id }),
+  /** Opens a folder, or closes it. */
+  setOpen: (id: number, open: boolean) => wren.invoke<null>("pins.setOpen", { id, open }),
+  /** Deletes a pin, and what is in it if it is a folder, closing their tabs. */
+  delete: (id: number) => wren.invoke<null>("pins.delete", { id })
+};
+
+export const profileMove = {
+  /** A move would make tabs again in another profile: it waits for `answer`. */
+  onAsk: (listener: (value: MoveQuestion) => void) => wren.on<MoveQuestion>("profileMove.ask", listener),
+  /** Answers what the page asks: true moves them, false leaves them. */
+  answer: (go: boolean) => wren.invoke<null>("profileMove.answer", { go })
+};
+
+export const profiles = {
+  /** The user's profiles, in Chromium's order. */
+  list: () => wren.invoke<Array<ProfileEntry>>("profiles.list", {}),
+  /**
+   * Makes one, with no space, and answers with it once it is made. Fails
+   * for a name that is empty.
+   */
+  create: (name: string) => wren.invoke<ProfileEntry>("profiles.create", { name }),
+  /**
+   * Opens a window for one: on its most recent space, or with none, on the
+   * profile. Fails for one that is gone.
+   */
+  openWindow: (id: string) => wren.invoke<null>("profiles.openWindow", { id }),
+  /**
+   * Renames one, answering once Chromium has its new name. Fails for a name
+   * that is empty.
+   */
+  rename: (id: string, name: string) => wren.invoke<null>("profiles.rename", { id, name }),
+  /**
+   * Deletes one, with its data and its spaces, once its windows have
+   * closed. Fails for the last profile, or if a page keeps its tab open.
+   */
+  delete: (id: string) => wren.invoke<null>("profiles.delete", { id })
+};
+
+export const settings = {
+  versions: () => wren.invoke<Versions>("settings.versions", {}),
+  quitWarning: () => wren.invoke<QuitWarning>("settings.quitWarning", {}),
+  setQuitWarning: (on: boolean) => wren.invoke<null>("settings.setQuitWarning", { on }),
+  onQuitWarningChanged: (listener: (value: QuitWarning) => void) =>
+    wren.on<QuitWarning>("settings.quitWarningChanged", listener),
+  get: () => wren.invoke<Settings>("settings.get", {}),
+  /** Sets what is given, and answers with every setting as it is now. */
+  update: (change: SettingsChange) => wren.invoke<Settings>("settings.update", { change }),
+  /** A setting changed, in this window or another. */
+  onChanged: (listener: (value: Settings) => void) => wren.on<Settings>("settings.changed", listener),
+  /**
+   * Opens the Settings window, or brings it forward (a browser window's
+   * page).
+   */
+  showWindow: () => wren.invoke<null>("settings.showWindow", {}),
+  /** Opens a destination from the Settings window in a browser tab. */
+  openLink: (link: SettingsLink) => wren.invoke<null>("settings.openLink", { link })
+};
+
+export const shortcuts = {
+  /** Every command, as it is now. */
+  get: () => wren.invoke<Array<Shortcut>>("shortcuts.get", {}),
+  /** A command changed, in the Settings window. */
+  onChanged: (listener: (value: Array<Shortcut>) => void) => wren.on<Array<Shortcut>>("shortcuts.changed", listener),
+  /** Gives command `id` `keys`, or no key (the Settings window). */
+  record: (id: string, keys: Keys | null) => wren.invoke<Recorded>("shortcuts.record", { id, keys }),
+  /** What has `keys` now (the Settings window). */
+  owner: (keys: Keys) => wren.invoke<Owner>("shortcuts.owner", { keys }),
+  /**
+   * Sets who gets command `id`'s key when a site uses it too (the Settings
+   * window).
+   */
+  prefer: (id: string, preference: Preference) => wren.invoke<null>("shortcuts.prefer", { id, preference }),
+  /**
+   * Takes command `id` back to its default key and preference (the Settings
+   * window).
+   */
+  restoreDefault: (id: string) => wren.invoke<null>("shortcuts.restoreDefault", { id }),
+  /**
+   * Says the Settings window records a key, or stopped, so that every key
+   * reaches it while it does.
+   */
+  setRecording: (on: boolean) => wren.invoke<null>("shortcuts.setRecording", { on })
+};
+
+export const sidebar = {
+  /** What was saved, or null for nothing yet. */
+  state: () => wren.invoke<SidebarState | null>("sidebar.state", {}),
+  /** Keeps the sidebar as the user left it. */
+  save: (state: SidebarState) => wren.invoke<null>("sidebar.save", { state }),
+  /**
+   * Where the pointer brings the sidebar out and keeps it out, as the
+   * window's size or the sidebar changes: the app watches every move,
+   * beyond the window too. Answers whether it is over now; `onHovered`
+   * says when that changes.
+   */
+  setHoverRegions: (regions: HoverRegions) => wren.invoke<boolean>("sidebar.setHoverRegions", { regions }),
+  onHovered: (listener: (value: boolean) => void) => wren.on<boolean>("sidebar.hovered", listener)
+};
+
+export const spaces = {
+  /** Every space, of any profile, in the user's order. */
+  list: () => wren.invoke<Array<SpaceEntry>>("spaces.list", {}),
+  /** Adds one after every other, and answers with it. */
+  create: (profile: string, space: NewSpace) => wren.invoke<SpaceEntry>("spaces.create", { profile, space }),
+  /** Changes what is given, and answers with the space as it is now. */
+  update: (id: number, change: SpaceChange) => wren.invoke<SpaceEntry>("spaces.update", { id, change }),
+  /** Moves one to `index` among every space; past the last puts it last. */
+  move: (id: number, index: number) => wren.invoke<null>("spaces.move", { id, index }),
+  /**
+   * Fails for the app's last space, and when a page's "Leave site?" keeps
+   * it; a profile can be left with none.
+   */
+  delete: (id: number) => wren.invoke<null>("spaces.delete", { id }),
+  /**
+   * Shows a space's context menu at a point in the page; answers with what
+   * is chosen, for the page to do.
+   */
+  menu: (x: number, y: number) => wren.invoke<SpaceMenuChoice | null>("spaces.menu", { x, y }),
+  /** The spaces changed, here or in another window: read them again. */
+  onChanged: (listener: (value: null) => void) => wren.on<null>("spaces.changed", listener)
+};
+
 export const splits = {
   /** The first tab's share, as the divider is dragged and once it is let go. */
   setRatio: (id: string, ratio: number, dragging: boolean) =>
@@ -842,4 +1555,26 @@ export const tabs = {
   onChanged: (listener: (value: TabsChanged) => void) => wren.on<TabsChanged>("tabs.changed", listener),
   /** Hears another tab become active. */
   onActive: (listener: (value: ActiveChanged) => void) => wren.on<ActiveChanged>("tabs.active", listener)
+};
+
+export const updates = {
+  /** Where the update is, for Settings. */
+  info: () => wren.invoke<UpdateInfo>("updates.info", {}),
+  onInfoChanged: (listener: (value: UpdateInfo) => void) => wren.on<UpdateInfo>("updates.infoChanged", listener),
+  /** Checks for one now. */
+  check: () => wren.invoke<null>("updates.check", {}),
+  /** Where the update is, as a window first reads it. */
+  state: () => wren.invoke<UpdateFirst>("updates.state", {}),
+  onChanged: (listener: (value: UpdateShown) => void) => wren.on<UpdateShown>("updates.changed", listener),
+  /** Check for Updates… found an update: the card opens on it. */
+  onOpen: (listener: (value: null) => void) => wren.on<null>("updates.open", listener),
+  /** "available": downloads it. */
+  download: () => wren.invoke<null>("updates.download", {}),
+  /**
+   * "ready": quits, installs it and opens the app again, keeping the
+   * session. A page may hold the quit back.
+   */
+  restart: () => wren.invoke<null>("updates.restart", {}),
+  /** Done with the version just installed: its card goes, in every window. */
+  dismiss: () => wren.invoke<null>("updates.dismiss", {})
 };

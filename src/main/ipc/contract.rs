@@ -191,7 +191,9 @@ pub mod tests {
     use ts_rs::{Config, TS, TypeVisitor};
 
     use crate::ipc::{
-        ad_block, browser, canvas, find, groups, media, migrate, splits, tabs, window,
+        ad_block, browser, canvas, default_browser, find, groups, items, media, migrate,
+        onboarding, peeks, pins, profile_move, profiles, settings, shortcuts, sidebar, spaces,
+        splits, tabs, update, window,
     };
 
     /// Every file with a `contract!`, and what it declares.
@@ -199,12 +201,24 @@ pub mod tests {
         ("ad_block", ad_block::CONTRACT),
         ("browser", browser::CONTRACT),
         ("canvas", canvas::CONTRACT),
+        ("default_browser", default_browser::CONTRACT),
         ("find", find::CONTRACT),
         ("groups", groups::CONTRACT),
+        ("items", items::CONTRACT),
         ("media", media::CONTRACT),
         ("migrate", migrate::CONTRACT),
+        ("onboarding", onboarding::CONTRACT),
+        ("peeks", peeks::CONTRACT),
+        ("pins", pins::CONTRACT),
+        ("profile_move", profile_move::CONTRACT),
+        ("profiles", profiles::CONTRACT),
+        ("settings", settings::CONTRACT),
+        ("shortcuts", shortcuts::CONTRACT),
+        ("sidebar", sidebar::CONTRACT),
+        ("spaces", spaces::CONTRACT),
         ("splits", splits::CONTRACT),
         ("tabs", tabs::CONTRACT),
+        ("update", update::CONTRACT),
         ("window", window::CONTRACT),
     ];
 

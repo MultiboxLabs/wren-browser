@@ -8,6 +8,7 @@
 // (WREN_CHANNEL, at compile time), and a build that is not told is Dev.
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{Keychain, Startup};
 
 /// The name of the key's Keychain item, "Wren Safe Storage". Never change
@@ -15,7 +16,7 @@ use wren::{Keychain, Startup};
 /// could no longer be read.
 pub const KEYCHAIN_NAME: &str = "Wren";
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum Channel {
     Stable,

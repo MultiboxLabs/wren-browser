@@ -27,7 +27,7 @@ pub use icon::set_icon_menu;
 pub use item::item_menu;
 pub use main_menu::*;
 pub use site::{permission_menu_items, site_menu_items};
-pub use space::space_menu_items;
+pub use space::{SpaceMenuChoice, space_menu_choice, space_menu_items};
 
 /// How a context menu shows its items: `look`, the keys of the shortcut
 /// list, and the icons below.

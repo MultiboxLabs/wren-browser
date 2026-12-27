@@ -12,6 +12,7 @@ use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 use wren::MainThread;
 
 use crate::analytics::{Event, Setting};
@@ -90,8 +91,9 @@ fn changed(change: &SettingsChange) -> Vec<(Setting, Value)> {
 }
 
 /// Pages the Settings window can open in a browser tab.
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "SettingsLink")]
 pub enum Link {
     Chromium,
     Extensions,

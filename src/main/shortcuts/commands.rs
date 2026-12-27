@@ -5,6 +5,7 @@
 // two rows for one action, the first is the key its menu item shows.
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::ChromiumCommand as Chromium;
 
 use super::Platform;
@@ -55,7 +56,7 @@ impl SwitcherStep {
 
 /// Why Wren always gets a command's key, so that it has no preference to
 /// choose.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Fixed {
     /// Its key works in every app, as Wren takes it from the system, so no

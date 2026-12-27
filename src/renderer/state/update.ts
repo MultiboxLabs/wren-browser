@@ -1,4 +1,4 @@
-// Where an update of Wren is, as the app's updater says (ipc/update.ts):
+// Where an update of Wren is, as the app's updater says (`updates`):
 // found, downloading, ready to install as the app restarts, or just
 // installed, until its card is closed. Whether updates download by
 // themselves is the app's setting (Automatic Updates); while they do, an

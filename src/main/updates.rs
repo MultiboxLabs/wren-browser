@@ -15,6 +15,7 @@ use std::collections::HashSet;
 use std::rc::{Rc, Weak};
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{MainThread, UpdateState, UpdateStatus};
 
 use crate::app::State;
@@ -30,8 +31,9 @@ use crate::windows::{Kind, WindowId};
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Where the update is, as the card shows it.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "UpdatePhase")]
 pub enum Phase {
     /// Nothing to show.
     None,
@@ -43,12 +45,14 @@ pub enum Phase {
 }
 
 /// The update, as the card shows it.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "UpdateShown")]
 pub struct Shown {
     pub phase: Phase,
+    /// The new version, from "available" on.
     pub version: Option<String>,
-    /// `Phase::Downloading`: from 0 to 1, or none while it is not known.
+    /// "downloading": done so far, from 0 to 1, or null while it is not known.
     pub progress: Option<f32>,
     /// The version just installed, until its card is closed.
     pub installed: Option<String>,
@@ -56,10 +60,11 @@ pub struct Shown {
 
 /// Settings shows the running version and follows checks and background
 /// downloads even when the browser window has no card to show.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateInfo {
     current: &'static str,
+    /// Null when this build has no updater.
     status: Option<UpdaterState>,
 }
 

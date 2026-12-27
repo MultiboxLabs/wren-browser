@@ -4,12 +4,13 @@
 // shows (updates.rs).
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::MainThread;
 
 use super::current;
 
 /// What the updater is doing.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(tag = "phase", rename_all = "camelCase")]
 pub enum UpdaterState {
     /// Nothing yet.

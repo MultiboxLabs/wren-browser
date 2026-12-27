@@ -47,8 +47,8 @@ mod window;
 
 use std::rc::Rc;
 
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 use wren::{Browser, MainThread, MenuItem, PageCall, WebView};
 
 use crate::app::State;
@@ -60,6 +60,7 @@ pub use ad_block::broadcast_ad_block;
 pub use anchors::send_anchors;
 pub use browser::send_status;
 pub use canvas::{CanvasStep, send_canvas_step};
+use contract::{Event, send};
 pub use default_browser::broadcast_default_browser;
 pub use downloads::{
     send_download_changes, send_downloads, send_indicator, send_reveal, send_show_shelf,
@@ -264,15 +265,19 @@ fn menu_call<Id: DeserializeOwned>(
     }
 }
 
-/// Sends `name` to every browser window's page and to the Settings window's,
-/// for what both show, such as the settings, the shortcuts and whether Wren
-/// is the default browser.
-fn broadcast_with_settings_window(state: &State, name: &str, value: &impl Serialize) {
+// Sends a message to every browser window's page.
+fn broadcast<E: Event>(state: &State, value: &E::Value) {
     for window in state.windows.all() {
-        let _ = window.page.web_view.send(name, value);
+        send::<E>(&window.page.web_view, value);
     }
+}
+
+// `broadcast`, and to the Settings window's page, for what both show, such as
+// the settings, the shortcuts and whether Wren is the default browser.
+fn broadcast_with_settings_window<E: Event>(state: &State, value: &E::Value) {
+    broadcast::<E>(state, value);
     if let Some(page) = crate::settings::window::current(state) {
-        let _ = page.web_view.send(name, value);
+        send::<E>(&page.web_view, value);
     }
 }
 

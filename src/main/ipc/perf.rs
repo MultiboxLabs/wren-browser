@@ -5,8 +5,10 @@ use serde_json::Value;
 use wren::{BrowserTab, ChromiumCommand, MainThread, RequestedBounds, ShortcutModifiers, WebView};
 
 use super::browser::tab;
+use super::contract::send;
 use super::items::{MenuOf, choose, menu_of};
 use super::page::PageRef;
+use super::sidebar::Hovered;
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
 use crate::peeks;
@@ -161,7 +163,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     });
 
     // Does what the item of a label would, chosen from an item's menu, and
-    // answers as "items.menu" does. A label the menu has not, or has
+    // answers as `items.menu` does. A label the menu has not, or has
     // disabled, fails.
     let weak = window.clone();
     let _ = web_view.handle_call("perf.choose", move |call| {
@@ -193,11 +195,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let _ = web_view.handle("perf.hover", move |over: bool| {
         run(&weak)?;
         with_window(&weak, |window| {
-            window
-                .page
-                .web_view
-                .send("sidebar.hovered", &over)
-                .map_err(|error| format!("{error:?}"))
+            send::<Hovered>(&window.page.web_view, &over);
+            Ok(())
         })
     });
 

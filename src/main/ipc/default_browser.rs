@@ -6,19 +6,30 @@
 // way.
 
 use serde::Serialize;
-use wren::{DefaultBrowserState, Error, MainThread, PageCall, WebView};
+use ts_rs::TS;
+use wren::{DefaultBrowserState, MainThread, WebView};
 
-use super::broadcast_with_settings_window;
-use super::failed;
+use super::contract::{contract, on_later};
+use super::{broadcast_with_settings_window, failed};
 use crate::app::State;
 
-/// What `defaultBrowser.get`, `.set` and `.changed` say.
-#[derive(Serialize)]
+contract! {
+    /// Whether Wren is the default browser now.
+    call Get = "defaultBrowser.get" {} -> DefaultBrowser;
+    /// Asks the user, through macOS's own prompt, and answers once it goes
+    /// with what they chose. Every page hears of the change after.
+    call Set = "defaultBrowser.set" {} -> DefaultBrowser;
+    /// It changed: here, in another window, or in System Settings.
+    event Changed = "defaultBrowser.changed" (DefaultBrowser);
+}
+
+/// Whether Wren is the browser macOS opens web links with.
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct DefaultBrowser {
+pub struct DefaultBrowser {
     /// Null while macOS does not say.
     is_default: Option<bool>,
-    /// False where policy keeps the user from making it so.
+    /// The user may make it so: not where policy forbids it.
     can_set: bool,
 }
 
@@ -36,32 +47,21 @@ impl DefaultBrowser {
 }
 
 pub fn handle(web_view: &WebView, mt: MainThread) {
-    // Whether it is now.
-    let _ = web_view.handle_call("defaultBrowser.get", move |call| {
-        mt.default_browser_state(move |result| answer(call, result));
+    on_later(web_view, &(), move |(), _: Get, answer| {
+        mt.default_browser_state(move |state| {
+            answer.give(state.map(DefaultBrowser::of).map_err(failed));
+        });
     });
 
-    // Asks the user to make it so, and answers once macOS's prompt goes,
-    // with what they chose. Every page hears of the change after.
-    let _ = web_view.handle_call("defaultBrowser.set", move |call| {
-        mt.set_default_browser(move |result| answer(call, result));
+    on_later(web_view, &(), move |(), _: Set, answer| {
+        mt.set_default_browser(move |state| {
+            answer.give(state.map(DefaultBrowser::of).map_err(failed));
+        });
     });
-}
-
-// A page that went before its answer is no error.
-fn answer(call: PageCall, result: Result<DefaultBrowserState, Error>) {
-    let _ = match result {
-        Ok(state) => call.answer(&DefaultBrowser::of(state)),
-        Err(error) => call.fail(&failed(error)),
-    };
 }
 
 /// Tells every window's page and the Settings window's whether Wren is the
 /// default browser, as it changed (`settings::check_default_browser`).
 pub fn broadcast_default_browser(state: &State, default: DefaultBrowserState) {
-    broadcast_with_settings_window(
-        state,
-        "defaultBrowser.changed",
-        &DefaultBrowser::of(default),
-    );
+    broadcast_with_settings_window::<Changed>(state, &DefaultBrowser::of(default));
 }

@@ -128,7 +128,7 @@ export function useCarried() {
 export const kindOf = (item: Item): ItemKind =>
   item.kind === "tab" ? (item.sides.length > 1 ? "split" : "tab") : item.kind;
 
-/** The item as the app finds it (ipc/items.ts): a normal tab or split by one of its tabs, and a group by its ID. */
+/** The item as the app finds it (`ItemRef`): a normal tab or split by one of its tabs, and a group by its ID. */
 export function refOf(item: Item): ItemRef {
   if (item.kind === "group") return { group: item.group.id };
   if (item.kind === "folder") return { pin: item.pin };

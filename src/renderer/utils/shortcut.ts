@@ -1,5 +1,5 @@
 // Shortcuts as the platform writes them, ⌘S on the Mac and Ctrl+S
-// elsewhere, and as a key press makes them, as `Keys` (ipc/shortcuts.ts).
+// elsewhere, and as a key press makes them, as `Keys`.
 
 import type { Keys } from "@/ipc";
 import { strings } from "@/strings";

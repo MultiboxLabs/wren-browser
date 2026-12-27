@@ -1,13 +1,15 @@
 // The favourites and pins the window's spaces show, as the app keeps them
-// (ipc/pins.ts). Every space's are read up front, so a space the window
+// (`Pins`). Every space's are read up front, so a space the window
 // switches to shows its own at once, however long the app takes to answer;
 // and all are read again whenever any window changes any. A pin's last use,
 // which changes as its tab is switched to or from, is changed where it is
 // kept, without reading anything again.
 
 import { createContext, type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { hasApp, type Pin, type PinFolder, type Pins, type PinUsed, pins as pinsIpc, type WindowProfile } from "@/ipc";
+import { hasApp, type Pin, type Pins, type PinUsed, pins as pinsIpc, type WindowProfile } from "@/ipc";
 import { type Space, useSpace } from "./space";
+
+type PinFolder = Extract<Pin, { kind: "folder" }>;
 
 const NONE: Pins = { favorites: [], pinned: [] };
 

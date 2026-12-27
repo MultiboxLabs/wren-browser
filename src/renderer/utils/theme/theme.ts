@@ -1,7 +1,7 @@
 // A space's theme, drawn: its colours (the primary, and the others derived
 // from it) and the CSS of its layers. The picker's presets are in
 // theme-presets.ts. Colours are HSB in Display P3, as the app keeps them
-// (`Hsb` in ipc/spaces.ts), or "#rrggbb" whose parts are Display P3's, as
+// (`Hsb`), or "#rrggbb" whose parts are Display P3's, as
 // utils/theme/color.ts has them.
 
 import grain from "@/assets/grain.png";

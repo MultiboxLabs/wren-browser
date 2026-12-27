@@ -3,41 +3,44 @@
 // The app tells the page when the main menu's Open as Tab asks the peek to
 // expand, which it grows to fill the box as its own button does. However a
 // peek closes, the page hears it from the peek's <wren-view>.
-// src/renderer/ipc/peeks.ts is the page's side. What the page is told of the
-// peeks comes with its tabs (tabs.rs).
+// What the page is told of the peeks comes with its tabs (tabs.rs).
 
 use wren::{BrowserTab, MainThread, WebView};
 
 use super::browser::tab;
+use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
 use crate::peeks;
 use crate::windows::BrowserWindow;
 
+contract! {
+    /// Closes the peek, and shows the tab behind it again.
+    call Close = "peeks.close" { tab: i32 } -> ();
+    /// Makes the peek a tab of the list, at its top.
+    call Expand = "peeks.expand" { tab: i32 } -> ();
+    /// Makes the peek and the tab behind it a split in the list, the peek on
+    /// the right.
+    call Split = "peeks.split" { tab: i32 } -> ();
+    /// The main menu's Open as Tab asks this peek to expand.
+    event ExpandAsked = "peeks.expandAsked" (i32);
+}
+
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // The peek closes, and the tab behind it is shown again.
-    let weak = window.clone();
-    let _ = web_view.handle("peeks.close", move |id: i32| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            peeks::close(&state, tab(mt, browser, id)?)
+    on(web_view, window, move |page, of: Close| {
+        with_browser(page, |_, browser| {
+            peeks::close(&*page.state()?, tab(mt, browser, of.tab)?)
         })
     });
 
-    // The peek becomes a tab of the list.
-    let weak = window.clone();
-    let _ = web_view.handle("peeks.expand", move |id: i32| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            peeks::expand(&state, mt, browser, tab(mt, browser, id)?)
+    on(web_view, window, move |page, of: Expand| {
+        with_browser(page, |_, browser| {
+            peeks::expand(&*page.state()?, mt, browser, tab(mt, browser, of.tab)?)
         })
     });
 
-    // The peek and the tab behind it become a split of the list.
-    let weak = window.clone();
-    let _ = web_view.handle("peeks.split", move |id: i32| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            peeks::split(&state, mt, browser, tab(mt, browser, id)?)
+    on(web_view, window, move |page, of: Split| {
+        with_browser(page, |_, browser| {
+            peeks::split(&*page.state()?, mt, browser, tab(mt, browser, of.tab)?)
         })
     });
 }
@@ -45,5 +48,5 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 /// Tells the page that the main menu's Open as Tab asks peek `tab` to
 /// expand, which it grows to fill the box as the peek's own button does.
 pub fn send_expand_peek(window: &BrowserWindow, tab: BrowserTab) {
-    let _ = window.page.web_view.send("peeks.expandAsked", &tab.id());
+    send::<ExpandAsked>(&window.page.web_view, &tab.id());
 }

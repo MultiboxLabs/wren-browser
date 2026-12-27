@@ -1,5 +1,5 @@
 // What the menu of a space in the space switcher does. The menu is the app's
-// (ipc/spaces.ts), and leaves all of it to the page: the space's icon and name
+// (`spaces.menu`), and leaves all of it to the page: the space's icon and name
 // are each edited in a popover hanging off its button, its theme beside the
 // sidebar (space-theme.tsx), the Library opens at the spaces, and a dialog
 // asks before the space is deleted. It acts on the space it was opened on,
@@ -65,11 +65,11 @@ export function useSpaceActions({
 
   const onMenu = (space: SpaceEntry, x: number, y: number) => {
     holdUntil(spaces.menu(x, y)).then((chosen) => {
-      if (chosen === "change-space-icon") edit(space, "icon");
-      else if (chosen === "rename-space") edit(space, "name");
-      else if (chosen === "edit-space-theme") onEditTheme(space);
-      else if (chosen === "manage-spaces") onManage();
-      else if (chosen === "delete-space") deletion.ask(space);
+      if (chosen === "changeIcon") edit(space, "icon");
+      else if (chosen === "rename") edit(space, "name");
+      else if (chosen === "editTheme") onEditTheme(space);
+      else if (chosen === "manage") onManage();
+      else if (chosen === "delete") deletion.ask(space);
     }, logFailure);
   };
 

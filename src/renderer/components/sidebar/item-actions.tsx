@@ -11,7 +11,7 @@
 // One on a row that is among them waits to be a click, as it may begin a
 // drag of them all, and their menu is one for them all.
 //
-// The menu is the app's (ipc/items.ts), one for every item, which does what
+// The menu is the app's (`items.menu`), one for every item, which does what
 // is chosen and leaves the page to rename in place, and to ask before a
 // folder and all in it are deleted.
 
@@ -28,7 +28,7 @@ import { refOf } from "./drag/item-drag";
 import type { Marking } from "./marking";
 
 /**
- * The item as its menu's call names it (ipc/items.ts): as a drag does
+ * The item as its menu's call names it (`ItemRef`): as a drag does
  * (`refOf`), but a tab of the list by the tab that was pressed, of a
  * split's two. Null for a tab item that has neither a tab nor a pin.
  */
@@ -116,7 +116,7 @@ export function useItemActions(
     // row's is its own, and leaves none marked.
     const marked = marking.with(item).map(refOf);
     if (!marked.length) marking.clear();
-    holdUntil(items.menu(named, side, x, y, marked)).then(
+    holdUntil(items.menu({ item: named, side, marked }, x, y)).then(
       ({ chosen, folder }) => {
         if (chosen === "rename") startRename(itemKey(item));
         else if (chosen === "delete-folder" && item.kind === "folder") setDeleting({ folder: item, open: true });

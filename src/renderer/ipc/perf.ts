@@ -1,5 +1,5 @@
 import type { PerfResults } from "@/perf/budgets";
-import type { ItemRef, MenuChoice } from "./items";
+import type { ItemRef, MenuChoice } from "./client";
 
 /** The settings of the sidebar's performance run (scripts/perf.ts). */
 export type PerfConfig = {

@@ -8,6 +8,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::Db;
 use super::settings::set;
@@ -18,18 +19,22 @@ const KEY: &str = "shortcuts";
 /// names them (WrenKeyboard.h): `key` is one character, a letter in lower
 /// case, or a key's name, such as "ArrowUp" or "F5", and `primary` is ⌘ on
 /// the Mac and Ctrl elsewhere. The page writes them the same way.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Keys {
     pub key: Cow<'static, str>,
     #[serde(default)]
+    #[ts(as = "Option<bool>", optional)]
     pub primary: bool,
     #[serde(default)]
+    #[ts(as = "Option<bool>", optional)]
     pub shift: bool,
     #[serde(default)]
+    #[ts(as = "Option<bool>", optional)]
     pub alt: bool,
     /// The Mac's ⌃, which `primary` is elsewhere.
     #[serde(default)]
+    #[ts(as = "Option<bool>", optional)]
     pub control: bool,
 }
 
@@ -69,7 +74,7 @@ impl Keys {
 
 /// Who gets a command's key when a site uses it too: the site, which may
 /// keep it from Wren, or Wren, which keeps it from the site.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Preference {
     Site,

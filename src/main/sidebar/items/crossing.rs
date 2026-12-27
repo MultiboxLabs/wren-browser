@@ -11,6 +11,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{Browser, MainThread};
 
 use super::{Destination, ItemRef, Listed, listed, moving, place_of};
@@ -29,8 +30,9 @@ pub(crate) struct Asking(RefCell<HashMap<WindowId, Waiting>>);
 
 /// What a move makes again in another profile, tabs of the list or a Mini
 /// Wren's page, as the page asks about it.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "MoveQuestion")]
 pub struct Crossing {
     /// The space they go to; none for a window on a profile.
     space: Option<SpaceId>,
@@ -43,8 +45,9 @@ pub struct Crossing {
 }
 
 /// What a move makes again in another profile.
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "MoveSubject")]
 enum Crossed {
     /// A tab alone.
     Tab,

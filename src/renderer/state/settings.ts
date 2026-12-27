@@ -17,7 +17,8 @@ import {
   type LinksFromApps,
   type QuitWarning,
   type Settings,
-  settings
+  settings,
+  type SettingsChange
 } from "@/ipc";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
@@ -117,7 +118,7 @@ export function useSettings() {
     if (!hasApp) return;
     return follow(readSettings, settings.onChanged, show);
   }, []);
-  const update = (change: Partial<Omit<Settings, "channel">>) => {
+  const update = (change: SettingsChange) => {
     setShown((shown) => ({ ...shown, ...change }));
     if (hasApp) settings.update(change).catch(readSettings).then(show);
   };

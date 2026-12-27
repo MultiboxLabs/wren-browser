@@ -1,11 +1,12 @@
 // Onboarding shares its window and default browser calls with Settings
-// and its import calls with wren://migrate. Only onboarding.finish belongs
-// to this page alone (src/renderer/ipc/onboarding.ts).
+// and its import calls with wren://migrate. Only `onboarding.finish` belongs
+// to this page alone.
 
 use std::rc::Rc;
 
 use wren::MainThread;
 
+use super::contract::{contract, on};
 use super::default_browser;
 use super::migrate::handle_migrate_in;
 use super::page::PageRef;
@@ -14,6 +15,12 @@ use crate::app::State;
 use crate::onboarding;
 use crate::onboarding::Choices;
 use crate::platform::PageWindow;
+
+contract! {
+    /// The user is done, with what they chose: the window closes, and the app
+    /// starts.
+    call Finish = "onboarding.finish" { choices: Choices } -> ();
+}
 
 pub fn handle_onboarding(window: &Rc<PageWindow>, state: &Rc<State>, mt: MainThread) {
     let page = handle_page_window(window, state, mt);
@@ -25,10 +32,8 @@ pub fn handle_onboarding(window: &Rc<PageWindow>, state: &Rc<State>, mt: MainThr
 
     default_browser::handle(web_view, mt);
 
-    // The user is done, with what they chose: the window closes, and the
-    // app starts.
-    let _ = web_view.handle("onboarding.finish", move |choices: Choices| {
-        onboarding::finish(&page.app()?, mt, choices);
-        Ok::<(), String>(())
+    on(web_view, &page, move |page, finish: Finish| {
+        onboarding::finish(&page.app()?, mt, finish.choices);
+        Ok(())
     });
 }

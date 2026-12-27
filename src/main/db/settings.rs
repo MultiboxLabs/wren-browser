@@ -6,6 +6,7 @@ use std::time::Duration;
 use rusqlite::{OptionalExtension, params};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::{Db, sql};
 use crate::app::channel::Channel;
@@ -15,7 +16,7 @@ use crate::app::channel::Channel;
 const AUTO_HIDE_TOP_BAR: &str = "windowsAutoHideTopbar";
 
 /// Every setting, as the page has them.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub archive_after: ArchiveAfter,
@@ -109,8 +110,9 @@ impl Default for Settings {
 }
 
 /// What a change sets; each it leaves out stays as it is.
-#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(optional_fields)]
 pub struct SettingsChange {
     pub archive_after: Option<ArchiveAfter>,
     pub favorites_tip_dismissed: Option<bool>,
@@ -135,7 +137,7 @@ pub struct SettingsChange {
 
 /// How a browser window is laid out: with its tabs in the sidebar, or as a
 /// stack, with their icons in a narrow strip.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum LayoutMode {
     #[default]
@@ -145,7 +147,7 @@ pub enum LayoutMode {
 
 /// Where the page's address shows, and Chromium's bubbles hang off: atop the
 /// sidebar, or atop the page (each side's, in a split).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum AddressBar {
     #[default]
@@ -155,7 +157,7 @@ pub enum AddressBar {
 
 /// Where a link from another app opens: in a Mini Wren of its own, or in a
 /// new tab of the window the user browses in.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum LinksFromApps {
     #[default]
@@ -165,7 +167,7 @@ pub enum LinksFromApps {
 
 /// How many favourites go in a row of the sidebar: as many as its width has
 /// room for, or a number of the user's.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 pub enum FavoritesPerRow {
     #[default]
     #[serde(rename = "auto")]
@@ -179,7 +181,7 @@ pub enum FavoritesPerRow {
 }
 
 /// How long a tab goes unused before it is archived.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 pub enum ArchiveAfter {
     #[default]
     #[serde(rename = "12h")]

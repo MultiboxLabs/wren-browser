@@ -10,6 +10,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use serde::Deserialize;
+use ts_rs::TS;
 use wren::MainThread;
 
 use crate::app::{State, strings};
@@ -29,8 +30,9 @@ use crate::windows;
 const SIZE: (f64, f64) = (920.0, 640.0);
 
 /// What the user chose in onboarding, which the app takes as they finish.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "OnboardingChoices")]
 pub struct Choices {
     /// Their first space's icon and theme; neither if they did not choose
     /// them, as when their spaces come over from another browser.

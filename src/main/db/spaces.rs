@@ -4,6 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::theme::SpaceTheme;
 use super::{Db, sql};
@@ -16,23 +17,29 @@ pub type SpaceId = i64;
 pub const DEFAULT_ICON: &str = "lucide:dot";
 
 /// A space as it is kept, and as the page has it.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, TS)]
+#[ts(rename = "SpaceEntry")]
 pub struct SpaceRow {
     pub id: SpaceId,
+    /// The profile it belongs to.
     pub profile: String,
     pub name: String,
     pub icon: String,
     pub theme: SpaceTheme,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+/// What a space is made with.
+#[derive(Clone, Debug, Deserialize, TS)]
 pub struct NewSpace {
     pub name: String,
+    /// `lucide:` and an icon's name, or an emoji.
     pub icon: String,
     pub theme: SpaceTheme,
 }
 
-#[derive(Debug, Deserialize)]
+/// What a change gives a space; each it leaves out stays as it is.
+#[derive(Debug, Deserialize, TS)]
+#[ts(optional_fields)]
 pub struct SpaceChange {
     pub name: Option<String>,
     pub icon: Option<String>,

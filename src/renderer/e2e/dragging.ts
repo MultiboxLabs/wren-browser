@@ -289,7 +289,7 @@ export async function groupOf(number: number) {
 }
 
 /**
- * An item as its menu's call names it (ipc/items.ts), and the side of it a
+ * An item as its menu's call names it (`ItemRef`), and the side of it a
  * check means: the tab on a page itself, of a split's two, and the side of
  * a kept tab that has the page.
  */

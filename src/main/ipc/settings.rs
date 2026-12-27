@@ -1,34 +1,54 @@
 // The user's settings, which every browser window's page reads and the
 // Settings window's page changes (settings/ does what follows a change);
-// `settings.changed` tells each of them of one. A browser window's page
+// `settings.onChanged` tells each of them of one. A browser window's page
 // opens the Settings window, and the window's page has its own calls: those
 // of its window, as any page's, the default browser's, the quit warning,
-// updates, shortcuts (shortcuts.rs) and links. src/renderer/ipc/settings.ts is the pages' side.
+// updates, shortcuts (shortcuts.rs) and links.
 
 use std::rc::Rc;
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{MainThread, WebView};
 
-use super::WindowRef;
-use super::broadcast_with_settings_window;
-use super::default_browser;
+use super::contract::{contract, on, send};
 use super::page::PageRef;
 use super::window::handle_page_window;
+use super::{WindowRef, broadcast_with_settings_window, default_browser, failed};
 use crate::app::State;
 use crate::db::{Settings, SettingsChange};
 use crate::platform::{self, PageWindow};
 use crate::{settings, updates};
 
-#[derive(Serialize)]
-struct Versions {
+contract! {
+    call GetVersions = "settings.versions" {} -> Versions;
+    call GetQuitWarning = "settings.quitWarning" {} -> QuitWarning;
+    call SetQuitWarning = "settings.setQuitWarning" { on: bool } -> ();
+    event QuitWarningChanged = "settings.quitWarningChanged" (QuitWarning);
+    call Get = "settings.get" {} -> Settings;
+    /// Sets what is given, and answers with every setting as it is now.
+    call Update = "settings.update" { change: SettingsChange } -> Settings;
+    /// A setting changed, in this window or another.
+    event Changed = "settings.changed" (Settings);
+    /// Opens the Settings window, or brings it forward (a browser window's
+    /// page).
+    call ShowWindow = "settings.showWindow" {} -> ();
+    /// Opens a destination from the Settings window in a browser tab.
+    call OpenLink = "settings.openLink" { link: settings::Link } -> ();
+}
+
+/// The running app and the framework it loaded, for About.
+#[derive(Serialize, TS)]
+pub struct Versions {
     app: &'static str,
     runtime: String,
     chromium: String,
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
-struct QuitWarning {
+/// The warning before Wren quits: whether this platform has one, whether it is
+/// on, and whether policy sets it.
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
+pub struct QuitWarning {
     supported: bool,
     on: bool,
     managed: bool,
@@ -62,11 +82,9 @@ fn quit_warning(mt: MainThread) -> QuitWarning {
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     handle_values(web_view, window);
 
-    // The Library's Settings button.
-    let weak = window.clone();
-    let _ = web_view.handle("settings.showWindow", move |()| {
-        settings::window::show(&weak.app()?, mt);
-        Ok::<(), String>(())
+    on(web_view, window, move |page, _: ShowWindow| {
+        settings::window::show(&page.app()?, mt);
+        Ok(())
     });
 }
 
@@ -79,60 +97,53 @@ pub fn handle_settings_window(window: &Rc<PageWindow>, state: &Rc<State>, mt: Ma
     super::shortcuts::handle_settings(web_view, &page, mt);
     super::perf::handle_page(web_view, &page);
 
-    let _ = web_view.handle("settings.versions", move |()| {
+    default_browser::handle(web_view, mt);
+
+    on(web_view, &page, |_, _: GetVersions| {
         let info = wren::version_info();
-        Ok::<_, String>(Versions {
+        Ok(Versions {
             app: updates::VERSION,
             runtime: info.wren_version,
             chromium: info.chromium_version,
         })
     });
 
-    // Whether Wren is the default browser, and asking the user to make it
-    // so (default_browser.rs).
-    default_browser::handle(web_view, mt);
-
-    let _ = web_view.handle("settings.quitWarning", move |()| {
-        Ok::<_, String>(quit_warning(mt))
+    on(web_view, &page, move |_, _: GetQuitWarning| {
+        Ok(quit_warning(mt))
     });
-    let _ = web_view.handle("settings.setQuitWarning", move |on: bool| {
+
+    on(web_view, &page, move |_, set: SetQuitWarning| {
         if !platform::HAS_QUIT_WARNING {
             return Ok(());
         }
-        mt.set_quit_warning(on).map_err(super::failed)
+        mt.set_quit_warning(set.on).map_err(failed)
     });
 
-    let _ = web_view.handle("settings.openLink", move |link: settings::Link| {
-        settings::open_link(&page.app()?, mt, link);
-        Ok::<(), String>(())
+    on(web_view, &page, move |page, open: OpenLink| {
+        settings::open_link(&page.app()?, mt, open.link);
+        Ok(())
     });
 }
 
 /// The menu, the quit dialog and Chromium's settings can all change this.
 pub fn send_quit_warning(state: &State, mt: MainThread) {
     if let Some(page) = settings::window::current(state) {
-        let _ = page
-            .web_view
-            .send("settings.quitWarningChanged", &quit_warning(mt));
+        send::<QuitWarningChanged>(&page.web_view, &quit_warning(mt));
     }
 }
 
 // The settings as they are, and changing them, which both pages call.
 fn handle_values(web_view: &WebView, page: &impl PageRef) {
-    let weak = page.clone();
-    let _ = web_view.handle("settings.get", move |()| weak.app()?.db.settings());
+    on(web_view, page, |page, _: Get| page.app()?.db.settings());
 
-    // Sets what it is given, and answers with every setting as it is now.
-    let weak = page.clone();
-    let _ = web_view.handle("settings.update", move |change: SettingsChange| {
-        let state = weak.app()?;
-        settings::update(&state, change)
+    on(web_view, page, |page, update: Update| {
+        settings::update(&*page.app()?, update.change)
     });
 }
 
 /// Tells every window the settings as they are now, the Settings window too.
 pub fn broadcast_settings(state: &State, settings: &Settings) {
-    broadcast_with_settings_window(state, "settings.changed", settings);
+    broadcast_with_settings_window::<Changed>(state, settings);
 }
 
 #[cfg(test)]

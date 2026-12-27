@@ -2,7 +2,7 @@
 // section (its heading and its pins) and the list of tabs each take a drop
 // where a mark shows it would land (item-landing.ts):
 // - an item of the sidebar (item-drag.ts), which the app moves there, as
-//   what it is and where it goes mean (ipc/items.ts): a tab is pinned or
+//   what it is and where it goes mean (`items.move`): a tab is pinned or
 //   unpinned, joins a group or leaves it, or makes a split;
 // - a link, or a file, which is a new tab in the list, or a new pin,
 //   unopened.
