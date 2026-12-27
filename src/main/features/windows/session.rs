@@ -156,7 +156,8 @@ pub(super) fn place_tagged(state: &State, browser: &Browser, profile: &Profile) 
 /// come back as a window of one space at the closed one's size. Reopen
 /// Closed Window, later, still brings it back.
 pub(super) fn is_left_by_closed_window(state: &State, browser: &Browser) -> bool {
-    is_restoring(state)
+    !state.db.fell_back()
+        && is_restoring(state)
         && Tag::of(browser)
             .window
             .is_some_and(|(key, _)| state.windows.by_key(&key).is_none())

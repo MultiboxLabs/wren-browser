@@ -124,4 +124,10 @@ pub const MIGRATIONS: &[&str] = &[
       width REAL
     );
     ",
+    // Indexes for cascading deletes on spaces and parent folders, which
+    // otherwise scan `pins` whenever a space, profile or folder is deleted.
+    "
+    CREATE INDEX IF NOT EXISTS pins_by_parent ON pins(parent_id);
+    CREATE INDEX IF NOT EXISTS pins_by_space ON pins(space_id);
+    ",
 ];

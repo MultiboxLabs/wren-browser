@@ -2,11 +2,13 @@
 // and their spaces, of which a profile can have none. The app always has
 // one, for a window of spaces to show.
 
+use std::collections::HashSet;
+
 use wren::ProfileListEntry;
 
 use super::spaces::{DEFAULT_ICON, NewSpace};
 use super::theme::SpaceTheme;
-use super::{Db, sql};
+use super::{Db, ensure_profile, sql};
 use crate::app::strings;
 
 /// The colours a profile's avatar takes, one by its ID.
@@ -52,24 +54,19 @@ impl Db {
     /// Adds a profile the database has not met, with no space. Whether it
     /// added it.
     pub fn add_profile(&self, id: &str) -> Result<bool, String> {
-        self.conn
-            .execute("INSERT OR IGNORE INTO profiles (id) VALUES (?1)", [id])
-            .map(|added| added > 0)
-            .map_err(sql)
+        ensure_profile(&self.conn, id)
     }
 
     /// Whether the profile has nothing of the user's: no pins, in its spaces
     /// or its favourites. A space Wren gave it may be there, empty.
     pub fn profile_is_empty(&self, id: &str) -> Result<bool, String> {
-        if !self.favorites(id)?.is_empty() {
-            return Ok(false);
-        }
-        for space in self.list_spaces()? {
-            if space.profile == id && !self.space_pins(space.id)?.is_empty() {
-                return Ok(false);
-            }
-        }
-        Ok(true)
+        self.conn
+            .query_row(
+                "SELECT NOT EXISTS (SELECT 1 FROM pins WHERE profile_id = ?1)",
+                [id],
+                |row| row.get(0),
+            )
+            .map_err(sql)
     }
 
     /// Deletes the profile, and with it its spaces.
@@ -87,9 +84,12 @@ impl Db {
     /// the first listed gets one, so a window always has a space to show.
     /// Whether anything changed.
     ///
-    /// A profile that was never listed is never forgotten, so a list that is
-    /// empty because it is not loaded yet deletes nothing.
+    /// An empty list is ignored because Chromium always has at least one
+    /// profile, so an unloaded list never forgets anything.
     pub fn sync_profiles(&self, listed: &[ProfileListEntry]) -> bool {
+        if listed.is_empty() {
+            return false;
+        }
         let mut changed = false;
         let gone: Vec<String> = self
             .listed
@@ -98,13 +98,19 @@ impl Db {
             .filter(|id| !listed.iter().any(|profile| &profile.id == *id))
             .cloned()
             .collect();
+        let mut retry = Vec::new();
         for id in gone {
             match self.forget_profile(&id) {
                 Ok(()) => changed = true,
-                Err(error) => eprintln!("Wren could not forget a profile: {error}"),
+                Err(error) => {
+                    eprintln!("Wren could not forget a profile: {error}");
+                    retry.push(id);
+                }
             }
         }
-        *self.listed.borrow_mut() = listed.iter().map(|profile| profile.id.clone()).collect();
+        let mut next: HashSet<String> = listed.iter().map(|profile| profile.id.clone()).collect();
+        next.extend(retry);
+        *self.listed.borrow_mut() = next;
         for profile in listed {
             match self.add_profile(&profile.id) {
                 Ok(added) => changed |= added,
@@ -235,5 +241,80 @@ mod tests {
         assert!(db.create_space("a", with("lucide:Orbit")).is_err());
         assert!(db.create_space("a", with("orbit")).is_err());
         assert!(db.create_space("a", with("")).is_err());
+    }
+
+    #[test]
+    fn profile_is_empty_detects_favourites_and_space_pins() {
+        use crate::db::{NewPin, PinPage, PinPlace};
+
+        let db = db();
+        db.sync_profiles(&[entry("a", "Alpha"), entry("b", "Beta")]);
+        let space = db.recent_space("a").unwrap().unwrap().id;
+        assert!(db.profile_is_empty("a").unwrap());
+        assert!(db.profile_is_empty("b").unwrap());
+
+        let page = || PinPage {
+            url: "https://a.example/".into(),
+            title: "A".into(),
+            favicon: None,
+        };
+        db.create_pin(
+            &PinPlace::Space {
+                space,
+                parent: None,
+            },
+            None,
+            NewPin::Tab(page()),
+        )
+        .unwrap();
+        assert!(!db.profile_is_empty("a").unwrap());
+
+        db.create_pin(
+            &PinPlace::Favorites {
+                profile: "b".into(),
+            },
+            None,
+            NewPin::Tab(page()),
+        )
+        .unwrap();
+        assert!(!db.profile_is_empty("b").unwrap());
+    }
+
+    #[test]
+    fn an_empty_list_forgets_nothing_even_if_previously_listed() {
+        let db = db();
+        assert!(db.sync_profiles(&[entry("a", "Alpha")]));
+        assert!(!db.sync_profiles(&[]));
+        assert_eq!(db.list_spaces().unwrap().len(), 1);
+        assert!(db.listed.borrow().contains("a"));
+    }
+
+    #[test]
+    fn a_failed_profile_forget_is_retried_on_the_next_sync() {
+        let db = db();
+        let both = [entry("a", "Alpha"), entry("b", "Beta")];
+        assert!(db.sync_profiles(&both));
+        db.create_space("b", default_space(&entry("b", "Beta")))
+            .unwrap();
+        db.conn
+            .execute_batch(
+                "CREATE TRIGGER block_delete BEFORE DELETE ON profiles
+                 WHEN OLD.id = 'b'
+                 BEGIN
+                   SELECT RAISE(ABORT, 'blocked');
+                 END;",
+            )
+            .unwrap();
+
+        // First sync fails to forget "b", so "b" stays in `listed` to retry.
+        assert!(!db.sync_profiles(&[entry("a", "Alpha")]));
+        assert!(db.listed.borrow().contains("b"));
+        assert!(db.recent_space("b").unwrap().is_some());
+
+        // Once deletions work again, the next sync retries and forgets "b".
+        db.conn.execute_batch("DROP TRIGGER block_delete;").unwrap();
+        assert!(db.sync_profiles(&[entry("a", "Alpha")]));
+        assert!(!db.listed.borrow().contains("b"));
+        assert!(db.recent_space("b").unwrap().is_none());
     }
 }

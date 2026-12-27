@@ -1,6 +1,7 @@
 // Each setting has a row of its own, with its value in JSON. A missing
 // or unreadable value takes the setting's default.
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use rusqlite::{OptionalExtension, params};
@@ -216,127 +217,134 @@ impl Db {
     /// How browser windows are laid out, without reading every setting.
     pub fn layout_mode(&self) -> LayoutMode {
         self.setting("layoutMode")
-            .ok()
-            .flatten()
+            .unwrap_or_else(|error| {
+                eprintln!("Wren could not read the layout mode: {error}");
+                None
+            })
             .unwrap_or_default()
     }
 
     pub fn settings(&self) -> Result<Settings, String> {
+        let mut query = self
+            .conn
+            .prepare("SELECT key, value FROM settings")
+            .map_err(sql)?;
+        let mut rows: HashMap<String, String> = query
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .and_then(|rows| rows.collect())
+            .map_err(sql)?;
         let defaults = Settings::default();
         Ok(Settings {
-            archive_after: self
-                .setting("archiveAfter")?
-                .unwrap_or(defaults.archive_after),
-            favorites_tip_dismissed: self
-                .setting("favoritesTipDismissed")?
-                .unwrap_or(defaults.favorites_tip_dismissed),
-            favorites_per_row: self
-                .setting("favoritesPerRow")?
-                .unwrap_or(defaults.favorites_per_row),
-            default_browser_card_dismissed: self
-                .setting("defaultBrowserCardDismissed")?
-                .unwrap_or(defaults.default_browser_card_dismissed),
-            automatic_updates: self
-                .setting("automaticUpdates")?
-                .unwrap_or(defaults.automatic_updates),
-            beta_updates: self.beta_updates()?,
+            archive_after: take(&mut rows, "archiveAfter", defaults.archive_after),
+            favorites_tip_dismissed: take(
+                &mut rows,
+                "favoritesTipDismissed",
+                defaults.favorites_tip_dismissed,
+            ),
+            favorites_per_row: take(&mut rows, "favoritesPerRow", defaults.favorites_per_row),
+            default_browser_card_dismissed: take(
+                &mut rows,
+                "defaultBrowserCardDismissed",
+                defaults.default_browser_card_dismissed,
+            ),
+            automatic_updates: take(&mut rows, "automaticUpdates", defaults.automatic_updates),
+            beta_updates: take(&mut rows, "betaUpdates", defaults.beta_updates),
             channel: defaults.channel,
-            share_usage_data: self
-                .setting("shareUsageData")?
-                .unwrap_or(defaults.share_usage_data),
-            block_ads_in_new_profiles: self
-                .setting("blockAdsInNewProfiles")?
-                .unwrap_or(defaults.block_ads_in_new_profiles),
-            password_manager: self
-                .setting("passwordManager")?
-                .unwrap_or(defaults.password_manager),
-            autofill: self.setting("autofill")?.unwrap_or(defaults.autofill),
-            layout_mode: self.setting("layoutMode")?.unwrap_or(defaults.layout_mode),
-            window_margins: self
-                .setting("windowMargins")?
-                .unwrap_or(defaults.window_margins),
-            auto_hide_top_bar: self
-                .setting(AUTO_HIDE_TOP_BAR)?
-                .unwrap_or(defaults.auto_hide_top_bar),
-            window_radius_offset: self
-                .setting("windowRadiusOffset")?
-                .unwrap_or(defaults.window_radius_offset),
-            address_bar: self.setting("addressBar")?.unwrap_or(defaults.address_bar),
-            match_page_colour: self
-                .setting("matchPageColour")?
-                .unwrap_or(defaults.match_page_colour),
-            ask_before_profile_move: self
-                .setting("askBeforeProfileMove")?
-                .unwrap_or(defaults.ask_before_profile_move),
-            auto_picture_in_picture: self
-                .setting("autoPictureInPicture")?
-                .unwrap_or(defaults.auto_picture_in_picture),
-            links_from_apps: self
-                .setting("linksFromApps")?
-                .unwrap_or(defaults.links_from_apps),
+            share_usage_data: take(&mut rows, "shareUsageData", defaults.share_usage_data),
+            block_ads_in_new_profiles: take(
+                &mut rows,
+                "blockAdsInNewProfiles",
+                defaults.block_ads_in_new_profiles,
+            ),
+            password_manager: take(&mut rows, "passwordManager", defaults.password_manager),
+            autofill: take(&mut rows, "autofill", defaults.autofill),
+            layout_mode: take(&mut rows, "layoutMode", defaults.layout_mode),
+            window_margins: take(&mut rows, "windowMargins", defaults.window_margins),
+            auto_hide_top_bar: take(&mut rows, AUTO_HIDE_TOP_BAR, defaults.auto_hide_top_bar),
+            window_radius_offset: take(
+                &mut rows,
+                "windowRadiusOffset",
+                defaults.window_radius_offset,
+            ),
+            address_bar: take(&mut rows, "addressBar", defaults.address_bar),
+            match_page_colour: take(&mut rows, "matchPageColour", defaults.match_page_colour),
+            ask_before_profile_move: take(
+                &mut rows,
+                "askBeforeProfileMove",
+                defaults.ask_before_profile_move,
+            ),
+            auto_picture_in_picture: take(
+                &mut rows,
+                "autoPictureInPicture",
+                defaults.auto_picture_in_picture,
+            ),
+            links_from_apps: take(&mut rows, "linksFromApps", defaults.links_from_apps),
         })
     }
 
     /// Sets what `change` has, and answers with every setting as it is now.
     pub fn update_settings(&self, change: SettingsChange) -> Result<Settings, String> {
+        let SettingsChange {
+            archive_after,
+            favorites_tip_dismissed,
+            favorites_per_row,
+            default_browser_card_dismissed,
+            automatic_updates,
+            beta_updates,
+            share_usage_data,
+            block_ads_in_new_profiles,
+            password_manager,
+            autofill,
+            layout_mode,
+            window_margins,
+            auto_hide_top_bar,
+            window_radius_offset,
+            address_bar,
+            match_page_colour,
+            ask_before_profile_move,
+            auto_picture_in_picture,
+            links_from_apps,
+        } = change;
         let transaction = self.conn.unchecked_transaction().map_err(sql)?;
-        if let Some(archive_after) = change.archive_after {
-            set(&transaction, "archiveAfter", &archive_after)?;
-        }
-        if let Some(dismissed) = change.favorites_tip_dismissed {
-            set(&transaction, "favoritesTipDismissed", &dismissed)?;
-        }
-        if let Some(per_row) = change.favorites_per_row {
-            set(&transaction, "favoritesPerRow", &per_row)?;
-        }
-        if let Some(dismissed) = change.default_browser_card_dismissed {
-            set(&transaction, "defaultBrowserCardDismissed", &dismissed)?;
-        }
-        if let Some(automatic) = change.automatic_updates {
-            set(&transaction, "automaticUpdates", &automatic)?;
-        }
-        if let Some(beta) = change.beta_updates {
-            set(&transaction, "betaUpdates", &beta)?;
-        }
-        if let Some(share) = change.share_usage_data {
-            set(&transaction, "shareUsageData", &share)?;
-        }
-        if let Some(block) = change.block_ads_in_new_profiles {
-            set(&transaction, "blockAdsInNewProfiles", &block)?;
-        }
-        if let Some(on) = change.password_manager {
-            set(&transaction, "passwordManager", &on)?;
-        }
-        if let Some(on) = change.autofill {
-            set(&transaction, "autofill", &on)?;
-        }
-        if let Some(mode) = change.layout_mode {
-            set(&transaction, "layoutMode", &mode)?;
-        }
-        if let Some(on) = change.window_margins {
-            set(&transaction, "windowMargins", &on)?;
-        }
-        if let Some(on) = change.auto_hide_top_bar {
-            set(&transaction, AUTO_HIDE_TOP_BAR, &on)?;
-        }
-        if let Some(offset) = change.window_radius_offset {
-            set(&transaction, "windowRadiusOffset", &offset)?;
-        }
-        if let Some(place) = change.address_bar {
-            set(&transaction, "addressBar", &place)?;
-        }
-        if let Some(on) = change.match_page_colour {
-            set(&transaction, "matchPageColour", &on)?;
-        }
-        if let Some(asks) = change.ask_before_profile_move {
-            set(&transaction, "askBeforeProfileMove", &asks)?;
-        }
-        if let Some(on) = change.auto_picture_in_picture {
-            set(&transaction, "autoPictureInPicture", &on)?;
-        }
-        if let Some(opens_in) = change.links_from_apps {
-            set(&transaction, "linksFromApps", &opens_in)?;
-        }
+        set_if(&transaction, "archiveAfter", &archive_after)?;
+        set_if(
+            &transaction,
+            "favoritesTipDismissed",
+            &favorites_tip_dismissed,
+        )?;
+        set_if(&transaction, "favoritesPerRow", &favorites_per_row)?;
+        set_if(
+            &transaction,
+            "defaultBrowserCardDismissed",
+            &default_browser_card_dismissed,
+        )?;
+        set_if(&transaction, "automaticUpdates", &automatic_updates)?;
+        set_if(&transaction, "betaUpdates", &beta_updates)?;
+        set_if(&transaction, "shareUsageData", &share_usage_data)?;
+        set_if(
+            &transaction,
+            "blockAdsInNewProfiles",
+            &block_ads_in_new_profiles,
+        )?;
+        set_if(&transaction, "passwordManager", &password_manager)?;
+        set_if(&transaction, "autofill", &autofill)?;
+        set_if(&transaction, "layoutMode", &layout_mode)?;
+        set_if(&transaction, "windowMargins", &window_margins)?;
+        set_if(&transaction, AUTO_HIDE_TOP_BAR, &auto_hide_top_bar)?;
+        set_if(&transaction, "windowRadiusOffset", &window_radius_offset)?;
+        set_if(&transaction, "addressBar", &address_bar)?;
+        set_if(&transaction, "matchPageColour", &match_page_colour)?;
+        set_if(
+            &transaction,
+            "askBeforeProfileMove",
+            &ask_before_profile_move,
+        )?;
+        set_if(
+            &transaction,
+            "autoPictureInPicture",
+            &auto_picture_in_picture,
+        )?;
+        set_if(&transaction, "linksFromApps", &links_from_apps)?;
         transaction.commit().map_err(sql)?;
         self.settings()
     }
@@ -368,6 +376,33 @@ impl Db {
     }
 }
 
+fn parse_setting<T: DeserializeOwned>(key: &str, json: &str) -> Option<T> {
+    match serde_json::from_str(json) {
+        Ok(value) => Some(value),
+        Err(error) => {
+            eprintln!("Wren could not read setting `{key}`: {error}");
+            None
+        }
+    }
+}
+
+fn take<T: DeserializeOwned>(map: &mut HashMap<String, String>, key: &str, default: T) -> T {
+    map.remove(key)
+        .and_then(|json| parse_setting(key, &json))
+        .unwrap_or(default)
+}
+
+fn set_if<T: Serialize>(
+    conn: &rusqlite::Connection,
+    key: &str,
+    value: &Option<T>,
+) -> Result<(), String> {
+    match value {
+        Some(value) => set(conn, key, value),
+        None => Ok(()),
+    }
+}
+
 // A setting's value in `conn`, or none if it was never set or can't be read.
 pub(super) fn get<T: DeserializeOwned>(
     conn: &rusqlite::Connection,
@@ -379,7 +414,7 @@ pub(super) fn get<T: DeserializeOwned>(
         })
         .optional()
         .map_err(sql)?;
-    Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
+    Ok(json.and_then(|json| parse_setting(key, &json)))
 }
 
 pub(super) fn set(

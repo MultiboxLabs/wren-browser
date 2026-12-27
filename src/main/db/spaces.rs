@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::theme::SpaceTheme;
-use super::{Db, sql};
+use super::{Db, ensure_profile, now, sql};
 
 /// A space's ID, its row's.
 pub type SpaceId = i64;
@@ -67,9 +67,9 @@ fn checked_name(name: &str) -> Result<String, String> {
     }
 }
 
-// `lucide:` and an icon's name, or an emoji (anything of at most 32 bytes
-// with no ASCII in it).
-pub(super) fn checked_icon(icon: &str) -> Result<String, String> {
+/// Whether `icon` is valid for a space: `lucide:` and a lowercase icon name,
+/// or an emoji (anything of at most 32 bytes with no ASCII in it).
+pub fn is_valid_space_icon(icon: &str) -> bool {
     let named = icon.strip_prefix("lucide:").is_some_and(|name| {
         !name.is_empty()
             && name
@@ -77,7 +77,11 @@ pub(super) fn checked_icon(icon: &str) -> Result<String, String> {
                 .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
     });
     let emoji = !icon.is_empty() && icon.len() <= 32 && icon.chars().all(|char| !char.is_ascii());
-    if named || emoji {
+    named || emoji
+}
+
+pub(super) fn checked_icon(icon: &str) -> Result<String, String> {
+    if super::is_valid_space_icon(icon) {
         Ok(icon.to_owned())
     } else {
         Err("That is not an icon a space can have.".into())
@@ -97,12 +101,6 @@ impl NewSpace {
             theme: self.theme.checked()?,
         })
     }
-}
-
-fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| since.as_secs() as i64)
 }
 
 impl Db {
@@ -289,9 +287,7 @@ pub(super) fn insert(
     profile: &str,
     space: &NewSpace,
 ) -> Result<SpaceId, String> {
-    transaction
-        .execute("INSERT OR IGNORE INTO profiles (id) VALUES (?1)", [profile])
-        .map_err(sql)?;
+    ensure_profile(transaction, profile)?;
     transaction
         .execute(
             "INSERT INTO spaces (profile_id, name, icon, theme, position, created_at)
@@ -395,5 +391,17 @@ mod tests {
             Some("First".into())
         );
         assert!(db.space(id + 1).unwrap().is_none());
+    }
+
+    #[test]
+    fn validates_space_icons() {
+        assert!(crate::db::is_valid_space_icon("lucide:orbit"));
+        assert!(crate::db::is_valid_space_icon("lucide:arrow-up-2"));
+        assert!(crate::db::is_valid_space_icon("🏠"));
+        assert!(!crate::db::is_valid_space_icon(""));
+        assert!(!crate::db::is_valid_space_icon("orbit"));
+        assert!(!crate::db::is_valid_space_icon("lucide:Orbit"));
+        assert!(!crate::db::is_valid_space_icon("lucide:"));
+        assert!(!crate::db::is_valid_space_icon("1️⃣"));
     }
 }

@@ -1,9 +1,9 @@
-// The pin queries' tests (db/pins.rs).
+// The pin queries' tests (db/pins/).
 
 use super::*;
 use crate::db::spaces::NewSpace;
-use crate::db::test_db as db;
 use crate::db::theme::SpaceTheme;
+use crate::db::{Db, now, test_db as db};
 
 fn space(db: &Db, profile: &str) -> SpaceId {
     let space = NewSpace {
@@ -502,4 +502,80 @@ fn a_tab_becomes_a_split_with_a_page_on_either_side_in_either_layout() {
         assert_eq!((layout, ratio), (made, 0.5));
         assert!(db.tab_to_split(id, 0, made, &page("https://c/")).is_err());
     }
+}
+
+#[test]
+fn split_to_tab_rejects_invalid_side_without_corrupting_pages() {
+    let db = db();
+    let split = NewPin::Split {
+        first: page("https://a/"),
+        second: page("https://b/"),
+        layout: PinLayout::SideBySide,
+        ratio: 0.5,
+    };
+    let place = PinPlace::Favorites {
+        profile: "a".into(),
+    };
+    let id = db.create_pin(&place, None, split).unwrap();
+    assert!(db.split_to_tab(id, 2).is_err());
+    assert_eq!(
+        db.favorites("a").unwrap()[0].kind,
+        PinKind::Split {
+            first: page("https://a/"),
+            second: page("https://b/"),
+            layout: PinLayout::SideBySide,
+            ratio: 0.5,
+        }
+    );
+}
+
+#[test]
+fn split_ratios_clamp_out_of_range_and_non_finite_values() {
+    let db = db();
+    let place = top(space(&db, "a"));
+    let split = NewPin::Split {
+        first: page("https://a/"),
+        second: page("https://b/"),
+        layout: PinLayout::SideBySide,
+        ratio: f64::NAN,
+    };
+    let id = db.create_pin(&place, None, split).unwrap();
+    let ratio_of = |db: &Db, id: PinId| match db.pin(id).unwrap().unwrap().2.kind {
+        PinKind::Split { ratio, .. } => ratio,
+        _ => panic!("not a split"),
+    };
+    assert_eq!(ratio_of(&db, id), 0.5);
+
+    for (input, expected) in [
+        (f64::NAN, 0.5),
+        (f64::INFINITY, 0.5),
+        (f64::NEG_INFINITY, 0.5),
+        (-1.0, 0.05),
+        (0.0, 0.05),
+        (1.0, 0.95),
+        (2.5, 0.95),
+        (0.4, 0.4),
+    ] {
+        db.set_pin_split(id, PinLayout::Stacked, input, false)
+            .unwrap();
+        assert_eq!(ratio_of(&db, id), expected);
+    }
+}
+
+#[test]
+fn swap_rejects_incomplete_split_and_build_skips_missing_pages() {
+    let db = db();
+    let place = top(space(&db, "a"));
+    let split = NewPin::Split {
+        first: page("https://a/"),
+        second: page("https://b/"),
+        layout: PinLayout::SideBySide,
+        ratio: 0.5,
+    };
+    let id = db.create_pin(&place, None, split).unwrap();
+    db.conn
+        .execute("DELETE FROM pin_pages WHERE pin_id = ?1 AND side = 1", [id])
+        .unwrap();
+    assert!(db.set_pin_split(id, PinLayout::Stacked, 0.4, true).is_err());
+    assert!(db.pin(id).unwrap().is_none());
 }

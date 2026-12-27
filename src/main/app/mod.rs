@@ -150,7 +150,7 @@ impl State {
     // comes first, until the user has been through it; it calls this again
     // once they have. A performance run has none.
     pub(crate) fn start(self: &Rc<Self>, mt: MainThread) {
-        if self.perf.is_none() && !self.db.onboarded() {
+        if self.perf.is_none() && !self.db.fell_back() && !self.db.onboarded() {
             commands::clear_pending(self);
             if !onboarding::open(self, mt) {
                 eprintln!("Wren could not open onboarding.");

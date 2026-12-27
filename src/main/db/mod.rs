@@ -38,7 +38,7 @@ pub use rows::TabRow;
 pub use settings::{AddressBar, LayoutMode, LinksFromApps, Settings, SettingsChange};
 pub use shortcuts::{ChosenKeys, Keys, Preference, ShortcutChange, ShortcutChanges};
 pub use sidebar::{SidebarState, SidebarStore};
-pub use spaces::{DEFAULT_ICON, NewSpace, SpaceChange, SpaceId, SpaceRow};
+pub use spaces::{DEFAULT_ICON, NewSpace, SpaceChange, SpaceId, SpaceRow, is_valid_space_icon};
 pub use theme::{Appearance, Hsb, SpaceTheme};
 pub use windows::{SavedWindow, WindowFrame};
 
@@ -49,6 +49,9 @@ const FILE: &str = "wren.sqlite";
 
 pub struct Db {
     conn: Connection,
+    /// Whether `Db::open` fell back to an in-memory database after failing to
+    /// open or migrate `wren.sqlite`.
+    fell_back: bool,
     /// The profile IDs the last `sync_profiles` was told of.
     listed: RefCell<HashSet<String>>,
 }
@@ -57,16 +60,26 @@ impl Db {
     /// Opens `wren.sqlite` in `data`, or, if it can't be opened or migrated,
     /// a database in memory, so the browser still runs.
     pub fn open(data: &Path) -> Db {
-        let conn = open_file(data).unwrap_or_else(|error| {
-            eprintln!("Wren could not open its database: {error}");
-            let conn = Connection::open_in_memory().expect("an in-memory database");
-            prepare(&conn).expect("a migrated in-memory database");
-            conn
-        });
+        let (conn, fell_back) = match open_file(data) {
+            Ok(conn) => (conn, false),
+            Err(error) => {
+                eprintln!("Wren could not open its database: {error}");
+                let conn = Connection::open_in_memory().expect("an in-memory database");
+                prepare(&conn).expect("a migrated in-memory database");
+                (conn, true)
+            }
+        };
         Db {
             conn,
+            fell_back,
             listed: RefCell::default(),
         }
+    }
+
+    /// Whether `Db::open` fell back to an in-memory database after failing to
+    /// open or migrate `wren.sqlite`.
+    pub fn fell_back(&self) -> bool {
+        self.fell_back
     }
 }
 
@@ -74,12 +87,10 @@ impl Db {
 #[cfg(test)]
 pub(crate) fn test_db() -> Db {
     let conn = Connection::open_in_memory().unwrap();
-    conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
-    for step in MIGRATIONS {
-        conn.execute_batch(step).unwrap();
-    }
+    prepare(&conn).unwrap();
     Db {
         conn,
+        fell_back: false,
         listed: RefCell::default(),
     }
 }
@@ -98,7 +109,7 @@ fn prepare(conn: &Connection) -> Result<(), String> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")
         .map_err(|error| error.to_string())?;
     lazy_sync(conn).map_err(|error| error.to_string())?;
-    migrate(conn).map_err(|error| error.to_string())
+    migrate(conn)
 }
 
 /// Has `conn`'s writes wait for the disk only as the log is checkpointed,
@@ -111,18 +122,120 @@ pub(super) fn lazy_sync(conn: &Connection) -> rusqlite::Result<()> {
 }
 
 // Runs the steps the database has not had, each in a transaction of its own.
-fn migrate(conn: &Connection) -> rusqlite::Result<()> {
-    let had: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    for (index, step) in MIGRATIONS.iter().enumerate().skip(had as usize) {
-        let transaction = conn.unchecked_transaction()?;
-        transaction.execute_batch(step)?;
+fn migrate(conn: &Connection) -> Result<(), String> {
+    let had: i64 = conn
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .map_err(|error| error.to_string())?;
+    let Ok(had) = usize::try_from(had) else {
+        return Err(format!("invalid database schema version: {had}"));
+    };
+    // Stable and Beta share one data folder: a newer schema version stays
+    // usable when running an older channel build.
+    if had > MIGRATIONS.len() {
+        eprintln!(
+            "Wren's database schema version ({had}) is newer than this build ({}); continuing without migrating.",
+            MIGRATIONS.len()
+        );
+        return Ok(());
+    }
+    for (index, step) in MIGRATIONS.iter().enumerate().skip(had) {
+        let transaction = conn
+            .unchecked_transaction()
+            .map_err(|error| error.to_string())?;
+        transaction
+            .execute_batch(step)
+            .map_err(|error| error.to_string())?;
         // A pragma takes no parameters.
-        transaction.execute_batch(&format!("PRAGMA user_version = {}", index + 1))?;
-        transaction.commit()?;
+        transaction
+            .execute_batch(&format!("PRAGMA user_version = {}", index + 1))
+            .map_err(|error| error.to_string())?;
+        transaction.commit().map_err(|error| error.to_string())?;
     }
     Ok(())
 }
 
+/// Current time in Unix seconds.
+pub(super) fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs() as i64)
+}
+
+/// Ensures `profile` exists in `profiles`, returning whether it was inserted.
+pub(super) fn ensure_profile(conn: &Connection, profile: &str) -> Result<bool, String> {
+    conn.execute("INSERT OR IGNORE INTO profiles (id) VALUES (?1)", [profile])
+        .map(|added| added > 0)
+        .map_err(sql)
+}
+
 fn sql(error: rusqlite::Error) -> String {
     format!("Wren's database failed: {error}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_db_runs_migrations_and_sets_user_version() {
+        let db = test_db();
+        assert!(!db.fell_back());
+        let version: i64 = db
+            .conn
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, MIGRATIONS.len() as i64);
+        let indexes: Vec<String> = db
+            .conn
+            .prepare(
+                "SELECT name FROM sqlite_master
+                 WHERE type = 'index' AND name IN ('pins_by_parent', 'pins_by_space')
+                 ORDER BY name",
+            )
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(indexes, vec!["pins_by_parent", "pins_by_space"]);
+    }
+
+    #[test]
+    fn migrate_rejects_negative_user_version() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA user_version = -1;").unwrap();
+        assert!(migrate(&conn).is_err());
+    }
+
+    #[test]
+    fn migrate_allows_newer_schema_version_from_beta() {
+        let db = test_db();
+        let newer = MIGRATIONS.len() + 3;
+        db.conn
+            .execute_batch(&format!("PRAGMA user_version = {newer};"))
+            .unwrap();
+        assert!(migrate(&db.conn).is_ok());
+        let version: i64 = db
+            .conn
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, newer as i64);
+    }
+
+    #[test]
+    fn open_reports_fallback_when_path_is_unwritable() {
+        let dir = std::env::temp_dir().join(format!("wren-db-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let blocked = dir.join("not-a-dir");
+        fs::write(&blocked, b"file").unwrap();
+
+        let fallback = Db::open(&blocked);
+        assert!(fallback.fell_back());
+
+        let ok = Db::open(&dir.join("ok"));
+        assert!(!ok.fell_back());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

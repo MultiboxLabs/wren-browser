@@ -50,21 +50,25 @@ impl Db {
         spaces: Vec<ImportedSpace>,
         favorites: Vec<NamedPin>,
     ) -> Result<Added, String> {
+        let transaction = self.conn.unchecked_transaction().map_err(sql)?;
         let names: HashSet<String> = self
             .list_spaces()?
             .into_iter()
             .filter(|space| space.profile == profile)
             .map(|space| space.name.to_lowercase())
             .collect();
-        let mut favorite_urls: HashSet<String> = self
-            .favorites(profile)?
-            .into_iter()
-            .filter_map(|pin| match pin.kind {
-                PinKind::Tab(page) => Some(page.url),
+        let existing_favorites = self.favorites(profile)?;
+        let mut favorite_urls = HashSet::new();
+        pages_of(&existing_favorites, &mut favorite_urls);
+        let mut favorite_splits: HashSet<(String, String)> = existing_favorites
+            .iter()
+            .filter_map(|pin| match &pin.kind {
+                PinKind::Split { first, second, .. } => {
+                    Some((first.url.clone(), second.url.clone()))
+                }
                 _ => None,
             })
             .collect();
-        let transaction = self.conn.unchecked_transaction().map_err(sql)?;
         let mut added = Added::default();
         for imported in spaces {
             let space = imported.space.checked()?;
@@ -80,10 +84,20 @@ impl Db {
             profile: profile.to_owned(),
         };
         for favorite in favorites {
-            if let NewPin::Tab(page) = &favorite.pin
-                && !favorite_urls.insert(page.url.clone())
-            {
-                continue;
+            match &favorite.pin {
+                NewPin::Tab(page) => {
+                    if !favorite_urls.insert(page.url.clone()) {
+                        continue;
+                    }
+                }
+                NewPin::Split { first, second, .. } => {
+                    if !favorite_splits.insert((first.url.clone(), second.url.clone())) {
+                        continue;
+                    }
+                    favorite_urls.insert(first.url.clone());
+                    favorite_urls.insert(second.url.clone());
+                }
+                NewPin::Folder { .. } => {}
             }
             insert_pin(
                 &transaction,
@@ -102,10 +116,10 @@ impl Db {
     /// already, and any folder that leaves empty; answers how many tabs and
     /// splits it made.
     pub fn add_pins(&self, space: SpaceId, pins: Vec<ImportedPin>) -> Result<usize, String> {
+        let transaction = self.conn.unchecked_transaction().map_err(sql)?;
         let mut pinned = HashSet::new();
         pages_of(&self.space_pins(space)?, &mut pinned);
         let pins = unpinned(pins, &mut pinned);
-        let transaction = self.conn.unchecked_transaction().map_err(sql)?;
         let made = insert_pins(&transaction, space, None, pins)?;
         transaction.commit().map_err(sql)?;
         Ok(made)
@@ -299,5 +313,65 @@ mod tests {
         // Again: every page is pinned, so nothing, not even the folder.
         assert_eq!(db.add_pins(space, pins()).unwrap(), 0);
         assert_eq!(db.space_pins(space).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn keeps_same_named_spaces_within_one_import_batch() {
+        let db = db();
+        let batch = vec![
+            space("Work", vec![ImportedPin::Pin(tab("https://a.example/"))]),
+            space("Work", vec![ImportedPin::Pin(tab("https://b.example/"))]),
+        ];
+        let added = db.add_spaces("Default", batch, Vec::new()).unwrap();
+        assert_eq!(
+            added,
+            Added {
+                spaces: 2,
+                pins: 2,
+                skipped_spaces: 0,
+            }
+        );
+        assert_eq!(db.list_spaces().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn does_not_duplicate_split_favourites_on_reimport() {
+        use crate::db::PinLayout;
+
+        let db = db();
+        let split_favorite = || NamedPin {
+            pin: NewPin::Split {
+                first: PinPage {
+                    url: "https://a.example/".into(),
+                    title: "A".into(),
+                    favicon: None,
+                },
+                second: PinPage {
+                    url: "https://b.example/".into(),
+                    title: "B".into(),
+                    favicon: None,
+                },
+                layout: PinLayout::SideBySide,
+                ratio: 0.5,
+            },
+            name: Some("Pair".into()),
+        };
+
+        let first = db
+            .add_spaces("Default", Vec::new(), vec![split_favorite()])
+            .unwrap();
+        assert_eq!(first.pins, 1);
+        assert_eq!(db.favorites("Default").unwrap().len(), 1);
+
+        // Re-importing the same split favourite (or a tab already inside it) adds nothing.
+        let again = db
+            .add_spaces(
+                "Default",
+                Vec::new(),
+                vec![split_favorite(), tab("https://a.example/")],
+            )
+            .unwrap();
+        assert_eq!(again.pins, 0);
+        assert_eq!(db.favorites("Default").unwrap().len(), 1);
     }
 }

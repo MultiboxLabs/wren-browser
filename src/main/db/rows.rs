@@ -51,8 +51,8 @@ impl Db {
             .map_err(sql)?;
         transaction
             .execute(
-                "DELETE FROM tab_rows WHERE rowid <=
-                   (SELECT max(rowid) FROM tab_rows) - ?1",
+                "DELETE FROM tab_rows
+                 WHERE rowid NOT IN (SELECT rowid FROM tab_rows ORDER BY rowid DESC LIMIT ?1)",
                 [KEPT],
             )
             .map_err(sql)?;
@@ -91,5 +91,19 @@ mod tests {
         assert!(rows.len() <= KEPT as usize);
         assert!(!rows.contains_key("old"));
         assert!(rows.contains_key("moved"));
+    }
+
+    #[test]
+    fn updating_one_tab_many_times_keeps_other_tabs_rows() {
+        let db = test_db();
+        db.set_tab_row("other", &in_row("a", Some(0.5))).unwrap();
+        for step in 0..=KEPT + 10 {
+            db.set_tab_row("hot", &in_row("b", Some((step % 100) as f64 / 100.0)))
+                .unwrap();
+        }
+        let rows = db.tab_rows().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows.get("other"), Some(&in_row("a", Some(0.5))));
+        assert!(rows.contains_key("hot"));
     }
 }
