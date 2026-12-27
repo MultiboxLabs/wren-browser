@@ -12,7 +12,7 @@ pub mod components;
 use wren::{Browser, Profile, ProfileExtensionsRequest, ProfileKind};
 
 use crate::app::State;
-use crate::features::analytics::Event;
+use crate::features::analytics::{self, Event};
 use crate::features::import;
 
 /// What `extensions/` keeps between calls: where the ad blocker was shipped
@@ -69,6 +69,6 @@ pub fn set_pinned(state: &State, browser: &Browser, id: &str, pinned: bool) -> R
         .ok_or("The Browser has no profile.")?
         .set_extension_pinned(id, pinned)
         .map_err(|error| error.to_string())?;
-    state.analytics.record(Event::ExtensionPinned { pinned });
+    analytics::record(state, Event::ExtensionPinned { pinned });
     Ok(())
 }

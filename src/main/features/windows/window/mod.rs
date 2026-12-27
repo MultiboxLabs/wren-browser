@@ -424,7 +424,7 @@ impl BrowserWindow {
         if self.minimized_when_shown.take() {
             self.page.set_state(WindowState::Minimized);
         }
-        state.analytics.window_shown();
+        crate::features::analytics::window_shown(state);
     }
 
     /// Minimises the window as Chromium wants for a Browser it opened or

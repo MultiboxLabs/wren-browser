@@ -14,7 +14,7 @@ use std::rc::Rc;
 use wren::ShortcutModifiers;
 
 use crate::app::State;
-use crate::features::analytics::Event;
+use crate::features::analytics::{self, Event};
 use crate::features::shortcuts::SwitcherStep;
 use crate::features::windows::{Kind, WindowId};
 use crate::ipc;
@@ -68,7 +68,7 @@ pub fn step(state: &State, step: SwitcherStep, held: ShortcutModifiers) -> bool 
     };
     // Counted as it opens, however it closes, and not for each step.
     if open.is_none_or(|open| open.window != window.id) {
-        state.analytics.record(Event::TabSwitcherUsed);
+        analytics::record(state, Event::TabSwitcherUsed);
     }
     let by = match step {
         SwitcherStep::Forward => 1,

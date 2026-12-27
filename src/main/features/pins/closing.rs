@@ -67,7 +67,7 @@ pub fn close_many(state: &State, browser: &Browser, ids: &[PinId]) -> Result<(),
 /// tabs in every window.
 pub fn delete(state: &State, id: PinId) -> Result<(), String> {
     remove(state, id)?;
-    state.analytics.record(Event::PinDeleted);
+    analytics::record(state, Event::PinDeleted);
     Ok(())
 }
 
@@ -97,7 +97,7 @@ pub fn delete_many(state: &State, ids: &[PinId]) -> Result<(), String> {
         crate::ipc::broadcast_pins(state);
     }
     for _ in 0..count {
-        state.analytics.record(Event::PinDeleted);
+        analytics::record(state, Event::PinDeleted);
     }
     result
 }

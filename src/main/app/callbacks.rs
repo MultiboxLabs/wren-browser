@@ -13,6 +13,7 @@ use wren::{
 };
 
 use super::{PageKind, State, for_each_page_window};
+use crate::features::analytics;
 use crate::features::commands;
 use crate::features::extensions::{self, components};
 use crate::features::omnibox;
@@ -266,7 +267,7 @@ impl App for Wren {
         for window in self.state.windows.all() {
             windows::save_frame(&self.state, &window);
         }
-        self.state.analytics.quit();
+        analytics::quit(&self.state);
     }
 
     // The Dock icon, with no tabbed window open: a new one; or onboarding,

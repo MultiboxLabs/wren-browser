@@ -72,25 +72,37 @@ fn run(messages: mpsc::Receiver<Message>, url: &str, key: &str) {
             .is_ok()
     };
     let mut queue = Vec::new();
-    let mut next = Instant::now() + INTERVAL;
+    let mut next: Option<Instant> = None;
     loop {
-        let message = messages.recv_timeout(next.saturating_duration_since(Instant::now()));
+        // Sleep without polling while nothing is queued; arm the retry/batch
+        // timer only when events are waiting to be posted.
+        let message = match next {
+            Some(deadline) => {
+                messages.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            }
+            None => messages.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        };
         match message {
             Ok(Message::Event(event)) => {
                 queue.push(event);
                 if queue.len() >= BATCH {
                     send(&mut queue, post);
-                    next = Instant::now() + INTERVAL;
                 }
+                next =
+                    (!queue.is_empty()).then(|| next.unwrap_or_else(|| Instant::now() + INTERVAL));
             }
-            Ok(Message::Clear) => queue.clear(),
+            Ok(Message::Clear) => {
+                queue.clear();
+                next = None;
+            }
             Ok(Message::Flush(done)) => {
                 send(&mut queue, post);
+                next = (!queue.is_empty()).then(|| Instant::now() + INTERVAL);
                 let _ = done.send(());
             }
             Err(RecvTimeoutError::Timeout) => {
                 send(&mut queue, post);
-                next = Instant::now() + INTERVAL;
+                next = (!queue.is_empty()).then(|| Instant::now() + INTERVAL);
             }
             Err(RecvTimeoutError::Disconnected) => return send(&mut queue, post),
         }

@@ -8,7 +8,7 @@ use wren::WebView;
 
 use super::WindowRef;
 use super::contract::{contract, on};
-use crate::features::analytics::{Event, LibrarySection};
+use crate::features::analytics::{self, Event, LibrarySection};
 
 contract! {
     /// Records an event only the page knows of. The app counts it with the
@@ -30,7 +30,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
             PageEvent::LibraryOpened { section } => Event::LibraryOpened { section },
             PageEvent::DownloadsShelfOpened => Event::DownloadsShelfOpened,
         };
-        page.state()?.analytics.record(event);
+        let state = page.state()?;
+        analytics::record(&state, event);
         Ok(())
     });
 }

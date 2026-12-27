@@ -10,7 +10,7 @@ use wren::{Browser, BrowserTab, MainThread, TabAlerts, TabState};
 
 use super::roles;
 use crate::app::State;
-use crate::features::analytics::Event;
+use crate::features::analytics::{self, Event};
 
 const EVERY: Duration = Duration::from_secs(60);
 
@@ -58,7 +58,7 @@ pub fn archive_due(state: &State) {
         }
     }
     if count > 0 {
-        state.analytics.record(Event::TabsArchived { count });
+        analytics::record(state, Event::TabsArchived { count });
     }
 }
 

@@ -10,7 +10,7 @@ use std::path::Path;
 
 use crate::app::State;
 use crate::db::{SidebarState, SidebarStore};
-use crate::features::analytics::Event;
+use crate::features::analytics::{self, Event};
 
 /// What `sidebar/` keeps between calls: its saved state on disk, the
 /// cross-window drag tokens (items/carry.rs), and the moves to another profile
@@ -52,7 +52,7 @@ pub fn save_state(state: &State, saved: &SidebarState) -> Result<(), String> {
         .save(saved)
         .map_err(|error| error.to_string())?;
     if toggled {
-        state.analytics.record(Event::SidebarToggled { docked });
+        analytics::record(state, Event::SidebarToggled { docked });
     }
     Ok(())
 }

@@ -47,7 +47,7 @@ use wren::{
 
 use crate::app::State;
 use crate::db::Db;
-use crate::features::analytics::{Crash, Event, SplitFrom, TabFrom};
+use crate::features::analytics::{self, Crash, Event, SplitFrom, TabFrom};
 use crate::features::clipboard;
 use crate::features::peeks;
 use crate::features::pins;
@@ -150,7 +150,7 @@ pub fn record_crash(state: &State, change: &Change) {
         .and_then(|tab| tab.state().ok())
         .map(|tab| tab.crash);
     if let Some(reason) = crash.and_then(Crash::of) {
-        state.analytics.record(Event::TabCrashed { reason });
+        analytics::record(state, Event::TabCrashed { reason });
     }
 }
 
@@ -264,7 +264,7 @@ pub fn open(
         .add_tab(url, Some(at_list(state, browser, 0)), true)
         .map(drop)?;
     if let Some(from) = from {
-        state.analytics.record(Event::TabOpened { from });
+        analytics::record(state, Event::TabOpened { from });
     }
     Ok(())
 }
@@ -539,9 +539,12 @@ pub fn split_with_active(
         return Err(Error::TabUnavailable);
     };
     split(active, tab, layout)?;
-    state.analytics.record(Event::SplitOpened {
-        from: SplitFrom::Tabs,
-    });
+    analytics::record(
+        state,
+        Event::SplitOpened {
+            from: SplitFrom::Tabs,
+        },
+    );
     Ok(())
 }
 

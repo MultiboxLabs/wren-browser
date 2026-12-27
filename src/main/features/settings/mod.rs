@@ -18,7 +18,7 @@ use wren::{DefaultBrowserState, MainThread};
 
 use crate::app::State;
 use crate::db::{AddressBar, Settings, SettingsChange};
-use crate::features::analytics::{Event, Setting};
+use crate::features::analytics::{self, Event, Setting};
 use crate::features::profiles::filling::{self, Filler};
 use crate::features::tabs::archive;
 use crate::features::updates;
@@ -86,12 +86,10 @@ fn apply_update(
     if change.layout_mode.is_some() {
         menus::update_front_menu(state, mt);
     }
-    state.analytics.set_on(settings.share_usage_data);
+    analytics::set_on(state, settings.share_usage_data);
     if record_analytics {
         for (setting, value) in changed(&before, &settings) {
-            state
-                .analytics
-                .record(Event::SettingChanged { setting, value });
+            analytics::record(state, Event::SettingChanged { setting, value });
         }
     }
     ipc::broadcast_settings(state, &settings);

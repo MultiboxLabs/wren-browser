@@ -5,7 +5,7 @@ Pure persistence layer for state Wren stores on disk. See [src/main/README.md](.
 ## Owns
 
 - Wren's SQLite database (`wren.sqlite`) and schema migrations (`migrations.rs`), with one file per domain (`spaces`, `pins/`, `windows`, `settings`, `shortcuts`, `rows`, `profiles`, `onboarding`, `mini_wren`, `imports`, `analytics`, `theme`).
-- Standalone on-disk stores kept beside SQLite, such as `sidebar.rs` (`SidebarStore`) and `analytics.rs` (`UsageStore`).
+- Standalone on-disk stores kept beside SQLite, such as `sidebar.rs` (`SidebarStore`).
 
 ## Does not own
 
@@ -15,7 +15,8 @@ Pure persistence layer for state Wren stores on disk. See [src/main/README.md](.
 
 ## Invariants
 
-- **Migrations are append-only.** `migrations.rs::MIGRATIONS` tracks `PRAGMA user_version`; never edit a shipped migration because existing databases have already run it.
+- **Migrations are append-only, and downgrades continue.** `migrations.rs::MIGRATIONS` tracks `PRAGMA user_version`; never edit a shipped migration. Stable and Beta share one data folder, so a higher `user_version` logs and continues rather than failing into the in-memory fallback.
+- **Row-count eviction and cascade indexes.** `rows.rs` evicts `tab_rows` by actual row count (not `max(rowid)`), and `pins_by_parent` / `pins_by_space` index `pins` foreign keys so cascading deletes stay fast.
 - **Main-thread only.** `Db` lives on `State` and is never shared across threads (`!Send` via `rusqlite::Connection`).
 - **Explicit fallback reporting.** `Db::open` (`mod.rs`) falls back to an in-memory SQLite database if `wren.sqlite` fails to open or migrate and records `Db::fell_back()`, so callers skip destructive or first-run-only actions when disk state is unavailable.
 

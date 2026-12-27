@@ -7,7 +7,7 @@ use ts_rs::TS;
 use wren::{Browser, BrowserTab, Error, MainThread, TabGroup, TabGroupColor};
 
 use crate::app::{State, strings};
-use crate::features::analytics::{Event, TabFrom};
+use crate::features::analytics::{self, Event, TabFrom};
 
 /// Gives a group the colour at `at` in `COLORS`, which the Colour menu names
 /// it by; any other text changes nothing.
@@ -163,7 +163,7 @@ pub fn new_tab(
         beside: None,
     };
     super::open_new(state, mt, browser, "", place, true)?;
-    state.analytics.record(Event::TabOpened { from });
+    analytics::record(state, Event::TabOpened { from });
     Ok(())
 }
 

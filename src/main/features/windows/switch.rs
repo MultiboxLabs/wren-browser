@@ -10,7 +10,7 @@ use wren::{Browser, BrowserTab, MainThread};
 
 use crate::app::State;
 use crate::db::SpaceId;
-use crate::features::analytics::Event;
+use crate::features::analytics::{self, Event};
 use crate::features::commands;
 use crate::features::omnibox;
 use crate::features::spaces;
@@ -179,7 +179,7 @@ fn leave_front(window: &BrowserWindow) {
 /// nothing.
 pub fn switch_space(state: &State, id: WindowId, space: SpaceId) -> Result<(), String> {
     show_space(state, id, space)?;
-    state.analytics.record(Event::SpaceSwitched);
+    analytics::record(state, Event::SpaceSwitched);
     Ok(())
 }
 

@@ -10,7 +10,7 @@ Favourites (profile-wide), space pins, pin folders and the live tabs claimed by 
 
 ## Does not own
 
-- Persisting pin rows, in `db/pins.rs`.
+- Persisting pin rows, in `db/pins/`.
 - Resolving sidebar drag/drop and item context menus, in `features/sidebar/items/`.
 - Storing which tab claims which pin, in `features/tabs/roles.rs`.
 
@@ -19,4 +19,5 @@ Favourites (profile-wide), space pins, pin folders and the live tabs claimed by 
 - **Pin and claimed tab stay in sync.** Closing a pin's tab leaves the pin unopened; deleting a pin closes its tab (`closing.rs`). `settle.rs::settle` reconciles tab roles and Chromium's pinned flag after every tab change (enforced by `settle.rs` + debug check in `ipc/tabs.rs::role_for_page`).
 - **Async close recovery.** A tab closing for a deleted pin takes `Role::Leaving`; if `beforeunload` keeps it open, `closing.rs` releases it back to `Role::Listed` so no tab stays open and hidden (enforced by review + `test:e2e`).
 - **Pin tabs are excluded from session restore.** `tabs/roles.rs::claim` sets `session_excluded(true)` so restores never duplicate pin tabs (enforced by `tabs/roles.rs::set_pinned`).
-- **Broadcast every pin mutation.** Every change calls `ipc::broadcast_pins` (or `ipc::broadcast_pin_used` for last-active timestamp updates) so all windows stay in sync (enforced by review).
+- **Pin shape changes reconcile every Browser.** `open.rs::Kept` is shared across windows, so every shape mutation (`open::set_split`, `open::split_to_tab`, `open::tab_to_split`) updates all `roles::claims_of(state, pin)` across every Browser in sync with `Kept` (enforced by unit tests in `open.rs`).
+- **Broadcast every pin mutation.** Every change calls `ipc::broadcast_pins` once per batch (or `ipc::broadcast_pin_used` for last-active timestamp updates) so all windows stay in sync (enforced by review).

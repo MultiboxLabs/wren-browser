@@ -244,7 +244,7 @@ pub fn open_for_profile(state: &Rc<State>, mt: MainThread, id: String) -> Result
             },
         ),
     }
-    state.analytics.record(Event::ProfileWindowOpened);
+    analytics::record(state, Event::ProfileWindowOpened);
     Ok(())
 }
 

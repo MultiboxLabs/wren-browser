@@ -9,7 +9,7 @@ use wren::{Error, MainThread, Profile};
 
 use crate::app::State;
 use crate::db::{Db, NewSpace, SpaceChange, SpaceId, SpaceRow};
-use crate::features::analytics::{Event, SpaceField};
+use crate::features::analytics::{self, Event, SpaceField};
 use crate::features::profiles;
 use crate::features::windows::{self, Place};
 use crate::ipc;
@@ -72,7 +72,7 @@ pub fn create(
         return Err("That profile is gone.".to_owned());
     }
     let space = state.db.create_space(profile, space)?;
-    state.analytics.record(Event::SpaceCreated);
+    analytics::record(state, Event::SpaceCreated);
     changed(state);
     Ok(space)
 }
@@ -82,7 +82,7 @@ pub fn update(state: &State, id: SpaceId, change: SpaceChange) -> Result<SpaceRo
     let fields = changed_fields(&change);
     let space = state.db.update_space(id, change)?;
     for field in fields {
-        state.analytics.record(Event::SpaceCustomized { field });
+        analytics::record(state, Event::SpaceCustomized { field });
     }
     changed(state);
     Ok(space)
@@ -130,7 +130,7 @@ pub fn delete(state: &Rc<State>, space: SpaceId, done: impl FnOnce(Result<(), St
     let delete = move || {
         let state = weak.upgrade().ok_or("Wren is quitting.")?;
         state.db.delete_space(space)?;
-        state.analytics.record(Event::SpaceDeleted);
+        analytics::record(&state, Event::SpaceDeleted);
         windows::leave_gone_spaces(&state, Some(&profile));
         changed(&state);
         Ok(())

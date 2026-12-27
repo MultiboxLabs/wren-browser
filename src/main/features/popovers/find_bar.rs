@@ -12,7 +12,7 @@ use wren::{
 };
 
 use crate::app::State;
-use crate::features::analytics::Event;
+use crate::features::analytics::{self, Event};
 use crate::features::tabs::input;
 use crate::ipc;
 
@@ -24,7 +24,7 @@ pub fn show(state: &Rc<State>, mt: MainThread, request: &PopoverRequest) -> Popo
     // its tab does not.
     let focus = request.trigger != PopoverTrigger::Automatic;
     if focus {
-        state.analytics.record(Event::FindOpened);
+        analytics::record(state, Event::FindOpened);
     }
     let tab = request.tab;
     super::once_open(

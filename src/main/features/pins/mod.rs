@@ -206,7 +206,7 @@ pub fn new_folder(
     let id = state.db.create_pin(&place, index, folder)?;
     crate::ipc::broadcast_pins(state);
     let kind = analytics::PinKind::Folder;
-    state.analytics.record(Event::PinAdded { kind });
+    analytics::record(state, Event::PinAdded { kind });
     Ok(id)
 }
 

@@ -77,7 +77,7 @@ use std::rc::Rc;
 use wren::{Browser, MainThread};
 
 use crate::app::{State, strings};
-use crate::features::analytics::Event;
+use crate::features::analytics::{self, Event};
 use crate::features::onboarding;
 use crate::platform::PageWindow;
 
@@ -85,7 +85,7 @@ use crate::platform::PageWindow;
 /// drawn, and notes startup time in analytics.
 pub fn show_page_window(state: &State, page: &PageWindow) {
     page.show();
-    state.analytics.window_shown();
+    analytics::window_shown(state);
 }
 
 /// Names `window` for its active tab, or with none, for the space it
@@ -121,7 +121,7 @@ pub fn show_side_panel(state: &State, browser: &Browser, id: &str) -> Result<(),
     browser
         .show_side_panel(id)
         .map_err(|error| format!("{error:?}"))?;
-    state.analytics.record(Event::SidePanelOpened);
+    analytics::record(state, Event::SidePanelOpened);
     Ok(())
 }
 

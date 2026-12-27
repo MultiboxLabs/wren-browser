@@ -13,7 +13,7 @@ use std::rc::Rc;
 use wren::{Browser, BrowserTab, BrowserType, Error};
 
 use crate::app::State;
-use crate::features::analytics::{Event, TabFrom};
+use crate::features::analytics::{self, Event, TabFrom};
 use crate::features::peeks;
 use crate::features::pins;
 
@@ -316,7 +316,7 @@ pub fn clear(state: &State, browser: &Browser) -> Result<(), Error> {
 /// Counts the tabs asked to close that have gone (`tabs::changed`).
 pub fn settle(state: &State) {
     for from in take_gone(state) {
-        state.analytics.record(Event::TabClosed { from });
+        analytics::record(state, Event::TabClosed { from });
     }
 }
 

@@ -15,7 +15,7 @@ use wren::{
 };
 
 use crate::app::State;
-use crate::features::analytics::{Event, OmniboxPick, OpensIn};
+use crate::features::analytics::{self, Event, OmniboxPick, OpensIn};
 use crate::features::tabs::{self, NewPlace};
 use crate::features::windows::{self, BrowserWindow, WindowId};
 use crate::ipc;
@@ -172,7 +172,7 @@ pub fn shown(state: &State, window: &BrowserWindow, target: Option<Target>) {
     let new_tab = matches!(target, Some(Target::NewTab | Target::NewRow));
     window.omnibox.set_new_tab(new_tab);
     if target.is_some() {
-        state.analytics.record(Event::OmniboxOpened { new_tab });
+        analytics::record(state, Event::OmniboxOpened { new_tab });
     }
 }
 
@@ -330,9 +330,7 @@ pub fn open(
         Disposition::Switch => open_as(OpenDisposition::SwitchToTab),
     };
     if opened.is_ok() {
-        state
-            .analytics
-            .record(Event::OmniboxChose { kind, opens_in });
+        analytics::record(state, Event::OmniboxChose { kind, opens_in });
     }
     if matches!(disposition, Disposition::BackgroundTab) {
         return opened.map_err(|error| error.to_string());
@@ -386,10 +384,13 @@ pub fn open_bang(
         BangDisposition::NewTab => open_new(new_place, true),
     };
     if opened.is_ok() {
-        state.analytics.record(Event::OmniboxChose {
-            kind: OmniboxPick::Bang,
-            opens_in,
-        });
+        analytics::record(
+            state,
+            Event::OmniboxChose {
+                kind: OmniboxPick::Bang,
+                opens_in,
+            },
+        );
     }
     if matches!(disposition, BangDisposition::BackgroundTab) {
         return opened;

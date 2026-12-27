@@ -701,19 +701,22 @@ fn count_move(state: &State, moved: Moved) {
             kind: analytics::PinKind::Folder,
         },
     };
-    state.analytics.record(event);
+    analytics::record(state, event);
 }
 
 // Counts what an address dropped on the sidebar made.
 fn count_add(state: &State, added: Added) {
-    state.analytics.record(match added {
-        Added::Tab => Event::TabOpened {
-            from: TabFrom::Drop,
+    analytics::record(
+        state,
+        match added {
+            Added::Tab => Event::TabOpened {
+                from: TabFrom::Drop,
+            },
+            Added::Pin => Event::PinAdded {
+                kind: analytics::PinKind::Address,
+            },
         },
-        Added::Pin => Event::PinAdded {
-            kind: analytics::PinKind::Address,
-        },
-    });
+    );
 }
 
 #[cfg(test)]
