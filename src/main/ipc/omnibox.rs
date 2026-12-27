@@ -89,12 +89,12 @@ pub struct Suggestion {
     /// name ("YouTube"); "" for none.
     keyword: String,
     keyword_name: String,
-    /// The icon ID (`iconUrl`) of its page's favicon, or of the picture a search
-    /// engine sent with it, once Chromium has it.
+    /// The icon ID (`iconUrl`) of its page's favicon, once Chromium has it. A
+    /// search has none.
     icon: Option<String>,
 }
 
-/// What a suggestion is, as Chromium sorts them; each without a picture draws
+/// What a suggestion is, as Chromium sorts them; each without a favicon draws
 /// its own icon.
 #[derive(Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "kebab-case")]
@@ -229,8 +229,9 @@ fn suggestions(app: &State, browser: &Browser) -> Option<Suggestions> {
             inline: suggestion.inline_completion,
             keyword: suggestion.keyword,
             keyword_name: suggestion.keyword_name,
-            icon: browser
-                .suggestion_icon_png(index)
+            icon: has_favicon(suggestion.kind)
+                .then(|| browser.suggestion_icon_png(index))
+                .flatten()
                 .map(|png| app.pages.icons.id(png)),
         })
         .collect();
@@ -238,6 +239,25 @@ fn suggestions(app: &State, browser: &Browser) -> Option<Suggestions> {
         result: omnibox.result.to_string(),
         suggestions,
     })
+}
+
+// Whether a suggestion's icon is its page's favicon. Wren Runtime gives a
+// search's by the same call, but that is a picture the search engine sent, of a
+// plant or a town, which in a list of favicons reads as a site's.
+fn has_favicon(kind: SuggestionKind) -> bool {
+    match kind {
+        SuggestionKind::Url
+        | SuggestionKind::History
+        | SuggestionKind::Bookmark
+        | SuggestionKind::OpenTab => true,
+        SuggestionKind::Search
+        | SuggestionKind::SearchHistory
+        | SuggestionKind::Calculator
+        | SuggestionKind::Clipboard
+        | SuggestionKind::Pedal
+        | SuggestionKind::AppPedal
+        | SuggestionKind::Other => false,
+    }
 }
 
 fn kind(kind: SuggestionKind) -> Kind {
@@ -292,6 +312,27 @@ mod tests {
         }))
         .unwrap();
         assert!(matches!(nav.disposition, BangDisposition::NewTab));
+    }
+
+    #[test]
+    fn only_a_page_has_a_favicon() {
+        for page in [
+            SuggestionKind::Url,
+            SuggestionKind::History,
+            SuggestionKind::Bookmark,
+            SuggestionKind::OpenTab,
+        ] {
+            assert!(has_favicon(page));
+        }
+        for other in [
+            SuggestionKind::Search,
+            SuggestionKind::SearchHistory,
+            SuggestionKind::Calculator,
+            SuggestionKind::Clipboard,
+            SuggestionKind::Other,
+        ] {
+            assert!(!has_favicon(other));
+        }
     }
 
     #[test]

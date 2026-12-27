@@ -1070,14 +1070,14 @@ export type Suggestion = {
   keyword: string;
   keywordName: string;
   /**
-   * The icon ID (`iconUrl`) of its page's favicon, or of the picture a search
-   * engine sent with it, once Chromium has it.
+   * The icon ID (`iconUrl`) of its page's favicon, once Chromium has it. A
+   * search has none.
    */
   icon: string | null;
 };
 
 /**
- * What a suggestion is, as Chromium sorts them; each without a picture draws
+ * What a suggestion is, as Chromium sorts them; each without a favicon draws
  * its own icon.
  */
 export type SuggestionKind =
