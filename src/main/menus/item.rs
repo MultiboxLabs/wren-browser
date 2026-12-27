@@ -14,10 +14,10 @@ use wren::{BrowserTab, MenuItem, SplitLayout, TabGroup};
 use super::enabled;
 use crate::app::{State, strings};
 use crate::db::PinId;
-use crate::pins;
-use crate::sidebar::items::menu::{Subject, What};
-use crate::tabs::{self, groups};
-use crate::windows::Place;
+use crate::features::pins;
+use crate::features::sidebar::items::menu::{Subject, What};
+use crate::features::tabs::{self, groups};
+use crate::features::windows::Place;
 
 pub const OPEN: &str = "open";
 pub const RELOAD: &str = "reload";

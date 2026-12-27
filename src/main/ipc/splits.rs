@@ -4,7 +4,7 @@ use wren::{BrowserTab, MainThread, SplitLayout, TabSplit, TabSplitInfo, WebView}
 
 use super::contract::{contract, on};
 use super::{WindowRef, with_browser};
-use crate::tabs::divider;
+use crate::features::tabs::divider;
 
 contract! {
     /// The first tab's share, as the divider is dragged and once it is let go.

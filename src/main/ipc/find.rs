@@ -7,8 +7,8 @@ use wren::{Browser, BrowserTab, Find, WebView};
 
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
-use crate::popovers::find_bar;
-use crate::windows::BrowserWindow;
+use crate::features::popovers::find_bar;
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// The find open in the active tab, or null while none is. Chromium

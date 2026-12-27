@@ -12,10 +12,10 @@ use wren::{MainThread, WebView};
 
 use super::contract::{self, Answer, Call, contract};
 use crate::app::{State, strings};
-use crate::extensions::bridge::Here;
-use crate::import::listing::{self, Context, ListedSource, ListedSurvey};
-use crate::import::run::{self, Plan, RunState};
-use crate::onboarding;
+use crate::features::extensions::bridge::Here;
+use crate::features::import::listing::{self, Context, ListedSource, ListedSurvey};
+use crate::features::import::run::{self, Plan, RunState};
+use crate::features::onboarding;
 use crate::pages::{MIGRATE, Page};
 use crate::platform;
 

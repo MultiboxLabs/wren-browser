@@ -2,7 +2,7 @@ use wren::{Browser, WebView};
 
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
-use crate::windows::{BrowserWindow, marks};
+use crate::features::windows::{BrowserWindow, marks};
 
 contract! {
     /// The page's marks (components/ui/anchor.tsx) that one of Chromium's

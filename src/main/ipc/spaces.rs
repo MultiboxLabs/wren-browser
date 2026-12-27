@@ -8,8 +8,8 @@ use super::contract::{contract, on, on_later};
 use super::{WindowRef, broadcast, log_unshown, with_window};
 use crate::app::State;
 use crate::db::{NewSpace, SpaceChange, SpaceId, SpaceRow};
+use crate::features::spaces;
 use crate::menus::{self, SpaceMenuChoice};
-use crate::spaces;
 
 contract! {
     /// Every space, of any profile, in the user's order.

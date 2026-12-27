@@ -14,11 +14,11 @@ use super::contract::{contract, on, on_later};
 use super::{WindowRef, log_unshown};
 use crate::app::State;
 use crate::db::PinId;
+use crate::features::sidebar::items::carry::{self, Moving};
+use crate::features::sidebar::items::menu::Subject;
+use crate::features::sidebar::items::{self, Destination, ItemRef};
+use crate::features::windows::WindowId;
 use crate::menus;
-use crate::sidebar::items::carry::{self, Moving};
-use crate::sidebar::items::menu::Subject;
-use crate::sidebar::items::{self, Destination, ItemRef};
-use crate::windows::WindowId;
 
 contract! {
     /// Moves an item to a place, or several that are marked, all tabs of the
@@ -164,7 +164,7 @@ pub(super) fn choose(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sidebar::items::{Side, Target};
+    use crate::features::sidebar::items::{Side, Target};
     use serde_json::json;
 
     #[test]

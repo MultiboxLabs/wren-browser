@@ -2,8 +2,8 @@ use wren::{MainThread, WebView};
 
 use super::contract::{contract, on_later, send};
 use super::{WindowRef, log_unshown, with_window};
+use crate::features::windows::BrowserWindow;
 use crate::menus;
-use crate::windows::BrowserWindow;
 
 contract! {
     /// The main menu's Toggle Sidebar (⌘S), which has the key while a tab has

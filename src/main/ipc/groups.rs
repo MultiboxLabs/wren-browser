@@ -5,9 +5,9 @@ use wren::{Browser, MainThread, TabGroup, TabGroupInfo, WebView};
 use super::contract::{contract, on};
 use super::{WindowRef, with_browser};
 use crate::app::State;
-use crate::sidebar::items::carry;
-use crate::tabs;
-use crate::tabs::groups::GroupColor;
+use crate::features::sidebar::items::carry;
+use crate::features::tabs;
+use crate::features::tabs::groups::GroupColor;
 
 contract! {
     /// Collapses an open group, or opens a collapsed one.

@@ -9,7 +9,7 @@ use serde::de::DeserializeOwned;
 use wren::WebView;
 
 use crate::app::State;
-use crate::extensions::bridge::{self, Here};
+use crate::features::extensions::bridge::{self, Here};
 use crate::pages::Page;
 
 /// A call a page makes: the value itself is what the page passed.

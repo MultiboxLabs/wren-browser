@@ -8,8 +8,8 @@ use wren::{Browser, MainThread, OmniboxResult, SuggestionKind, WebView};
 use super::contract::{contract, on, on_later, send};
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
-use crate::omnibox::{self, BangDisposition, Disposition, Query, Target};
-use crate::windows::BrowserWindow;
+use crate::features::omnibox::{self, BangDisposition, Disposition, Query, Target};
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// The active tab's address to edit, or "" on a page with none to show (the

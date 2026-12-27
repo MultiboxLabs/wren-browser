@@ -12,8 +12,8 @@ use super::migrate::handle_migrate_in;
 use super::page::PageRef;
 use super::window::handle_page_window;
 use crate::app::State;
-use crate::onboarding;
-use crate::onboarding::Choices;
+use crate::features::onboarding;
+use crate::features::onboarding::Choices;
 use crate::platform::PageWindow;
 
 contract! {

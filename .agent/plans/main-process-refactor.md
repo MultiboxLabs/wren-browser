@@ -3,8 +3,8 @@
 ## Progress and current state
 
 - **Status:** in progress (approved by user; revised after adversarial review by Claude Opus High in `thr_76yr8k46rx`).
-- **Starts from:** `26b8e459` on `main`. Commits so far: `fa7748f3`, `449282be`, `693aed42`, `edc6d8eb`, `10f1a11b`, `fa35eab0`.
-- **Next step:** Commit Stage 5 (`tabs/mod.rs` split), then execute Stage 6 (`features/` and `testing/`).
+- **Starts from:** `26b8e459` on `main`. Commits so far: `fa7748f3`, `449282be`, `693aed42`, `edc6d8eb`, `10f1a11b`, `fa35eab0`, `f8e53f44`.
+- **Next step:** Commit Stage 6 (`features/` then `testing/`), then execute Stage 7 (READMEs and invariants).
 
 ## Goal and non-goals
 

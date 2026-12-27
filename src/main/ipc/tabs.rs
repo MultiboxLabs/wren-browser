@@ -20,11 +20,11 @@ use super::window::page_space;
 use super::{WindowRef, with_window};
 use crate::app::State;
 use crate::db::{PinId, SpaceId};
-use crate::pins;
-use crate::sidebar::items::carry;
-use crate::tabs::roles::{self, Role};
-use crate::tabs::{back, divider, rows};
-use crate::windows::{BrowserWindow, Place};
+use crate::features::pins;
+use crate::features::sidebar::items::carry;
+use crate::features::tabs::roles::{self, Role};
+use crate::features::tabs::{back, divider, rows};
+use crate::features::windows::{BrowserWindow, Place};
 
 contract! {
     /// The tabs of each of the window's Browsers, and none for its place in
@@ -277,7 +277,7 @@ impl TabChanges {
         }
         let page = &window.told.tabs;
         let reordered = || {
-            let ids: Vec<i32> = crate::tabs::all(browser)
+            let ids: Vec<i32> = crate::features::tabs::all(browser)
                 .into_iter()
                 .map(BrowserTab::id)
                 .collect();

@@ -6,7 +6,7 @@
 use wren::{MainThread, MenuItem};
 
 use crate::app::strings;
-use crate::commands::FixedCommand;
+use crate::features::commands::FixedCommand;
 
 /// Sets the app icon's menu: its items, or none while onboarding.
 pub fn set_icon_menu(mt: MainThread, onboarding: bool) {

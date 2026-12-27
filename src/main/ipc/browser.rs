@@ -10,10 +10,10 @@ use wren::{Browser, BrowserTab, Error, MainThread, TabStatus, WebView};
 
 use super::contract::{contract, on, on_later, send};
 use super::{WindowRef, with_browser, with_window};
-use crate::analytics::TabFrom;
-use crate::tabs;
-use crate::tabs::history::{self, OpenIn, Way};
-use crate::windows::BrowserWindow;
+use crate::features::analytics::TabFrom;
+use crate::features::tabs;
+use crate::features::tabs::history::{self, OpenIn, Way};
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// The address of the link under the pointer in a tab's page, or null.

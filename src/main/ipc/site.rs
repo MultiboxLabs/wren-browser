@@ -8,9 +8,9 @@ use wren::{Browser, Error, MainThread, PermissionSetting, SiteAction, SiteSecuri
 
 use super::contract::{contract, on, on_later, send};
 use super::{WindowRef, log_unshown, with_browser};
+use crate::features::page_info;
+use crate::features::windows::BrowserWindow;
 use crate::menus;
-use crate::page_info;
-use crate::windows::BrowserWindow;
 
 contract! {
     /// Null before the active tab has shown a page.

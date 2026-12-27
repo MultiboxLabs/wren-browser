@@ -19,9 +19,9 @@ use std::collections::{HashMap, HashSet};
 
 use wren::{Browser, BrowserTab, Change, ChangeKind, TabFields};
 
-use crate::downloads;
+use crate::features::downloads;
+use crate::features::windows::BrowserWindow;
 use crate::pages::icons::Icons;
-use crate::windows::BrowserWindow;
 
 /// What a window's page has been told.
 #[derive(Default)]
@@ -139,7 +139,7 @@ impl PageTabs {
         let Some(kept) = orders.get(&browser.id()) else {
             return true;
         };
-        crate::tabs::all(browser)
+        crate::features::tabs::all(browser)
             .into_iter()
             .any(|tab| !kept.contains(&tab.id()))
     }
@@ -149,7 +149,7 @@ impl PageTabs {
     pub fn forget_closed(&self, browsers: &[Browser]) {
         let open: HashSet<i32> = browsers
             .iter()
-            .flat_map(crate::tabs::all)
+            .flat_map(crate::features::tabs::all)
             .map(BrowserTab::id)
             .collect();
         self.favicons.borrow_mut().retain(|id, _| open.contains(id));

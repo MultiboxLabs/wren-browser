@@ -9,9 +9,9 @@ use super::page::{PageRef, PageWindowRef};
 use super::{WindowRef, with_window};
 use crate::app::State;
 use crate::db::SpaceId;
+use crate::features::tabs::input::{self, InputLock};
+use crate::features::windows::{self, BrowserWindow, HoverRegions, MiniWren, Place};
 use crate::platform::{self, PageWindow};
-use crate::tabs::input::{self, InputLock};
-use crate::windows::{self, BrowserWindow, HoverRegions, MiniWren, Place};
 
 contract! {
     /// Shows the window, once the page has drawn what it shows. Until then it

@@ -15,12 +15,12 @@ use super::page::PageRef;
 use super::sidebar::Hovered;
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
-use crate::peeks;
+use crate::features::peeks;
+use crate::features::shortcuts::SwitcherStep;
+use crate::features::tab_switcher;
+use crate::features::tabs;
+use crate::features::tabs::roles::{self, Role};
 use crate::perf::{self, Counts, PageCounts, RunData};
-use crate::shortcuts::SwitcherStep;
-use crate::tab_switcher;
-use crate::tabs;
-use crate::tabs::roles::{self, Role};
 
 contract! {
     /// The run's settings; null outside one.

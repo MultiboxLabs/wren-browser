@@ -19,14 +19,14 @@ use wren::{
 
 use super::set_icon_menu;
 use crate::app::{State, strings};
-use crate::commands::{self, FixedCommand, Front};
 use crate::db::SpaceId;
-use crate::onboarding;
+use crate::features::commands::{self, FixedCommand, Front};
+use crate::features::onboarding;
+use crate::features::quit_warning;
+use crate::features::settings;
+use crate::features::shortcuts;
+use crate::features::spaces;
 use crate::platform;
-use crate::quit_warning;
-use crate::settings;
-use crate::shortcuts;
-use crate::spaces;
 pub use popup::show_popup;
 use submenus::{
     app_menu, development_menu, edit_menu, file_menu, help_menu, history_menu, spaces_menu,
@@ -233,9 +233,9 @@ pub(super) fn default_browser_item(default: Option<DefaultBrowserState>) -> Menu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands::front::tests::base_front;
     use crate::db::LayoutMode;
-    use crate::windows::Layout;
+    use crate::features::commands::front::tests::base_front;
+    use crate::features::windows::Layout;
 
     fn find_item<'a>(items: &'a [MenuItem], target: &str) -> Option<&'a MenuItem> {
         for item in items {

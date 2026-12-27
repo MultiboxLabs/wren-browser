@@ -10,9 +10,9 @@ use super::contract::{contract, on, on_later};
 use super::{WindowRef, broadcast, with_browser, with_window};
 use crate::app::State;
 use crate::db::{PinId, PinKind, PinLayout, PinPage, PinRow, SpaceId};
+use crate::features::pins;
+use crate::features::windows::Place;
 use crate::pages::icons::Icons;
-use crate::pins;
-use crate::windows::Place;
 
 contract! {
     /// A space's favourites and pins; null for the favourites of the profile a

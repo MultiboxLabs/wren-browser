@@ -47,9 +47,9 @@ mod window;
 use wren::{Browser, MainThread, MenuItem, WebView};
 
 use crate::app::State;
+use crate::features::windows::{self, BrowserWindow};
 use crate::menus;
 use crate::platform;
-use crate::windows::{self, BrowserWindow};
 
 pub use ad_block::broadcast_ad_block;
 pub use anchors::send_anchors;
@@ -201,7 +201,7 @@ fn broadcast<E: Event>(state: &State, value: &E::Value) {
 // the settings, the shortcuts and whether Wren is the default browser.
 fn broadcast_with_settings_window<E: Event>(state: &State, value: &E::Value) {
     broadcast::<E>(state, value);
-    if let Some(page) = crate::settings::window::current(state) {
+    if let Some(page) = crate::features::settings::window::current(state) {
         send::<E>(&page.web_view, value);
     }
 }

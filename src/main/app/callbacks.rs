@@ -13,24 +13,24 @@ use wren::{
 };
 
 use super::{PageKind, State, for_each_page_window};
-use crate::commands;
-use crate::extensions::{self, components};
-use crate::import;
+use crate::features::commands;
+use crate::features::extensions::{self, components};
+use crate::features::import;
+use crate::features::omnibox;
+use crate::features::onboarding;
+use crate::features::peeks;
+use crate::features::popovers;
+use crate::features::profiles::{self, filling};
+use crate::features::quit_warning;
+use crate::features::settings;
+use crate::features::sidebar::items;
+use crate::features::tab_switcher;
+use crate::features::tabs;
+use crate::features::windows;
 use crate::ipc;
 use crate::menus;
-use crate::omnibox;
-use crate::onboarding;
 use crate::pages::SCHEME;
-use crate::peeks;
 use crate::platform::{self, MenuLook};
-use crate::popovers;
-use crate::profiles::{self, filling};
-use crate::quit_warning;
-use crate::settings;
-use crate::sidebar::items;
-use crate::tab_switcher;
-use crate::tabs;
-use crate::windows;
 
 pub struct Wren {
     pub state: Rc<State>,

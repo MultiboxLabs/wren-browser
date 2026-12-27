@@ -18,27 +18,27 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 
 | Part                                  | Its thing                                                                                                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| [`windows/`](windows/README.md)       | The windows that hold Chromium's Browsers, Mini Wren among them                                                                |
+| [`windows/`](features/windows/README.md)       | The windows that hold Chromium's Browsers, Mini Wren among them                                                                |
 | `spaces.rs`                           | The spaces. Finding the one a window opens on, making, changing, ordering and deleting them, and what follows a change to them |
-| [`sidebar/`](sidebar/README.md)       | The sidebar. Its saved state, and what a drop or an item's menu does                                                           |
-| [`tabs/`](tabs/README.md)             | What Wren does to a Browser's tabs, and what each tab is                                                                       |
-| [`pins/`](pins/README.md)             | Favourites and pins, and the tabs open for them                                                                                |
-| [`peeks/`](peeks/README.md)           | The peeks, the tabs another tab opens in front of it until they are closed, expanded or split                                  |
-| [`profiles/`](profiles/README.md)     | Making, renaming and deleting a profile, and what every profile follows                                                        |
+| [`sidebar/`](features/sidebar/README.md)       | The sidebar. Its saved state, and what a drop or an item's menu does                                                           |
+| [`tabs/`](features/tabs/README.md)             | What Wren does to a Browser's tabs, and what each tab is                                                                       |
+| [`pins/`](features/pins/README.md)             | Favourites and pins, and the tabs open for them                                                                                |
+| [`peeks/`](features/peeks/README.md)           | The peeks, the tabs another tab opens in front of it until they are closed, expanded or split                                  |
+| [`profiles/`](features/profiles/README.md)     | Making, renaming and deleting a profile, and what every profile follows                                                        |
 | `omnibox.rs`                          | The omnibox. When it opens and closes, and where what is chosen in it opens                                                    |
 | `tab_switcher.rs`                     | The tab switcher. The keys that open it, turn it and end it                                                                    |
 | `quit_warning.rs`                     | Warn Before Quitting. Which window asks, and what its answer does                                                              |
-| [`popovers/`](popovers/README.md)     | Chromium's popovers that Wren draws itself, such as toasts, the find bar and permission prompts                                |
+| [`popovers/`](features/popovers/README.md)     | Chromium's popovers that Wren draws itself, such as toasts, the find bar and permission prompts                                |
 | `page_info.rs`                        | Page info. What its menus and buttons do                                                                                       |
-| [`downloads/`](downloads/README.md)   | The downloads the shelf and the Library list                                                                                   |
-| [`settings/`](settings/README.md)     | The Settings window, what follows a change to the settings, and whether Wren is the default browser, which it shows            |
-| [`shortcuts/`](shortcuts/README.md)   | The keys Wren runs, and the user's choice of them in Settings                                                                  |
-| [`commands/`](commands/README.md)     | Main-menu and shortcut commands, their typed IDs, front-window enablement and dispatch                                         |
+| [`downloads/`](features/downloads/README.md)   | The downloads the shelf and the Library list                                                                                   |
+| [`settings/`](features/settings/README.md)     | The Settings window, what follows a change to the settings, and whether Wren is the default browser, which it shows            |
+| [`shortcuts/`](features/shortcuts/README.md)   | The keys Wren runs, and the user's choice of them in Settings                                                                  |
+| [`commands/`](features/commands/README.md)     | Main-menu and shortcut commands, their typed IDs, front-window enablement and dispatch                                         |
 | `updates.rs`                          | Wren's own updates. Checks and downloads, shown in Settings, Chromium's About page and each window's update card               |
 | `onboarding.rs`                       | The onboarding window, and starting the app once the user is through it                                                        |
-| [`extensions/`](extensions/README.md) | The extensions Wren ships, which profiles get them, and the buttons of the user's own                                          |
-| [`import/`](import/README.md)         | Bringing things over from another browser                                                                                      |
-| [`analytics/`](analytics/README.md)   | What Wren counts and sends, and its crash reports                                                                              |
+| [`extensions/`](features/extensions/README.md) | The extensions Wren ships, which profiles get them, and the buttons of the user's own                                          |
+| [`import/`](features/import/README.md)         | Bringing things over from another browser                                                                                      |
+| [`analytics/`](features/analytics/README.md)   | What Wren counts and sends, and its crash reports                                                                              |
 | `clipboard.rs`                        | The links Wren copies. One copied off the record stays out of clipboard history                                                |
 | `perf.rs`                             | The runs of the app its own page drives, which `bun run test:perf`, `bun run test:e2e` and `bun run shots` start               |
 

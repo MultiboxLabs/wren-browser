@@ -13,11 +13,11 @@ use wren::{Browser, ChromiumCommand as Command, MainThread, MenuItem, MenuRole};
 
 use super::main_menu;
 use crate::app::{State, strings};
-use crate::commands::{self, FixedCommand, SPACE_PREFIX};
+use crate::features::commands::{self, FixedCommand, SPACE_PREFIX};
+use crate::features::settings;
+use crate::features::spaces;
+use crate::features::windows::{self, BrowserWindow};
 use crate::platform;
-use crate::settings;
-use crate::spaces;
-use crate::windows::{self, BrowserWindow};
 
 // A place in the popup, for an item of the main menu.
 enum Slot {
@@ -293,7 +293,7 @@ mod tests {
     use wren::QuitWarningState;
 
     use super::*;
-    use crate::commands::front::tests::base_front;
+    use crate::features::commands::front::tests::base_front;
 
     // The main menu's items the popup leaves out, each with why.
     const LEFT_OUT: &[(&str, &str)] = &[(

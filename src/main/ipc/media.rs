@@ -18,8 +18,8 @@ use super::browser::window_tab;
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_window};
 use crate::app::State;
+use crate::features::windows::{self, BrowserWindow};
 use crate::pages::tab_images::TabImages;
-use crate::windows::{self, BrowserWindow};
 
 contract! {
     /// What every tab of the window plays or has paused, on screen or not.
@@ -194,7 +194,7 @@ fn note_tabs(window: &BrowserWindow) -> bool {
     let tabs: HashSet<BrowserTab> = window
         .browsers()
         .iter()
-        .flat_map(crate::tabs::all)
+        .flat_map(crate::features::tabs::all)
         .filter(|tab| has_media(*tab))
         .collect();
     let mut media = window.told.media.borrow_mut();

@@ -4,7 +4,7 @@
 use wren::{DownloadActions, DownloadState, MenuItem};
 
 use crate::app::strings;
-use crate::downloads;
+use crate::features::downloads;
 use crate::platform;
 
 pub const OPEN: &str = "open";

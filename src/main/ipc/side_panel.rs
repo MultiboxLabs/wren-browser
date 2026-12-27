@@ -5,7 +5,7 @@ use wren::{Browser, WebView};
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
 use crate::app::State;
-use crate::windows::{self, BrowserWindow};
+use crate::features::windows::{self, BrowserWindow};
 
 contract! {
     /// The side panel now; `onState` says when it changes, Chromium's own

@@ -13,7 +13,7 @@ use super::contract::{contract, on};
 use super::page::PageRef;
 use crate::app::State;
 use crate::db::{Keys, Preference};
-use crate::shortcuts::{self, Fixed, Owner, Recorded, Row};
+use crate::features::shortcuts::{self, Fixed, Owner, Recorded, Row};
 
 contract! {
     /// Every command, as it is now.

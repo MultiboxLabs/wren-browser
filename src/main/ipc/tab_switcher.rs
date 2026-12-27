@@ -5,8 +5,8 @@ use wren::WebView;
 
 use super::WindowRef;
 use super::contract::{contract, on, send};
-use crate::tab_switcher;
-use crate::windows::BrowserWindow;
+use crate::features::tab_switcher;
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// Tab Switcher (Forward)'s key (1) or (Back)'s (-1), held or repeating:

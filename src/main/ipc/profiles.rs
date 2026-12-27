@@ -8,8 +8,8 @@ use wren::{MainThread, WebView};
 use super::WindowRef;
 use super::contract::{contract, on, on_later};
 use crate::db::avatar;
-use crate::profiles;
-use crate::windows;
+use crate::features::profiles;
+use crate::features::windows;
 
 contract! {
     /// The user's profiles, in Chromium's order.

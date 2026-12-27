@@ -7,8 +7,8 @@ use wren::{MainThread, WebView};
 
 use super::WindowRef;
 use super::contract::{contract, on, send};
-use crate::quit_warning::{self, Answer};
-use crate::windows::BrowserWindow;
+use crate::features::quit_warning::{self, Answer};
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// ⌘Q warns, in this window's page; the quit waits for its answer. ⌘Q

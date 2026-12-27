@@ -10,8 +10,8 @@ use wren::{MainThread, WebView};
 use super::browser::tab;
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
-use crate::tabs::rows::{self, RowPlace};
-use crate::windows::BrowserWindow;
+use crate::features::tabs::rows::{self, RowPlace};
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// The main menu asks for a step.

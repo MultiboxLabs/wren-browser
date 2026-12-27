@@ -10,8 +10,8 @@ use wren::{BrowserTab, MainThread, WebView};
 use super::browser::tab;
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
-use crate::peeks;
-use crate::windows::BrowserWindow;
+use crate::features::peeks;
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// Closes the peek, and shows the tab behind it again.

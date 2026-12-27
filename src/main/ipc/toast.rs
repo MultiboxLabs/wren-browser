@@ -9,8 +9,8 @@ use wren::{Browser, Popover, WebView};
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
 use crate::app::State;
-use crate::popovers::toasts;
-use crate::windows::BrowserWindow;
+use crate::features::popovers::toasts;
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// Null while none is showing; Chromium decides when each goes.

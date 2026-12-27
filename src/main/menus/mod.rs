@@ -19,9 +19,9 @@ pub mod space;
 use wren::MenuItem;
 
 use crate::app::State;
-use crate::commands::FixedCommand;
+use crate::features::commands::FixedCommand;
+use crate::features::shortcuts;
 use crate::platform::{MenuIcon, MenuLook, MenuStyle};
-use crate::shortcuts;
 
 pub use download::download_menu_items;
 pub use icon::set_icon_menu;

@@ -10,8 +10,8 @@ use wren::{Browser, PermissionAnswer, PermissionQuiet, WebView};
 
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
-use crate::popovers::permission_prompt;
-use crate::windows::BrowserWindow;
+use crate::features::popovers::permission_prompt;
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// Null while no request is open.

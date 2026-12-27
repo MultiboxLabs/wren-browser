@@ -10,9 +10,9 @@ use wren::{Browser, Download, MainThread, Profile, WebView};
 use super::contract::{contract, on, on_later, send};
 use super::{WindowRef, log_unshown, with_browser};
 use crate::app::State;
-use crate::downloads::{self, Action, Indicator, Item, shelf, thumbnails};
+use crate::features::downloads::{self, Action, Indicator, Item, shelf, thumbnails};
+use crate::features::windows::BrowserWindow;
 use crate::menus;
-use crate::windows::BrowserWindow;
 
 contract! {
     /// The downloads the shelf lists, Chrome's bubble's (the last 24 hours, at

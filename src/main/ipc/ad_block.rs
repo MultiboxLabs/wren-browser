@@ -9,7 +9,7 @@ use wren::{MainThread, Profile, ProfileKind, WebView};
 
 use super::contract::{contract, on_later, send};
 use crate::app::State;
-use crate::extensions::ad_block::{self, AdBlock};
+use crate::features::extensions::ad_block::{self, AdBlock};
 
 contract! {
     /// The profile's ad blocker, or null while it has none (it installs as the

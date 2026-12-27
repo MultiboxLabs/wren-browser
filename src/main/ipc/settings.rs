@@ -17,8 +17,8 @@ use super::window::handle_page_window;
 use super::{WindowRef, broadcast_with_settings_window, default_browser};
 use crate::app::State;
 use crate::db::{Settings, SettingsChange};
+use crate::features::{quit_warning, settings, updates};
 use crate::platform::PageWindow;
-use crate::{quit_warning, settings, updates};
 
 contract! {
     call GetVersions = "settings.versions" {} -> Versions;

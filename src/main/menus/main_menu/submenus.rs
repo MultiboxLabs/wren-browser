@@ -5,8 +5,8 @@ use wren::{ChromiumCommand as Command, DefaultBrowserState, MenuItem, MenuRole, 
 
 use super::default_browser_item;
 use crate::app::strings;
-use crate::commands::{FixedCommand, space_item};
 use crate::db::SpaceId;
+use crate::features::commands::{FixedCommand, space_item};
 use crate::menus::enabled;
 
 fn item(command: FixedCommand, label: &str) -> MenuItem {

@@ -3,8 +3,8 @@ use wren::WebView;
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_window};
 use crate::db::SidebarState;
-use crate::sidebar;
-use crate::windows::{BrowserWindow, HoverRegions};
+use crate::features::sidebar;
+use crate::features::windows::{BrowserWindow, HoverRegions};
 
 contract! {
     /// What was saved, or null for nothing yet.

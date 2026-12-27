@@ -7,8 +7,8 @@ use wren::WebView;
 
 use super::WindowRef;
 use super::contract::{contract, on, send};
-use crate::sidebar::items::{self, Crossing};
-use crate::windows::BrowserWindow;
+use crate::features::sidebar::items::{self, Crossing};
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// A move would make tabs again in another profile: it waits for `answer`.

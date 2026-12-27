@@ -7,8 +7,8 @@ use std::rc::{Rc, Weak};
 use wren::{Browser, MainThread};
 
 use crate::app::State;
+use crate::features::windows::{self, BrowserWindow, WindowId};
 use crate::platform::PageWindow;
-use crate::windows::{self, BrowserWindow, WindowId};
 
 /// The window a page is in, as its handlers find it again: not the window
 /// itself, which owns the page and its handlers.

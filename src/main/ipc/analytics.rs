@@ -8,7 +8,7 @@ use wren::WebView;
 
 use super::WindowRef;
 use super::contract::{contract, on};
-use crate::analytics::{Event, LibrarySection};
+use crate::features::analytics::{Event, LibrarySection};
 
 contract! {
     /// Records an event only the page knows of. The app counts it with the

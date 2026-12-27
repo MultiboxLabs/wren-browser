@@ -22,29 +22,29 @@ use wren::{MainThread, Profile};
 
 use channel::Channel;
 
-use crate::analytics::Analytics;
-use crate::commands::{self, Commands};
 use crate::db::Db;
-use crate::downloads::Downloads;
-use crate::extensions::Extensions;
-use crate::import::Import;
+use crate::features::analytics::Analytics;
+use crate::features::commands::{self, Commands};
+use crate::features::downloads::Downloads;
+use crate::features::extensions::Extensions;
+use crate::features::import::Import;
+use crate::features::onboarding::{self, Onboarding};
+use crate::features::peeks::Peeks;
+use crate::features::pins::Pins;
+use crate::features::profiles::Profiles;
+use crate::features::quit_warning::QuitWarning;
+use crate::features::settings::{self, SettingsState};
+use crate::features::shortcuts::Shortcuts;
+use crate::features::sidebar::Sidebar;
+use crate::features::spaces;
+use crate::features::tab_switcher::TabSwitcher;
+use crate::features::tabs::{self, Tabs};
+use crate::features::updates::{self, Updates};
+use crate::features::windows::{self, Windows};
 use crate::menus;
-use crate::onboarding::{self, Onboarding};
 use crate::pages::{Pages, Source};
-use crate::peeks::Peeks;
 use crate::perf::Perf;
-use crate::pins::Pins;
 use crate::platform::PageWindow;
-use crate::profiles::Profiles;
-use crate::quit_warning::QuitWarning;
-use crate::settings::{self, SettingsState};
-use crate::shortcuts::Shortcuts;
-use crate::sidebar::Sidebar;
-use crate::spaces;
-use crate::tab_switcher::TabSwitcher;
-use crate::tabs::{self, Tabs};
-use crate::updates::{self, Updates};
-use crate::windows::{self, Windows};
 
 // What the app holds, shared with the closures it hands Wren.
 pub struct State {

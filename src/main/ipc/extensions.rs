@@ -5,8 +5,8 @@ use wren::{Browser, WebView};
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
 use crate::app::State;
-use crate::extensions;
-use crate::windows::BrowserWindow;
+use crate::features::extensions;
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// The Browser's extensions with an action, in their order.

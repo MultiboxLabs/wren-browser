@@ -1,32 +1,11 @@
-mod analytics;
 mod app;
-mod clipboard;
-mod commands;
 mod db;
-mod downloads;
-mod extensions;
-mod import;
+mod features;
 mod ipc;
 mod menus;
-mod omnibox;
-mod onboarding;
-mod page_info;
 mod pages;
-mod peeks;
 mod perf;
-mod pins;
 mod platform;
-mod popovers;
-mod profiles;
-mod quit_warning;
-mod settings;
-mod shortcuts;
-mod sidebar;
-mod spaces;
-mod tab_switcher;
-mod tabs;
-mod updates;
-mod windows;
 
 use std::rc::Rc;
 
@@ -85,7 +64,7 @@ pub fn run() -> ExitStatus {
         None => channel.data_folder().into(),
     };
     let data = platform::data_dir().join(folder);
-    analytics::catch_panics(data.clone(), channel, perf.is_some());
+    features::analytics::catch_panics(data.clone(), channel, perf.is_some());
     // A performance run is a Dev build's, so its key is in memory too.
     let mut startup = Startup::new(data.to_string_lossy(), channel.keychain());
     startup.keychain_name = Some(channel::KEYCHAIN_NAME.into());
@@ -109,12 +88,12 @@ pub fn run() -> ExitStatus {
         }
     }
     startup.chromium_switches = merge_disabled_features(switches);
-    extensions::components::ship(&mut startup);
+    features::extensions::components::ship(&mut startup);
     // Not in a performance run, which measures the app alone, unless it asks.
     let ad_block_at = perf
         .as_ref()
         .is_none_or(Perf::blocks_ads)
-        .then(|| extensions::ad_block::ship(&mut startup));
+        .then(|| features::extensions::ad_block::ship(&mut startup));
     let state = Rc::new(State::new(data, channel, perf, source, ad_block_at));
     let status = wren::run(
         startup,

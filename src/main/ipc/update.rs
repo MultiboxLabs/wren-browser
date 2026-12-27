@@ -10,9 +10,9 @@ use super::contract::{contract, on, send};
 use super::page::PageRef;
 use super::{WindowRef, broadcast};
 use crate::app::State;
-use crate::settings;
-use crate::updates::{Shown, UpdateInfo};
-use crate::windows::BrowserWindow;
+use crate::features::settings;
+use crate::features::updates::{Shown, UpdateInfo};
+use crate::features::windows::BrowserWindow;
 
 contract! {
     /// Where the update is, for Settings.
