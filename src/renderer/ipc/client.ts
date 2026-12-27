@@ -753,7 +753,7 @@ export type RequestedPermission = {
 
 /**
  * What the run's script and its page tell each other, which the app only
- * carries: src/renderer/ipc/perf.ts has its types.
+ * carries: src/renderer/perf/run-data.ts has its types.
  */
 export type RunData = unknown;
 

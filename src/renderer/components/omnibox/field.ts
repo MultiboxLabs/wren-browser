@@ -16,8 +16,10 @@ import {
 } from "react";
 import { type OmniboxTarget, omnibox, type Suggestion, type Suggestions } from "@/ipc";
 import { type BangMatch, findBang, loadBangs } from "@/utils/bangs";
+import { engineQuery, shownSuggestions } from "./addresses";
 import { defaultIndex, fillOf, itemsOf, type OmniboxTabs, type OpenHow, openHowOf, openItem } from "./items";
 import { isMac } from "@/utils/platform";
+import { shownUrl } from "@/utils/url";
 
 /** The search engine whose chip the field shows: Chromium's keyword for it, and its name. */
 export type Keyword = { keyword: string; name: string };
@@ -124,18 +126,20 @@ export function useOmniboxField(
         () => {}
       );
     pending.current = omnibox
-      .query({
-        text: typed,
-        cursor: options.cursor ?? typed.length,
-        keyword: latest.current.keyword?.keyword ?? null,
-        noInline: options.noInline ?? false,
-        onFocus: options.onFocus ?? false
-      })
+      .query(
+        engineQuery({
+          text: typed,
+          cursor: options.cursor ?? typed.length,
+          keyword: latest.current.keyword?.keyword ?? null,
+          noInline: options.noInline ?? false,
+          onFocus: options.onFocus ?? false
+        })
+      )
       .then(
         (suggestions) => {
           if (query !== asked.current) return;
           answered.current = query;
-          take(suggestions, typed);
+          take(suggestions && shownSuggestions(suggestions), typed);
         },
         () => {}
       );
@@ -143,7 +147,7 @@ export function useOmniboxField(
   useEffect(
     () =>
       omnibox.onSuggestions((suggestions) => {
-        if (answered.current === asked.current) take(suggestions, latest.current.typed);
+        if (answered.current === asked.current) take(shownSuggestions(suggestions), latest.current.typed);
       }),
     []
   );
@@ -152,7 +156,7 @@ export function useOmniboxField(
   // new tab; and lists what Chromium has for that.
   const ready = field.start !== null;
   useEffect(() => {
-    const location = target === "current" ? omnibox.location() : Promise.resolve("");
+    const location = target === "current" ? omnibox.location().then(shownUrl) : Promise.resolve("");
     location.then(
       (typed) => {
         update(() => ({ ...empty, start: typed, typed }));

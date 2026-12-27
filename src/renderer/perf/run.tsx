@@ -15,7 +15,8 @@
 // sends (perf.counts), so the run's own work doesn't add to its figures.
 
 import { useEffect, useLayoutEffect } from "react";
-import { browser, perf, type PerfConfig } from "@/ipc";
+import { browser, perf } from "@/ipc";
+import { type PerfConfig, report } from "./run-data";
 import { useBrowser } from "@/state/browser";
 import type { PerfResults } from "./budgets";
 import { countFrames, frameIntervals, framePainted, median, sleep, stats } from "./frames";
@@ -28,14 +29,14 @@ export function PerfRun({ config }: { config: PerfConfig }) {
   const browserState = useBrowser();
   useLayoutEffect(() => committed(browserState));
   useEffect(() => {
-    run(config).catch((error) => perf.report({ kind: "failed", error: String(error) }).finally(perf.done));
+    run(config).catch((error) => report({ kind: "failed", error: String(error) }).finally(perf.done));
   }, []);
   return null;
 }
 
 async function run(config: PerfConfig) {
   startMeasuring();
-  observeFrames(config.manual ? (what, ms) => void perf.report({ kind: "slow", what, ms }) : undefined);
+  observeFrames(config.manual ? (what, ms) => void report({ kind: "slow", what, ms }) : undefined);
   const before = (await until((state) => state.id !== null)).tabs.length;
   // A new window opens with the omnibox for a new tab, and while it is open
   // no tab is drawn selected: closed, selecting a tab draws its row.
@@ -95,7 +96,7 @@ async function run(config: PerfConfig) {
     still,
     heapMB: heap === undefined ? null : heap / 2 ** 20
   };
-  await perf.report({ kind: "results", results });
+  await report({ kind: "results", results });
   await perf.done();
 }
 

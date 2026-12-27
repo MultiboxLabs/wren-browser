@@ -6,7 +6,8 @@
 // dynamic imports so no perf or E2E chunk is emitted into dist/renderer/.
 
 import { lazy, Suspense, useEffect, useState } from "react";
-import { hasApp, perf, type RunConfig } from "@/ipc";
+import { hasApp } from "@/ipc";
+import { runConfig, type RunConfig } from "./run-data";
 
 declare const __PERF_RUNS__: boolean;
 
@@ -39,7 +40,7 @@ export function SettingsPerf() {
 function useRunConfig() {
   const [config, setConfig] = useState<RunConfig | null>(null);
   useEffect(() => {
-    if (__PERF_RUNS__ && hasApp) perf.config().then(setConfig, () => {});
+    if (__PERF_RUNS__ && hasApp) runConfig().then(setConfig, () => {});
   }, []);
   return config;
 }

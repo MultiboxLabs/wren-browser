@@ -1,8 +1,8 @@
 // What a run's script and its page tell each other (scripts/run/page-run.ts).
 // The app only carries it, as `RunData`, so its types are here, not in Rust.
 
-import type { PerfResults } from "@/perf/budgets";
-import { perf as calls, type ScreenFrame } from "./client";
+import { perf, type ScreenFrame } from "@/ipc";
+import type { PerfResults } from "./budgets";
 
 /** The settings of the sidebar's performance run (scripts/perf.ts). */
 export type PerfConfig = {
@@ -80,10 +80,8 @@ export type PerfEntry =
   | { kind: "ready" }
   | { kind: "failed"; error: string };
 
-export const perf = {
-  ...calls,
-  /** Null outside a run. */
-  config: () => calls.config() as Promise<RunConfig | null>,
-  /** Adds a line to the run's output. */
-  report: (entry: PerfEntry) => calls.report(entry)
-};
+/** The settings of the run this is; null outside one. */
+export const runConfig = () => perf.config() as Promise<RunConfig | null>;
+
+/** Adds a line to the run's output. */
+export const report = (entry: PerfEntry) => perf.report(entry);

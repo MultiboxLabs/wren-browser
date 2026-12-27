@@ -3,7 +3,8 @@
 // reach into it.
 
 import { useEffect } from "react";
-import { appWindow, perf, type ShotConfig } from "@/ipc";
+import { appWindow } from "@/ipc";
+import { report, type ShotConfig } from "@/perf/run-data";
 import { shieldFromPointer, until } from "@/e2e/dragging";
 import { sleep } from "@/perf/frames";
 import { strings } from "@/strings";
@@ -41,5 +42,5 @@ async function open(config: ShotConfig) {
     () => "Archive Tabs After's menu did not open."
   );
   await until(appWindow.active, () => "Settings went out of use.");
-  await perf.report({ kind: "ready" });
+  await report({ kind: "ready" });
 }

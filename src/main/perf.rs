@@ -18,7 +18,7 @@ use wren::MenuItem;
 use crate::app::channel::Channel;
 
 /// What the run's script and its page tell each other, which the app only
-/// carries: src/renderer/ipc/perf.ts has its types.
+/// carries: src/renderer/perf/run-data.ts has its types.
 #[derive(Clone, Serialize, Deserialize, TS)]
 #[ts(rename = "RunData")]
 pub struct RunData(#[ts(type = "unknown")] pub Value);

@@ -1,9 +1,10 @@
 // Runs E2E scenarios sequentially inside a real Dev Wren.app window
 // (`scripts/e2e.ts`). Dynamically imported by `src/renderer/perf/mount.tsx`
-// only when `perf.config()` returns `{ run: "e2e", ... }`.
+// only when `runConfig()` returns `{ run: "e2e", ... }`.
 
 import { useEffect } from "react";
-import { appWindow, type E2EConfig, perf } from "@/ipc";
+import { appWindow, perf } from "@/ipc";
+import { type E2EConfig, report } from "@/perf/run-data";
 import type { ScenarioName } from "./catalog";
 import { addSpace } from "./drag-steps";
 import { hasHeard, shieldFromPointer, until } from "./dragging";
@@ -34,7 +35,7 @@ const REGISTRY: Record<ScenarioName, E2EScenario> = {
 export function E2ERun({ config }: { config: E2EConfig }) {
   useEffect(() => {
     run(config)
-      .catch((error) => perf.report({ kind: "failed", error: String(error) }))
+      .catch((error) => report({ kind: "failed", error: String(error) }))
       .finally(perf.done);
   }, []);
   return <HearsSpaces />;
@@ -69,7 +70,7 @@ async function run(config: E2EConfig) {
         const wrong = step.fails && failed === null ? "It is marked as failing, and passes." : failed;
         const known = step.fails && failed !== null ? step.fails : null;
         const untried = wrong === null ? [] : scene.steps.slice(at + 1).map((next) => next.name);
-        await perf.report({ kind: "e2e", scenario: name, scene: scene.name, name: step.name, wrong, known, untried });
+        await report({ kind: "e2e", scenario: name, scene: scene.name, name: step.name, wrong, known, untried });
         if (wrong !== null) break;
       }
     }

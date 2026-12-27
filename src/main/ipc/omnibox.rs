@@ -1,6 +1,5 @@
 // The omnibox's calls and messages: the page draws the field and the list
 // (components/omnibox/), and omnibox.rs does what is asked.
-// src/renderer/ipc/omnibox.ts shows Chromium's addresses as Wren's in them.
 
 use serde::Serialize;
 use ts_rs::TS;

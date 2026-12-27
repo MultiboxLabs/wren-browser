@@ -259,7 +259,7 @@ export const sitesIn = ({ spaces, state }: Shot): Site[] => [
 export const samePage = (a: string, b: string) => bare(a) === bare(b);
 const bare = (url: string) => url.replace(/#.*$/, "").replace(/\/$/, "");
 
-/** What the script tells the page once the pages it named are still (`settle` in ipc/perf.ts). */
+/** What the script tells the page once the pages it named are still (`settle` in perf/run-data.ts). */
 export const SETTLED_EVENT = "shot-settled";
 
 /** What the script tells the page once it is in front, for what is only open in a window in use (`prepared` there). */

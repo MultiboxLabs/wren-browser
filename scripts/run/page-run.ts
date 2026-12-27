@@ -8,7 +8,7 @@ import { $ } from "bun";
 import { mkdir, mkdtemp, rm } from "fs/promises";
 import { homedir, tmpdir } from "os";
 import { join, resolve } from "path";
-import type { PerfEntry, RunConfig } from "../../src/renderer/ipc/perf";
+import type { PerfEntry, RunConfig } from "../../src/renderer/perf/run-data";
 import { app, isWindows } from "../shared/platform";
 import { launchApp } from "./launch";
 

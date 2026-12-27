@@ -1,7 +1,8 @@
 // The pages of a shot: bringing one to the front, and having the script wait
 // until some are still (scripts/shots/devtools.ts).
 
-import { appWindow, browser, perf, type Pin, pins, type ShotConfig } from "@/ipc";
+import { appWindow, browser, perf, type Pin, pins } from "@/ipc";
+import { report, type ShotConfig } from "@/perf/run-data";
 import { heardOf, tabsOf, until } from "@/e2e/dragging";
 import { shownOn } from "@/e2e/harness";
 import { samePage, SETTLED_EVENT, TURN_EVENT } from "./catalog";
@@ -44,7 +45,7 @@ let started = false;
 export function startOnce(open: () => Promise<void>) {
   if (started) return;
   started = true;
-  open().catch((error) => perf.report({ kind: "failed", error: String(error) }));
+  open().catch((error) => report({ kind: "failed", error: String(error) }));
 }
 
 /** Puts this page's window in the middle of the shot's room, at `size` in points. */
@@ -73,7 +74,7 @@ export async function still(urls: string[]) {
     };
     window.addEventListener(SETTLED_EVENT, settled, { once: true });
   });
-  await perf.report({ kind: "settle", urls });
+  await report({ kind: "settle", urls });
   await answered;
   // All that shows has come. A site that goes on loading would keep the
   // loading bar moving, and the window never still.
@@ -88,7 +89,7 @@ export async function still(urls: string[]) {
 export async function turn() {
   // However long the others take.
   const come = new Promise<void>((resolve) => window.addEventListener(TURN_EVENT, () => resolve(), { once: true }));
-  await perf.report({ kind: "prepared" });
+  await report({ kind: "prepared" });
   await come;
   await inUse();
 }

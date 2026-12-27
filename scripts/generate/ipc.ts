@@ -36,7 +36,7 @@ export type Contract = {
 
 /**
  * The objects a page in a tab uses too, whose calls Wren Components relays
- * (src/renderer/ipc/tab-page.ts): each is made for the link that carries it.
+ * (src/renderer/ipc/tab-link.ts): each is made for the link that carries it.
  */
 const LINKED = new Set(["migrate"]);
 

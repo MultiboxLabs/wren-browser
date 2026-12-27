@@ -2,7 +2,7 @@
 // before, in a tab. A sky with the wren migrating from the old browser to
 // Wren, and under it the app's own UI: the browsers to choose from, their
 // profiles, what comes over, and the button. It calls the app through Wren
-// Components (`migrate`, ipc/tab-page.ts); its state is state/migrate.ts.
+// Components (`migrate`, ipc/tab-link.ts); its state is state/migrate.ts.
 
 import { motion, MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";

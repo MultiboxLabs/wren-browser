@@ -4,7 +4,7 @@
 // open gets a native port of its own (extensions/wren-components/bridge/),
 // whose first message says which page it is, from Chromium; then the page's
 // calls, each answered, as `wren.invoke`'s are, and the app's messages to
-// it, as `wren.on` gets them. src/renderer/ipc/tab-page.ts is the page's
+// it, as `wren.on` gets them. src/renderer/ipc/tab-link.ts is the page's
 // side, and ipc/contract.rs registers each page's calls (`handle_call`).
 //
 // Any other site's page with a video being watched has a port too

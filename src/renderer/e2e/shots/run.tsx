@@ -9,7 +9,8 @@ import { addSpace } from "@/e2e/drag-steps";
 import { closeOmnibox, hasHeard, heardOf, settled, shieldFromPointer, tabsOf, until } from "@/e2e/dragging";
 import { shownOn } from "@/e2e/harness";
 import { HearsSpaces } from "@/e2e/hears";
-import { browser, type BrowserTab, items, perf, pins, profiles, settings, type ShotConfig, spaces } from "@/ipc";
+import { browser, type BrowserTab, items, pins, profiles, settings, spaces } from "@/ipc";
+import { report, type ShotConfig } from "@/perf/run-data";
 import { defaultTheme } from "@/utils/theme/theme";
 import { type PinSeed, SHOTS, sitesOf, type SpaceSeed } from "./catalog";
 import { bringForward, flat, inUse, place, startOnce, still, turn } from "./pages";
@@ -46,7 +47,7 @@ async function open(config: ShotConfig) {
   // Its window comes in front of this one, and its page says when it is ready (settings.tsx).
   if (shot.state?.kind === "archiveSetting") return;
   await inUse();
-  await perf.report({ kind: "ready" });
+  await report({ kind: "ready" });
 }
 
 type Made = { id: number; seed: SpaceSeed };

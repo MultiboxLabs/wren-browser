@@ -1,6 +1,6 @@
 // The page's end of the relay between one of Wren's own pages in a tab
 // (wren://migrate) and the app: src/main/extensions/bridge.rs is the other
-// end, and src/renderer/ipc/tab-page.ts the page's side of it. It runs in the
+// end, and src/renderer/ipc/tab-link.ts the page's side of it. It runs in the
 // isolated world, so the page cannot reach chrome.runtime through it.
 //
 // The page posts { wren: "connect" } to itself; this answers with
