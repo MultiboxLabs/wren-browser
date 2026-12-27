@@ -11,6 +11,8 @@ use super::mini_wren::MINI_WREN_MIN_SIZE;
 use super::session::unkept_window_key;
 use crate::app::{State, strings};
 use crate::features::analytics::{self, Event};
+use crate::features::omnibox;
+use crate::features::sidebar::items;
 use crate::features::spaces;
 use crate::features::tabs;
 use crate::features::windows::{self, BrowserWindow, Kind, MiniWren, Place, WindowId};
@@ -32,11 +34,19 @@ const WINDOW_MIN_SIZE: (f64, f64) = (800.0, 500.0);
 /// It is kept in the database while it is open (session.rs), unless it
 /// is off the record.
 pub fn open(state: &Rc<State>, mt: MainThread, place: Option<Place>) -> Option<WindowId> {
-    let key = match place.as_ref().is_some_and(Place::is_off_the_record) {
+    let off_the_record = place.as_ref().is_some_and(Place::is_off_the_record);
+    let key = match off_the_record {
         true => unkept_window_key(),
         false => windows::new_key(state),
     };
-    open_keyed(state, mt, key, place, None)
+    let opened = open_keyed(state, mt, key.clone(), place, None);
+    if opened.is_none()
+        && !off_the_record
+        && let Err(error) = state.db.forget_window(&key)
+    {
+        eprintln!("Wren could not forget an unopened window: {error}");
+    }
+    opened
 }
 
 /// Opens window `key` on `place`, as `open` does: at `frame` if
@@ -151,7 +161,9 @@ pub(super) fn open_page_window(
         if let Some(window) = state.windows.get(id) {
             tabs::input::page_gone(&state, &window);
             tabs::top_colour::page_gone(&window);
+            omnibox::page_gone(&window);
         }
+        items::forget_crossing(&state, id);
         tabs::divider::let_go(&state);
     });
     let weak = Rc::downgrade(state);
@@ -199,7 +211,7 @@ fn open_on(state: &Rc<State>, mt: MainThread, place: Place) {
     if let Some(space) = place.space() {
         spaces::touch(state, space);
     }
-    windows::open_browser(state, mt, id, place, || {});
+    windows::open_browser(state, mt, id, place);
 }
 
 /// New Window: a window of spaces, on the space of `window` if one is
@@ -220,9 +232,9 @@ pub fn open_for_profile(state: &Rc<State>, mt: MainThread, id: String) -> Result
     if !mt.profile_list().iter().any(|profile| profile.id == id) {
         return Err("That profile is gone.".to_owned());
     }
-    match state.db.recent_space(&id) {
-        Ok(Some(space)) => open_on(state, mt, Place::Space(space.id)),
-        Ok(None) => open_on(
+    match state.db.recent_space(&id)? {
+        Some(space) => open_on(state, mt, Place::Space(space.id)),
+        None => open_on(
             state,
             mt,
             Place::Profile {
@@ -230,7 +242,6 @@ pub fn open_for_profile(state: &Rc<State>, mt: MainThread, id: String) -> Result
                 off_the_record: false,
             },
         ),
-        Err(error) => eprintln!("Wren could not read the spaces: {error}"),
     }
     state.analytics.record(Event::ProfileWindowOpened);
     Ok(())
@@ -243,12 +254,16 @@ pub fn new_incognito_window(state: &Rc<State>, mt: MainThread, window: Option<&B
         id,
         off_the_record: true,
     };
-    let profile = match window.and_then(BrowserWindow::place) {
-        Some(Place::Space(space)) => match state.db.space(space) {
-            Ok(row) => row.map(|row| row.profile),
+    let shown_place = window.and_then(|window| {
+        window
+            .place()
+            .or_else(|| window.left_space().map(Place::Space))
+    });
+    let profile = match shown_place {
+        Some(shown) => match windows::profile_shown(state, &shown) {
+            Ok(found) => found.profile().map(str::to_owned),
             Err(error) => return eprintln!("Wren could not read the spaces: {error}"),
         },
-        Some(place) => place.profile().map(str::to_owned),
         None => None,
     };
     if let Some(id) = profile {

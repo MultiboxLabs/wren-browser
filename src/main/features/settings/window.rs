@@ -3,10 +3,12 @@
 // one at most, which Settings… and the Library's Settings button open, or
 // bring forward once it is open. Its page's calls are ipc/settings.rs's.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use wren::MainThread;
 
+use super::SettingsWindow;
 use crate::app::{State, strings};
 use crate::features::analytics;
 use crate::features::shortcuts;
@@ -14,9 +16,15 @@ use crate::ipc;
 use crate::pages::SETTINGS;
 use crate::platform::{self, Backdrop, PageWindow, WindowKind};
 
-/// The Settings window, while it is open.
+/// The Settings window, while it is open and not closing.
 pub fn current(state: &State) -> Option<Rc<PageWindow>> {
-    state.settings.window.borrow().clone()
+    state
+        .settings
+        .window
+        .borrow()
+        .as_ref()
+        .filter(|slot| !slot.closing.get())
+        .map(|slot| slot.page.clone())
 }
 
 /// Brings the Settings window forward, or opens it, to show itself once its
@@ -33,6 +41,8 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
         return;
     };
     let weak = Rc::downgrade(state);
+    let closing = Rc::new(Cell::new(false));
+    let closing_flag = closing.clone();
     let page = Rc::new(PageWindow::open(
         web_view,
         // The Dock's menu and Mission Control list the window by it.
@@ -43,10 +53,21 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
         // It goes once the platform's call is over, not inside it, as
         // dropping it closes it.
         move || {
+            if closing_flag.replace(true) {
+                return false;
+            }
             let weak = weak.clone();
+            let flag = closing_flag.clone();
             mt.later(move |_| {
                 if let Some(state) = weak.upgrade() {
-                    state.settings.window.take();
+                    let mut slot = state.settings.window.borrow_mut();
+                    if slot
+                        .as_ref()
+                        .is_some_and(|current| Rc::ptr_eq(&current.closing, &flag))
+                    {
+                        slot.take();
+                    }
+                    drop(slot);
                     // Its page can no longer say it stopped.
                     shortcuts::set_recording(&state, mt, false);
                 }
@@ -68,6 +89,13 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
             ipc::send_accent_colour(&page);
         }
     });
+    let weak = Rc::downgrade(state);
+    page.watch_page_gone(move || {
+        if let Some(state) = weak.upgrade() {
+            // A reload or crash ends any in-progress shortcut recording.
+            shortcuts::set_recording(&state, mt, false);
+        }
+    });
     analytics::watch_page_crashes(state, &page);
-    *state.settings.window.borrow_mut() = Some(page);
+    *state.settings.window.borrow_mut() = Some(SettingsWindow { page, closing });
 }

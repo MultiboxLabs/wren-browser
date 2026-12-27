@@ -80,7 +80,14 @@ pub fn show_requested(
     mt: MainThread,
     request: &PopoverRequest,
 ) -> PopoverAnswer {
-    super::once_open(state, mt, &request.browser, ipc::send_toast);
+    super::once_open(
+        state,
+        mt,
+        &request.browser,
+        request.popover,
+        true,
+        ipc::send_toast,
+    );
     PopoverAnswer::App
 }
 

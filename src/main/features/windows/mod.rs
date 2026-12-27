@@ -47,9 +47,10 @@ mod show_page;
 mod switch;
 mod window;
 
-use browsers::{host_as_requested, open_profile_of};
+use browsers::{default_place_for, host_as_requested, open_profile_of};
 pub use browsers::{open_browser, place_opened, with_browser_of};
 pub use changes::tell_changes;
+use close::close_gone_profile;
 pub use close::{browser_closed, close, close_place, close_tab};
 pub(crate) use held_tabs::hold as open_in_tabs;
 pub use layout::{Layout, layout};
@@ -69,7 +70,7 @@ pub use switch::{
     cancel_new_space, foreground_requested, leave_gone_profiles, leave_gone_spaces, new_space,
     show_space, show_tab, switch_space,
 };
-pub use window::{BrowserWindow, HoverRegions, MiniWren, Place, Tag, WindowId, marks};
+pub use window::{BrowserWindow, HoverRegions, MiniWren, OpenStart, Place, Tag, WindowId, marks};
 
 use std::rc::Rc;
 
@@ -77,6 +78,7 @@ use wren::{Browser, MainThread};
 
 use crate::app::{State, strings};
 use crate::features::analytics::Event;
+use crate::features::onboarding;
 
 /// Names `window` for its active tab, or with none, for the space it
 /// shows, or the profile, as the page names it; or for the space the
@@ -116,9 +118,9 @@ pub fn show_side_panel(state: &State, browser: &Browser, id: &str) -> Result<(),
 }
 
 /// Opens the Mini Wren and the tabs held, if the app can now: not before
-/// startup opens the windows, nor while restoring.
+/// startup opens the windows, not during onboarding, nor while restoring.
 pub(super) fn open_held(state: &Rc<State>, mt: MainThread) {
-    if state.ui_profile.borrow().is_none() || is_restoring(state) {
+    if state.ui_profile.borrow().is_none() || onboarding::is_open(state) || is_restoring(state) {
         return;
     }
     mini_wren::open_held(state, mt);

@@ -21,9 +21,16 @@ pub fn show(state: &Rc<State>, mt: MainThread, request: &PopoverRequest) -> Popo
     if window.is_full_screen_for_page() {
         return PopoverAnswer::Chromium;
     }
-    super::once_open(state, mt, &request.browser, |_, window, browser| {
-        ipc::send_permission(window, browser);
-    });
+    super::once_open(
+        state,
+        mt,
+        &request.browser,
+        request.popover,
+        true,
+        |_, window, browser| {
+            ipc::send_permission(window, browser);
+        },
+    );
     PopoverAnswer::App
 }
 

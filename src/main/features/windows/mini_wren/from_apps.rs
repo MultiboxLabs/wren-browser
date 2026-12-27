@@ -144,6 +144,9 @@ pub(in crate::features::windows) fn open_held(state: &Rc<State>, mt: MainThread)
         return;
     }
     let Some(place) = place_to_open(state) else {
+        // Drop unopenable requests so they do not replay on an unrelated later
+        // event.
+        state.windows.mini_wrens.held.take();
         return;
     };
     // Each comes in front of the last, so the first is in front.

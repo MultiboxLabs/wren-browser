@@ -50,9 +50,22 @@ const PAGE_INFO: &str = "page-info";
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WindowId(pub u64);
 
+/// Callback notified once an opening Browser finishes or fails.
+pub type BrowserWaiter = Box<dyn FnOnce(Result<Browser, String>)>;
+
+/// Outcome of requesting to open a Browser for a place.
+pub enum OpenStart {
+    /// Already open; the caller gets the Browser immediately.
+    Open(Browser, BrowserWaiter),
+    /// Already opening; the waiter was queued behind the in-flight open.
+    Queued,
+    /// The caller started opening this place and owns finishing or failing it.
+    Started,
+}
+
 /// What a window has for a place: its Browser, or one on the way.
 enum Slot {
-    Opening,
+    Opening(Vec<BrowserWaiter>),
     Open(Browser),
 }
 
@@ -188,6 +201,13 @@ impl BrowserWindow {
         self.mini_wren.is_some()
     }
 
+    /// Whether the window is persisted across launches: tabbed windows on
+    /// spaces or persistent profiles, never Mini Wrens or off-the-record
+    /// windows.
+    pub fn is_kept(&self) -> bool {
+        !self.is_mini_wren() && !self.place().is_some_and(|place| place.is_off_the_record())
+    }
+
     /// Whether it is a Mini Wren on the New Tab page, drawn as the omnibox
     /// alone (`mini_wren::follow_new_tab_page`).
     pub fn is_on_new_tab_page(&self) -> bool {
@@ -318,7 +338,7 @@ impl BrowserWindow {
             .values()
             .filter_map(|slot| match slot {
                 Slot::Open(browser) => Some(browser.clone()),
-                Slot::Opening => None,
+                Slot::Opening(_) => None,
             })
             .collect()
     }
@@ -419,23 +439,81 @@ impl BrowserWindow {
         self.is_blocked() || self.input_locks.holds(InputLock::Dialog)
     }
 
-    /// Notes that a Browser for `place` is on the way; false if the window
-    /// has one already, or one on the way, so none is made twice.
-    pub fn set_opening(&self, place: &Place) -> bool {
+    /// Starts opening a Browser for `place`, queues `waiter` behind one
+    /// already on the way, or returns the already-open Browser.
+    pub fn begin_opening(&self, place: &Place, waiter: BrowserWaiter) -> OpenStart {
         let mut places = self.places.borrow_mut();
-        if places.contains_key(place) {
-            return false;
+        match places.get_mut(place) {
+            Some(Slot::Open(browser)) => OpenStart::Open(browser.clone(), waiter),
+            Some(Slot::Opening(waiters)) => {
+                waiters.push(waiter);
+                OpenStart::Queued
+            }
+            None => {
+                places.insert(place.clone(), Slot::Opening(vec![waiter]));
+                OpenStart::Started
+            }
         }
-        places.insert(place.clone(), Slot::Opening);
-        true
+    }
+
+    /// Takes queued waiters for `place` before installing its Browser so
+    /// `places` is never borrowed while waiters run or drop.
+    pub fn take_waiters(&self, place: &Place) -> Vec<BrowserWaiter> {
+        let mut places = self.places.borrow_mut();
+        match places.get_mut(place) {
+            Some(Slot::Opening(waiters)) => std::mem::take(waiters),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Clears an in-flight `Slot::Opening` for `place` and fails every
+    /// queued waiter with `reason`. Leaves an already-open Browser intact.
+    pub fn fail_opening(&self, place: &Place, reason: &str) {
+        let waiters = {
+            let mut places = self.places.borrow_mut();
+            if matches!(places.get(place), Some(Slot::Opening(_))) {
+                match places.remove(place) {
+                    Some(Slot::Opening(waiters)) => waiters,
+                    _ => Vec::new(),
+                }
+            } else {
+                Vec::new()
+            }
+        };
+        for waiter in waiters {
+            waiter(Err(reason.to_owned()));
+        }
+    }
+
+    /// Clears every in-flight `Slot::Opening` on this window and fails its
+    /// waiters with `reason`, called when the window is removed.
+    pub fn fail_all_opening(&self, reason: &str) {
+        let waiters = {
+            let mut places = self.places.borrow_mut();
+            let opening_places: Vec<Place> = places
+                .iter()
+                .filter(|(_, slot)| matches!(slot, Slot::Opening(_)))
+                .map(|(place, _)| place.clone())
+                .collect();
+            let mut out = Vec::new();
+            for place in opening_places {
+                if let Some(Slot::Opening(list)) = places.remove(&place) {
+                    out.extend(list);
+                }
+            }
+            out
+        };
+        for waiter in waiters {
+            waiter(Err(reason.to_owned()));
+        }
     }
 
     /// Shows `browser` as the window's for `place`: in front if that is the
     /// current place, or the window waits for one, otherwise in the
     /// background.
     pub fn add(&self, state: &crate::app::State, place: Place, browser: Browser) {
-        // A Mini Wren's is never restored into a window.
-        if !self.is_mini_wren() {
+        // Only persisted windows tag their Browsers for session restore.
+        if self.is_kept() && !place.is_off_the_record() {
             Tag::update(&browser, |tag| {
                 tag.window = Some((self.key.clone(), place.clone()));
             });
@@ -502,18 +580,27 @@ impl BrowserWindow {
         Some(place)
     }
 
-    /// Forgets the window's Browser for `place`, or the one on the way, and
-    /// answers it.
+    /// Forgets the window's Browser for `place`, or fails any in-flight
+    /// opening for it, and answers the open Browser if there was one.
     pub fn forget(&self, place: &Place) -> Option<Browser> {
-        match self.places.borrow_mut().remove(place)? {
-            Slot::Open(browser) => Some(browser),
-            Slot::Opening => None,
+        let removed = self.places.borrow_mut().remove(place)?;
+        match removed {
+            Slot::Open(browser) => {
+                self.omnibox.browser_closed(&browser);
+                Some(browser)
+            }
+            Slot::Opening(waiters) => {
+                for waiter in waiters {
+                    waiter(Err("The space is gone.".to_owned()));
+                }
+                None
+            }
         }
     }
 
     /// Whether a Browser for `place` is on the way, and still wanted.
     pub fn is_opening(&self, place: &Place) -> bool {
-        matches!(self.places.borrow().get(place), Some(Slot::Opening))
+        matches!(self.places.borrow().get(place), Some(Slot::Opening(_)))
     }
 
     /// The spaces the window has a Browser for, or one on the way.
@@ -555,10 +642,8 @@ impl BrowserWindow {
                 frame.apply(&self.page);
             }
         }
-        for slot in self.places.borrow().values() {
-            if let Slot::Open(browser) = slot {
-                let _ = browser.set_fullscreen(full_screen);
-            }
+        for browser in self.browsers() {
+            let _ = browser.set_fullscreen(full_screen);
         }
     }
 

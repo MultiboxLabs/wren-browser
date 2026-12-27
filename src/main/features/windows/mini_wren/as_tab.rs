@@ -8,9 +8,8 @@ use wren::{BrowserTab, MainThread, Profile};
 use crate::app::State;
 use crate::db::SpaceId;
 use crate::features::sidebar::items;
-use crate::features::spaces;
 use crate::features::tabs;
-use crate::features::windows::{self, BrowserWindow, Kind, Place, WindowId};
+use crate::features::windows::{self, BrowserWindow, Place, WindowId};
 
 /// Moves the page of Mini Wren `id` to a new tab, at the top of the
 /// list and in front (`tabs::bring_in`). The tab is in `space`, as the
@@ -107,22 +106,7 @@ fn place_for_page(
     profile: &Profile,
     opened_from: Option<SpaceId>,
 ) -> Place {
-    let own = Place::of_profile(profile);
-    if own.is_off_the_record() {
-        return own;
-    }
-    let of_profile = |space: &SpaceId| spaces::is_of(state, *space, profile);
-    opened_from
-        .filter(of_profile)
-        .or_else(|| {
-            state
-                .windows
-                .last_used(Kind::Tabbed)?
-                .space()
-                .filter(of_profile)
-        })
-        .or_else(|| spaces::recent(state, mt, profile))
-        .map_or(own, Place::Space)
+    windows::default_place_for(state, mt, profile, opened_from)
 }
 
 // The window a tab for `place` goes to: a space's, the tabbed window used

@@ -26,11 +26,17 @@ use crate::ipc;
 use crate::menus;
 use crate::platform::PageWindow;
 
-/// What `settings/` keeps between calls: the singleton Settings window and
-/// the last default-browser state reported by the OS.
+pub(crate) struct SettingsWindow {
+    pub(crate) page: Rc<PageWindow>,
+    pub(crate) closing: Rc<Cell<bool>>,
+}
+
+/// What `settings/` keeps between calls: the singleton Settings window (plus
+/// whether its close is already in flight) and the last default-browser state
+/// reported by the OS.
 #[derive(Default)]
 pub struct SettingsState {
-    pub(crate) window: RefCell<Option<Rc<PageWindow>>>,
+    pub(crate) window: RefCell<Option<SettingsWindow>>,
     pub(crate) default_browser: Cell<Option<DefaultBrowserState>>,
 }
 

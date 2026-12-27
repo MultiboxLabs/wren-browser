@@ -38,8 +38,8 @@ impl WindowOmnibox {
         self.new_tab.set(shown);
     }
 
-    fn set_query(&self, browser: Browser) {
-        *self.query.borrow_mut() = Some(browser);
+    fn replace_query(&self, browser: Browser) -> Option<Browser> {
+        self.query.borrow_mut().replace(browser)
     }
 
     fn take_query(&self) -> Option<Browser> {
@@ -143,8 +143,7 @@ pub fn focus_location_bar(state: &State, browser: &Browser) {
 /// Makes sure the place of window `id` has a Browser for the omnibox to ask,
 /// as one it has opened no tab in has none, then calls `done`: one with no
 /// tab yet but its placeholder. Any Browser will do, so this asks for one,
-/// not whether the place is empty (`browser_with_tabs`). `done` is dropped
-/// if none is made.
+/// not whether the place is empty (`browser_with_tabs`).
 pub fn prepare(
     state: &Rc<State>,
     mt: MainThread,
@@ -158,7 +157,9 @@ pub fn prepare(
         return done(Ok(()));
     }
     match window.place() {
-        Some(place) => windows::open_browser(state, mt, id, place, move || done(Ok(()))),
+        Some(place) => windows::with_browser_of(state, mt, id, place, move |result| {
+            done(result.map(drop));
+        }),
         None => done(Err("The window is on no space.".into())),
     }
 }
@@ -186,7 +187,11 @@ pub fn ask(window: &BrowserWindow, browser: &Browser, query: &Query) -> Result<(
     browser
         .query_omnibox(&query.text, query.cursor, query.keyword.as_deref(), flags)
         .map_err(|error| error.to_string())?;
-    window.omnibox.set_query(browser.clone());
+    if let Some(previous) = window.omnibox.replace_query(browser.clone())
+        && previous != *browser
+    {
+        let _ = previous.stop_omnibox();
+    }
     Ok(())
 }
 
@@ -285,32 +290,36 @@ pub fn open_bang(
         BangDisposition::NewTab | BangDisposition::NewRow => OpensIn::NewTab,
         BangDisposition::BackgroundTab => OpensIn::BackgroundTab,
     };
-    let kind = OmniboxPick::Bang;
-    state
-        .analytics
-        .record(Event::OmniboxChose { kind, opens_in });
     let open_new = |place, activate| {
         tabs::open_new(state, mt, browser, url, place, activate).map_err(|error| error.to_string())
     };
     let new_place = tabs::place_of_new(state, browser);
-    if matches!(disposition, BangDisposition::BackgroundTab) {
-        return open_new(new_place, false);
-    }
-    let _ = stop_query(window, browser);
-    match disposition {
+    let opened = match disposition {
         BangDisposition::Current => {
             let tab = browser
                 .active_tab()
-                .ok_or("There is no tab to open it in.")?;
+                .ok_or_else(|| "There is no tab to open it in.".to_owned())?;
             if replaces_page(window) {
-                tab.replace_page(url).map_err(|error| error.to_string())?;
+                tab.replace_page(url).map_err(|error| error.to_string())
             } else {
-                tab.navigate(url).map_err(|error| error.to_string())?;
+                tab.navigate(url).map_err(|error| error.to_string())
             }
         }
-        BangDisposition::NewRow => open_new(NewPlace::TOP, true)?,
-        _ => open_new(new_place, true)?,
+        BangDisposition::BackgroundTab => open_new(new_place, false),
+        BangDisposition::NewRow => open_new(NewPlace::TOP, true),
+        BangDisposition::NewTab => open_new(new_place, true),
+    };
+    if opened.is_ok() {
+        state.analytics.record(Event::OmniboxChose {
+            kind: OmniboxPick::Bang,
+            opens_in,
+        });
     }
+    if matches!(disposition, BangDisposition::BackgroundTab) {
+        return opened;
+    }
+    let _ = stop_query(window, browser);
+    opened?;
     give_page_keyboard(state, window, browser);
     Ok(())
 }
@@ -318,6 +327,7 @@ pub fn open_bang(
 /// The page's omnibox closed: the query stops, and the active tab's page has
 /// the keyboard back.
 pub fn closed(state: &State, window: &BrowserWindow, browser: &Browser) -> Result<(), String> {
+    window.omnibox.set_new_tab(false);
     stop_query(window, browser).map_err(|error| error.to_string())?;
     tabs::input::give_back_keyboard(state, browser);
     Ok(())
@@ -327,9 +337,15 @@ pub fn closed(state: &State, window: &BrowserWindow, browser: &Browser) -> Resul
 /// the window is leaving that Browser for another space's, and the page
 /// closes its omnibox as it does.
 pub fn stop(window: &BrowserWindow) {
+    window.omnibox.set_new_tab(false);
     if let Some(browser) = window.omnibox.take_query() {
         let _ = browser.stop_omnibox();
     }
+}
+
+/// Resets per-window omnibox state when the window's UI page crashes or reloads.
+pub fn page_gone(window: &BrowserWindow) {
+    stop(window);
 }
 
 // Whether what opens in the active tab takes the place of its page in the
@@ -352,6 +368,10 @@ fn give_page_keyboard(state: &State, window: &BrowserWindow, browser: &Browser) 
 // Stops the omnibox's query, which clears Chromium's suggestions; the page
 // hears nothing of it.
 fn stop_query(window: &BrowserWindow, browser: &Browser) -> Result<(), wren::Error> {
-    window.omnibox.take_query();
+    if let Some(previous) = window.omnibox.take_query()
+        && previous != *browser
+    {
+        let _ = previous.stop_omnibox();
+    }
     browser.stop_omnibox()
 }

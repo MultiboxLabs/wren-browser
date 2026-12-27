@@ -365,15 +365,10 @@ pub fn open_in(
     if let Some(browser) = window.browser() {
         return done(open(state, &browser, &place, id));
     }
-    let (inner, window) = (state.clone(), window.id);
+    let inner = state.clone();
     let requested = place.clone();
-    windows::open_browser(state, mt, window, place, move || {
-        let opened = inner
-            .windows
-            .get(window)
-            .and_then(|window| window.browser_of(&requested))
-            .ok_or_else(|| "The window has no Browser.".to_string())
-            .and_then(|browser| open(&inner, &browser, &requested, id));
+    windows::with_browser_of(state, mt, window.id, place, move |result| {
+        let opened = result.and_then(|browser| open(&inner, &browser, &requested, id));
         done(opened);
     });
 }

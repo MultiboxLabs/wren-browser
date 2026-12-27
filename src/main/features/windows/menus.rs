@@ -4,9 +4,7 @@
 use wren::{ContextMenuHost, ContextMenuRequest, NativeView, WebViewId};
 
 use super::{BrowserWindow, Place};
-use crate::app::State;
-use crate::features::onboarding;
-use crate::features::settings;
+use crate::app::{PageKind, State, for_each_page_window};
 use crate::platform::MenuLook;
 
 /// How a menu over `window` looks.
@@ -51,8 +49,14 @@ fn web_view_owner(state: &State, id: WebViewId) -> Option<(NativeView, MenuLook)
     {
         return Some((window.page.web_view.view(), menu_look(&window)));
     }
-    let page = settings::window::current(state)
-        .filter(|page| page.web_view.id() == id)
-        .or_else(|| onboarding::window(state).filter(|page| page.web_view.id() == id))?;
-    Some((page.web_view.view(), MenuLook::System))
+    let mut found = None;
+    for_each_page_window(state, |kind, page| {
+        if found.is_none()
+            && matches!(kind, PageKind::Settings | PageKind::Onboarding)
+            && page.web_view.id() == id
+        {
+            found = Some((page.web_view.view(), MenuLook::System));
+        }
+    });
+    found
 }

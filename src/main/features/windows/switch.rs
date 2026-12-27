@@ -123,7 +123,13 @@ pub fn leave_gone_spaces(state: &State, profile: Option<&str>) {
             .into_iter()
             .filter(|space| !exists(*space));
         for space in gone {
-            if let Some(browser) = window.forget(&Place::Space(space)) {
+            let place = Place::Space(space);
+            // A closing window still needs its open Browsers tracked so
+            // `browser_closed` finds and removes the window once the last
+            // Browser finishes closing.
+            if window.is_closing() {
+                window.fail_opening(&place, "The space is gone.");
+            } else if let Some(browser) = window.forget(&place) {
                 browser.close(|_| {});
             }
         }
@@ -146,7 +152,7 @@ pub fn leave_gone_profiles(state: &Rc<State>, mt: MainThread) {
             .and_then(Place::profile)
             .is_some_and(|id| !listed.iter().any(|profile| profile.id == id));
         if gone {
-            windows::close(state, mt, window.id);
+            windows::close_gone_profile(state, mt, window.id);
         }
     }
 }

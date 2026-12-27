@@ -158,6 +158,7 @@ impl State {
             }
             return;
         }
+        commands::set_not_ready(self);
         // The database has each profile, and the app a space, before anything
         // shows them. The list is read again once the first profile is open,
         // in case it was not filled yet.

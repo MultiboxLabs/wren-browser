@@ -8,16 +8,20 @@ use wren::{Browser, MainThread};
 
 use crate::app::State;
 use crate::features::analytics::TabFrom;
+use crate::features::downloads;
 use crate::features::quit_warning;
 use crate::features::sidebar::items;
+use crate::features::tab_switcher;
 use crate::features::tabs;
 use crate::features::windows::{self, BrowserWindow, Place, WindowId};
 use crate::ipc;
+use crate::menus;
 use crate::platform::QUITS_WITH_LAST_WINDOW;
 
 /// The close button of window `id`. Where the last window quits the app
-/// (not on a Mac), a sole tabbed window is kept with its session for the
-/// next run. A Mini Wren is never kept and closes cleanly first (returning
+/// (not on a Mac), a sole open window that is not a Mini Wren is kept with
+/// its session for the next run. A Mini Wren stays open if a tabbed window
+/// closes while it is still in use, and closes cleanly first (returning
 /// focus to its previous app) before quitting if it was the last window.
 /// Any other window is forgotten, and leaves by closing its Browsers, as
 /// Chrome's does, and goes once they have. A page's "Leave site?" may keep
@@ -26,6 +30,9 @@ pub fn close(state: &Rc<State>, mt: MainThread, id: WindowId) {
     let Some(window) = state.windows.get(id) else {
         return;
     };
+    if window.is_closing() {
+        return;
+    }
     if should_quit_on_close(
         QUITS_WITH_LAST_WINDOW,
         state.windows.len(),
@@ -33,21 +40,36 @@ pub fn close(state: &Rc<State>, mt: MainThread, id: WindowId) {
     ) {
         return mt.quit();
     }
-    quit_warning::window_closing(state, id);
-    // A move its page asks about waits for an answer that can't come now.
-    items::forget_crossing(state, id);
+    close_and_forget(state, mt, window);
+}
+
+/// Closes and forgets a window whose profile was deleted, without ever
+/// triggering `should_quit_on_close` (deleting a profile from Settings or
+/// cleaning up a stale startup row must not quit the app).
+pub(super) fn close_gone_profile(state: &Rc<State>, mt: MainThread, id: WindowId) {
+    let Some(window) = state.windows.get(id) else {
+        return;
+    };
+    if window.is_closing() {
+        return;
+    }
+    close_and_forget(state, mt, window);
+}
+
+fn close_and_forget(state: &Rc<State>, mt: MainThread, window: Rc<BrowserWindow>) {
+    let id = window.id;
     if window.has_browsers() {
         let state = Rc::downgrade(state);
         let closed = window.clone();
         return window.close_browsers(move || {
             if let Some(state) = state.upgrade()
-                && !closed.is_mini_wren()
+                && closed.is_kept()
             {
                 windows::forget(&state, &closed);
             }
         });
     }
-    if !window.is_mini_wren() {
+    if window.is_kept() {
         windows::forget(state, &window);
     }
     // It has no Browser to close, and is not dropped inside its own
@@ -145,20 +167,24 @@ fn remove(state: &State, mt: MainThread, id: WindowId) {
     let Some(window) = state.windows.get(id) else {
         return;
     };
+    window.fail_all_opening("The window is closing.");
     if window.is_mini_wren() {
         windows::mini_wren::closed(state, &window);
     }
+    downloads::shelf::done(state, id);
+    tab_switcher::closed(state, id);
     quit_warning::window_closing(state, id);
     items::forget_crossing(state, id);
     state.windows.remove(id);
+    menus::update_front_menu(state, mt);
     if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
         mt.quit();
     }
 }
 
 /// Whether closing a window should quit the app immediately, before forgetting
-/// the window, so Chromium preserves its session for next launch. A Mini Wren
-/// is never kept and must run `mini_wren::closed` first.
+/// the window, so Chromium preserves its session for next launch. Only fires
+/// for the sole open window (not a Mini Wren, which closes cleanly first).
 fn should_quit_on_close(
     quits_with_last_window: bool,
     window_count: usize,

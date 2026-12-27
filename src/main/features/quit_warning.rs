@@ -87,10 +87,24 @@ pub fn ask(state: &Rc<State>, mt: MainThread, prompt: &QuitPrompt) -> PopoverAns
     else {
         return PopoverAnswer::None;
     };
-    *state.quit_warning.0.borrow_mut() = Some(Open {
+    let previous = state.quit_warning.0.borrow_mut().replace(Open {
         prompt: prompt.clone(),
         window: window.id,
     });
+    if let Some(prev) = previous {
+        let _ = prev.prompt.answer(false);
+        if prev.window != window.id {
+            let state = Rc::downgrade(state);
+            let prev_id = prev.window;
+            mt.later(move |_| {
+                if let Some(state) = state.upgrade()
+                    && let Some(window) = state.windows.get(prev_id)
+                {
+                    ipc::send_hide_quit(&window);
+                }
+            });
+        }
+    }
     let state = Rc::downgrade(state);
     let id = window.id;
     mt.later(move |mt| {

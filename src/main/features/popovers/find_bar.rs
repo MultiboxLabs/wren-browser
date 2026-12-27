@@ -27,12 +27,19 @@ pub fn show(state: &Rc<State>, mt: MainThread, request: &PopoverRequest) -> Popo
         state.analytics.record(Event::FindOpened);
     }
     let tab = request.tab;
-    super::once_open(state, mt, &request.browser, move |_, window, browser| {
-        if focus {
-            let _ = window.page.web_view.focus();
-        }
-        ipc::send_show_find(window, browser, tab, focus);
-    });
+    super::once_open(
+        state,
+        mt,
+        &request.browser,
+        request.popover,
+        false,
+        move |_, window, browser| {
+            if focus {
+                let _ = window.page.web_view.focus();
+            }
+            ipc::send_show_find(window, browser, tab, focus);
+        },
+    );
     PopoverAnswer::App
 }
 

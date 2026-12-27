@@ -28,13 +28,19 @@ pub(super) fn open_held(state: &Rc<State>, mt: MainThread) {
         return;
     }
     let Some(window) = windows::browsing_window(state) else {
-        return windows::open_recent(state, mt);
+        windows::open_recent(state, mt);
+        // If no window opened (for example, no space exists), drop the queued
+        // URLs so they do not replay unexpectedly on a later unrelated open.
+        if windows::browsing_window(state).is_none() {
+            state.windows.held_tabs.take();
+        }
+        return;
     };
     let Some(browser) = window.browser() else {
         // A place without one gets one, unless it is on the way; a
         // window that waits for its first has it on the way.
         if let Some(place) = window.place() {
-            windows::open_browser(state, mt, window.id, place, || {});
+            windows::open_browser(state, mt, window.id, place);
         }
         return;
     };

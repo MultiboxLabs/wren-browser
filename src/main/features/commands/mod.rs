@@ -40,9 +40,12 @@ const PEEK_TAB_URL: &str = "https://wrenbrowser.com";
 #[derive(Default)]
 pub struct Commands {
     front: Cell<Front>,
-    // Commands received before `ui_profile` loaded (such as from the Windows
-    // taskbar Jump List on a cold launch), plus any non-Quit command arriving
-    // behind them before replay.
+    // Flips true once cold-launch startup finishes (or onboarding opens) so
+    // non-Quit menu commands arriving earlier replay in order after profiles
+    // and sessions are ready.
+    ready: Cell<bool>,
+    // Commands received before startup finishes (such as from the Windows
+    // taskbar Jump List on a cold launch).
     pending: RefCell<Vec<String>>,
 }
 
@@ -60,34 +63,41 @@ pub fn update_front(state: &State) -> Option<Front> {
     (state.commands.front.replace(front) != front).then_some(front)
 }
 
-/// Drops any cold-launch commands buffered before onboarding opened.
+/// Drops any cold-launch commands buffered before onboarding opened and
+/// allows onboarding's own menu commands through.
 pub(crate) fn clear_pending(state: &State) {
     state.commands.pending.borrow_mut().clear();
+    state.commands.ready.set(true);
 }
 
-/// Replays any cold-launch commands buffered before the startup profile opened.
+/// Pauses command dispatch while startup opens the startup profile and
+/// restores sessions.
+pub(crate) fn set_not_ready(state: &State) {
+    state.commands.ready.set(false);
+}
+
+/// Marks startup ready and replays any cold-launch commands buffered before
+/// the startup profile and sessions were ready.
 pub(crate) fn replay_pending(state: &Rc<State>, mt: MainThread) {
+    state.commands.ready.set(true);
     let pending = std::mem::take(&mut *state.commands.pending.borrow_mut());
     for id in pending {
         menu_command(state, mt, &id, None);
     }
 }
 
-/// Entry point for `App::menu_command`: buffers non-Quit commands while
-/// `ui_profile` is unset or earlier buffered commands are waiting to replay,
-/// so a later command never overtakes an earlier one.
+/// Entry point for `App::menu_command`: buffers non-Quit commands until
+/// startup finishes so a later command never overtakes an earlier one or runs
+/// before profiles and sessions are ready.
 pub(crate) fn handle_menu_command(
     state: &Rc<State>,
     mt: MainThread,
     id: &str,
     browser: Option<Browser>,
 ) {
-    if id != FixedCommand::Quit.id() {
-        let mut pending = state.commands.pending.borrow_mut();
-        if state.ui_profile.borrow().is_none() || !pending.is_empty() {
-            pending.push(id.to_owned());
-            return;
-        }
+    if id != FixedCommand::Quit.id() && !state.commands.ready.get() {
+        state.commands.pending.borrow_mut().push(id.to_owned());
+        return;
     }
     menu_command(state, mt, id, browser);
 }

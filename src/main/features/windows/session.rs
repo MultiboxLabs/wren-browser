@@ -106,7 +106,7 @@ fn restore(state: &Rc<State>, mt: MainThread, profile: Profile, fills: bool) {
         let place = Place::of_profile(&profile);
         for window in state.windows.all() {
             if window.place().as_ref() == Some(&place) && window.browser().is_none() {
-                windows::open_browser(&state, mt, window.id, place.clone(), || {});
+                windows::open_browser(&state, mt, window.id, place.clone());
             }
         }
         let Some(window) = state.windows.waiting().filter(|_| fills) else {
@@ -114,12 +114,12 @@ fn restore(state: &Rc<State>, mt: MainThread, profile: Profile, fills: bool) {
         };
         // A profile with no space: the window is on the profile.
         let Some(space) = spaces::recent(&state, mt, &profile) else {
-            return windows::open_browser(&state, mt, window.id, place, || {});
+            return windows::open_browser(&state, mt, window.id, place);
         };
         if let Err(error) = windows::show_space(&state, window.id, space) {
             return eprintln!("Wren could not open a space: {error}");
         }
-        windows::open_browser(&state, mt, window.id, Place::Space(space), || {});
+        windows::open_browser(&state, mt, window.id, Place::Space(space));
     });
 }
 
@@ -169,11 +169,10 @@ pub(super) fn is_left_by_closed_window(state: &State, browser: &Browser) -> bool
 /// app hears of the quit, and the window must keep it. The next save
 /// drops it.
 pub fn save(state: &State, window: &BrowserWindow) {
-    if window.is_mini_wren() {
+    if !window.is_kept() {
         return;
     }
-    // An off-the-record window is never kept.
-    let place = window.place().filter(|place| !place.is_off_the_record());
+    let place = window.place();
     let saved = state.db.save_window(
         &window.key,
         window.space().or(window.left_space()),
@@ -186,9 +185,9 @@ pub fn save(state: &State, window: &BrowserWindow) {
 }
 
 /// Keeps where `window` is on screen; not while it is in full screen,
-/// nor a Mini Wren's.
+/// nor a Mini Wren's or off-the-record window's.
 pub fn save_frame(state: &State, window: &BrowserWindow) {
-    if window.is_mini_wren() {
+    if !window.is_kept() {
         return;
     }
     let Some(frame) = window.page.frame() else {
@@ -209,6 +208,9 @@ pub fn save_frame(state: &State, window: &BrowserWindow) {
 
 /// Forgets a window the user closed, so it does not come back.
 pub fn forget(state: &State, window: &BrowserWindow) {
+    if !window.is_kept() {
+        return;
+    }
     if let Err(error) = state.db.forget_window(&window.key) {
         eprintln!("Wren could not forget a window: {error}");
     }

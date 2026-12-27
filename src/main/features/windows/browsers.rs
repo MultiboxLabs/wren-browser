@@ -10,12 +10,12 @@ use crate::app::State;
 use crate::db::SpaceId;
 use crate::features::spaces;
 use crate::features::tabs::placeholder;
-use crate::features::windows::{self, BrowserWindow, Kind, Place, WindowId};
+use crate::features::windows::{self, BrowserWindow, Kind, OpenStart, Place, WindowId};
 use crate::ipc;
 
 /// Calls `then` with window `id`'s Browser for `place`, making one first
-/// (`open_browser`) if it has none, or with why it has none: the window
-/// is closing, or the place's Browser is still on its way.
+/// if it has none, queueing behind one already on the way, or answering
+/// `Err` if the window is closing, the space is gone, or opening fails.
 pub fn with_browser_of(
     state: &Rc<State>,
     mt: MainThread,
@@ -23,41 +23,24 @@ pub fn with_browser_of(
     place: Place,
     then: impl FnOnce(Result<Browser, String>) + 'static,
 ) {
-    let Some(window) = state.windows.get(id) else {
+    let Some(window) = state.windows.get(id).filter(|w| !w.is_closing()) else {
         return then(Err("The window is closing.".into()));
     };
-    if let Some(browser) = window.browser_of(&place) {
-        return then(Ok(browser));
+    match window.begin_opening(&place, Box::new(then)) {
+        OpenStart::Open(browser, waiter) => waiter(Ok(browser)),
+        OpenStart::Queued => {}
+        OpenStart::Started => start_opening(state, mt, id, place),
     }
-    if window.is_opening(&place) {
-        return then(Err("That space is still opening.".into()));
-    }
-    open_browser(state, mt, id, place.clone(), {
-        let state = state.clone();
-        move || {
-            let browser = state.windows.get(id).and_then(|w| w.browser_of(&place));
-            then(browser.ok_or_else(|| "The space has no Browser.".to_owned()));
-        }
-    });
 }
 
-/// Makes window `id` a Browser for `place`, with no tab yet but its
-/// placeholder (tabs/placeholder.rs), unless it has one or one is on the
-/// way; `then` runs once it is shown. A place whose Browser could not be
-/// made stays without one.
-pub fn open_browser(
-    state: &Rc<State>,
-    mt: MainThread,
-    id: WindowId,
-    place: Place,
-    then: impl FnOnce() + 'static,
-) {
-    let Some(window) = state.windows.get(id) else {
-        return;
-    };
-    if !window.set_opening(&place) {
-        return;
-    }
+/// Ensures window `id` has a Browser for `place`, making one with its
+/// placeholder if none exists yet (fire-and-forget wrapper over
+/// `with_browser_of`).
+pub fn open_browser(state: &Rc<State>, mt: MainThread, id: WindowId, place: Place) {
+    with_browser_of(state, mt, id, place, |_| {});
+}
+
+fn start_opening(state: &Rc<State>, mt: MainThread, id: WindowId, place: Place) {
     open_profile_of(state, mt, place.clone(), {
         let state = state.clone();
         move |result| {
@@ -70,18 +53,25 @@ pub fn open_browser(
                 let state = created;
                 let browser = match result {
                     Ok(browser) => browser,
-                    Err(error) => return failed_browser(&state, id, &place, &format!("{error:?}")),
+                    Err(error) => return failed_browser(&state, id, &place, &error.to_string()),
                 };
                 // A window closed in the meantime takes no Browser, nor a
-                // space's that was deleted.
+                // space's that was deleted. Clear the slot so a cancelled
+                // beforeunload close never leaves the space wedged in Opening.
                 let window = state.windows.get(id);
                 let Some(window) = window.filter(|w| !w.is_closing() && w.is_opening(&place))
                 else {
                     browser.close(|_| {});
+                    if let Some(window) = state.windows.get(id) {
+                        window.fail_opening(&place, "The window is closing.");
+                    }
                     return;
                 };
+                let waiters = window.take_waiters(&place);
                 host(&state, &window, place, &browser);
-                then();
+                for waiter in waiters {
+                    waiter(Ok(browser.clone()));
+                }
                 // Tabs held for want of a Browser open now (held_tabs.rs).
                 windows::open_held(&state, mt);
             });
@@ -118,8 +108,36 @@ pub(super) fn open_profile_of(
 fn failed_browser(state: &State, id: WindowId, place: &Place, error: &str) {
     eprintln!("Wren opened no Browser: {error}");
     if let Some(window) = state.windows.get(id) {
-        window.forget(place);
+        window.fail_opening(place, error);
     }
+}
+
+/// The default place for `profile`: `preferred` space if it belongs to
+/// `profile`, else the last-used tabbed window's space of `profile`, else
+/// `profile`'s most recently used space, or `Place::of_profile(profile)` for
+/// off-the-record profiles and profiles without spaces.
+pub(super) fn default_place_for(
+    state: &State,
+    mt: MainThread,
+    profile: &Profile,
+    preferred: Option<SpaceId>,
+) -> Place {
+    let own = Place::of_profile(profile);
+    if own.is_off_the_record() {
+        return own;
+    }
+    let of_profile = |space: &SpaceId| spaces::is_of(state, *space, profile);
+    preferred
+        .filter(of_profile)
+        .or_else(|| {
+            state
+                .windows
+                .last_used(Kind::Tabbed)?
+                .space()
+                .filter(of_profile)
+        })
+        .or_else(|| spaces::recent(state, mt, profile))
+        .map_or(own, Place::Space)
 }
 
 /// Shows a Browser Chromium opened: a restored one back where it was
@@ -148,19 +166,9 @@ pub fn place_opened(state: &Rc<State>, mt: MainThread, browser: Browser, opener:
         browser.close(|_| {});
         return;
     }
-    let of_profile = |space: &SpaceId| spaces::is_of(state, *space, &profile);
-    let space = opener
-        .and_then(|opener| state.windows.of(&opener)?.space_opened_from(&opener))
-        .filter(of_profile)
-        .or_else(|| {
-            state
-                .windows
-                .last_used(Kind::Tabbed)?
-                .space()
-                .filter(of_profile)
-        })
-        .or_else(|| spaces::recent(state, mt, &profile));
-    let place = space.map_or_else(|| Place::of_profile(&profile), Place::Space);
+    let preferred = opener.and_then(|opener| state.windows.of(&opener)?.space_opened_from(&opener));
+    let place = default_place_for(state, mt, &profile, preferred);
+    let space = place.space();
     placeholder::adopt(state, &browser);
     if host_opened(state, mt, &browser, place, state.windows.waiting())
         && let Some(space) = space

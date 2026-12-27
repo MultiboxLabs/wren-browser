@@ -15,7 +15,7 @@ pub mod toasts;
 
 use std::rc::Rc;
 
-use wren::{Browser, MainThread, PopoverAnswer, PopoverKind, PopoverRequest};
+use wren::{Browser, MainThread, Popover, PopoverAnswer, PopoverKind, PopoverRequest};
 
 use crate::app::State;
 use crate::features::downloads::shelf;
@@ -36,20 +36,31 @@ pub fn answer(state: &Rc<State>, mt: MainThread, request: &PopoverRequest) -> Po
 
 // Calls `tell` with the window of `browser` once Chromium's call is over, when
 // the request the app answered is open, if `browser` is in front there still.
+// Closes `popover` if it cannot be shown (or if the window is gone when
+// `close_if_background` is false, as for Find).
 fn once_open(
     state: &Rc<State>,
     mt: MainThread,
     browser: &Browser,
+    popover: Popover,
+    close_if_background: bool,
     tell: impl FnOnce(&State, &BrowserWindow, &Browser) + 'static,
 ) {
     let state = Rc::downgrade(state);
     let browser = browser.clone();
     mt.later(move |_| {
-        let Some(state) = state.upgrade() else { return };
-        if let Some(window) = state.windows.of(&browser)
-            && window.is_front(&browser)
-        {
+        let Some(state) = state.upgrade() else {
+            let _ = popover.close();
+            return;
+        };
+        let Some(window) = state.windows.of(&browser) else {
+            let _ = popover.close();
+            return;
+        };
+        if window.is_front(&browser) {
             tell(&state, &window, &browser);
+        } else if close_if_background {
+            let _ = popover.close();
         }
     });
 }

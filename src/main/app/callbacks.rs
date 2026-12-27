@@ -268,13 +268,18 @@ impl App for Wren {
         self.state.analytics.quit();
     }
 
-    // The Dock icon, with no window open: a new one; or onboarding, until
-    // the user is through it.
+    // The Dock icon, with no tabbed window open: a new one; or onboarding,
+    // until the user is through it.
     fn reopen(&self, mt: MainThread, _: bool) {
         if let Some(onboarding) = onboarding::window(&self.state) {
             return onboarding.bring_forward();
         }
-        if self.state.windows.len() == 0 {
+        if self
+            .state
+            .windows
+            .last_used(windows::Kind::Tabbed)
+            .is_none()
+        {
             windows::open_recent(&self.state, mt);
         }
     }
