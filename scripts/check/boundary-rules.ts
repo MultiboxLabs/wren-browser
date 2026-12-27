@@ -6,9 +6,11 @@
 // - the crates Cargo.toml gives one platform alone stay in that platform's
 //   folder of `src/main/platform/`;
 // - `src/main/db/`, `pages/` and `platform/` reach no part and no other layer,
-//   and `menus/` never reaches `ipc/`;
+//   `menus/` never reaches `ipc/`, `db/` never uses `wren` or `app::strings`,
+//   and `rusqlite` stays in `db/` and `features/import/`;
 // - no layer calls the core: layers use only its `State`, `strings`,
-//   `channel` and `main_thread`;
+//   `channel` and `main_thread`, and only `app/mod.rs` defines `impl State`;
+// - `ipc/` (except `ipc/analytics.rs`) and `menus/` never call `analytics::record`;
 // - code for one platform lives in `src/main/platform/`'s folders: no
 //   platform `cfg` elsewhere but the crate's entry points;
 // - `radix-ui` stays in `src/renderer/components/ui/`;
@@ -22,7 +24,9 @@
 // - single-owner stateful primitives stay inside their owning funnel
 //   (`tabs/closes.rs` for tab closes, `tabs/roles.rs` for tab pinning,
 //   `settings/mod.rs` for persisted settings writes, `quit_warning.rs` for
-//   Warn Before Quitting, `windows/` for `Browser::close_all`).
+//   Warn Before Quitting, `windows/` for `Browser::close_all`,
+//   `pins/open.rs` for pin shape mutations, `features/profiles/` for profile
+//   creation and DB registration).
 //
 // They read text, not syntax, so a rule catches only the forms its fixture
 // shows it catching. Add the fixture before trusting a new form.
@@ -233,7 +237,36 @@ export function rustIssues(file: string, source: string, crates: PlatformCrates)
     for (const { name, index } of used) {
       if (!CORE_USES.has(name)) {
         at(index, `a layer uses only State, strings, channel and main_thread of crate::app, not ${name}`);
+      } else if (top === "db" && name === "strings") {
+        at(index, "src/main/db/ must not depend on app::strings");
       }
+    }
+  }
+
+  // `db/` knows nothing of Wren Runtime, and only `db/` (plus `import/` for
+  // source browser snapshots) opens SQLite directly.
+  if (top === "db") {
+    for (const match of code.matchAll(crateUse(["wren"]))) {
+      at(match.index, "src/main/db/ must not depend on wren runtime types");
+    }
+  }
+  if (top !== "db" && !file.startsWith("src/main/features/import/")) {
+    for (const match of code.matchAll(crateUse(["rusqlite"]))) {
+      at(match.index, "use rusqlite only in src/main/db/ or src/main/features/import/");
+    }
+  }
+
+  // Only `app/mod.rs` defines methods on `State`.
+  if (file !== "src/main/app/mod.rs") {
+    for (const match of code.matchAll(/(?<![A-Za-z0-9_])impl\s+State\b/g)) {
+      at(match.index, "define methods on State only in src/main/app/mod.rs; feature actions are module functions");
+    }
+  }
+
+  // Translation layers never record analytics (except `ipc/analytics.rs`).
+  if ((top === "ipc" && file !== "src/main/ipc/analytics.rs") || top === "menus") {
+    for (const match of code.matchAll(/\banalytics::record\s*\(/g)) {
+      at(match.index, "record analytics in the owning feature action, not in a translation layer");
     }
   }
 
@@ -292,6 +325,16 @@ export function rustIssues(file: string, source: string, crates: PlatformCrates)
   if (!file.startsWith("src/main/features/windows/")) {
     for (const match of code.matchAll(/\bBrowser::close_all\b/g)) {
       at(match.index, "close Browsers through src/main/features/windows/, not Browser::close_all directly");
+    }
+  }
+  if (file !== "src/main/features/pins/open.rs" && top !== "db") {
+    for (const match of code.matchAll(/\.(?:split_to_tab|tab_to_split|set_pin_split)\s*\(/g)) {
+      at(match.index, "change pin shape through src/main/features/pins/open.rs so all Browser claims stay in sync");
+    }
+  }
+  if (!file.startsWith("src/main/features/profiles/") && top !== "db") {
+    for (const match of code.matchAll(/\.(?:create_profile|add_profile|forget_profile)\s*\(/g)) {
+      at(match.index, "create or sync profiles through src/main/features/profiles/");
     }
   }
   return issues;

@@ -123,10 +123,39 @@ describe("which way calls go", () => {
     expect(rust("src/main/db/pins.rs", "use super::super::tabs::Tab;")).toHaveLength(1);
   });
 
-  test("they may reach the core's shared items and themselves", () => {
-    expect(rust("src/main/db/pins.rs", "use crate::app::strings;\nuse crate::db::Db;\nuse super::queries;")).toEqual(
-      []
-    );
+  test("they may reach the core's shared items and themselves, except db avoids strings", () => {
+    expect(rust("src/main/pages/mod.rs", "use crate::app::strings;\nuse crate::pages::UI;")).toEqual([]);
+    expect(rust("src/main/db/pins.rs", "use crate::db::Db;\nuse super::queries;")).toEqual([]);
+    expect(rust("src/main/db/pins.rs", "use crate::app::strings;")).toEqual([
+      "src/main/db/ must not depend on app::strings"
+    ]);
+    expect(rust("src/main/db/profiles.rs", "use wren::ProfileListEntry;")).toEqual([
+      "src/main/db/ must not depend on wren runtime types"
+    ]);
+  });
+
+  test("rusqlite stays in db/ and features/import/", () => {
+    expect(rust("src/main/features/analytics/mod.rs", "use rusqlite::Connection;")).toEqual([
+      "use rusqlite only in src/main/db/ or src/main/features/import/"
+    ]);
+    expect(rust("src/main/db/mod.rs", "use rusqlite::Connection;")).toEqual([]);
+    expect(rust("src/main/features/import/snapshot.rs", "use rusqlite::Connection;")).toEqual([]);
+  });
+
+  test("only app/mod.rs defines impl State", () => {
+    expect(rust("src/main/features/tabs/mod.rs", "impl State {\n fn foo(&self) {}\n}")).toEqual([
+      "define methods on State only in src/main/app/mod.rs; feature actions are module functions"
+    ]);
+    expect(rust("src/main/app/mod.rs", "impl State {\n fn start(&self) {}\n}")).toEqual([]);
+    expect(rust("src/main/features/tabs/mod.rs", "impl SettingsState {}")).toEqual([]);
+  });
+
+  test("translation layers do not call analytics::record except ipc/analytics.rs", () => {
+    const wanted = ["record analytics in the owning feature action, not in a translation layer"];
+    expect(rust("src/main/ipc/tabs.rs", "analytics::record(&state, Event::TabOpened);")).toEqual(wanted);
+    expect(rust("src/main/menus/item.rs", "analytics::record(&state, Event::TabOpened);")).toEqual(wanted);
+    expect(rust("src/main/ipc/analytics.rs", "analytics::record(&state, event);")).toEqual([]);
+    expect(rust("src/main/features/tabs/mod.rs", "analytics::record(state, Event::TabOpened);")).toEqual([]);
   });
 
   test("menus never reaches ipc", () => {
@@ -331,5 +360,29 @@ describe("single-owner stateful primitives", () => {
       "close Browsers through src/main/features/windows/, not Browser::close_all directly"
     ]);
     expect(rust("src/main/features/windows/close.rs", "Browser::close_all(&browsers, done);")).toEqual([]);
+  });
+
+  test("pin shape DB mutations fail outside pins/open.rs and db/", () => {
+    const wanted = ["change pin shape through src/main/features/pins/open.rs so all Browser claims stay in sync"];
+    expect(rust("src/main/features/pins/settle.rs", "state.db.split_to_tab(id, 0)?;")).toEqual(wanted);
+    expect(rust("src/main/features/pins/mod.rs", "state.db.tab_to_split(id, 1, layout, &page)?;")).toEqual(wanted);
+    expect(rust("src/main/features/pins/mod.rs", "state.db.set_pin_split(id, layout, 0.5, false)?;")).toEqual(wanted);
+    expect(rust("src/main/features/pins/open.rs", "state.db.split_to_tab(id, 0)?;")).toEqual([]);
+    expect(rust("src/main/db/pins/tests.rs", "db.split_to_tab(id, 0).unwrap();")).toEqual([]);
+    // Module-path calls into `open::` still pass.
+    expect(rust("src/main/features/pins/settle.rs", "open::split_to_tab(state, id, 0)?;")).toEqual([]);
+  });
+
+  test("profile creation and DB sync fail outside features/profiles/ and db/", () => {
+    const wanted = ["create or sync profiles through src/main/features/profiles/"];
+    expect(rust("src/main/features/import/land/profiles.rs", "mt.create_profile(Some(name), done);")).toEqual(wanted);
+    expect(rust("src/main/features/onboarding.rs", "state.db.forget_profile(&id)?;")).toEqual(wanted);
+    expect(rust("src/main/features/spaces.rs", "state.db.add_profile(&id)?;")).toEqual(wanted);
+    expect(rust("src/main/features/profiles/mod.rs", "mt.create_profile(Some(name), done);")).toEqual([]);
+    expect(rust("src/main/db/profiles.rs", "db.add_profile(&id).unwrap();")).toEqual([]);
+    // Module-path calls into `profiles::` still pass.
+    expect(
+      rust("src/main/features/import/land/profiles.rs", "profiles::create_profile(state, mt, name, done);")
+    ).toEqual([]);
   });
 });

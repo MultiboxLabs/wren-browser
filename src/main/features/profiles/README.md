@@ -17,7 +17,7 @@ Profile lifecycle, database synchronisation, avatar colours, default spaces and 
 
 ## Invariants
 
-- **Single-owner create and delete funnels.** All profile creation and deletion (Library, imports, onboarding) routes through `create_profile` and `delete_profile` so database sync, `filling.loaded` pruning and broadcasts stay consistent.
+- **Single-owner create and delete funnels.** All profile creation and deletion (Library, imports, onboarding) routes through `create_profile` and `delete_profile` so database sync, `filling.loaded` pruning and broadcasts stay consistent (enforced by `scripts/check/boundaries.ts`).
 - **Keep spaces and menus in sync with profile changes.** Profile creates, renames and deletes broadcast updated spaces (`spaces::changed`) because the sidebar and main menu show each profile's name beside its spaces.
 - **Ignore empty lists and retry failed forgets.** `sync` ignores an empty profile list so an unloaded Chromium list never forgets stored data, and retains any ID whose `db.forget_profile` failed so the next sync retries it.
 - **Prune `filling.loaded` on delete and sync.** Deleted or unlisted profile IDs are dropped from `filling.loaded` so later settings pushes never reopen gone profiles.
