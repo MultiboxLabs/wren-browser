@@ -59,6 +59,12 @@ export function Menu<Id extends string>({
           data-scheme="system"
           // A menu that chooses, which Windows draws with taller rows.
           data-checks={checks || undefined}
+          // A right-click in it is not one on what it is opened from, such as the
+          // window's title bar, whose menu would open over it.
+          onContextMenu={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
           // Over the window's title bar or sidebar too: a press on an item is
           // the item's, not a drag of the window.
           className="surface surface-small surface-over-page ui-menu no-drag z-50 min-w-45 text-menu-item"
