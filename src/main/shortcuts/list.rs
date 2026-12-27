@@ -14,8 +14,8 @@ use super::Platform;
 use super::commands::Action;
 use super::keys;
 use super::rows::Row;
+use crate::commands::{self, FixedCommand};
 use crate::db::{Keys, Preference, SpaceId};
-use crate::menus::{self, CLOSE_PEEK, FAVORITE, TOGGLE_FULL_SCREEN};
 
 /// The list, and which of its entries run in a tab's page alone, by their
 /// places in it. Those go on, as if they had no entry, for a key anywhere
@@ -105,7 +105,7 @@ pub fn build(
         let key = Shortcut::new(
             number.to_string(),
             Held::PRIMARY,
-            ShortcutAction::App(format!("{FAVORITE}{number}")),
+            ShortcutAction::App(commands::favorite_item(number)),
         );
         list.push(key, false);
     }
@@ -137,7 +137,7 @@ pub fn build(
                 ..Shortcut::new(
                     "F11",
                     Held::empty(),
-                    ShortcutAction::App(TOGGLE_FULL_SCREEN.into()),
+                    ShortcutAction::App(FixedCommand::ToggleFullScreen.id().into()),
                 )
             },
             false,
@@ -151,7 +151,7 @@ pub fn build(
         ..Shortcut::new(
             "Escape",
             Held::empty(),
-            ShortcutAction::App(CLOSE_PEEK.into()),
+            ShortcutAction::App(FixedCommand::ClosePeek.id().into()),
         )
     };
     list.push(close_peek, true);
@@ -165,7 +165,7 @@ fn listed_action(action: Action, spaces: &[(SpaceId, String)]) -> Option<Shortcu
         Action::Item(id) => ShortcutAction::App(id.into()),
         Action::Chromium(command) => ShortcutAction::Chromium(command),
         Action::TabSwitcher(step) => ShortcutAction::App(step.id().into()),
-        Action::Space(place) => ShortcutAction::App(menus::space_item(spaces.get(place - 1)?.0)),
+        Action::Space(place) => ShortcutAction::App(commands::space_item(spaces.get(place - 1)?.0)),
     })
 }
 
@@ -240,7 +240,7 @@ mod tests {
         for platform in Platform::ALL {
             let list = build(&rows::defaults(platform), &[], &spaces(), vec![], platform);
             for entry in list.entries.iter().filter(|entry| match &entry.action {
-                ShortcutAction::App(id) => id.starts_with(FAVORITE),
+                ShortcutAction::App(id) => id.starts_with(commands::FAVORITE_PREFIX),
                 ShortcutAction::Chromium(_) => false,
             }) {
                 let keys = Keys {
@@ -323,12 +323,12 @@ mod tests {
             };
             assert_eq!(
                 of("1", space_modifier),
-                Some(ShortcutAction::App(menus::space_item(7))),
+                Some(ShortcutAction::App(commands::space_item(7))),
                 "{platform:?}"
             );
             assert_eq!(
                 of("2", space_modifier),
-                Some(ShortcutAction::App(menus::space_item(3))),
+                Some(ShortcutAction::App(commands::space_item(3))),
                 "{platform:?}"
             );
             // No third space, so space-3 runs nothing.
@@ -336,7 +336,7 @@ mod tests {
             // Primary+1..9 stay favourites without colliding with spaces.
             assert_eq!(
                 of("1", Held::PRIMARY),
-                Some(ShortcutAction::App(format!("{FAVORITE}1"))),
+                Some(ShortcutAction::App(commands::favorite_item(1))),
                 "{platform:?}"
             );
         }
@@ -357,7 +357,7 @@ mod tests {
                 .iter()
                 .position(|entry| {
                     entry.key == "ArrowLeft"
-                        && entry.action == ShortcutAction::App(menus::BACK.into())
+                        && entry.action == ShortcutAction::App(FixedCommand::Back.id().into())
                         && entry.moment == ShortcutMoment::BeforePage
                 })
                 .unwrap();

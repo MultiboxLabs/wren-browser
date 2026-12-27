@@ -1,6 +1,7 @@
 mod analytics;
 mod app;
 mod clipboard;
+mod commands;
 mod db;
 mod downloads;
 mod extensions;

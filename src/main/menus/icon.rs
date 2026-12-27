@@ -5,8 +5,8 @@
 
 use wren::{MainThread, MenuItem};
 
-use super::{NEW_INCOGNITO_WINDOW, NEW_WINDOW};
 use crate::app::strings;
+use crate::commands::FixedCommand;
 
 /// Sets the app icon's menu: its items, or none while onboarding.
 pub fn set_icon_menu(mt: MainThread, onboarding: bool) {
@@ -14,9 +14,12 @@ pub fn set_icon_menu(mt: MainThread, onboarding: bool) {
         vec![]
     } else {
         vec![
-            MenuItem::item(NEW_WINDOW, strings::menus::file::NEW_WINDOW),
             MenuItem::item(
-                NEW_INCOGNITO_WINDOW,
+                FixedCommand::NewWindow.id(),
+                strings::menus::file::NEW_WINDOW,
+            ),
+            MenuItem::item(
+                FixedCommand::NewIncognitoWindow.id(),
                 strings::menus::file::NEW_INCOGNITO_WINDOW,
             ),
         ]

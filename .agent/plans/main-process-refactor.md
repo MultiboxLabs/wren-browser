@@ -3,8 +3,8 @@
 ## Progress and current state
 
 - **Status:** in progress (approved by user; revised after adversarial review by Claude Opus High in `thr_76yr8k46rx`).
-- **Starts from:** `26b8e459` on `main`. Commits so far: `fa7748f3`, `449282be`.
-- **Next step:** Commit Stage 2 (`State` and per-window ownership), then execute Stage 3 (`commands/`).
+- **Starts from:** `26b8e459` on `main`. Commits so far: `fa7748f3`, `449282be`, `693aed42`.
+- **Next step:** Commit Stage 3 (`commands/` part) and its follow-up rules commit, then execute Stage 4.
 
 ## Goal and non-goals
 

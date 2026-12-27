@@ -4,23 +4,16 @@
 // added to the main menu shows here, or the test below fails. Chromium's
 // commands get Chrome's labels, as Wren Runtime adds them only to a menu it
 // draws, and the system's items it keeps become the app's. A command chosen
-// in it enters the core as the menu bar's do (`app::commands::menu_command`).
+// in it runs through `commands::menu_command` as the menu bar's do.
 
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use wren::{Browser, ChromiumCommand as Command, MainThread, MenuItem, MenuRole};
 
-use super::{
-    BACK, CHECK_FOR_UPDATES, CLOSE_TAB, CLOSE_WINDOW, COPY_URL, DUPLICATE_TAB, IMPORT,
-    MOVE_TAB_DOWN, MOVE_TAB_LEFT, MOVE_TAB_RIGHT, MOVE_TAB_TO_ROW_ABOVE, MOVE_TAB_TO_ROW_BELOW,
-    MOVE_TAB_UP, NARROW_PAGE, NEW_INCOGNITO_WINDOW, NEW_MINI_WREN, NEW_TAB, NEW_WINDOW,
-    OPEN_AS_TAB, OPEN_COMMAND_BAR, OPEN_PEEK_TAB, QUIT, RELOAD_UI, RESET_ONBOARDING,
-    SELECT_NEXT_TAB, SELECT_PREVIOUS_TAB, SET_DEFAULT_BROWSER, SHOW_DOWNLOADS, SHOW_SETTINGS,
-    SPACE, TOGGLE_ADDRESS_BAR, TOGGLE_FULL_SCREEN, TOGGLE_SIDEBAR, TOGGLE_UI_DEVTOOLS, WIDEN_PAGE,
-    front_menu, main_menu,
-};
-use crate::app::{self, State, strings};
+use super::main_menu;
+use crate::app::{State, strings};
+use crate::commands::{self, FixedCommand, SPACE_PREFIX};
 use crate::platform;
 use crate::settings;
 use crate::spaces;
@@ -28,12 +21,12 @@ use crate::windows::{self, BrowserWindow};
 
 // A place in the popup, for an item of the main menu.
 enum Slot {
-    // The app's item with this ID.
-    App(&'static str),
+    // The app's item with this command.
+    App(FixedCommand),
     // Chromium's command.
     Chromium(Command),
-    // The system's item, as the app's item with this ID and label.
-    Role(MenuRole, &'static str, &'static str),
+    // The system's item, as the app's item with this command and label.
+    Role(MenuRole, FixedCommand, &'static str),
     Separator,
     // The Spaces menu, as the main menu has it.
     Spaces,
@@ -43,17 +36,17 @@ enum Slot {
 use Slot::{App, Chromium, Role, Separator, Spaces, Submenu};
 
 const POPUP: &[Slot] = &[
-    App(NEW_TAB),
-    App(OPEN_COMMAND_BAR),
-    App(NEW_WINDOW),
-    App(NEW_INCOGNITO_WINDOW),
-    App(NEW_MINI_WREN),
+    App(FixedCommand::NewTab),
+    App(FixedCommand::OpenCommandBar),
+    App(FixedCommand::NewWindow),
+    App(FixedCommand::NewIncognitoWindow),
+    App(FixedCommand::NewMiniWren),
     Separator,
-    App(TOGGLE_SIDEBAR),
-    App(TOGGLE_ADDRESS_BAR),
+    App(FixedCommand::ToggleSidebar),
+    App(FixedCommand::ToggleAddressBar),
     Role(
         MenuRole::ToggleFullScreen,
-        TOGGLE_FULL_SCREEN,
+        FixedCommand::ToggleFullScreen,
         strings::menus::view::TOGGLE_FULL_SCREEN,
     ),
     Separator,
@@ -63,45 +56,49 @@ const POPUP: &[Slot] = &[
     Submenu(strings::menus::popup::HISTORY_AND_DATA, HISTORY_AND_DATA),
     Submenu(strings::menus::popup::DEVELOPER, DEVELOPER),
     Separator,
-    App(IMPORT),
-    App(SET_DEFAULT_BROWSER),
-    App(SHOW_SETTINGS),
-    App(CHECK_FOR_UPDATES),
+    App(FixedCommand::Import),
+    App(FixedCommand::SetDefaultBrowser),
+    App(FixedCommand::ShowSettings),
+    App(FixedCommand::CheckForUpdates),
     Separator,
-    App(CLOSE_WINDOW),
+    App(FixedCommand::CloseWindow),
     // Windows apps say Exit.
-    Role(MenuRole::Quit, QUIT, strings::menus::app::EXIT),
+    Role(
+        MenuRole::Quit,
+        FixedCommand::Quit,
+        strings::menus::app::EXIT,
+    ),
 ];
 
 const TAB: &[Slot] = &[
-    App(SELECT_NEXT_TAB),
-    App(SELECT_PREVIOUS_TAB),
+    App(FixedCommand::SelectNextTab),
+    App(FixedCommand::SelectPreviousTab),
     Separator,
-    App(OPEN_AS_TAB),
+    App(FixedCommand::OpenAsTab),
     Chromium(Command::NewSplitTab),
-    App(DUPLICATE_TAB),
+    App(FixedCommand::DuplicateTab),
     Chromium(Command::MuteSite),
     Chromium(Command::GroupTab),
     Separator,
-    App(MOVE_TAB_UP),
-    App(MOVE_TAB_DOWN),
+    App(FixedCommand::MoveTabUp),
+    App(FixedCommand::MoveTabDown),
     Separator,
-    App(MOVE_TAB_LEFT),
-    App(MOVE_TAB_RIGHT),
-    App(MOVE_TAB_TO_ROW_ABOVE),
-    App(MOVE_TAB_TO_ROW_BELOW),
+    App(FixedCommand::MoveTabLeft),
+    App(FixedCommand::MoveTabRight),
+    App(FixedCommand::MoveTabToRowAbove),
+    App(FixedCommand::MoveTabToRowBelow),
     Separator,
-    App(WIDEN_PAGE),
-    App(NARROW_PAGE),
+    App(FixedCommand::WidenPage),
+    App(FixedCommand::NarrowPage),
     Separator,
-    App(CLOSE_TAB),
+    App(FixedCommand::CloseTab),
     Chromium(Command::ReopenClosedTab),
     Chromium(Command::CloseOtherTabs),
     Chromium(Command::CloseTabsToRight),
 ];
 
 const PAGE: &[Slot] = &[
-    App(BACK),
+    App(FixedCommand::Back),
     Chromium(Command::Forward),
     Chromium(Command::Home),
     Separator,
@@ -117,7 +114,7 @@ const PAGE: &[Slot] = &[
     Chromium(Command::ZoomOut),
     Chromium(Command::ActualSize),
     Separator,
-    App(COPY_URL),
+    App(FixedCommand::CopyUrl),
     Chromium(Command::SavePage),
     Chromium(Command::QrCode),
     Chromium(Command::Cast),
@@ -127,7 +124,7 @@ const PAGE: &[Slot] = &[
 
 const HISTORY_AND_DATA: &[Slot] = &[
     Chromium(Command::History),
-    App(SHOW_DOWNLOADS),
+    App(FixedCommand::ShowDownloads),
     Chromium(Command::Extensions),
     Chromium(Command::PasswordManager),
     Chromium(Command::TaskManager),
@@ -142,10 +139,10 @@ const DEVELOPER: &[Slot] = &[
     Chromium(Command::InspectElements),
     Chromium(Command::ViewSource),
     Separator,
-    App(TOGGLE_UI_DEVTOOLS),
-    App(RELOAD_UI),
-    App(OPEN_PEEK_TAB),
-    App(RESET_ONBOARDING),
+    App(FixedCommand::ToggleUiDevtools),
+    App(FixedCommand::ReloadUi),
+    App(FixedCommand::OpenPeekTab),
+    App(FixedCommand::ResetOnboarding),
 ];
 
 /// Shows the main menu's popup at `point` in `window`'s page, and runs the
@@ -167,7 +164,7 @@ pub fn show_popup(
     platform::show_context_menu(mt, owner, point, &items, browser, style, move |chosen| {
         closed();
         if let Some(id) = chosen {
-            app::commands::menu_command(&state, mt, &id, chosen_browser);
+            commands::menu_command(&state, mt, &id, chosen_browser);
         }
     })
 }
@@ -175,7 +172,7 @@ pub fn show_popup(
 // The main menu as it is now, arranged as the popup. A Chromium command is
 // greyed out where `browser` would not run it.
 fn popup(state: &State, mt: MainThread, browser: Option<&Browser>) -> Vec<MenuItem> {
-    let front = front_menu(state);
+    let front = commands::front::compute(state);
     let menu = main_menu(
         &spaces::ordered(state),
         front,
@@ -211,7 +208,9 @@ impl Found {
         for item in items {
             match item {
                 MenuItem::Submenu { items, .. } => self.read(items),
-                MenuItem::Item { ref id, .. } if id.starts_with(SPACE) => self.spaces.push(item),
+                MenuItem::Item { ref id, .. } if id.starts_with(SPACE_PREFIX) => {
+                    self.spaces.push(item)
+                }
                 MenuItem::Item { ref id, .. } => {
                     self.items.insert(id.clone(), item);
                 }
@@ -238,7 +237,7 @@ fn lay_out(
     let mut items = Vec::with_capacity(slots.len());
     for slot in slots {
         let item = match slot {
-            App(id) => found.items.remove(*id),
+            App(command) => found.items.remove(command.id()),
             Chromium(command) => match found.commands.remove(command) {
                 Some(MenuItem::Chromium { label, enabled, .. }) => Some(MenuItem::Chromium {
                     command: *command,
@@ -247,10 +246,10 @@ fn lay_out(
                 }),
                 _ => None,
             },
-            Role(role, id, label) => found
+            Role(role, command, label) => found
                 .roles
                 .contains(role)
-                .then(|| MenuItem::item(*id, *label)),
+                .then(|| MenuItem::item(command.id(), *label)),
             Separator => Some(MenuItem::Separator),
             Spaces => (!found.spaces.is_empty()).then(|| {
                 MenuItem::submenu(
@@ -293,13 +292,12 @@ fn own_label(command: Command) -> Option<&'static str> {
 mod tests {
     use wren::QuitWarningState;
 
-    use super::super::TOGGLE_QUIT_WARNING;
-    use super::super::front::tests::base_front;
     use super::*;
+    use crate::commands::front::tests::base_front;
 
     // The main menu's items the popup leaves out, each with why.
     const LEFT_OUT: &[(&str, &str)] = &[(
-        TOGGLE_QUIT_WARNING,
+        FixedCommand::ToggleQuitWarning.id(),
         "Wren Runtime's Warn Before Quitting prompt is macOS's alone",
     )];
 
@@ -315,7 +313,7 @@ mod tests {
     fn placed(slots: &[Slot], apps: &mut Vec<&'static str>, commands: &mut Vec<Command>) {
         for slot in slots {
             match slot {
-                App(id) | Role(_, id, _) => apps.push(id),
+                App(command) | Role(_, command, _) => apps.push(command.id()),
                 Chromium(command) => commands.push(*command),
                 Submenu(_, slots) => placed(slots, apps, commands),
                 Separator | Spaces => {}
@@ -402,7 +400,7 @@ mod tests {
         }
         assert!(all(&menu).iter().any(|item| matches!(
             item,
-            MenuItem::Item { id, label, .. } if id == QUIT && label == strings::menus::app::EXIT
+            MenuItem::Item { id, label, .. } if id == FixedCommand::Quit.id() && label == strings::menus::app::EXIT
         )));
     }
 

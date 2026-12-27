@@ -6,8 +6,8 @@ use std::rc::Rc;
 use wren::MainThread;
 
 use crate::app::State;
+use crate::commands::{AppCommand, FixedCommand};
 use crate::ipc;
-use crate::menus;
 use crate::omnibox;
 use crate::tabs;
 use crate::windows::{self, BrowserWindow, Kind};
@@ -21,48 +21,53 @@ use crate::windows::{self, BrowserWindow, Kind};
 /// Window does always, and as Chrome's in a popup go to its last tabbed
 /// window. The rest are for a window's tabs, sidebar and spaces, which a
 /// Mini Wren has none of.
-pub fn command(state: &Rc<State>, mt: MainThread, id: &str, window: &BrowserWindow) {
+pub fn command(state: &Rc<State>, mt: MainThread, command: &AppCommand, window: &BrowserWindow) {
+    let AppCommand::Fixed(fixed) = command else {
+        return;
+    };
     let tabbed = state.windows.last_used(Kind::Tabbed);
-    match id {
-        menus::CLOSE_TAB | menus::CLOSE_WINDOW => windows::close(state, mt, window.id),
-        menus::BACK => {
+    match fixed {
+        FixedCommand::CloseTab | FixedCommand::CloseWindow => windows::close(state, mt, window.id),
+        FixedCommand::Back => {
             if let Err(error) = tabs::back::go_back(state, window) {
                 eprintln!("Wren could not go back: {error}");
             }
         }
-        menus::COPY_URL => {
+        FixedCommand::CopyUrl => {
             if let Some(browser) = window.browser() {
                 let _ = tabs::copy_url(&browser);
             }
         }
-        menus::OPEN_AS_TAB => {
+        FixedCommand::OpenAsTab => {
             if let Err(error) = super::open_as_tab(state, mt, window.id, None) {
                 eprintln!("Wren could not open the Mini Wren's page as a tab: {error}");
             }
         }
         // In the browser window: a Mini Wren has no Library.
-        menus::SHOW_DOWNLOADS => {
+        FixedCommand::ShowDownloads => {
             if let Some(tabbed) = tabbed {
                 tabbed.page.bring_forward();
                 ipc::send_reveal(&tabbed, None);
             }
         }
-        menus::NEW_TAB | menus::OPEN_COMMAND_BAR if window.is_on_new_tab_page() => {}
-        menus::NEW_TAB | menus::OPEN_COMMAND_BAR
+        FixedCommand::NewTab | FixedCommand::OpenCommandBar if window.is_on_new_tab_page() => {}
+        FixedCommand::NewTab | FixedCommand::OpenCommandBar
             if window
                 .mini_wren()
                 .is_some_and(|mini_wren| mini_wren.address) =>
         {
             omnibox::show(window, omnibox::Target::Current, true);
         }
-        menus::NEW_WINDOW => windows::new_window(state, mt, tabbed.as_deref()),
-        menus::NEW_INCOGNITO_WINDOW => windows::new_incognito_window(state, mt, tabbed.as_deref()),
-        menus::NEW_MINI_WREN => super::open_empty(state, mt),
-        menus::NEW_TAB | menus::OPEN_COMMAND_BAR => {
+        FixedCommand::NewWindow => windows::new_window(state, mt, tabbed.as_deref()),
+        FixedCommand::NewIncognitoWindow => {
+            windows::new_incognito_window(state, mt, tabbed.as_deref())
+        }
+        FixedCommand::NewMiniWren => super::open_empty(state, mt),
+        FixedCommand::NewTab | FixedCommand::OpenCommandBar => {
             let Some(tabbed) = tabbed else { return };
             tabbed.page.bring_forward();
-            let target = match id {
-                menus::NEW_TAB => omnibox::Target::NewTab,
+            let target = match fixed {
+                FixedCommand::NewTab => omnibox::Target::NewTab,
                 _ => omnibox::Target::Current,
             };
             omnibox::show(&tabbed, target, true);

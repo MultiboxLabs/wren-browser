@@ -33,8 +33,8 @@ use wren::{Browser, MainThread, Profile};
 
 use super::{MiniWrenPosition, PAGE_SIZE, TOOLBAR};
 use crate::app::State;
+use crate::commands::FixedCommand;
 use crate::db::SpaceId;
-use crate::menus;
 use crate::platform::{self, GlobalShortcut, RunningApp};
 use crate::shortcuts;
 use crate::windows::{self, BrowserWindow, Place, WindowId};
@@ -72,7 +72,7 @@ pub(crate) fn take_key(state: &Rc<State>, mt: MainThread) {
     if state.perf.is_some() {
         return;
     }
-    let Some(keys) = shortcuts::keys_of(state, menus::NEW_MINI_WREN) else {
+    let Some(keys) = shortcuts::keys_of(state, FixedCommand::NewMiniWren.id()) else {
         return;
     };
     let weak = Rc::downgrade(state);

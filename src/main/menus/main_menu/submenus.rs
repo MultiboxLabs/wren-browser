@@ -3,17 +3,15 @@
 
 use wren::{ChromiumCommand as Command, DefaultBrowserState, MenuItem, MenuRole, QuitWarningState};
 
-use super::{
-    BACK, CHECK_FOR_UPDATES, CLOSE_TAB, CLOSE_WINDOW, DUPLICATE_TAB, IMPORT, MOVE_TAB_DOWN,
-    MOVE_TAB_LEFT, MOVE_TAB_RIGHT, MOVE_TAB_TO_ROW_ABOVE, MOVE_TAB_TO_ROW_BELOW, MOVE_TAB_UP,
-    NARROW_PAGE, NEW_INCOGNITO_WINDOW, NEW_MINI_WREN, NEW_TAB, NEW_WINDOW, OPEN_AS_TAB,
-    OPEN_COMMAND_BAR, OPEN_PEEK_TAB, RELOAD_UI, RESET_ONBOARDING, SELECT_NEXT_TAB,
-    SELECT_PREVIOUS_TAB, SHOW_SETTINGS, TOGGLE_ADDRESS_BAR, TOGGLE_QUIT_WARNING, TOGGLE_SIDEBAR,
-    TOGGLE_UI_DEVTOOLS, WIDEN_PAGE, default_browser_item, space_item,
-};
+use super::default_browser_item;
 use crate::app::strings;
+use crate::commands::{FixedCommand, space_item};
 use crate::db::SpaceId;
 use crate::menus::enabled;
+
+fn item(command: FixedCommand, label: &str) -> MenuItem {
+    MenuItem::item(command.id(), label)
+}
 
 // File: new windows and tabs, closing them, and saving, sharing and
 // printing the page.
@@ -23,33 +21,42 @@ pub(super) fn file_menu() -> MenuItem {
         vec![
             // A window of spaces, on the key window's space, or the one
             // used last (`windows::new_window`).
-            MenuItem::item(NEW_WINDOW, strings::menus::file::NEW_WINDOW),
+            item(FixedCommand::NewWindow, strings::menus::file::NEW_WINDOW),
             // The off-the-record side of the key window's profile, in a
             // window of its own that shows only it.
-            MenuItem::item(
-                NEW_INCOGNITO_WINDOW,
+            item(
+                FixedCommand::NewIncognitoWindow,
                 strings::menus::file::NEW_INCOGNITO_WINDOW,
             ),
             // An empty Mini Wren (windows/mini_wren/from_apps.rs).
-            MenuItem::item(NEW_MINI_WREN, strings::menus::file::NEW_MINI_WREN),
+            item(
+                FixedCommand::NewMiniWren,
+                strings::menus::file::NEW_MINI_WREN,
+            ),
             // The app's own, not Chromium's: both open the page's
             // omnibox, which opens what is chosen in a new tab at the
             // top of the sidebar's list, or in the active tab. Chromium's
             // New Tab page is never shown.
-            MenuItem::item(NEW_TAB, strings::menus::file::NEW_TAB),
-            MenuItem::item(OPEN_COMMAND_BAR, strings::menus::file::OPEN_COMMAND_BAR),
+            item(FixedCommand::NewTab, strings::menus::file::NEW_TAB),
+            item(
+                FixedCommand::OpenCommandBar,
+                strings::menus::file::OPEN_COMMAND_BAR,
+            ),
             // A Mini Wren's page to a tab, as its toolbar's Open button
             // does, or the peek shown to a tab of the list, as its
             // Open as Tab button does; greyed out otherwise (`allowed`).
-            MenuItem::item(OPEN_AS_TAB, strings::menus::file::OPEN_AS_TAB),
+            item(FixedCommand::OpenAsTab, strings::menus::file::OPEN_AS_TAB),
             MenuItem::chromium(Command::NewSplitTab),
             MenuItem::Separator,
             // The app's own: the last tab closes the space's Browser, and
             // with no tab, the window.
-            MenuItem::item(CLOSE_TAB, strings::menus::file::CLOSE_TAB),
+            item(FixedCommand::CloseTab, strings::menus::file::CLOSE_TAB),
             // The app's own, so the close button's path is taken: the
             // last window closes the app.
-            MenuItem::item(CLOSE_WINDOW, strings::menus::file::CLOSE_WINDOW),
+            item(
+                FixedCommand::CloseWindow,
+                strings::menus::file::CLOSE_WINDOW,
+            ),
             MenuItem::Separator,
             MenuItem::chromium(Command::ReopenClosedTab),
             MenuItem::Separator,
@@ -69,10 +76,16 @@ pub(super) fn view_menu() -> MenuItem {
     MenuItem::submenu(
         strings::menus::view::TITLE,
         vec![
-            MenuItem::item(TOGGLE_SIDEBAR, strings::menus::view::TOGGLE_SIDEBAR),
+            item(
+                FixedCommand::ToggleSidebar,
+                strings::menus::view::TOGGLE_SIDEBAR,
+            ),
             // Atop the sidebar or atop the page, in every window, as
             // Address Bar in Settings is.
-            MenuItem::item(TOGGLE_ADDRESS_BAR, strings::menus::view::TOGGLE_ADDRESS_BAR),
+            item(
+                FixedCommand::ToggleAddressBar,
+                strings::menus::view::TOGGLE_ADDRESS_BAR,
+            ),
             MenuItem::Separator,
             MenuItem::chromium(Command::Reload),
             MenuItem::chromium(Command::ForceReload),
@@ -114,7 +127,7 @@ pub(super) fn history_menu() -> MenuItem {
             // The app's own: with nothing to go back to, it closes the
             // active tab and returns to the tab that opened it
             // (tabs/back.rs).
-            MenuItem::item(BACK, strings::menus::history::BACK),
+            item(FixedCommand::Back, strings::menus::history::BACK),
             MenuItem::chromium(Command::Forward),
             MenuItem::chromium(Command::Home),
             MenuItem::Separator,
@@ -143,38 +156,50 @@ pub(super) fn tab_menu(rows: bool) -> MenuItem {
         vec![
             // The app's own, as a stack's go round the active tab's row
             // alone. In any other layout, they are Chromium's.
-            MenuItem::item(SELECT_NEXT_TAB, strings::menus::chromium::SELECT_NEXT_TAB),
-            MenuItem::item(
-                SELECT_PREVIOUS_TAB,
+            item(
+                FixedCommand::SelectNextTab,
+                strings::menus::chromium::SELECT_NEXT_TAB,
+            ),
+            item(
+                FixedCommand::SelectPreviousTab,
                 strings::menus::chromium::SELECT_PREVIOUS_TAB,
             ),
             MenuItem::Separator,
             // The app's own, as the sidebar's Duplicate is: the copy
             // stays in the background, and a split is copied whole
             // (`tabs::duplicate`).
-            MenuItem::item(DUPLICATE_TAB, strings::menus::tab::DUPLICATE_TAB),
+            item(
+                FixedCommand::DuplicateTab,
+                strings::menus::tab::DUPLICATE_TAB,
+            ),
             MenuItem::chromium(Command::MuteSite),
             MenuItem::chromium(Command::GroupTab),
             MenuItem::Separator,
             // Up and down the sidebar's list, or a stack's rows.
-            MenuItem::item(MOVE_TAB_UP, up),
-            MenuItem::item(MOVE_TAB_DOWN, down),
+            item(FixedCommand::MoveTabUp, up),
+            item(FixedCommand::MoveTabDown, down),
             MenuItem::Separator,
             // Among a stack's rows; greyed out in any other layout.
-            MenuItem::item(MOVE_TAB_LEFT, strings::menus::tab::MOVE_TAB_LEFT),
-            MenuItem::item(MOVE_TAB_RIGHT, strings::menus::tab::MOVE_TAB_RIGHT),
-            MenuItem::item(
-                MOVE_TAB_TO_ROW_ABOVE,
+            item(
+                FixedCommand::MoveTabLeft,
+                strings::menus::tab::MOVE_TAB_LEFT,
+            ),
+            item(
+                FixedCommand::MoveTabRight,
+                strings::menus::tab::MOVE_TAB_RIGHT,
+            ),
+            item(
+                FixedCommand::MoveTabToRowAbove,
                 strings::menus::tab::MOVE_TAB_TO_ROW_ABOVE,
             ),
-            MenuItem::item(
-                MOVE_TAB_TO_ROW_BELOW,
+            item(
+                FixedCommand::MoveTabToRowBelow,
                 strings::menus::tab::MOVE_TAB_TO_ROW_BELOW,
             ),
             MenuItem::Separator,
             // Beside the others of its row; greyed out as those are.
-            MenuItem::item(WIDEN_PAGE, strings::menus::tab::WIDEN_PAGE),
-            MenuItem::item(NARROW_PAGE, strings::menus::tab::NARROW_PAGE),
+            item(FixedCommand::WidenPage, strings::menus::tab::WIDEN_PAGE),
+            item(FixedCommand::NarrowPage, strings::menus::tab::NARROW_PAGE),
             MenuItem::Separator,
             MenuItem::chromium(Command::CloseOtherTabs),
             // The tabs after it are below it in the sidebar.
@@ -200,19 +225,25 @@ pub(super) fn app_menu(
         MenuItem::role(MenuRole::About),
         // Below About, as the platform's apps have it.
         enabled(
-            MenuItem::item(CHECK_FOR_UPDATES, strings::menus::app::CHECK_FOR_UPDATES),
+            item(
+                FixedCommand::CheckForUpdates,
+                strings::menus::app::CHECK_FOR_UPDATES,
+            ),
             updates,
         ),
         MenuItem::Separator,
         // The Settings window (settings/window.rs), not
         // chrome://settings.
         enabled(
-            MenuItem::item(SHOW_SETTINGS, strings::menus::app::SETTINGS),
+            item(FixedCommand::ShowSettings, strings::menus::app::SETTINGS),
             windows,
         ),
         default_browser_item(default),
         // wren://migrate, in a tab of the window the user browses in.
-        enabled(MenuItem::item(IMPORT, strings::menus::app::IMPORT), windows),
+        enabled(
+            item(FixedCommand::Import, strings::menus::app::IMPORT),
+            windows,
+        ),
         MenuItem::Separator,
         system(MenuRole::Services, None, vec![]),
         MenuItem::Separator,
@@ -225,7 +256,7 @@ pub(super) fn app_menu(
         // Chrome's, above Quit: whether ⌘Q asks first
         // (quit_warning.rs). Policy may set it.
         items.push(MenuItem::Item {
-            id: TOGGLE_QUIT_WARNING.into(),
+            id: FixedCommand::ToggleQuitWarning.id().into(),
             label: strings::menus::app::WARN_BEFORE_QUITTING.into(),
             enabled: !warning.managed,
             checked: warning.on,
@@ -280,14 +311,14 @@ pub(super) fn development_menu() -> MenuItem {
     MenuItem::submenu(
         "DEVELOPMENT",
         vec![
-            MenuItem::item(TOGGLE_UI_DEVTOOLS, "Toggle UI Devtools"),
-            MenuItem::item(RELOAD_UI, "Reload UI"),
+            item(FixedCommand::ToggleUiDevtools, "Toggle UI Devtools"),
+            item(FixedCommand::ReloadUi, "Reload UI"),
             // A peek in front of the active tab, whatever it is
             // (`peeks::open`).
-            MenuItem::item(OPEN_PEEK_TAB, "Open Peek Tab"),
+            item(FixedCommand::OpenPeekTab, "Open Peek Tab"),
             // Quits, so the next run starts with onboarding
             // (`onboarding::reset`).
-            MenuItem::item(RESET_ONBOARDING, "Reset Onboarding"),
+            item(FixedCommand::ResetOnboarding, "Reset Onboarding"),
         ],
     )
 }

@@ -27,6 +27,7 @@ pub use rows::Row;
 use commands::Command;
 
 use crate::app::State;
+use crate::commands::FixedCommand;
 use crate::db::{ChosenKeys, Keys, Preference, ShortcutChanges, SpaceId};
 use crate::ipc;
 use crate::menus;
@@ -296,7 +297,7 @@ fn save(
     changes.retain(|_, change| change.keys.is_some() || change.preference.is_some());
     state.db.set_shortcut_changes(&changes)?;
     menus::update_main_menu(state, mt);
-    if command.id == menus::NEW_MINI_WREN && !state.shortcuts.recording.get() {
+    if command.id == FixedCommand::NewMiniWren.id() && !state.shortcuts.recording.get() {
         mini_wren::take_key(state, mt);
     }
     ipc::broadcast_shortcuts(state, rows(state));

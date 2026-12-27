@@ -1,0 +1,397 @@
+// Main-menu and shortcut commands: typed command IDs (id.rs), front-window
+// enablement (front.rs), cold-launch buffering, and dispatch to the owning
+// parts. Toggle UI DevTools and Reload UI act directly on the active
+// PageWindow via `app::with_ui_devtools_page`.
+
+pub(crate) mod front;
+mod id;
+
+pub use front::{Front, acts_on_front_id, is_id_allowed};
+#[cfg(test)]
+pub use id::FAVORITE_PREFIX;
+pub use id::{AppCommand, FixedCommand, SPACE_PREFIX, favorite_item, space_item};
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use wren::{Browser, ChromiumCommand, MainThread, ShortcutAction, ShortcutAnswer, ShortcutEvent};
+
+use crate::app::{State, with_ui_devtools_page};
+use crate::ipc::{self, CanvasStep};
+use crate::omnibox;
+use crate::onboarding;
+use crate::pages;
+use crate::peeks;
+use crate::pins;
+use crate::platform::{self, PageWindow, close_other_key_window};
+use crate::settings;
+use crate::shortcuts;
+use crate::tab_switcher;
+use crate::tabs;
+use crate::tabs::rows::{self, Toward};
+use crate::windows::{self, Kind};
+
+// What Development's Open Peek Tab opens.
+const PEEK_TAB_URL: &str = "https://wrenbrowser.com";
+
+/// What `commands/` keeps between calls: the front window's last enabled
+/// state and any commands buffered before cold-launch startup finishes.
+#[derive(Default)]
+pub struct Commands {
+    front: Cell<Front>,
+    // Commands received before `ui_profile` loaded (such as from the Windows
+    // taskbar Jump List on a cold launch), plus any non-Quit command arriving
+    // behind them before replay.
+    pending: RefCell<Vec<String>>,
+}
+
+/// Computes and stores the front window's command enablement, returning it.
+pub fn refresh_front(state: &State) -> Front {
+    let front = front::compute(state);
+    state.commands.front.set(front);
+    front
+}
+
+/// Recomputes the front window's command enablement and returns `Some(front)`
+/// only when it changed from the last stored value.
+pub fn update_front(state: &State) -> Option<Front> {
+    let front = front::compute(state);
+    (state.commands.front.replace(front) != front).then_some(front)
+}
+
+/// Drops any cold-launch commands buffered before onboarding opened.
+pub(crate) fn clear_pending(state: &State) {
+    state.commands.pending.borrow_mut().clear();
+}
+
+/// Replays any cold-launch commands buffered before the startup profile opened.
+pub(crate) fn replay_pending(state: &Rc<State>, mt: MainThread) {
+    let pending = std::mem::take(&mut *state.commands.pending.borrow_mut());
+    for id in pending {
+        menu_command(state, mt, &id, None);
+    }
+}
+
+/// Entry point for `App::menu_command`: buffers non-Quit commands while
+/// `ui_profile` is unset or earlier buffered commands are waiting to replay,
+/// so a later command never overtakes an earlier one.
+pub(crate) fn handle_menu_command(
+    state: &Rc<State>,
+    mt: MainThread,
+    id: &str,
+    browser: Option<Browser>,
+) {
+    if id != FixedCommand::Quit.id() {
+        let mut pending = state.commands.pending.borrow_mut();
+        if state.ui_profile.borrow().is_none() || !pending.is_empty() {
+            pending.push(id.to_owned());
+            return;
+        }
+    }
+    menu_command(state, mt, id, browser);
+}
+
+/// Handles a key from Wren Runtime's shortcut list (`shortcuts/list.rs`).
+pub(crate) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent) -> ShortcutAnswer {
+    if shortcuts::passes_on(state, event) {
+        return ShortcutAnswer::Pass;
+    }
+    // Not in `later`, as its modifiers may be released before it runs.
+    if let Some((step, held)) = shortcuts::switcher_step(state, event) {
+        return if tab_switcher::step(state, step, held) {
+            ShortcutAnswer::Handled
+        } else {
+            ShortcutAnswer::Pass
+        };
+    }
+    let ShortcutAction::App(id) = &event.action else {
+        return ShortcutAnswer::Handled;
+    };
+    if !is_id_allowed(id, state.commands.front.get()) {
+        return ShortcutAnswer::Pass;
+    }
+    let (state, id, browser) = (state.clone(), id.clone(), event.browser.clone());
+    mt.later(move |mt| menu_command(&state, mt, &id, browser));
+    ShortcutAnswer::Handled
+}
+
+/// Runs a main-menu or popup-menu command by its ID string.
+pub fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser: Option<Browser>) {
+    let Some(command) = AppCommand::from_id(id) else {
+        return;
+    };
+    run(state, mt, command, browser);
+}
+
+fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<Browser>) {
+    let windows = &state.windows;
+    // Global commands that work even before onboarding finishes.
+    match command {
+        AppCommand::Fixed(FixedCommand::Quit) => return mt.quit(),
+        AppCommand::Fixed(FixedCommand::ToggleQuitWarning) => {
+            if !platform::HAS_QUIT_WARNING {
+                return;
+            }
+            if let Err(error) = mt.set_quit_warning(!mt.quit_warning().on) {
+                eprintln!("Wren could not change Warn Before Quitting: {error:?}");
+            }
+            return;
+        }
+        AppCommand::Fixed(FixedCommand::SetDefaultBrowser) => {
+            return mt.set_default_browser(|_| {});
+        }
+        AppCommand::Fixed(FixedCommand::ResetOnboarding) => {
+            return onboarding::reset(state, mt);
+        }
+        _ => {}
+    }
+
+    // Onboarding's menu only allows UI DevTools and Reload UI beyond the globals above.
+    if onboarding::is_open(state) {
+        if let AppCommand::Fixed(
+            fixed @ (FixedCommand::ToggleUiDevtools | FixedCommand::ReloadUi),
+        ) = command
+        {
+            run_ui_devtools_command(state, None, fixed);
+        }
+        return;
+    }
+
+    // App-wide commands that do not depend on which window is key.
+    match command {
+        AppCommand::Fixed(FixedCommand::ShowSettings) => return settings::window::show(state, mt),
+        AppCommand::Fixed(FixedCommand::CheckForUpdates) => {
+            if let Some(tabbed) = windows.last_used(Kind::Tabbed) {
+                tabbed.page.bring_forward();
+                state.updates.check(state, tabbed.id);
+            }
+            return;
+        }
+        AppCommand::Fixed(FixedCommand::Import) => {
+            return windows::show_page(state, mt, &pages::MIGRATE.url());
+        }
+        AppCommand::Fixed(FixedCommand::CloseTab | FixedCommand::CloseWindow)
+            if close_other_key_window(windows.all().iter().map(|window| &window.page)) =>
+        {
+            return;
+        }
+        _ => {}
+    }
+
+    let key = browser
+        .and_then(|browser| windows.of(&browser))
+        .or_else(|| windows.active(Kind::Any));
+
+    match command {
+        AppCommand::Fixed(fixed @ (FixedCommand::ToggleUiDevtools | FixedCommand::ReloadUi)) => {
+            run_ui_devtools_command(state, key.as_deref(), fixed);
+            return;
+        }
+        AppCommand::Fixed(FixedCommand::ToggleAddressBar) => {
+            let _ = settings::toggle_address_bar(state);
+            return;
+        }
+        _ => {}
+    }
+
+    if let Some(window) = key.as_ref().filter(|window| window.is_mini_wren()) {
+        return windows::mini_wren::command(state, mt, &command, window);
+    }
+
+    // Back acts only on the active browser window, never one behind Settings.
+    if command == AppCommand::Fixed(FixedCommand::Back) {
+        if let Some(window) = &key
+            && let Err(error) = tabs::back::go_back(state, window)
+        {
+            eprintln!("Wren could not go back: {error}");
+        }
+        return;
+    }
+
+    let window = key.or_else(|| windows.last_used(Kind::Tabbed));
+    match command {
+        AppCommand::Fixed(FixedCommand::NewWindow) => {
+            return windows::new_window(state, mt, window.as_deref());
+        }
+        AppCommand::Fixed(FixedCommand::NewIncognitoWindow) => {
+            return windows::new_incognito_window(state, mt, window.as_deref());
+        }
+        AppCommand::Fixed(FixedCommand::NewMiniWren) => {
+            return windows::mini_wren::open_empty(state, mt);
+        }
+        _ => {}
+    }
+
+    let Some(window) = window else {
+        return;
+    };
+
+    // Must run before MoveTabUp/MoveTabDown and SelectNext/PreviousTab so
+    // Stack layout navigates rows and widths on its canvas instead.
+    if windows::layout(state).rows
+        && let Some((step, by)) = canvas_step(&command)
+    {
+        return ipc::send_canvas_step(&window, step, by);
+    }
+
+    match command {
+        AppCommand::Space(space) => return ipc::send_choose_space(&window, space),
+        AppCommand::Favorite(number) => {
+            return pins::open_favorite(state, mt, &window, number.saturating_sub(1));
+        }
+        AppCommand::Fixed(FixedCommand::CloseWindow) => {
+            return windows::close(state, mt, window.id);
+        }
+        AppCommand::Fixed(FixedCommand::ToggleFullScreen) => {
+            window.page.set_full_screen(!window.page.is_full_screen());
+            return;
+        }
+        AppCommand::Fixed(FixedCommand::ToggleSidebar) => return ipc::send_toggle_sidebar(&window),
+        AppCommand::Fixed(FixedCommand::ShowDownloads) => return ipc::send_reveal(&window, None),
+        AppCommand::Fixed(FixedCommand::NewTab) => {
+            return omnibox::show(&window, omnibox::Target::NewTab, true);
+        }
+        AppCommand::Fixed(FixedCommand::OpenCommandBar) => {
+            return omnibox::show(&window, omnibox::Target::Current, true);
+        }
+        AppCommand::Fixed(FixedCommand::CloseTab) => return windows::close_tab(state, mt, &window),
+        _ => {}
+    }
+
+    let Some(browser) = window.browser() else {
+        return;
+    };
+
+    match command {
+        AppCommand::Fixed(FixedCommand::MoveTabUp | FixedCommand::MoveTabDown) => {
+            let by = if command == AppCommand::Fixed(FixedCommand::MoveTabUp) {
+                -1
+            } else {
+                1
+            };
+            if let (Some(tab), Some(place)) = (browser.active_tab(), window.place_of(&browser)) {
+                let _ = tabs::move_by(state, mt, &place, &browser, tab, by);
+            }
+        }
+        AppCommand::Fixed(
+            fixed @ (FixedCommand::MoveTabLeft
+            | FixedCommand::MoveTabRight
+            | FixedCommand::MoveTabToRowAbove
+            | FixedCommand::MoveTabToRowBelow),
+        ) => {
+            let toward = match fixed {
+                FixedCommand::MoveTabLeft => Toward::Left,
+                FixedCommand::MoveTabRight => Toward::Right,
+                FixedCommand::MoveTabToRowAbove => Toward::Above,
+                FixedCommand::MoveTabToRowBelow => Toward::Below,
+                _ => unreachable!(),
+            };
+            if let Some(tab) = browser.active_tab()
+                && let Err(error) = rows::move_by(state, mt, &browser, tab, toward)
+            {
+                eprintln!("Wren could not move the tab: {error}");
+            }
+        }
+        AppCommand::Fixed(FixedCommand::OpenAsTab) => {
+            peeks::expand_active(state, &window, &browser);
+        }
+        AppCommand::Fixed(FixedCommand::ClosePeek) => peeks::close_active(state, &browser),
+        AppCommand::Fixed(FixedCommand::OpenPeekTab) => {
+            let opened = browser
+                .active_tab()
+                .ok_or_else(|| "There is no tab.".to_string())
+                .and_then(|tab| peeks::open(state, &browser, tab, PEEK_TAB_URL));
+            if let Err(error) = opened {
+                eprintln!("Wren opened no peek: {error}");
+            }
+        }
+        AppCommand::Fixed(FixedCommand::CopyUrl) => {
+            let _ = tabs::copy_url(&browser);
+        }
+        AppCommand::Fixed(FixedCommand::DuplicateTab) => {
+            if let Some(tab) = browser.active_tab() {
+                let _ = tabs::duplicate(state, tab);
+            }
+        }
+        AppCommand::Fixed(FixedCommand::SelectNextTab) => {
+            let _ = browser.run_chromium_command(ChromiumCommand::SelectNextTab);
+        }
+        AppCommand::Fixed(FixedCommand::SelectPreviousTab) => {
+            let _ = browser.run_chromium_command(ChromiumCommand::SelectPreviousTab);
+        }
+        // Handled above before reaching browser-only dispatch.
+        AppCommand::Space(_)
+        | AppCommand::Favorite(_)
+        | AppCommand::Fixed(
+            FixedCommand::NewWindow
+            | FixedCommand::NewIncognitoWindow
+            | FixedCommand::NewMiniWren
+            | FixedCommand::NewTab
+            | FixedCommand::OpenCommandBar
+            | FixedCommand::CloseTab
+            | FixedCommand::CloseWindow
+            | FixedCommand::WidenPage
+            | FixedCommand::NarrowPage
+            | FixedCommand::Back
+            | FixedCommand::ToggleSidebar
+            | FixedCommand::ToggleAddressBar
+            | FixedCommand::ToggleFullScreen
+            | FixedCommand::Quit
+            | FixedCommand::ShowDownloads
+            | FixedCommand::ShowSettings
+            | FixedCommand::SetDefaultBrowser
+            | FixedCommand::Import
+            | FixedCommand::ToggleUiDevtools
+            | FixedCommand::ReloadUi
+            | FixedCommand::ToggleQuitWarning
+            | FixedCommand::CheckForUpdates
+            | FixedCommand::ResetOnboarding,
+        ) => {}
+    }
+}
+
+// What `command` does in a Stack-layout window if it acts on its canvas.
+fn canvas_step(command: &AppCommand) -> Option<(CanvasStep, isize)> {
+    let AppCommand::Fixed(fixed) = command else {
+        return None;
+    };
+    Some(match fixed {
+        FixedCommand::MoveTabUp => (CanvasStep::Row, -1),
+        FixedCommand::MoveTabDown => (CanvasStep::Row, 1),
+        FixedCommand::SelectPreviousTab => (CanvasStep::Tab, -1),
+        FixedCommand::SelectNextTab => (CanvasStep::Tab, 1),
+        FixedCommand::NarrowPage => (CanvasStep::Width, -1),
+        FixedCommand::WidenPage => (CanvasStep::Width, 1),
+        _ => return None,
+    })
+}
+
+fn run_ui_devtools_command(
+    state: &State,
+    key: Option<&windows::BrowserWindow>,
+    command: FixedCommand,
+) {
+    with_ui_devtools_page(state, key, |page| match command {
+        FixedCommand::ReloadUi => reload_ui(page),
+        _ => toggle_ui_devtools(page),
+    });
+}
+
+fn toggle_ui_devtools(page: &PageWindow) {
+    let web_view = &page.web_view;
+    let open = web_view.state().is_ok_and(|state| state.devtools);
+    let result = if open {
+        web_view.close_dev_tools()
+    } else {
+        web_view.open_dev_tools()
+    };
+    if let Err(error) = result {
+        eprintln!("Wren could not toggle UI DevTools: {error:?}");
+    }
+}
+
+fn reload_ui(page: &PageWindow) {
+    if let Err(error) = page.web_view.reload() {
+        eprintln!("Wren could not reload the UI: {error:?}");
+    }
+}

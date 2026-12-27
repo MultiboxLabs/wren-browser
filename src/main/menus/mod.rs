@@ -19,6 +19,7 @@ pub mod space;
 use wren::MenuItem;
 
 use crate::app::State;
+use crate::commands::FixedCommand;
 use crate::platform::{MenuIcon, MenuLook, MenuStyle};
 use crate::shortcuts;
 
@@ -37,17 +38,28 @@ pub fn style(state: &State, look: MenuLook) -> MenuStyle {
 
 // The icon beside an item of Wren's, where the platform draws one.
 fn icon(id: &str) -> Option<MenuIcon> {
+    if let Some(command) = FixedCommand::from_id(id) {
+        return Some(match command {
+            FixedCommand::NewTab => MenuIcon::Add,
+            FixedCommand::NewWindow
+            | FixedCommand::NewIncognitoWindow
+            | FixedCommand::NewMiniWren => MenuIcon::OpenNew,
+            FixedCommand::OpenCommandBar => MenuIcon::Search,
+            FixedCommand::CopyUrl => MenuIcon::Copy,
+            FixedCommand::ShowDownloads => MenuIcon::Downloads,
+            FixedCommand::ShowSettings => MenuIcon::Settings,
+            FixedCommand::ToggleFullScreen => MenuIcon::FullScreen,
+            FixedCommand::Back => MenuIcon::Back,
+            FixedCommand::CloseTab => MenuIcon::Close,
+            _ => return None,
+        });
+    }
     Some(match id {
-        NEW_TAB | item::NEW_TAB_IN_GROUP => MenuIcon::Add,
-        NEW_WINDOW | NEW_INCOGNITO_WINDOW | NEW_MINI_WREN | page::OPEN_LINK_IN_MINI_WREN => {
-            MenuIcon::OpenNew
-        }
-        OPEN_COMMAND_BAR => MenuIcon::Search,
-        COPY_URL | item::COPY_LINK => MenuIcon::Copy,
-        SHOW_DOWNLOADS => MenuIcon::Downloads,
-        SHOW_SETTINGS | site::SETTINGS => MenuIcon::Settings,
-        TOGGLE_FULL_SCREEN => MenuIcon::FullScreen,
-        BACK | item::GO_BACK => MenuIcon::Back,
+        item::NEW_TAB_IN_GROUP => MenuIcon::Add,
+        page::OPEN_LINK_IN_MINI_WREN => MenuIcon::OpenNew,
+        item::COPY_LINK => MenuIcon::Copy,
+        site::SETTINGS => MenuIcon::Settings,
+        item::GO_BACK => MenuIcon::Back,
         item::RELOAD => MenuIcon::Reload,
         item::MUTE => MenuIcon::Mute,
         item::PIN_TAB => MenuIcon::Pin,
@@ -55,7 +67,7 @@ fn icon(id: &str) -> Option<MenuIcon> {
         item::RENAME | space::RENAME => MenuIcon::Rename,
         item::NEW_FOLDER => MenuIcon::NewFolder,
         item::DELETE_FOLDER | space::DELETE | download::REMOVE => MenuIcon::Delete,
-        item::CLOSE | CLOSE_TAB => MenuIcon::Close,
+        item::CLOSE => MenuIcon::Close,
         download::SHOW => MenuIcon::ShowInFolder,
         download::OPEN => MenuIcon::Open,
         _ => return None,

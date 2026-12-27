@@ -8,14 +8,13 @@
 
 mod callbacks;
 pub mod channel;
-pub(crate) mod commands;
 pub mod main_thread;
 #[rustfmt::skip]
 pub mod strings;
 
 pub use callbacks::Wren;
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -24,7 +23,8 @@ use wren::{MainThread, Profile};
 use channel::Channel;
 
 use crate::analytics::Analytics;
-use crate::db::{Db, LayoutMode};
+use crate::commands::{self, Commands};
+use crate::db::Db;
 use crate::downloads::Downloads;
 use crate::extensions::Extensions;
 use crate::import::Import;
@@ -44,7 +44,7 @@ use crate::spaces;
 use crate::tab_switcher::TabSwitcher;
 use crate::tabs::{self, Tabs};
 use crate::updates::{self, Updates};
-use crate::windows::{self, Layout, Windows};
+use crate::windows::{self, Windows};
 
 // What the app holds, shared with the closures it hands Wren.
 pub struct State {
@@ -85,19 +85,14 @@ pub struct State {
     /// The tab switcher, while it is open, and what hears the keys that end it
     /// (tab_switcher.rs).
     pub tab_switcher: TabSwitcher,
-    /// Main menu commands that arrived before `ui_profile` loaded (such as
-    /// one from the Windows taskbar Jump List on a cold launch), plus any
-    /// non-Quit command arriving behind them before replay. `start` replays
-    /// them once the startup profile opens, and onboarding clears them.
-    pub(crate) pending_menu_commands: RefCell<Vec<String>>,
+    /// Main-menu and shortcut command state: front-window enablement and
+    /// cold-launch buffered commands (commands/).
+    pub commands: Commands,
     /// The onboarding window, while the user goes through it (onboarding.rs).
     pub onboarding: Onboarding,
     /// What `settings/` keeps: the Settings window and last known default
     /// browser state (settings/).
     pub settings: SettingsState,
-    /// What the main menu has the window in front allow, as it was set last
-    /// (menus/main_menu/).
-    pub(crate) menu_front: Cell<menus::Front>,
     /// The keys Wren runs, as the main menu set them last (shortcuts/).
     pub(crate) shortcuts: Shortcuts,
     /// The app's own updates (updates.rs).
@@ -141,17 +136,9 @@ impl State {
             perf,
             quit_warning: QuitWarning::default(),
             tab_switcher: TabSwitcher::default(),
-            pending_menu_commands: RefCell::default(),
+            commands: Commands::default(),
             onboarding: Onboarding::default(),
             settings: SettingsState::default(),
-            menu_front: Cell::new(menus::Front {
-                switching: true,
-                blocked: false,
-                mini_wren: false,
-                peek: false,
-                back: false,
-                layout: Layout::of(LayoutMode::default()),
-            }),
             shortcuts: Shortcuts::default(),
             updates,
         }
@@ -164,7 +151,7 @@ impl State {
     // once they have. A performance run has none.
     pub(crate) fn start(self: &Rc<Self>, mt: MainThread) {
         if self.perf.is_none() && !self.db.onboarded() {
-            self.pending_menu_commands.borrow_mut().clear();
+            commands::clear_pending(self);
             if !onboarding::open(self, mt) {
                 eprintln!("Wren could not open onboarding.");
                 mt.quit();
@@ -201,10 +188,7 @@ impl State {
                 windows::restore_sessions(&state, mt, profile);
                 windows::restore_finished(&state, mt);
                 // Replay any Jump List / Dock menu commands received during cold start.
-                let pending = std::mem::take(&mut *state.pending_menu_commands.borrow_mut());
-                for id in pending {
-                    commands::menu_command(&state, mt, &id, None);
-                }
+                commands::replay_pending(&state, mt);
             }
             Err(error) => {
                 eprintln!("Wren opened no Profile: {error:?}");

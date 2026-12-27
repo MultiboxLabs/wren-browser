@@ -1,16 +1,14 @@
 // The main menu: the system's items, Chromium's commands, and the app's own,
-// which reach `App::menu_command` by their IDs here (app/commands.rs). It is
+// which reach `commands::menu_command` by their IDs (commands/id.rs). It is
 // set again as what it lists changes, with its keys (shortcuts/list.rs), and
-// its items for the window in front are greyed out as that window allows.
+// its items for the window in front are greyed out as `commands::Front` says.
 // Its files:
 //
-// - mod.rs: the items' IDs, the menu, and setting it;
+// - mod.rs: the menu, and setting it;
 // - submenus.rs: the menus in it, from the app's menu (macOS's, named for
 //   the app) to Help;
-// - front.rs: what the window in front allows of it;
 // - popup.rs: the main menu as a popup, where there is no menu bar.
 
-mod front;
 mod popup;
 mod submenus;
 
@@ -21,63 +19,18 @@ use wren::{
 
 use super::set_icon_menu;
 use crate::app::{State, strings};
+use crate::commands::{self, FixedCommand, Front};
 use crate::db::SpaceId;
 use crate::onboarding;
 use crate::platform;
 use crate::settings;
 use crate::shortcuts;
 use crate::spaces;
-pub(super) use front::front_menu;
-pub use front::{Front, is_allowed, space_item};
-use front::{allow, take_front_items};
 pub use popup::show_popup;
 use submenus::{
     app_menu, development_menu, edit_menu, file_menu, help_menu, history_menu, spaces_menu,
     tab_menu, view_menu, window_menu,
 };
-
-pub const NEW_WINDOW: &str = "new-window";
-pub const NEW_INCOGNITO_WINDOW: &str = "new-incognito-window";
-pub const NEW_MINI_WREN: &str = "new-mini-wren";
-pub const NEW_TAB: &str = "new-tab";
-pub const OPEN_COMMAND_BAR: &str = "open-command-bar";
-pub const OPEN_AS_TAB: &str = "open-as-tab";
-pub const CLOSE_TAB: &str = "close-tab";
-pub const CLOSE_WINDOW: &str = "close-window";
-pub const COPY_URL: &str = "copy-url";
-pub const DUPLICATE_TAB: &str = "duplicate-tab";
-pub const MOVE_TAB_UP: &str = "move-tab-up";
-pub const MOVE_TAB_DOWN: &str = "move-tab-down";
-pub const MOVE_TAB_LEFT: &str = "move-tab-left";
-pub const MOVE_TAB_RIGHT: &str = "move-tab-right";
-pub const MOVE_TAB_TO_ROW_ABOVE: &str = "move-tab-to-row-above";
-pub const MOVE_TAB_TO_ROW_BELOW: &str = "move-tab-to-row-below";
-pub const SELECT_NEXT_TAB: &str = "select-next-tab";
-pub const SELECT_PREVIOUS_TAB: &str = "select-previous-tab";
-pub const WIDEN_PAGE: &str = "widen-page";
-pub const NARROW_PAGE: &str = "narrow-page";
-pub const BACK: &str = "back";
-pub const TOGGLE_SIDEBAR: &str = "toggle-sidebar";
-pub const TOGGLE_ADDRESS_BAR: &str = "toggle-address-bar";
-pub const TOGGLE_FULL_SCREEN: &str = "toggle-full-screen";
-pub const QUIT: &str = "quit";
-pub const SHOW_DOWNLOADS: &str = "show-downloads";
-pub const SHOW_SETTINGS: &str = "show-settings";
-pub const SET_DEFAULT_BROWSER: &str = "set-default-browser";
-pub const IMPORT: &str = "import";
-pub const TOGGLE_UI_DEVTOOLS: &str = "toggle-ui-devtools";
-pub const RELOAD_UI: &str = "reload-ui";
-pub const TOGGLE_QUIT_WARNING: &str = "toggle-quit-warning";
-pub const CHECK_FOR_UPDATES: &str = "check-for-updates";
-pub const RESET_ONBOARDING: &str = "reset-onboarding";
-pub const OPEN_PEEK_TAB: &str = "open-peek-tab";
-/// A space's item is this and the space's ID.
-pub const SPACE: &str = "space:";
-/// The actions of ⌘1 to ⌘9, which no item shows, are this and the
-/// favourite's number, from 1.
-pub const FAVORITE: &str = "favorite:";
-/// Escape's action in a peek's page, which no item shows.
-pub const CLOSE_PEEK: &str = "close-peek";
 
 /// Sets the main menu again, for its Spaces menu to list the spaces as
 /// they are now; or onboarding's, while it is open. The app icon's menu
@@ -88,8 +41,7 @@ pub fn update_main_menu(state: &State, mt: MainThread) {
     if onboarding {
         return set_onboarding_menu(state, mt, settings::default_browser(state));
     }
-    let front = front_menu(state);
-    state.menu_front.set(front);
+    let front = commands::refresh_front(state);
     let updates = state.updates.available();
     let default = settings::default_browser(state);
     set_main_menu(state, mt, &spaces::ordered(state), front, updates, default);
@@ -103,9 +55,32 @@ pub fn update_front_menu(state: &State, mt: MainThread) {
     if onboarding::is_open(state) {
         return;
     }
-    let front = front_menu(state);
-    if state.menu_front.replace(front) != front {
+    if let Some(front) = commands::update_front(state) {
         enable_front(mt, &spaces::ordered(state), front);
+    }
+}
+
+// Greys out the items `front` does not allow.
+fn allow(items: &mut [MenuItem], front: Front) {
+    for item in items {
+        match item {
+            MenuItem::Submenu { items, .. } => allow(items, front),
+            MenuItem::Item { id, enabled, .. } if commands::acts_on_front_id(id) => {
+                *enabled = commands::is_id_allowed(id, front);
+            }
+            _ => {}
+        }
+    }
+}
+
+// Moves the items that act on the window in front out of `items`, into `taken`.
+fn take_front_items(items: Vec<MenuItem>, taken: &mut Vec<MenuItem>) {
+    for item in items {
+        match item {
+            MenuItem::Submenu { items, .. } => take_front_items(items, taken),
+            MenuItem::Item { ref id, .. } if commands::acts_on_front_id(id) => taken.push(item),
+            _ => {}
+        }
     }
 }
 
@@ -199,7 +174,10 @@ fn main_menu(
         file_menu(),
         edit_menu(
             // The active tab's address, with a toast saying so.
-            vec![MenuItem::item(COPY_URL, strings::menus::edit::COPY_URL)],
+            vec![MenuItem::item(
+                FixedCommand::CopyUrl.id(),
+                strings::menus::edit::COPY_URL,
+            )],
             // Each opens the page's find bar.
             vec![
                 MenuItem::Separator,
@@ -216,7 +194,10 @@ fn main_menu(
             MenuItem::role(MenuRole::Zoom),
             MenuItem::Separator,
             // The Library's downloads, not chrome://downloads.
-            MenuItem::item(SHOW_DOWNLOADS, strings::menus::window::DOWNLOADS),
+            MenuItem::item(
+                FixedCommand::ShowDownloads.id(),
+                strings::menus::window::DOWNLOADS,
+            ),
             MenuItem::chromium(Command::Extensions),
             MenuItem::chromium(Command::PasswordManager),
             MenuItem::chromium(Command::TaskManager),
@@ -246,7 +227,7 @@ pub fn set_default_browser_item(mt: MainThread, default: Option<DefaultBrowserSt
 pub(super) fn default_browser_item(default: Option<DefaultBrowserState>) -> MenuItem {
     let is_default = default.is_some_and(|default| default.state == DefaultBrowser::Yes);
     MenuItem::Item {
-        id: SET_DEFAULT_BROWSER.into(),
+        id: FixedCommand::SetDefaultBrowser.id().into(),
         label: strings::menus::app::SET_AS_DEFAULT_BROWSER.into(),
         enabled: !is_default && default.is_none_or(|default| default.can_set),
         checked: is_default,
@@ -255,8 +236,8 @@ pub(super) fn default_browser_item(default: Option<DefaultBrowserState>) -> Menu
 
 #[cfg(test)]
 mod tests {
-    use super::front::tests::base_front;
     use super::*;
+    use crate::commands::front::tests::base_front;
     use crate::db::LayoutMode;
     use crate::windows::Layout;
 
@@ -289,13 +270,22 @@ mod tests {
             }
         };
         use strings::menus::tab;
-        assert_eq!(label(LayoutMode::Vertical, MOVE_TAB_UP), tab::MOVE_TAB_UP);
         assert_eq!(
-            label(LayoutMode::Vertical, MOVE_TAB_DOWN),
+            label(LayoutMode::Vertical, FixedCommand::MoveTabUp.id()),
+            tab::MOVE_TAB_UP
+        );
+        assert_eq!(
+            label(LayoutMode::Vertical, FixedCommand::MoveTabDown.id()),
             tab::MOVE_TAB_DOWN
         );
-        assert_eq!(label(LayoutMode::Stack, MOVE_TAB_UP), tab::ROW_ABOVE);
-        assert_eq!(label(LayoutMode::Stack, MOVE_TAB_DOWN), tab::ROW_BELOW);
+        assert_eq!(
+            label(LayoutMode::Stack, FixedCommand::MoveTabUp.id()),
+            tab::ROW_ABOVE
+        );
+        assert_eq!(
+            label(LayoutMode::Stack, FixedCommand::MoveTabDown.id()),
+            tab::ROW_BELOW
+        );
     }
 
     #[test]
@@ -306,9 +296,9 @@ mod tests {
         });
         let menu = main_menu(&[], base_front(), true, None, on);
         assert_eq!(
-            find_item(&menu, TOGGLE_QUIT_WARNING),
+            find_item(&menu, FixedCommand::ToggleQuitWarning.id()),
             Some(&MenuItem::Item {
-                id: TOGGLE_QUIT_WARNING.into(),
+                id: FixedCommand::ToggleQuitWarning.id().into(),
                 label: strings::menus::app::WARN_BEFORE_QUITTING.into(),
                 enabled: true,
                 checked: true,
@@ -321,9 +311,9 @@ mod tests {
         });
         let managed_menu = onboarding_menu(None, managed);
         assert_eq!(
-            find_item(&managed_menu, TOGGLE_QUIT_WARNING),
+            find_item(&managed_menu, FixedCommand::ToggleQuitWarning.id()),
             Some(&MenuItem::Item {
-                id: TOGGLE_QUIT_WARNING.into(),
+                id: FixedCommand::ToggleQuitWarning.id().into(),
                 label: strings::menus::app::WARN_BEFORE_QUITTING.into(),
                 enabled: false,
                 checked: false,
@@ -331,11 +321,17 @@ mod tests {
         );
 
         let unsupported_main = main_menu(&[], base_front(), true, None, None);
-        assert_eq!(find_item(&unsupported_main, TOGGLE_QUIT_WARNING), None);
+        assert_eq!(
+            find_item(&unsupported_main, FixedCommand::ToggleQuitWarning.id()),
+            None
+        );
 
         let unsupported_onboarding = onboarding_menu(None, None);
         assert_eq!(
-            find_item(&unsupported_onboarding, TOGGLE_QUIT_WARNING),
+            find_item(
+                &unsupported_onboarding,
+                FixedCommand::ToggleQuitWarning.id()
+            ),
             None
         );
     }

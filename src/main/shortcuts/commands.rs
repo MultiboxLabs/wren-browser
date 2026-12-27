@@ -10,9 +10,9 @@ use wren::ChromiumCommand as Chromium;
 
 use super::Platform;
 use super::keys::DIGITS;
+use crate::commands::FixedCommand;
 use crate::db::Keys;
 use crate::db::Preference::{self, Site, Wren};
-use crate::menus;
 
 /// What a command's key runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -111,14 +111,14 @@ pub fn command(id: &str, platform: Platform) -> Option<&'static Command> {
 const fn commands_for(platform: Platform) -> [Command; 53] {
     let mac = matches!(platform, Platform::Mac);
     [
-        item(menus::NEW_WINDOW, Keys::new("n").primary(), Wren),
+        item(FixedCommand::NewWindow.id(), Keys::new("n").primary(), Wren),
         item(
-            menus::NEW_INCOGNITO_WINDOW,
+            FixedCommand::NewIncognitoWindow.id(),
             Keys::new("n").shift().primary(),
             Wren,
         ),
         item(
-            menus::NEW_MINI_WREN,
+            FixedCommand::NewMiniWren.id(),
             if mac {
                 Keys::new("n").alt().primary()
             } else {
@@ -127,14 +127,26 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             Wren,
         )
         .fixed(Fixed::InEveryApp),
-        item(menus::NEW_TAB, Keys::new("t").primary(), Wren),
-        item(menus::OPEN_COMMAND_BAR, Keys::new("l").primary(), Site),
-        item(menus::OPEN_AS_TAB, Keys::new("o").primary(), Site),
-        item(menus::CLOSE_TAB, Keys::new("w").primary(), Wren),
-        item(menus::CLOSE_WINDOW, Keys::new("w").shift().primary(), Wren),
-        item(menus::DUPLICATE_TAB, Keys::new("d").alt().shift(), Site),
+        item(FixedCommand::NewTab.id(), Keys::new("t").primary(), Wren),
         item(
-            menus::MOVE_TAB_UP,
+            FixedCommand::OpenCommandBar.id(),
+            Keys::new("l").primary(),
+            Site,
+        ),
+        item(FixedCommand::OpenAsTab.id(), Keys::new("o").primary(), Site),
+        item(FixedCommand::CloseTab.id(), Keys::new("w").primary(), Wren),
+        item(
+            FixedCommand::CloseWindow.id(),
+            Keys::new("w").shift().primary(),
+            Wren,
+        ),
+        item(
+            FixedCommand::DuplicateTab.id(),
+            Keys::new("d").alt().shift(),
+            Site,
+        ),
+        item(
+            FixedCommand::MoveTabUp.id(),
             if mac {
                 Keys::new("ArrowUp").alt().primary()
             } else {
@@ -143,7 +155,7 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             Site,
         ),
         item(
-            menus::MOVE_TAB_DOWN,
+            FixedCommand::MoveTabDown.id(),
             if mac {
                 Keys::new("ArrowDown").alt().primary()
             } else {
@@ -168,7 +180,7 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             },
         ),
         item(
-            menus::SELECT_NEXT_TAB,
+            FixedCommand::SelectNextTab.id(),
             if mac {
                 Keys::new("ArrowRight").alt().primary()
             } else {
@@ -177,7 +189,7 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             Wren,
         ),
         item(
-            menus::SELECT_PREVIOUS_TAB,
+            FixedCommand::SelectPreviousTab.id(),
             if mac {
                 Keys::new("ArrowLeft").alt().primary()
             } else {
@@ -187,7 +199,7 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
         ),
         // Among a stack's rows. On Windows, along the row as Chrome moves a tab.
         item(
-            menus::MOVE_TAB_LEFT,
+            FixedCommand::MoveTabLeft.id(),
             if mac {
                 Keys::new("ArrowLeft").alt().shift().primary()
             } else {
@@ -196,7 +208,7 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             Site,
         ),
         item(
-            menus::MOVE_TAB_RIGHT,
+            FixedCommand::MoveTabRight.id(),
             if mac {
                 Keys::new("ArrowRight").alt().shift().primary()
             } else {
@@ -205,7 +217,7 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             Site,
         ),
         item(
-            menus::MOVE_TAB_TO_ROW_ABOVE,
+            FixedCommand::MoveTabToRowAbove.id(),
             if mac {
                 Keys::new("ArrowUp").alt().shift().primary()
             } else {
@@ -214,7 +226,7 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             Site,
         ),
         item(
-            menus::MOVE_TAB_TO_ROW_BELOW,
+            FixedCommand::MoveTabToRowBelow.id(),
             if mac {
                 Keys::new("ArrowDown").alt().shift().primary()
             } else {
@@ -226,29 +238,37 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
         // ⌘⌥+ is ⇧ and = on a US one, and ⌘⌥_ is ⇧ and -.
         match platform {
             Platform::Mac => with_also(
-                menus::WIDEN_PAGE,
-                Action::Item(menus::WIDEN_PAGE),
+                FixedCommand::WidenPage.id(),
+                Action::Item(FixedCommand::WidenPage.id()),
                 Keys::new("+").alt().primary(),
                 Site,
                 Keys::new("=").alt().primary(),
             ),
-            Platform::Windows => item(menus::WIDEN_PAGE, Keys::new("=").alt().shift(), Site),
+            Platform::Windows => item(
+                FixedCommand::WidenPage.id(),
+                Keys::new("=").alt().shift(),
+                Site,
+            ),
         },
         match platform {
             Platform::Mac => with_also(
-                menus::NARROW_PAGE,
-                Action::Item(menus::NARROW_PAGE),
+                FixedCommand::NarrowPage.id(),
+                Action::Item(FixedCommand::NarrowPage.id()),
                 Keys::new("-").alt().primary(),
                 Site,
                 Keys::new("_").alt().primary(),
             ),
-            Platform::Windows => item(menus::NARROW_PAGE, Keys::new("-").alt().shift(), Site),
+            Platform::Windows => item(
+                FixedCommand::NarrowPage.id(),
+                Keys::new("-").alt().shift(),
+                Site,
+            ),
         },
         // Wren's Back, not Chromium's, as Chromium's can't return to the
         // tab's opener (tabs/back.rs).
-        item(menus::BACK, Keys::new("[").primary(), Site),
+        item(FixedCommand::Back.id(), Keys::new("[").primary(), Site),
         item(
-            menus::BACK,
+            FixedCommand::Back.id(),
             if mac {
                 Keys::new("ArrowLeft").primary()
             } else {
@@ -278,10 +298,18 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             Site,
         ),
         chromium("stop", Chromium::Stop, Keys::new(".").primary(), Site),
-        item(menus::COPY_URL, Keys::new("c").shift().primary(), Site),
-        item(menus::TOGGLE_SIDEBAR, Keys::new("s").primary(), Wren),
         item(
-            menus::TOGGLE_ADDRESS_BAR,
+            FixedCommand::CopyUrl.id(),
+            Keys::new("c").shift().primary(),
+            Site,
+        ),
+        item(
+            FixedCommand::ToggleSidebar.id(),
+            Keys::new("s").primary(),
+            Wren,
+        ),
+        item(
+            FixedCommand::ToggleAddressBar.id(),
             Keys::new("d").shift().primary(),
             Site,
         ),
@@ -293,7 +321,7 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             Site,
         ),
         item(
-            menus::SHOW_DOWNLOADS,
+            FixedCommand::ShowDownloads.id(),
             if mac {
                 Keys::new("l").alt().primary()
             } else {
@@ -301,7 +329,11 @@ const fn commands_for(platform: Platform) -> [Command; 53] {
             },
             Site,
         ),
-        item(menus::SHOW_SETTINGS, Keys::new(",").primary(), Site),
+        item(
+            FixedCommand::ShowSettings.id(),
+            Keys::new(",").primary(),
+            Site,
+        ),
         chromium("find", Chromium::Find, Keys::new("f").primary(), Site),
         chromium(
             "find-next",
