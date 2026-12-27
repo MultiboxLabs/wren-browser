@@ -119,28 +119,6 @@ fn tell_batch(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool
     title_changed
 }
 
-/// Forgets what `window` keeps of its tabs (`PageTabs`) that `changes`
-/// changed, or closed or took from its Browsers. Called for each batch
-/// before anything tells the page of it, so nothing sends what was.
-pub fn forget_changed(window: &BrowserWindow, changes: &[Change]) {
-    let mut closed = false;
-    for change in changes {
-        let Some(browser) = &change.browser else {
-            continue;
-        };
-        if !window.has_browser(browser) {
-            continue;
-        }
-        if let Some(tab) = change.tab {
-            window.told.tabs.changed(tab, change.tab_fields);
-        }
-        closed |= change.kind == ChangeKind::Tabs;
-    }
-    if closed {
-        window.told.tabs.forget_closed(&window.browsers());
-    }
-}
-
 // Collects the changes to the tabs of `window`'s Browsers behind the one in
 // front.
 fn collect_behind(
@@ -175,7 +153,7 @@ fn collect_behind(
 fn send_tab_changes(state: &State, window: &BrowserWindow, batch: Vec<(Browser, ipc::TabChanges)>) {
     let (gained, rest): (Vec<_>, Vec<_>) = batch
         .into_iter()
-        .partition(|(browser, _)| window.told.tabs.has_new_tab(browser));
+        .partition(|(browser, _)| ipc::has_new_tab(window, browser));
     for (browser, tab_changes) in gained.into_iter().chain(rest) {
         tab_changes.send(state, window, &browser);
     }

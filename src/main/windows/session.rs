@@ -227,17 +227,23 @@ pub(super) fn new_key(state: &State) -> String {
 /// bring forward what it had active as it restores it, which is no
 /// request of the user's.
 pub fn is_restoring(state: &State) -> bool {
-    state.restoring.get() > 0
+    state.windows.restoring.get() > 0
 }
 
 pub(crate) fn restore_started(state: &State) {
-    state.restoring.set(state.restoring.get() + 1);
+    state
+        .windows
+        .restoring
+        .set(state.windows.restoring.get() + 1);
 }
 
 // Links and pages held while restoring open once the last restore is
 // done (`open_held`).
 pub(crate) fn restore_finished(state: &Rc<State>, mt: MainThread) {
-    state.restoring.set(state.restoring.get() - 1);
+    state
+        .windows
+        .restoring
+        .set(state.windows.restoring.get() - 1);
     windows::open_held(state, mt);
 }
 

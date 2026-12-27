@@ -30,6 +30,7 @@ use wren::{Browser, BrowserTab, BubbleAnchor, Error, RequestedBounds, WindowStat
 
 use crate::db::SpaceId;
 use crate::ipc::Told;
+use crate::omnibox::WindowOmnibox;
 use crate::perf::PageCounts;
 use crate::platform::{PageWindow, PopupContent};
 use crate::tabs::input::{self, InputLock, WindowInputLocks};
@@ -102,6 +103,8 @@ pub struct BrowserWindow {
     /// What its page has been told, of its tabs and its downloads
     /// (ipc/told.rs).
     pub told: Told,
+    /// Per-window omnibox state (omnibox.rs).
+    pub omnibox: WindowOmnibox,
     /// The locks it holds on all its tabs' input (tabs/input.rs).
     pub input_locks: WindowInputLocks,
     /// The tabs whose page's top colour its page follows
@@ -114,11 +117,6 @@ pub struct BrowserWindow {
     framed: Cell<bool>,
     // The user closed the window: it goes once its Browsers have.
     closing: Cell<bool>,
-    // The page shows the omnibox for a new tab, which ⌘W closes.
-    new_tab_omnibox: Cell<bool>,
-    // The Browser the page's omnibox asks for suggestions, from its query
-    // until it stops (omnibox.rs).
-    omnibox_query: RefCell<Option<Browser>>,
     // Whether the window went full screen for a page, and comes back once
     // the page is done; not so for full screen the user chose.
     full_screen_for_page: Cell<bool>,
@@ -160,14 +158,13 @@ impl BrowserWindow {
             sidebar_hover: EdgeHover::default(),
             top_bar_hover: EdgeHover::default(),
             told: Told::default(),
+            omnibox: WindowOmnibox::default(),
             input_locks: WindowInputLocks::default(),
             top_colours: TopColours::default(),
             places: RefCell::default(),
             front: RefCell::new(place.map_or(Front::Waiting, Front::Place)),
             framed: Cell::new(framed),
             closing: Cell::default(),
-            new_tab_omnibox: Cell::default(),
-            omnibox_query: RefCell::default(),
             full_screen_for_page: Cell::default(),
             frame_after_full_screen: Cell::default(),
             minimized_when_shown: Cell::default(),
@@ -396,31 +393,6 @@ impl BrowserWindow {
         self.closing.get()
     }
 
-    /// Notes whether the page shows the omnibox for a new tab.
-    pub fn set_new_tab_omnibox(&self, shown: bool) {
-        self.new_tab_omnibox.set(shown);
-    }
-
-    /// Whether the page shows the omnibox for a new tab.
-    pub fn has_new_tab_omnibox(&self) -> bool {
-        self.new_tab_omnibox.get()
-    }
-
-    /// Notes the Browser the page's omnibox asks.
-    pub fn set_omnibox_query(&self, browser: Browser) {
-        *self.omnibox_query.borrow_mut() = Some(browser);
-    }
-
-    /// Notes that the page's omnibox asks none, and answers the one it did.
-    pub fn take_omnibox_query(&self) -> Option<Browser> {
-        self.omnibox_query.borrow_mut().take()
-    }
-
-    /// Whether the page's omnibox asks `browser` for suggestions.
-    pub fn asks_omnibox(&self, browser: &Browser) -> bool {
-        self.omnibox_query.borrow().as_ref() == Some(browser)
-    }
-
     /// Whether `browser` is the one in front.
     pub fn is_front(&self, browser: &Browser) -> bool {
         self.browser().as_ref() == Some(browser)
@@ -520,9 +492,7 @@ impl BrowserWindow {
     /// Forgets a Browser that has closed, and answers the place it was for.
     /// The current place stays the current place, without one.
     pub fn remove(&self, browser: &Browser) -> Option<Place> {
-        if self.asks_omnibox(browser) {
-            self.take_omnibox_query();
-        }
+        self.omnibox.browser_closed(browser);
         let place = self.place_of(browser)?;
         self.places.borrow_mut().remove(&place);
         Some(place)

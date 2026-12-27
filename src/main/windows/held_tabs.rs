@@ -15,7 +15,7 @@ use crate::windows;
 /// Opens `urls` in new tabs of the window the user browses in, now or
 /// once the app can, the first in front.
 pub(crate) fn hold(state: &Rc<State>, mt: MainThread, urls: impl IntoIterator<Item = String>) {
-    state.held_tabs.borrow_mut().extend(urls);
+    state.windows.held_tabs.borrow_mut().extend(urls);
     windows::open_held(state, mt);
 }
 
@@ -24,7 +24,7 @@ pub(crate) fn hold(state: &Rc<State>, mt: MainThread, urls: impl IntoIterator<It
 /// no window to open them in, one opens on the space used last, as the
 /// Dock icon's does.
 pub(super) fn open_held(state: &Rc<State>, mt: MainThread) {
-    if state.held_tabs.borrow().is_empty() {
+    if state.windows.held_tabs.borrow().is_empty() {
         return;
     }
     let Some(window) = windows::browsing_window(state) else {
@@ -38,7 +38,7 @@ pub(super) fn open_held(state: &Rc<State>, mt: MainThread) {
         }
         return;
     };
-    let urls = state.held_tabs.take();
+    let urls = state.windows.held_tabs.take();
     // The first ends up first in the list, and in front.
     for url in urls.iter().rev() {
         if let Err(error) = tabs::open(state, &browser, url, None) {

@@ -22,6 +22,7 @@ use super::{
 };
 use crate::app::{self, State, strings};
 use crate::platform;
+use crate::settings;
 use crate::spaces;
 use crate::windows::{self, BrowserWindow};
 
@@ -179,7 +180,7 @@ fn popup(state: &State, mt: MainThread, browser: Option<&Browser>) -> Vec<MenuIt
         &spaces::ordered(state),
         front,
         state.updates.available(),
-        state.default_browser.get(),
+        settings::default_browser(state),
         None,
     );
     let runs = |command| {

@@ -6,13 +6,14 @@
 // says when the user is done (ipc/onboarding.rs). The user may bring their
 // things over from another browser in it, as on wren://migrate.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::Deserialize;
 use ts_rs::TS;
 use wren::MainThread;
 
+use crate::analytics;
 use crate::app::{State, strings};
 use crate::db::{FirstSpace, SettingsChange};
 use crate::extensions::ad_block;
@@ -23,7 +24,12 @@ use crate::menus;
 use crate::pages::ONBOARDING;
 use crate::platform::{PageWindow, WindowKind, WindowSize};
 use crate::profiles::filling::{self, Filler};
-use crate::windows;
+
+/// What `onboarding` keeps between calls: its window while open.
+#[derive(Default)]
+pub struct Onboarding {
+    window: RefCell<Option<Rc<PageWindow>>>,
+}
 
 /// The window's content, which the user cannot resize, as a setup
 /// assistant's.
@@ -47,7 +53,12 @@ pub struct Choices {
 
 /// The onboarding window, while it is open.
 pub fn window(state: &State) -> Option<Rc<PageWindow>> {
-    state.onboarding.borrow().clone()
+    state.onboarding.window.borrow().clone()
+}
+
+/// Whether the onboarding window is open.
+pub fn is_open(state: &State) -> bool {
+    state.onboarding.window.borrow().is_some()
 }
 
 /// Opens the onboarding window, which shows itself once its page has
@@ -72,8 +83,8 @@ pub(crate) fn open(state: &Rc<State>, mt: MainThread) -> bool {
         },
     ));
     ipc::handle_onboarding(&page, state, mt);
-    windows::count_crashes(state, &page);
-    *state.onboarding.borrow_mut() = Some(page);
+    analytics::watch_page_crashes(state, &page);
+    *state.onboarding.window.borrow_mut() = Some(page);
     menus::update_main_menu(state, mt);
     true
 }
@@ -82,7 +93,7 @@ pub(crate) fn open(state: &Rc<State>, mt: MainThread) -> bool {
 /// starts as it does when there is no onboarding. The window goes once
 /// the page's call is over, not inside it.
 pub(crate) fn finish(state: &Rc<State>, mt: MainThread, choices: Choices) {
-    if state.onboarding.borrow().is_none() {
+    if !is_open(state) {
         return;
     }
     if let Err(error) = state.db.set_first_space(choices.space) {
@@ -110,7 +121,7 @@ pub(crate) fn finish(state: &Rc<State>, mt: MainThread, choices: Choices) {
     let weak = Rc::downgrade(state);
     mt.later(move |mt| {
         let Some(state) = weak.upgrade() else { return };
-        let Some(window) = state.onboarding.take() else {
+        let Some(window) = state.onboarding.window.take() else {
             return;
         };
         menus::update_main_menu(&state, mt);

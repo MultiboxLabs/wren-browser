@@ -22,6 +22,7 @@ mod time;
 use std::cell::{Cell, RefCell};
 use std::panic;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::time::{Instant, SystemTime};
 
 use serde_json::{Map, Value, json};
@@ -31,9 +32,10 @@ pub use event::{
     SpaceField, SplitFrom, TabFrom,
 };
 
+use crate::app::State;
 use crate::app::channel::Channel;
 use crate::db::{self, Db, UsageCounts, UsageStore};
-use crate::platform;
+use crate::platform::{self, PageWindow};
 use crate::updates::VERSION;
 use sender::Sender;
 
@@ -249,6 +251,16 @@ impl Analytics {
             sending.sender.flush();
         }
     }
+}
+
+/// Records `Event::PageCrashed` if the UI page hosted by `page` crashes.
+pub fn watch_page_crashes(state: &Rc<State>, page: &PageWindow) {
+    let weak = Rc::downgrade(state);
+    page.watch_crash(move || {
+        if let Some(state) = weak.upgrade() {
+            state.analytics.record(Event::PageCrashed);
+        }
+    });
 }
 
 /// Keeps where the app panics, if this build sends, for the next run to

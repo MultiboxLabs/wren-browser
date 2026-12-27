@@ -8,6 +8,8 @@ use std::rc::Rc;
 
 use wren::Browser;
 
+use super::devtools::DevTools;
+use super::mini_wren::MiniWrens;
 use super::{BrowserWindow, WindowId};
 
 /// The windows a lookup by use chooses from.
@@ -32,6 +34,8 @@ impl Kind {
 
 #[derive(Default)]
 pub struct Windows {
+    // Declared before `open` to preserve drop order.
+    pub(crate) devtools: DevTools,
     // Oldest first.
     open: RefCell<Vec<Rc<BrowserWindow>>>,
     next_id: Cell<u64>,
@@ -39,6 +43,14 @@ pub struct Windows {
     // (the app is in the background, or a window of no Browser, such as
     // Settings, is key).
     used: RefCell<Vec<WindowId>>,
+    /// What Mini Wren keeps: its key, the ones asked for before the app
+    /// could open them, and the app each goes back to (mini_wren/from_apps.rs).
+    pub(crate) mini_wrens: MiniWrens,
+    /// Profiles whose last session is being restored (session.rs).
+    pub(crate) restoring: Cell<u32>,
+    /// Pages to open in new tabs, held until the browsing window has its
+    /// Browser (held_tabs.rs).
+    pub(crate) held_tabs: RefCell<Vec<String>>,
 }
 
 impl Windows {

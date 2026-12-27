@@ -19,7 +19,7 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use wren::{DefaultBrowserState, MainThread, Profile};
+use wren::{MainThread, Profile};
 
 use channel::Channel;
 
@@ -29,7 +29,7 @@ use crate::downloads::Downloads;
 use crate::extensions::Extensions;
 use crate::import::Import;
 use crate::menus;
-use crate::onboarding;
+use crate::onboarding::{self, Onboarding};
 use crate::pages::{Pages, Source};
 use crate::peeks::Peeks;
 use crate::perf::Perf;
@@ -37,14 +37,14 @@ use crate::pins::Pins;
 use crate::platform::PageWindow;
 use crate::profiles::Profiles;
 use crate::quit_warning::QuitWarning;
+use crate::settings::{self, SettingsState};
 use crate::shortcuts::Shortcuts;
 use crate::sidebar::Sidebar;
 use crate::spaces;
 use crate::tab_switcher::TabSwitcher;
 use crate::tabs::{self, Tabs};
 use crate::updates::{self, Updates};
-use crate::windows::mini_wren::MiniWrens;
-use crate::windows::{self, DevTools, Layout, Windows};
+use crate::windows::{self, Layout, Windows};
 
 // What the app holds, shared with the closures it hands Wren.
 pub struct State {
@@ -52,8 +52,8 @@ pub struct State {
     pub(crate) ui_profile: RefCell<Option<Profile>>,
     /// What the pages serve (`pages/`): files, icons and tab previews.
     pub pages: Pages,
-    /// The windows of Chromium's undocked DevTools (windows/devtools.rs).
-    pub devtools: DevTools,
+    /// Open browser windows, undocked DevTools, Mini Wrens, session restore
+    /// count and held tabs (windows/).
     pub windows: Windows,
     // What the sidebar keeps: saved state in `data` and cross-window drag
     // tokens (sidebar/).
@@ -78,8 +78,6 @@ pub struct State {
     /// What `import/` keeps: the migration run and pending extension pins
     /// (import/).
     pub import: Import,
-    /// Profiles whose last session is being restored (windows/session.rs).
-    pub(crate) restoring: Cell<u32>,
     /// The sidebar's performance run, if this is one.
     pub perf: Option<Perf>,
     /// The warning before quitting a window's page shows (quit_warning.rs).
@@ -92,28 +90,18 @@ pub struct State {
     /// non-Quit command arriving behind them before replay. `start` replays
     /// them once the startup profile opens, and onboarding clears them.
     pub(crate) pending_menu_commands: RefCell<Vec<String>>,
-    /// The onboarding window, while the user goes through it, before the
-    /// app starts (onboarding.rs).
-    pub(crate) onboarding: RefCell<Option<Rc<PageWindow>>>,
-    /// The Settings window, while it is open (settings/window.rs).
-    pub(crate) settings_window: RefCell<Option<Rc<PageWindow>>>,
+    /// The onboarding window, while the user goes through it (onboarding.rs).
+    pub onboarding: Onboarding,
+    /// What `settings/` keeps: the Settings window and last known default
+    /// browser state (settings/).
+    pub settings: SettingsState,
     /// What the main menu has the window in front allow, as it was set last
     /// (menus/main_menu/).
     pub(crate) menu_front: Cell<menus::Front>,
     /// The keys Wren runs, as the main menu set them last (shortcuts/).
     pub(crate) shortcuts: Shortcuts,
-    /// What Mini Wren keeps: its key, the ones asked for before the app
-    /// could open them, and the app each goes back to
-    /// (windows/mini_wren/from_apps.rs).
-    pub(crate) mini_wrens: MiniWrens,
     /// The app's own updates (updates.rs).
     pub updates: Updates,
-    /// The pages to open in new tabs, held until the window the user
-    /// browses in has its Browser (windows/held_tabs.rs).
-    pub(crate) held_tabs: RefCell<Vec<String>>,
-    /// Whether Wren is the default browser, as macOS said last; none before
-    /// it says (settings/).
-    pub(crate) default_browser: Cell<Option<DefaultBrowserState>>,
 }
 
 impl State {
@@ -139,7 +127,6 @@ impl State {
         State {
             ui_profile: RefCell::default(),
             pages: Pages::new(source),
-            devtools: DevTools::default(),
             windows: Windows::default(),
             sidebar: Sidebar::new(&data),
             db,
@@ -151,13 +138,12 @@ impl State {
             downloads: Downloads::default(),
             extensions: Extensions::new(ad_block_at),
             import: Import::default(),
-            restoring: Cell::new(0),
             perf,
             quit_warning: QuitWarning::default(),
             tab_switcher: TabSwitcher::default(),
             pending_menu_commands: RefCell::default(),
-            onboarding: RefCell::default(),
-            settings_window: RefCell::default(),
+            onboarding: Onboarding::default(),
+            settings: SettingsState::default(),
             menu_front: Cell::new(menus::Front {
                 switching: true,
                 blocked: false,
@@ -167,10 +153,7 @@ impl State {
                 layout: Layout::of(LayoutMode::default()),
             }),
             shortcuts: Shortcuts::default(),
-            mini_wrens: MiniWrens::default(),
             updates,
-            held_tabs: RefCell::default(),
-            default_browser: Cell::default(),
         }
     }
 
@@ -228,5 +211,60 @@ impl State {
                 mt.quit();
             }
         });
+    }
+}
+
+/// What kind of Wren-owned `PageWindow` a window is, for derived queries
+/// across all open UI windows without keeping a duplicate reference list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PageKind {
+    Browser,
+    MiniWren,
+    Settings,
+    Onboarding,
+}
+
+/// Visits every open Wren `PageWindow` with its `PageKind`.
+pub(crate) fn for_each_page_window(state: &State, mut visit: impl FnMut(PageKind, &PageWindow)) {
+    for window in state.windows.all() {
+        let kind = if window.is_mini_wren() {
+            PageKind::MiniWren
+        } else {
+            PageKind::Browser
+        };
+        visit(kind, &window.page);
+    }
+    if let Some(page) = settings::window::current(state) {
+        visit(PageKind::Settings, &page);
+    }
+    if let Some(page) = onboarding::window(state) {
+        visit(PageKind::Onboarding, &page);
+    }
+}
+
+/// Runs `action` on the `PageWindow` targeted by UI DevTools or Reload UI:
+/// onboarding if open, else an active Settings window, else `key` or the
+/// tabbed window used last.
+pub(crate) fn with_ui_devtools_page(
+    state: &State,
+    key: Option<&windows::BrowserWindow>,
+    action: impl FnOnce(&PageWindow),
+) {
+    if let Some(page) = onboarding::window(state) {
+        return action(&page);
+    }
+    if let Some(page) = settings::window::current(state).filter(|page| page.is_active()) {
+        return action(&page);
+    }
+    let fallback;
+    let window = match key {
+        Some(window) => Some(window),
+        None => {
+            fallback = state.windows.last_used(windows::Kind::Tabbed);
+            fallback.as_deref()
+        }
+    };
+    if let Some(window) = window {
+        action(&window.page);
     }
 }

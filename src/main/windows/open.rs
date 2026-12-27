@@ -9,7 +9,7 @@ use wren::MainThread;
 
 use super::mini_wren::MINI_WREN_MIN_SIZE;
 use super::session::unkept_window_key;
-use crate::analytics::Event;
+use crate::analytics::{self, Event};
 use crate::app::{State, strings};
 use crate::ipc::{self, WindowRef};
 use crate::menus;
@@ -57,16 +57,6 @@ pub(super) fn open_keyed(
         (None, None) => {}
     }
     Some(window.id)
-}
-
-/// Analytics hears of it if the UI's page in `page` crashes.
-pub(crate) fn count_crashes(state: &Rc<State>, page: &PageWindow) {
-    let weak = Rc::downgrade(state);
-    page.watch_crash(move || {
-        if let Some(state) = weak.upgrade() {
-            state.analytics.record(Event::PageCrashed);
-        }
-    });
 }
 
 /// Opens a browser window, `key` on `place`, where AppKit puts it: a
@@ -154,7 +144,7 @@ pub(super) fn open_page_window(
             ipc::check_top_bar_hover(&window);
         }
     });
-    count_crashes(state, &page);
+    analytics::watch_page_crashes(state, &page);
     let weak = Rc::downgrade(state);
     page.watch_page_gone(move || {
         let Some(state) = weak.upgrade() else { return };

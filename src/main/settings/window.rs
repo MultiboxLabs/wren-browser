@@ -7,16 +7,16 @@ use std::rc::Rc;
 
 use wren::MainThread;
 
+use crate::analytics;
 use crate::app::{State, strings};
 use crate::ipc;
 use crate::pages::SETTINGS;
 use crate::platform::{self, Backdrop, PageWindow, WindowKind};
 use crate::shortcuts;
-use crate::windows;
 
 /// The Settings window, while it is open.
 pub fn current(state: &State) -> Option<Rc<PageWindow>> {
-    state.settings_window.borrow().clone()
+    state.settings.window.borrow().clone()
 }
 
 /// Brings the Settings window forward, or opens it, to show itself once its
@@ -46,7 +46,7 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
             let weak = weak.clone();
             mt.later(move |_| {
                 if let Some(state) = weak.upgrade() {
-                    state.settings_window.take();
+                    state.settings.window.take();
                     // Its page can no longer say it stopped.
                     shortcuts::set_recording(&state, mt, false);
                 }
@@ -68,6 +68,6 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
             ipc::send_accent_colour(&page);
         }
     });
-    windows::count_crashes(state, &page);
-    *state.settings_window.borrow_mut() = Some(page);
+    analytics::watch_page_crashes(state, &page);
+    *state.settings.window.borrow_mut() = Some(page);
 }

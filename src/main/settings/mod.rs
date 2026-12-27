@@ -8,21 +8,36 @@
 
 pub mod window;
 
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
-use wren::MainThread;
+use wren::{DefaultBrowserState, MainThread};
 
 use crate::analytics::{Event, Setting};
 use crate::app::State;
 use crate::db::{AddressBar, Settings, SettingsChange};
 use crate::ipc;
 use crate::menus;
+use crate::platform::PageWindow;
 use crate::profiles::filling::{self, Filler};
 use crate::tabs::archive;
 use crate::windows;
+
+/// What `settings/` keeps between calls: the singleton Settings window and
+/// the last default-browser state reported by the OS.
+#[derive(Default)]
+pub struct SettingsState {
+    pub(crate) window: RefCell<Option<Rc<PageWindow>>>,
+    pub(crate) default_browser: Cell<Option<DefaultBrowserState>>,
+}
+
+/// The last default-browser state reported by the OS, if known.
+pub fn default_browser(state: &State) -> Option<DefaultBrowserState> {
+    state.settings.default_browser.get()
+}
 
 /// Sets what `change` has, does what follows from each setting, tells
 /// every window, and gives every setting as it is now.
@@ -161,7 +176,7 @@ pub fn check_default_browser(state: &Rc<State>, mt: MainThread) {
         let (Some(state), Ok(default)) = (state.upgrade(), result) else {
             return;
         };
-        state.default_browser.set(Some(default));
+        state.settings.default_browser.set(Some(default));
         menus::set_default_browser_item(mt, Some(default));
         ipc::broadcast_default_browser(&state, default);
     });

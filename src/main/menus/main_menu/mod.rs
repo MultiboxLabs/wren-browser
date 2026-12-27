@@ -22,7 +22,9 @@ use wren::{
 use super::set_icon_menu;
 use crate::app::{State, strings};
 use crate::db::SpaceId;
+use crate::onboarding;
 use crate::platform;
+use crate::settings;
 use crate::shortcuts;
 use crate::spaces;
 pub(super) use front::front_menu;
@@ -81,15 +83,15 @@ pub const CLOSE_PEEK: &str = "close-peek";
 /// they are now; or onboarding's, while it is open. The app icon's menu
 /// follows onboarding too.
 pub fn update_main_menu(state: &State, mt: MainThread) {
-    let onboarding = state.onboarding.borrow().is_some();
+    let onboarding = onboarding::is_open(state);
     set_icon_menu(mt, onboarding);
     if onboarding {
-        return set_onboarding_menu(state, mt, state.default_browser.get());
+        return set_onboarding_menu(state, mt, settings::default_browser(state));
     }
     let front = front_menu(state);
     state.menu_front.set(front);
     let updates = state.updates.available();
-    let default = state.default_browser.get();
+    let default = settings::default_browser(state);
     set_main_menu(state, mt, &spaces::ordered(state), front, updates, default);
 }
 
@@ -98,7 +100,7 @@ pub fn update_main_menu(state: &State, mt: MainThread) {
 /// again: switching spaces, which a window on a profile never does, and
 /// the items for its tabs and spaces, which a dialog over it blocks.
 pub fn update_front_menu(state: &State, mt: MainThread) {
-    if state.onboarding.borrow().is_some() {
+    if onboarding::is_open(state) {
         return;
     }
     let front = front_menu(state);

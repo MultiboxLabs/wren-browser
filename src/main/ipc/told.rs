@@ -17,16 +17,17 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use wren::{Browser, BrowserTab, TabFields};
+use wren::{Browser, BrowserTab, Change, ChangeKind, TabFields};
 
 use crate::downloads;
 use crate::pages::icons::Icons;
+use crate::windows::BrowserWindow;
 
 /// What a window's page has been told.
 #[derive(Default)]
 pub struct Told {
     /// Of its tabs.
-    pub tabs: PageTabs,
+    pub(super) tabs: PageTabs,
     // The downloads it was told of last, the shelf's and the history; None
     // until it has been told any.
     downloads: RefCell<Option<Vec<downloads::Item>>>,
@@ -155,4 +156,32 @@ impl PageTabs {
         let kept: HashSet<i32> = browsers.iter().map(Browser::id).collect();
         self.orders.borrow_mut().retain(|id, _| kept.contains(id));
     }
+}
+
+/// Forgets cached tab state in `window` invalidated by `changes`, or belonging
+/// to tabs and Browsers that closed. Must run for each batch before any page is
+/// told of its tabs.
+pub fn forget_changed(window: &BrowserWindow, changes: &[Change]) {
+    let mut closed = false;
+    for change in changes {
+        let Some(browser) = &change.browser else {
+            continue;
+        };
+        if !window.has_browser(browser) {
+            continue;
+        }
+        if let Some(tab) = change.tab {
+            window.told.tabs.changed(tab, change.tab_fields);
+        }
+        closed |= change.kind == ChangeKind::Tabs;
+    }
+    if closed {
+        window.told.tabs.forget_closed(&window.browsers());
+    }
+}
+
+/// Whether `browser` now holds a tab that `window`'s page was not sent in the
+/// last full tab list.
+pub fn has_new_tab(window: &BrowserWindow, browser: &Browser) -> bool {
+    window.told.tabs.has_new_tab(browser)
 }

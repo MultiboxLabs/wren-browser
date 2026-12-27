@@ -12,7 +12,7 @@ use wren::{
     ShortcutEvent, WindowRequest,
 };
 
-use super::{State, commands};
+use super::{PageKind, State, commands, for_each_page_window};
 use crate::extensions::{self, components};
 use crate::import;
 use crate::ipc;
@@ -76,7 +76,7 @@ impl App for Wren {
     ) {
         match kind {
             BrowserType::Normal => windows::place_opened(&self.state, mt, opened, opener),
-            BrowserType::Devtools => self.state.devtools.opened(opened),
+            BrowserType::Devtools => self.state.windows.devtools.opened(opened),
             _ => windows::mini_wren::open_popup(&self.state, mt, opened, opener),
         }
     }
@@ -107,7 +107,7 @@ impl App for Wren {
         }
         // Before anything below tells a page of its tabs.
         for window in state.windows.all() {
-            windows::forget_changed(&window, changes);
+            ipc::forget_changed(&window, changes);
         }
         for change in changes {
             if change.kind == ChangeKind::ContextMenu
@@ -140,7 +140,7 @@ impl App for Wren {
                 // Undocked DevTools shows its active tab.
                 ChangeKind::Tabs | ChangeKind::Tab | ChangeKind::Split => {
                     tabs::changed(state, browser, change);
-                    state.devtools.tabs_changed(browser);
+                    state.windows.devtools.tabs_changed(browser);
                 }
                 _ => {}
             }
@@ -258,12 +258,10 @@ impl App for Wren {
     // space at a time. Each is still kept, to come back at the next launch.
     // A relaunch with an update ready installs it first (updates.rs).
     fn quit_committed(&self, mt: MainThread) {
-        for window in self.state.windows.all() {
-            window.page.hide();
-        }
-        if let Some(page) = settings::window::current(&self.state) {
-            page.hide();
-        }
+        for_each_page_window(&self.state, |kind, page| match kind {
+            PageKind::Browser | PageKind::MiniWren | PageKind::Settings => page.hide(),
+            PageKind::Onboarding => {}
+        });
         self.state.updates.quit_committed(mt);
     }
 
@@ -305,7 +303,7 @@ impl App for Wren {
         items::carry::forget_gone(&self.state);
         tabs::closes::forget_gone(&self.state);
         tabs::previews::forget(&self.state, &browser);
-        if self.state.devtools.closed(&browser) {
+        if self.state.windows.devtools.closed(&browser) {
             return;
         }
         windows::browser_closed(&self.state, mt, &browser);

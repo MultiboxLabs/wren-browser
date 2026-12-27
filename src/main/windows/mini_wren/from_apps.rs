@@ -84,12 +84,12 @@ pub(crate) fn take_key(state: &Rc<State>, mt: MainThread) {
     if shortcut.is_none() {
         eprintln!("Wren could not take New Mini Wren's key from other apps.");
     }
-    *state.mini_wrens.shortcut.borrow_mut() = shortcut;
+    *state.windows.mini_wrens.shortcut.borrow_mut() = shortcut;
 }
 
 /// Gives New Mini Wren's key back to the other apps, until `take_key`.
 pub(crate) fn release_key(state: &State) {
-    state.mini_wrens.shortcut.take();
+    state.windows.mini_wrens.shortcut.take();
 }
 
 /// Opens an empty Mini Wren, on the New Tab page, now or once the app
@@ -134,20 +134,20 @@ pub(in crate::windows) fn hold(
     mt: MainThread,
     held: impl IntoIterator<Item = HeldMiniWren>,
 ) {
-    state.mini_wrens.held.borrow_mut().extend(held);
+    state.windows.mini_wrens.held.borrow_mut().extend(held);
     windows::open_held(state, mt);
 }
 
 /// Opens each Mini Wren held.
 pub(in crate::windows) fn open_held(state: &Rc<State>, mt: MainThread) {
-    if state.mini_wrens.held.borrow().is_empty() {
+    if state.windows.mini_wrens.held.borrow().is_empty() {
         return;
     }
     let Some(place) = place_to_open(state) else {
         return;
     };
     // Each comes in front of the last, so the first is in front.
-    for held in state.mini_wrens.held.take().into_iter().rev() {
+    for held in state.windows.mini_wrens.held.take().into_iter().rev() {
         open(state, mt, held, place.clone());
     }
 }
@@ -210,7 +210,12 @@ fn open_on(
             };
             keep_page_size(&state, window);
             if let Some(app) = return_to {
-                state.mini_wrens.returns_to.borrow_mut().insert(window, app);
+                state
+                    .windows
+                    .mini_wrens
+                    .returns_to
+                    .borrow_mut()
+                    .insert(window, app);
             }
         }
         Err(error) => eprintln!("Wren could not open a Mini Wren: {error:?}"),
@@ -257,6 +262,7 @@ fn keep_page_size(state: &Rc<State>, id: WindowId) {
 /// as it closes.
 pub(in crate::windows) fn window_used(state: &State, id: WindowId) {
     state
+        .windows
         .mini_wrens
         .returns_to
         .borrow_mut()
@@ -266,7 +272,7 @@ pub(in crate::windows) fn window_used(state: &State, id: WindowId) {
 /// Mini Wren `id`'s page moved to a tab, where it goes on: its window
 /// closes without going back to its app.
 pub(super) fn moved_to_tab(state: &State, id: WindowId) {
-    state.mini_wrens.returns_to.borrow_mut().remove(&id);
+    state.windows.mini_wrens.returns_to.borrow_mut().remove(&id);
 }
 
 /// Mini Wren `window` is closing. It closes now, and then, if it keeps an
@@ -274,7 +280,12 @@ pub(super) fn moved_to_tab(state: &State, id: WindowId) {
 /// The app's windows would cover the window's closing animation if they
 /// came forward first.
 pub fn closed(state: &State, window: &BrowserWindow) {
-    let app = state.mini_wrens.returns_to.borrow_mut().remove(&window.id);
+    let app = state
+        .windows
+        .mini_wrens
+        .returns_to
+        .borrow_mut()
+        .remove(&window.id);
     let app = app.filter(|_| window.page.is_active());
     window.page.close();
     if let Some(app) = app

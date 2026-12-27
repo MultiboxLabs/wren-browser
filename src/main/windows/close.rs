@@ -65,7 +65,7 @@ pub fn close(state: &Rc<State>, mt: MainThread, id: WindowId) {
 /// or, with none of its own, the window, as Chrome's goes with its last
 /// tab.
 pub fn close_tab(state: &Rc<State>, mt: MainThread, window: &BrowserWindow) {
-    if window.has_new_tab_omnibox() {
+    if window.omnibox.is_new_tab() {
         return ipc::send_close_omnibox(window);
     }
     if window.left_space().is_some() {

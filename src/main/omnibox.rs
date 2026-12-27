@@ -5,6 +5,7 @@
 // where what is chosen opens, and which page has the keyboard after it. Its
 // calls and messages are ipc/omnibox.rs's.
 
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
@@ -16,6 +17,47 @@ use crate::app::State;
 use crate::ipc;
 use crate::tabs::{self, NewPlace};
 use crate::windows::{self, BrowserWindow, WindowId};
+
+/// Per-window omnibox state held by `BrowserWindow` and dropped with it.
+#[derive(Default)]
+pub struct WindowOmnibox {
+    // The page shows the omnibox for a new tab, which ⌘W closes.
+    new_tab: Cell<bool>,
+    // The Browser the page's omnibox asks for suggestions, from its query
+    // until it stops.
+    query: RefCell<Option<Browser>>,
+}
+
+impl WindowOmnibox {
+    /// Whether the page shows the omnibox for a new tab.
+    pub fn is_new_tab(&self) -> bool {
+        self.new_tab.get()
+    }
+
+    fn set_new_tab(&self, shown: bool) {
+        self.new_tab.set(shown);
+    }
+
+    fn set_query(&self, browser: Browser) {
+        *self.query.borrow_mut() = Some(browser);
+    }
+
+    fn take_query(&self) -> Option<Browser> {
+        self.query.borrow_mut().take()
+    }
+
+    fn asks(&self, browser: &Browser) -> bool {
+        self.query.borrow().as_ref() == Some(browser)
+    }
+
+    /// Clears the kept query if it belonged to `browser`, without calling
+    /// `stop_omnibox` (used when `browser` has already closed).
+    pub fn browser_closed(&self, browser: &Browser) {
+        if self.asks(browser) {
+            self.take_query();
+        }
+    }
+}
 
 /// What the omnibox is for: a new tab, as the New Tab command opens it, one in
 /// a row of its own, as the plus of a stack's strip does, or the active tab's
@@ -92,7 +134,7 @@ pub fn focus_location_bar(state: &State, browser: &Browser) {
     else {
         return;
     };
-    if window.active_tab(state).is_none() || window.has_new_tab_omnibox() {
+    if window.active_tab(state).is_none() || window.omnibox.is_new_tab() {
         return;
     }
     show(&window, Target::Current, false);
@@ -125,7 +167,7 @@ pub fn prepare(
 /// opens: ⌘W closes the one for a new tab rather than a tab.
 pub fn shown(state: &State, window: &BrowserWindow, target: Option<Target>) {
     let new_tab = matches!(target, Some(Target::NewTab | Target::NewRow));
-    window.set_new_tab_omnibox(new_tab);
+    window.omnibox.set_new_tab(new_tab);
     if target.is_some() {
         state.analytics.record(Event::OmniboxOpened { new_tab });
     }
@@ -144,7 +186,7 @@ pub fn ask(window: &BrowserWindow, browser: &Browser, query: &Query) -> Result<(
     browser
         .query_omnibox(&query.text, query.cursor, query.keyword.as_deref(), flags)
         .map_err(failed)?;
-    window.set_omnibox_query(browser.clone());
+    window.omnibox.set_query(browser.clone());
     Ok(())
 }
 
@@ -152,7 +194,7 @@ pub fn ask(window: &BrowserWindow, browser: &Browser, query: &Query) -> Result<(
 /// of it only for the omnibox's query: once it stops, Chromium's list is
 /// cleared, which is no news of the list the page shows as it closes.
 pub fn changed(state: &State, window: &BrowserWindow, browser: &Browser) {
-    if window.asks_omnibox(browser) {
+    if window.omnibox.asks(browser) {
         ipc::send_omnibox(state, window, browser);
     }
 }
@@ -284,7 +326,7 @@ pub fn closed(state: &State, window: &BrowserWindow, browser: &Browser) -> Resul
 /// the window is leaving that Browser for another space's, and the page
 /// closes its omnibox as it does.
 pub fn stop(window: &BrowserWindow) {
-    if let Some(browser) = window.take_omnibox_query() {
+    if let Some(browser) = window.omnibox.take_query() {
         let _ = browser.stop_omnibox();
     }
 }
@@ -309,7 +351,7 @@ fn give_page_keyboard(state: &State, window: &BrowserWindow, browser: &Browser) 
 // Stops the omnibox's query, which clears Chromium's suggestions; the page
 // hears nothing of it.
 fn stop_query(window: &BrowserWindow, browser: &Browser) -> Result<(), wren::Error> {
-    window.take_omnibox_query();
+    window.omnibox.take_query();
     browser.stop_omnibox()
 }
 

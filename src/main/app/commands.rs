@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use wren::{Browser, ChromiumCommand, MainThread, ShortcutAction, ShortcutAnswer, ShortcutEvent};
 
-use super::State;
+use super::{State, with_ui_devtools_page};
 use crate::ipc::{self, CanvasStep};
 use crate::menus;
 use crate::omnibox;
@@ -84,11 +84,9 @@ pub(crate) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     }
     // Onboarding's menu has nothing else of the app's but its page's
     // DevTools and Reload UI.
-    if let Some(onboarding) = onboarding::window(state) {
-        if id == menus::TOGGLE_UI_DEVTOOLS {
-            toggle_ui_devtools(&onboarding);
-        } else if id == menus::RELOAD_UI {
-            reload_ui(&onboarding);
+    if onboarding::is_open(state) {
+        if id == menus::TOGGLE_UI_DEVTOOLS || id == menus::RELOAD_UI {
+            run_ui_devtools_command(state, None, id);
         }
         return;
     }
@@ -123,18 +121,7 @@ pub(crate) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
     // The page of the key window, a Mini Wren's or the Settings window's
     // too.
     if id == menus::TOGGLE_UI_DEVTOOLS || id == menus::RELOAD_UI {
-        let settings = settings::window::current(state).filter(|page| page.is_active());
-        let window = key.or_else(|| windows.last_used(Kind::Tabbed));
-        let page = settings
-            .as_deref()
-            .or_else(|| window.as_ref().map(|window| &window.page));
-        if let Some(page) = page {
-            if id == menus::RELOAD_UI {
-                reload_ui(page);
-            } else {
-                toggle_ui_devtools(page);
-            }
-        }
+        run_ui_devtools_command(state, key.as_deref(), id);
         return;
     }
     // Every window's, a Mini Wren in front too.
@@ -278,6 +265,16 @@ fn canvas_step(id: &str) -> Option<(CanvasStep, isize)> {
         menus::WIDEN_PAGE => (CanvasStep::Width, 1),
         _ => return None,
     })
+}
+
+fn run_ui_devtools_command(state: &State, key: Option<&windows::BrowserWindow>, id: &str) {
+    with_ui_devtools_page(state, key, |page| {
+        if id == menus::RELOAD_UI {
+            reload_ui(page);
+        } else {
+            toggle_ui_devtools(page);
+        }
+    });
 }
 
 // Toggle UI DevTools: closes `page`'s DevTools if they are open, or
