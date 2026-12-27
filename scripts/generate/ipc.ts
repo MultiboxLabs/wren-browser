@@ -35,8 +35,9 @@ export type Contract = {
 };
 
 /**
- * The objects a page in a tab uses too, whose calls Wren Components relays
- * (src/renderer/ipc/tab-link.ts): each is made for the link that carries it.
+ * The objects a page in a tab uses too, which has no `wren`
+ * (src/renderer/ipc/tab-link.ts): beside the object every page has, each has
+ * a function that makes it for another link.
  */
 const LINKED = new Set(["migrate"]);
 
@@ -69,11 +70,16 @@ export function client({ types, entries }: Contract) {
         `/** \`${object}\`'s calls, made through \`link\`. */`,
         `export const ${object}Calls = (link: Link) => ({\n${methods("link")}\n});`,
         "",
-        `export type ${capitalised(object)}Calls = ReturnType<typeof ${object}Calls>;`
+        `export type ${capitalised(object)}Calls = ReturnType<typeof ${object}Calls>;`,
+        "",
+        `/** \`${object}\`'s calls, straight to the main process. */`,
+        `export const ${object} = ${object}Calls(appLink);`
       ].join("\n");
     });
   const linked = [...objects.keys()].some((object) => LINKED.has(object));
-  const source = [HEADER, ...(linked ? ['import type { Link } from "./link";'] : []), ...types, ...parts].join("\n\n");
+  const source = [HEADER, ...(linked ? ['import { appLink, type Link } from "./link";'] : []), ...types, ...parts].join(
+    "\n\n"
+  );
   // A comment of one line goes on one.
   return source.replace(/\/\*\*\n \* (.*)\n \*\//g, "/** $1 */") + "\n";
 }

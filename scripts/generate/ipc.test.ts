@@ -25,12 +25,13 @@ describe("the client", () => {
     );
   });
 
-  test("a page's own object uses `wren`, and one a page in a tab uses too takes its link", () => {
+  test("an object uses `wren`, and one a page in a tab uses too can be made for its link", () => {
     const text = client(contract([{ name: "find.end" }, { name: "migrate.run" }]));
     expect(text).toContain("export const find = {");
     expect(text).toContain("export const migrateCalls = (link: Link) => ({");
     expect(text).toContain('run: () => link.invoke<null>("migrate.run"');
-    expect(text).toContain('import type { Link } from "./link";');
+    expect(text).toContain("export const migrate = migrateCalls(appLink);");
+    expect(text).toContain('import { appLink, type Link } from "./link";');
     expect(client(contract([{ name: "find.end" }]))).not.toContain("Link");
   });
 

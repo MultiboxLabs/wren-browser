@@ -8,3 +8,9 @@ export type Link = {
 
 /** `wren` is there only in a web view the app gave messages. */
 export const hasApp = typeof wren !== "undefined";
+
+/** `wren`, straight to the main process. With no app, every call fails, and nothing is heard. */
+export const appLink: Link = {
+  invoke: (call, args) => (hasApp ? wren.invoke(call, args) : Promise.reject(new Error("There is no app."))),
+  on: (event, listener) => (hasApp ? wren.on(event, listener) : () => {})
+};

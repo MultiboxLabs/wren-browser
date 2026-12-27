@@ -13,7 +13,7 @@ import { detail, NAMES } from "@/components/migrate/thing-text";
 import { Loading } from "@/components/library/rows";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { onboardingMigrate } from "@/ipc";
+import { migrate as migrateIpc } from "@/ipc";
 import { Group, GroupRow } from "@/pages/onboarding/group";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
@@ -52,7 +52,7 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
                   {strings.import.things.tryAgain}
                 </Button>
               ) : (
-                <Button variant="raised" onClick={() => void onboardingMigrate.openAccessSettings()}>
+                <Button variant="raised" onClick={() => void migrateIpc.openAccessSettings()}>
                   {strings.import.things.openSettings}
                 </Button>
               )}

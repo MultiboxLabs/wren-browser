@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   type AccessNeeded,
   type Landing,
-  migrate,
   type MigrateCalls,
   type MigrateContext,
   type MigrateRun,
@@ -32,8 +31,8 @@ export type ThingSummary = { thing: Thing; count: number; pins?: number; locked?
 /** A survey's key: its source's and profile's IDs. */
 const surveyKey = (source: string, profile: string) => `${source}/${profile}`;
 
-/** The state, with the page's `calls`: wren://migrate's unless given others, which must not change. */
-export function useMigrate(calls: MigrateCalls = migrate) {
+/** The state, with the page's `calls`, which must not change: `migrate`, or `tabMigrate` in a tab. */
+export function useMigrate(calls: MigrateCalls) {
   const [context, setContext] = useState<MigrateContext>();
   const [sources, setSources] = useState<MigrateSource[]>();
   const [error, setError] = useState<string>();

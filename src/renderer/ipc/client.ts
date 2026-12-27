@@ -2,7 +2,7 @@
 // sends. Generated from the `contract!` of each file in src/main/ipc/ by
 // scripts/generate/ipc.ts: change it there, and run `bun run codegen:ipc`.
 
-import type { Link } from "./link";
+import { appLink, type Link } from "./link";
 
 /** Why some or all of a source's data could not be read yet. */
 export type AccessNeeded = "fullDiskAccess" | "browserOpen";
@@ -1804,6 +1804,9 @@ export const migrateCalls = (link: Link) => ({
 });
 
 export type MigrateCalls = ReturnType<typeof migrateCalls>;
+
+/** `migrate`'s calls, straight to the main process. */
+export const migrate = migrateCalls(appLink);
 
 export const omnibox = {
   /**

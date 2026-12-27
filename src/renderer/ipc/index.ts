@@ -6,5 +6,4 @@ export * from "./client";
 export * from "./follow";
 export * from "./icons";
 export * from "./link";
-export * from "./onboarding";
 export * from "./tab-link";

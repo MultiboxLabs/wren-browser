@@ -80,4 +80,4 @@ function relayed(): Link {
 }
 
 /** wren://migrate's calls, through Wren Components. */
-export const migrate = migrateCalls(relayed());
+export const tabMigrate = migrateCalls(relayed());

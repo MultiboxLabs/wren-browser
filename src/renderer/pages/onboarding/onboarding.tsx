@@ -15,7 +15,7 @@ import { SpaceBackground } from "@/components/space/space-background";
 import { DEFAULT_ICON } from "@/components/space/space-icon";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { onTitleBarContextMenu, WindowControls } from "@/components/window/window-controls";
-import { hasApp, onboarding, onboardingMigrate, type SpaceTheme } from "@/ipc";
+import { hasApp, migrate as migrateIpc, onboarding, type SpaceTheme } from "@/ipc";
 import { type MigrateState, useMigrate } from "@/state/migrate";
 import { NEW_SPACE, neutralSpace, personal, type Space } from "@/state/space";
 import { useShowWindow, useSystemScheme, useWindowTheme } from "@/state/window";
@@ -71,7 +71,7 @@ export function Onboarding() {
     adBlock: true,
     passwordManager: true
   });
-  const migrate = useMigrate(onboardingMigrate);
+  const migrate = useMigrate(migrateIpc);
   const step = stepsFor(choices)[at.index];
   const painted = paintedFor(step, choices);
   const scheme = useSystemScheme();
