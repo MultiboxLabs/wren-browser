@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   type AccessNeeded,
   type Landing,
-  type MigrateCalls,
+  type migrate,
   type MigrateContext,
   type MigrateRun,
   type MigrateSource,
@@ -32,7 +32,7 @@ export type ThingSummary = { thing: Thing; count: number; pins?: number; locked?
 const surveyKey = (source: string, profile: string) => `${source}/${profile}`;
 
 /** The state, with the page's `calls`, which must not change: `migrate` (WebView), or `relay.migrate` in a tab. */
-export function useMigrate(calls: MigrateCalls) {
+export function useMigrate(calls: typeof migrate) {
   const [context, setContext] = useState<MigrateContext>();
   const [sources, setSources] = useState<MigrateSource[]>();
   const [error, setError] = useState<string>();

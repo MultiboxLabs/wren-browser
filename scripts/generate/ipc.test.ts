@@ -21,46 +21,52 @@ describe("the client", () => {
       { name: "muted", type: "boolean" }
     ];
     expect(client(contract([{ name: "browser.setMuted", params }]))).toContain(
-      'setMuted: (id: number, muted: boolean) => wren.invoke<null>("browser.setMuted", { id, muted })'
+      'setMuted: (id: number, muted: boolean) => appLink.invoke<null>("browser.setMuted", { id, muted })'
     );
   });
 
   test("a message is heard by the name of its own with `on` before it, beside a call of that name", () => {
     const text = client(contract([{ name: "find.state" }, { kind: "event", name: "find.state", value: "Bar | null" }]));
-    expect(text).toContain('state: () => wren.invoke<null>("find.state", {  })');
+    expect(text).toContain('state: () => appLink.invoke<null>("find.state", {  })');
     expect(text).toContain(
-      'onState: (listener: (value: Bar | null) => void) => wren.on<Bar | null>("find.state", listener)'
+      'onState: (listener: (value: Bar | null) => void) => appLink.on<Bar | null>("find.state", listener)'
     );
   });
 
-  test("dual-transport contracts export both a factory and appLink object, while relay-only omits appLink", () => {
-    const bothText = client(contract([{ name: "find.end" }, { name: "migrate.run", transport: "both" }]));
-    expect(bothText).toContain("export const find = {");
-    expect(bothText).toContain("export const migrateCalls = (link: Link) => ({");
-    expect(bothText).toContain('run: () => link.invoke<null>("migrate.run"');
-    expect(bothText).toContain("export const migrate = migrateCalls(appLink);");
-    expect(bothText).toContain('import { appLink, type Link } from "./link";');
-
-    const relayOnly = client(contract([{ name: "history.list", transport: "relay" }]));
-    expect(relayOnly).toContain("export const historyCalls = (link: Link) => ({");
-    expect(relayOnly).not.toContain("export const history =");
-    expect(relayOnly).toContain('import type { Link } from "./link";');
-
-    expect(client(contract([{ name: "find.end" }]))).not.toContain("Link");
-  });
-
-  test("relayClient generates relay.ts containing only relayed and dual-transport objects", () => {
-    const text = relayClient(
+  test("client.ts emits plain WebView objects only and omits relay-only contracts", () => {
+    const text = client(
       contract([
         { name: "find.end", transport: "webview" },
         { name: "migrate.run", transport: "both" },
         { name: "history.list", transport: "relay" }
       ])
     );
-    expect(text).toContain('import { historyCalls, migrateCalls } from "./client";');
+    expect(text).toContain("export const find = {");
+    expect(text).toContain("export const migrate = {");
+    expect(text).not.toContain("migrateCalls");
+    expect(text).not.toContain("history");
+  });
+
+  test("relayClient generates self-contained relayed objects with only referenced types imported", () => {
+    const text = relayClient(
+      contract(
+        [
+          { name: "find.end", transport: "webview", value: "UnusedType" },
+          { name: "migrate.run", transport: "both", value: "MigrateRun" },
+          { name: "history.list", transport: "relay", params: [{ name: "query", type: "HistoryQuery" }] }
+        ],
+        [
+          "export type UnusedType = string;",
+          "export type MigrateRun = { id: number };",
+          "export type HistoryQuery = { text: string };"
+        ]
+      )
+    );
+    expect(text).toContain('import type { HistoryQuery, MigrateRun } from "./client";');
+    expect(text).not.toContain("UnusedType");
     expect(text).toContain('import { relayed } from "./tab-link";');
-    expect(text).toContain("history: historyCalls(link)");
-    expect(text).toContain("migrate: migrateCalls(link)");
+    expect(text).toContain('run: () => link.invoke<MigrateRun>("migrate.run"');
+    expect(text).toContain('list: (query: HistoryQuery) => link.invoke<null>("history.list"');
     expect(text).not.toContain("find");
   });
 

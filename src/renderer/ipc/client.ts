@@ -3,7 +3,7 @@
 // src/main/ipc/ by scripts/generate/ipc.ts: change it there, and run
 // `bun run codegen:ipc`.
 
-import { appLink, type Link } from "./link";
+import { appLink } from "./link";
 
 /** Why some or all of a source's data could not be read yet. */
 export type AccessNeeded = "fullDiskAccess" | "browserOpen";
@@ -1350,17 +1350,17 @@ export const adBlock = {
    * The profile's ad blocker, or null while it has none (it installs as the
    * profile first loads). A profile with no window is loaded to be asked.
    */
-  get: (profileId: string) => wren.invoke<AdBlock | null>("adBlock.get", { profileId }),
+  get: (profileId: string) => appLink.invoke<AdBlock | null>("adBlock.get", { profileId }),
   /**
    * Turns it on or off, and answers with it after. Fails while it can't be
    * changed.
    */
-  set: (profileId: string, enabled: boolean) => wren.invoke<AdBlock | null>("adBlock.set", { profileId, enabled }),
+  set: (profileId: string, enabled: boolean) => appLink.invoke<AdBlock | null>("adBlock.set", { profileId, enabled }),
   /**
    * A profile's ad blocker changed, here, in another window, or on
    * Chromium's extensions page.
    */
-  onChanged: (listener: (value: AdBlockChange) => void) => wren.on<AdBlockChange>("adBlock.changed", listener)
+  onChanged: (listener: (value: AdBlockChange) => void) => appLink.on<AdBlockChange>("adBlock.changed", listener)
 };
 
 export const analytics = {
@@ -1368,7 +1368,7 @@ export const analytics = {
    * Records an event only the page knows of. The app counts it with the
    * rest, and sends the counts if the user shares usage data.
    */
-  record: (event: PageEvent) => wren.invoke<null>("analytics.record", { event })
+  record: (event: PageEvent) => appLink.invoke<null>("analytics.record", { event })
 };
 
 export const anchors = {
@@ -1377,8 +1377,8 @@ export const anchors = {
    * bubbles hangs off now, so their buttons show as pressed while it is
    * open: "page-info", "extension:<id>".
    */
-  showing: () => wren.invoke<Array<string>>("anchors.showing", {}),
-  onShowing: (listener: (value: Array<string>) => void) => wren.on<Array<string>>("anchors.showing", listener)
+  showing: () => appLink.invoke<Array<string>>("anchors.showing", {}),
+  onShowing: (listener: (value: Array<string>) => void) => appLink.on<Array<string>>("anchors.showing", listener)
 };
 
 export const appWindow = {
@@ -1386,12 +1386,12 @@ export const appWindow = {
    * Shows the window, once the page has drawn what it shows. Until then it
    * is hidden; later calls do nothing.
    */
-  show: () => wren.invoke<null>("appWindow.show", {}),
+  show: () => appLink.invoke<null>("appWindow.show", {}),
   /**
    * What makes the window a Mini Wren; null for a browser window. It never
    * changes.
    */
-  miniWren: () => wren.invoke<WindowMiniWren | null>("appWindow.miniWren", {}),
+  miniWren: () => appLink.invoke<WindowMiniWren | null>("appWindow.miniWren", {}),
   /**
    * Moves a Mini Wren's page to a new tab of a window the user browses in,
    * in `space`, or with none, the space the app picks. A page of its own
@@ -1400,218 +1400,220 @@ export const appWindow = {
    * the Mini Wren closes. Fails for a window that is no Mini Wren, one on
    * the New Tab page, or a private page sent to another profile.
    */
-  openAsTab: (space: number | null) => wren.invoke<null>("appWindow.openAsTab", { space }),
+  openAsTab: (space: number | null) => appLink.invoke<null>("appWindow.openAsTab", { space }),
   /**
    * Whether the window is a Mini Wren on the New Tab page, drawn as the
    * omnibox alone, filling the window. The window has no buttons, and
    * closes as it goes out of use. False for a browser window.
    */
-  newTabPage: () => wren.invoke<boolean>("appWindow.newTabPage", {}),
-  onNewTabPage: (listener: (value: boolean) => void) => wren.on<boolean>("appWindow.newTabPage", listener),
+  newTabPage: () => appLink.invoke<boolean>("appWindow.newTabPage", {}),
+  onNewTabPage: (listener: (value: boolean) => void) => appLink.on<boolean>("appWindow.newTabPage", listener),
   /** Closes the window, as its close button does. */
-  close: () => wren.invoke<null>("appWindow.close", {}),
+  close: () => appLink.invoke<null>("appWindow.close", {}),
   /** Minimises the window. */
-  minimize: () => wren.invoke<null>("appWindow.minimize", {}),
+  minimize: () => appLink.invoke<null>("appWindow.minimize", {}),
   /** Maximises the window, or restores it if already maximised. */
-  maximize: () => wren.invoke<null>("appWindow.maximize", {}),
+  maximize: () => appLink.invoke<null>("appWindow.maximize", {}),
   /** Whether the window is maximised, which on macOS is zoomed. */
-  maximized: () => wren.invoke<boolean>("appWindow.maximized", {}),
-  onMaximized: (listener: (value: boolean) => void) => wren.on<boolean>("appWindow.maximized", listener),
+  maximized: () => appLink.invoke<boolean>("appWindow.maximized", {}),
+  onMaximized: (listener: (value: boolean) => void) => appLink.on<boolean>("appWindow.maximized", listener),
   /**
    * Positions Windows' layered HTMAXBUTTON overlay for Snap Layouts, or
    * hides it for null.
    */
-  setMaximizeButton: (rect: MaximizeButtonRect | null) => wren.invoke<null>("appWindow.setMaximizeButton", { rect }),
+  setMaximizeButton: (rect: MaximizeButtonRect | null) => appLink.invoke<null>("appWindow.setMaximizeButton", { rect }),
   /** Whether the pointer is over Windows' layered maximise button overlay. */
-  maximizeHovered: () => wren.invoke<boolean>("appWindow.maximizeHovered", {}),
-  onMaximizeHovered: (listener: (value: boolean) => void) => wren.on<boolean>("appWindow.maximizeHovered", listener),
+  maximizeHovered: () => appLink.invoke<boolean>("appWindow.maximizeHovered", {}),
+  onMaximizeHovered: (listener: (value: boolean) => void) => appLink.on<boolean>("appWindow.maximizeHovered", listener),
   /**
    * Shows the native Win32 window system menu at client coordinates, in
    * logical DIPs.
    */
-  showSystemMenu: (x: number, y: number) => wren.invoke<null>("appWindow.showSystemMenu", { x, y }),
+  showSystemMenu: (x: number, y: number) => appLink.invoke<null>("appWindow.showSystemMenu", { x, y }),
   /**
    * Where the pointer brings out the top bar that hides by itself, and
    * keeps it out, as `sidebar.setHoverRegions` does for the sidebar.
    * Answers whether it is over now; `onTopBarHovered` says when that
    * changes.
    */
-  setTopBarRegions: (regions: HoverRegions) => wren.invoke<boolean>("appWindow.setTopBarRegions", { regions }),
-  onTopBarHovered: (listener: (value: boolean) => void) => wren.on<boolean>("appWindow.topBarHovered", listener),
+  setTopBarRegions: (regions: HoverRegions) => appLink.invoke<boolean>("appWindow.setTopBarRegions", { regions }),
+  onTopBarHovered: (listener: (value: boolean) => void) => appLink.on<boolean>("appWindow.topBarHovered", listener),
   /**
    * Takes the keyboard from the tab that has it, for a field the user did
    * not press into.
    */
-  takeKeyboard: () => wren.invoke<null>("appWindow.takeKeyboard", {}),
+  takeKeyboard: () => appLink.invoke<null>("appWindow.takeKeyboard", {}),
   /** Gives the keyboard back to the active tab's page. */
-  giveBackKeyboard: () => wren.invoke<null>("appWindow.giveBackKeyboard", {}),
+  giveBackKeyboard: () => appLink.invoke<null>("appWindow.giveBackKeyboard", {}),
   /**
    * Whether the window is in use: main, or under a sheet or bubble of its
    * own.
    */
-  active: () => wren.invoke<boolean>("appWindow.active", {}),
-  onActive: (listener: (value: boolean) => void) => wren.on<boolean>("appWindow.active", listener),
+  active: () => appLink.invoke<boolean>("appWindow.active", {}),
+  onActive: (listener: (value: boolean) => void) => appLink.on<boolean>("appWindow.active", listener),
   /**
    * Whether one of Chromium's dialogs over the window, such as an
    * extension's install prompt, blocks it as Chrome blocks its window.
    */
-  blocked: () => wren.invoke<boolean>("appWindow.blocked", {}),
-  onBlocked: (listener: (value: boolean) => void) => wren.on<boolean>("appWindow.blocked", listener),
+  blocked: () => appLink.invoke<boolean>("appWindow.blocked", {}),
+  onBlocked: (listener: (value: boolean) => void) => appLink.on<boolean>("appWindow.blocked", listener),
   /**
    * Holds `lock` on the window's tabs, or lets it go. They ignore input
    * while any lock is held.
    */
-  lockTabInput: (lock: TabInputLock, held: boolean) => wren.invoke<null>("appWindow.lockTabInput", { lock, held }),
+  lockTabInput: (lock: TabInputLock, held: boolean) => appLink.invoke<null>("appWindow.lockTabInput", { lock, held }),
   /**
    * Whether the window's space has an active tab, as the app knows it now.
    * The tabs the page was told can be behind: a window opened for links
    * shows its Browser with only its placeholder, then opens them.
    */
-  hasActiveTab: () => wren.invoke<boolean>("appWindow.hasActiveTab", {}),
+  hasActiveTab: () => appLink.invoke<boolean>("appWindow.hasActiveTab", {}),
   /**
    * The space the window shows; null while it waits for its first Browser,
    * or shows a profile.
    */
-  space: () => wren.invoke<WindowSpace | null>("appWindow.space", {}),
-  onSpace: (listener: (value: WindowSpace | null) => void) => wren.on<WindowSpace | null>("appWindow.space", listener),
+  space: () => appLink.invoke<WindowSpace | null>("appWindow.space", {}),
+  onSpace: (listener: (value: WindowSpace | null) => void) =>
+    appLink.on<WindowSpace | null>("appWindow.space", listener),
   /**
    * The profile the window shows, which it never switches from; null for a
    * window of spaces.
    */
-  profile: () => wren.invoke<WindowProfile | null>("appWindow.profile", {}),
+  profile: () => appLink.invoke<WindowProfile | null>("appWindow.profile", {}),
   onProfile: (listener: (value: WindowProfile | null) => void) =>
-    wren.on<WindowProfile | null>("appWindow.profile", listener),
+    appLink.on<WindowProfile | null>("appWindow.profile", listener),
   /**
    * Brings a space forward: its tabs, or the space empty until one is
    * opened. Fails if the space is gone.
    */
-  showSpace: (space: number) => wren.invoke<null>("appWindow.showSpace", { space }),
+  showSpace: (space: number) => appLink.invoke<null>("appWindow.showSpace", { space }),
   /**
    * Puts the window on no space, for the user to make one. Fails for a
    * window not on a space.
    */
-  startNewSpace: () => wren.invoke<null>("appWindow.startNewSpace", {}),
+  startNewSpace: () => appLink.invoke<null>("appWindow.startNewSpace", {}),
   /**
    * Brings the window back to the space it left to make one, or the one
    * used last if that is gone.
    */
-  cancelNewSpace: () => wren.invoke<null>("appWindow.cancelNewSpace", {}),
+  cancelNewSpace: () => appLink.invoke<null>("appWindow.cancelNewSpace", {}),
   /**
    * The user chose a space from the main menu, for the page to bring
    * forward as a press would.
    */
-  onChooseSpace: (listener: (value: number) => void) => wren.on<number>("appWindow.chooseSpace", listener),
+  onChooseSpace: (listener: (value: number) => void) => appLink.on<number>("appWindow.chooseSpace", listener),
   /** Whether the window is full screen, or going to be. */
-  fullScreen: () => wren.invoke<boolean>("appWindow.fullScreen", {}),
-  onFullScreen: (listener: (value: boolean) => void) => wren.on<boolean>("appWindow.fullScreen", listener),
+  fullScreen: () => appLink.invoke<boolean>("appWindow.fullScreen", {}),
+  onFullScreen: (listener: (value: boolean) => void) => appLink.on<boolean>("appWindow.fullScreen", listener),
   /**
    * Draws the window itself dark or light, as the page's colours are: the
    * blur behind the page, and the window's buttons. What AppKit draws over
    * the window (menus, sheets) stays as the system is.
    */
-  setDark: (dark: boolean) => wren.invoke<null>("appWindow.setDark", { dark }),
+  setDark: (dark: boolean) => appLink.invoke<null>("appWindow.setDark", { dark }),
   /**
    * Puts the close, minimise and zoom buttons with the close button's top
    * left at `at`, in points, or hides them for null. A no-op on platforms
    * without movable native window buttons.
    */
-  setButtons: (at: [number, number] | null) => wren.invoke<null>("appWindow.setButtons", { at }),
+  setButtons: (at: [number, number] | null) => appLink.invoke<null>("appWindow.setButtons", { at }),
   /** The colour the user chose for the system's controls, as #rrggbb. */
-  accentColour: () => wren.invoke<string>("appWindow.accentColour", {}),
+  accentColour: () => appLink.invoke<string>("appWindow.accentColour", {}),
   /**
    * The user chose another; only a window whose part watches it hears this
    * (the Settings window's).
    */
-  onAccentColour: (listener: (value: string) => void) => wren.on<string>("appWindow.accentColour", listener)
+  onAccentColour: (listener: (value: string) => void) => appLink.on<string>("appWindow.accentColour", listener)
 };
 
 export const browser = {
   /** The address of the link under the pointer in a tab's page, or null. */
-  status: (id: number) => wren.invoke<string | null>("browser.status", { id }),
+  status: (id: number) => appLink.invoke<string | null>("browser.status", { id }),
   /**
    * Hears a tab's link under the pointer change; a tab its Browser does not
    * show has none.
    */
-  onStatus: (listener: (value: TabStatus) => void) => wren.on<TabStatus>("browser.status", listener),
+  onStatus: (listener: (value: TabStatus) => void) => appLink.on<TabStatus>("browser.status", listener),
   /** A tab on an address, at the top. */
-  open: (url: string) => wren.invoke<null>("browser.open", { url }),
+  open: (url: string) => appLink.invoke<null>("browser.open", { url }),
   /** Puts the active tab's address on the clipboard. */
-  copyLink: () => wren.invoke<null>("browser.copyLink", {}),
-  activate: (id: number) => wren.invoke<null>("browser.activate", { id }),
+  copyLink: () => appLink.invoke<null>("browser.copyLink", {}),
+  activate: (id: number) => appLink.invoke<null>("browser.activate", { id }),
   /**
    * The tab used last before tab `id`, of those shown as tabs, not a peek;
    * null if it is the only one.
    */
-  usedBefore: (id: number) => wren.invoke<number | null>("browser.usedBefore", { id }),
+  usedBefore: (id: number) => appLink.invoke<number | null>("browser.usedBefore", { id }),
   /**
    * A picture of the tab's page as the app has it now: the ID it is served
    * at (`previewUrl`), or null for none. One that may be out of date, or
    * none, is taken again, and `onPreviewChanged` says once it is.
    */
-  preview: (id: number) => wren.invoke<string | null>("browser.preview", { id }),
+  preview: (id: number) => appLink.invoke<string | null>("browser.preview", { id }),
   /** A new picture of a tab's page, taken as `preview` asked. */
   onPreviewChanged: (listener: (value: TabPreviewChanged) => void) =>
-    wren.on<TabPreviewChanged>("browser.previewChanged", listener),
+    appLink.on<TabPreviewChanged>("browser.previewChanged", listener),
   /**
    * Follows the colour along the top of the tab's page, or stops;
    * `onTopColour` says it, soon after and as it changes.
    */
-  followTopColour: (id: number, follow: boolean) => wren.invoke<null>("browser.followTopColour", { id, follow }),
-  onTopColour: (listener: (value: TabTopColour) => void) => wren.on<TabTopColour>("browser.topColour", listener),
-  close: (id: number) => wren.invoke<null>("browser.close", { id }),
+  followTopColour: (id: number, follow: boolean) => appLink.invoke<null>("browser.followTopColour", { id, follow }),
+  onTopColour: (listener: (value: TabTopColour) => void) => appLink.on<TabTopColour>("browser.topColour", listener),
+  close: (id: number) => appLink.invoke<null>("browser.close", { id }),
   /**
    * Closes the tab and the other of its split, if it is in one: its row,
    * which closes whole or not at all.
    */
-  closeRow: (id: number) => wren.invoke<null>("browser.closeRow", { id }),
+  closeRow: (id: number) => appLink.invoke<null>("browser.closeRow", { id }),
   /**
    * Closes the list's tabs but the active one, or the active one when it is
    * the only one; the pins stay.
    */
-  clear: () => wren.invoke<null>("browser.clear", {}),
-  setMuted: (id: number, muted: boolean) => wren.invoke<null>("browser.setMuted", { id, muted }),
+  clear: () => appLink.invoke<null>("browser.clear", {}),
+  setMuted: (id: number, muted: boolean) => appLink.invoke<null>("browser.setMuted", { id, muted }),
   /**
    * Back, forward, reload and stop act on the active tab. Back with nothing
    * to go back to closes the tab and returns to the tab that opened it.
    */
-  back: () => wren.invoke<null>("browser.back", {}),
-  forward: () => wren.invoke<null>("browser.forward", {}),
+  back: () => appLink.invoke<null>("browser.back", {}),
+  forward: () => appLink.invoke<null>("browser.forward", {}),
   /**
    * The pages back or forward from the one tab `id` is on, the nearest
    * first.
    */
-  history: (id: number, way: Way) => wren.invoke<Array<HistoryPage>>("browser.history", { id, way }),
+  history: (id: number, way: Way) => appLink.invoke<Array<HistoryPage>>("browser.history", { id, way }),
   /**
    * Goes to an entry of tab `id`'s history, or opens it as `openIn` says. A
    * Mini Wren always goes there itself.
    */
-  goTo: (id: number, entry: string, openIn: OpenIn) => wren.invoke<null>("browser.goTo", { id, entry, openIn }),
-  reload: () => wren.invoke<null>("browser.reload", {}),
-  stop: () => wren.invoke<null>("browser.stop", {})
+  goTo: (id: number, entry: string, openIn: OpenIn) => appLink.invoke<null>("browser.goTo", { id, entry, openIn }),
+  reload: () => appLink.invoke<null>("browser.reload", {}),
+  stop: () => appLink.invoke<null>("browser.stop", {})
 };
 
 export const canvas = {
   /** The main menu asks for a step. */
-  onStep: (listener: (value: CanvasStep) => void) => wren.on<CanvasStep>("canvas.step", listener),
+  onStep: (listener: (value: CanvasStep) => void) => appLink.on<CanvasStep>("canvas.step", listener),
   /**
    * How wide a tab's page is, as a share of the canvas's room, which the
    * app keeps with its row.
    */
-  setWidth: (tab: number, width: number) => wren.invoke<null>("canvas.setWidth", { tab, width }),
+  setWidth: (tab: number, width: number) => appLink.invoke<null>("canvas.setWidth", { tab, width }),
   /** Moves a tab among the rows, its split with it. */
-  move: (tab: number, to: TabMove) => wren.invoke<null>("canvas.move", { tab, to })
+  move: (tab: number, to: TabMove) => appLink.invoke<null>("canvas.move", { tab, to })
 };
 
 export const defaultBrowser = {
   /** Whether Wren is the default browser now. */
-  get: () => wren.invoke<DefaultBrowser>("defaultBrowser.get", {}),
+  get: () => appLink.invoke<DefaultBrowser>("defaultBrowser.get", {}),
   /**
    * Asks the user, through macOS's own prompt, and answers once it goes
    * with what they chose. Every page hears of the change after.
    */
-  set: () => wren.invoke<DefaultBrowser>("defaultBrowser.set", {}),
+  set: () => appLink.invoke<DefaultBrowser>("defaultBrowser.set", {}),
   /** It changed: here, in another window, or in System Settings. */
-  onChanged: (listener: (value: DefaultBrowser) => void) => wren.on<DefaultBrowser>("defaultBrowser.changed", listener)
+  onChanged: (listener: (value: DefaultBrowser) => void) =>
+    appLink.on<DefaultBrowser>("defaultBrowser.changed", listener)
 };
 
 export const downloads = {
@@ -1620,75 +1622,75 @@ export const downloads = {
    * most 30): on the record every open profile's, off it its own; each
    * profile's in progress first, then paused, then the rest, newest first.
    */
-  list: () => wren.invoke<Array<Download>>("downloads.list", {}),
-  onList: (listener: (value: Array<Download>) => void) => wren.on<Array<Download>>("downloads.list", listener),
+  list: () => appLink.invoke<Array<Download>>("downloads.list", {}),
+  onList: (listener: (value: Array<Download>) => void) => appLink.on<Array<Download>>("downloads.list", listener),
   /**
    * The downloads the Library lists: the same profiles' whole history, as
    * chrome://downloads has it, each profile's newest first.
    */
-  history: () => wren.invoke<Array<Download>>("downloads.history", {}),
-  onHistory: (listener: (value: Array<Download>) => void) => wren.on<Array<Download>>("downloads.history", listener),
+  history: () => appLink.invoke<Array<Download>>("downloads.history", {}),
+  onHistory: (listener: (value: Array<Download>) => void) => appLink.on<Array<Download>>("downloads.history", listener),
   /**
    * Hears downloads of the history whose progress or state changed, each
    * whole, while the history's list stays as it was.
    */
   onHistoryChanged: (listener: (value: Array<Download>) => void) =>
-    wren.on<Array<Download>>("downloads.historyChanged", listener),
+    appLink.on<Array<Download>>("downloads.historyChanged", listener),
   /** Null while no download runs. */
-  indicator: () => wren.invoke<DownloadIndicator | null>("downloads.indicator", {}),
+  indicator: () => appLink.invoke<DownloadIndicator | null>("downloads.indicator", {}),
   onIndicator: (listener: (value: DownloadIndicator | null) => void) =>
-    wren.on<DownloadIndicator | null>("downloads.indicator", listener),
+    appLink.on<DownloadIndicator | null>("downloads.indicator", listener),
   /**
    * Each download that starts in the window the user is in, after the list
    * that has it.
    */
-  onStarted: (listener: (value: DownloadStarted) => void) => wren.on<DownloadStarted>("downloads.started", listener),
+  onStarted: (listener: (value: DownloadStarted) => void) => appLink.on<DownloadStarted>("downloads.started", listener),
   /**
    * The ID its thumbnail is served by (`iconUrl`): its file's once done,
    * else its type's icon; null for none. The page asks again as the
    * download ends.
    */
-  thumbnail: (id: string) => wren.invoke<string | null>("downloads.thumbnail", { id }),
+  thumbnail: (id: string) => appLink.invoke<string | null>("downloads.thumbnail", { id }),
   /** One of the download's `actions`. */
-  perform: (id: string, action: DownloadAction) => wren.invoke<null>("downloads.perform", { id, action }),
+  perform: (id: string, action: DownloadAction) => appLink.invoke<null>("downloads.perform", { id, action }),
   /**
    * Drags the download's file out of the page, to any app that takes files,
    * while the pointer is pressed; answers once the drag is over.
    */
-  drag: (id: string) => wren.invoke<null>("downloads.drag", { id }),
+  drag: (id: string) => appLink.invoke<null>("downloads.drag", { id }),
   /**
    * Shows the download's context menu at a point in the page; the app does
    * what is chosen, then answers with its ID.
    */
-  menu: (id: string, x: number, y: number) => wren.invoke<string | null>("downloads.menu", { id, x, y }),
+  menu: (id: string, x: number, y: number) => appLink.invoke<string | null>("downloads.menu", { id, x, y }),
   /**
    * All downloads are done, and the shelf shows them for a few seconds, as
    * Chrome's bubble does; answer `shelfDone` as it goes.
    */
-  onShowShelf: (listener: (value: null) => void) => wren.on<null>("downloads.showShelf", listener),
+  onShowShelf: (listener: (value: null) => void) => appLink.on<null>("downloads.showShelf", listener),
   /** The shelf `onShowShelf` showed has gone. */
-  shelfDone: () => wren.invoke<null>("downloads.shelfDone", {}),
+  shelfDone: () => appLink.invoke<null>("downloads.shelfDone", {}),
   /**
    * Opens the Library at the downloads, at the one with this ID if one is
    * named.
    */
-  onReveal: (listener: (value: string | null) => void) => wren.on<string | null>("downloads.reveal", listener)
+  onReveal: (listener: (value: string | null) => void) => appLink.on<string | null>("downloads.reveal", listener)
 };
 
 export const extensions = {
   /** The Browser's extensions with an action, in their order. */
-  actions: () => wren.invoke<Array<ExtensionAction>>("extensions.actions", {}),
+  actions: () => appLink.invoke<Array<ExtensionAction>>("extensions.actions", {}),
   onActions: (listener: (value: Array<ExtensionAction>) => void) =>
-    wren.on<Array<ExtensionAction>>("extensions.actions", listener),
+    appLink.on<Array<ExtensionAction>>("extensions.actions", listener),
   /** As a click on its button: its popup opens below its anchor. */
-  click: (id: string) => wren.invoke<null>("extensions.click", { id }),
+  click: (id: string) => appLink.invoke<null>("extensions.click", { id }),
   /** Pins it to the address field, or unpins it; `onActions` says so. */
-  setPinned: (id: string, pinned: boolean) => wren.invoke<null>("extensions.setPinned", { id, pinned }),
+  setPinned: (id: string, pinned: boolean) => appLink.invoke<null>("extensions.setPinned", { id, pinned }),
   /**
    * Chromium's menu for it (pin, options, site access, remove), at its
    * anchor.
    */
-  menu: (id: string) => wren.invoke<null>("extensions.menu", { id })
+  menu: (id: string) => appLink.invoke<null>("extensions.menu", { id })
 };
 
 export const find = {
@@ -1696,33 +1698,33 @@ export const find = {
    * The find open in the active tab, or null while none is. Chromium
    * decides when one opens, and when it ends.
    */
-  state: () => wren.invoke<FindBar | null>("find.state", {}),
+  state: () => appLink.invoke<FindBar | null>("find.state", {}),
   /** The find opened, ended, or changed: its string, or its matches. */
-  onState: (listener: (value: FindBar | null) => void) => wren.on<FindBar | null>("find.state", listener),
+  onState: (listener: (value: FindBar | null) => void) => appLink.on<FindBar | null>("find.state", listener),
   /**
    * A find opened (⌘F, Find Next), or was asked for again while open.
    * Heard before `onState` has the bar.
    */
-  onShow: (listener: (value: FindShown) => void) => wren.on<FindShown>("find.show", listener),
+  onShow: (listener: (value: FindShown) => void) => appLink.on<FindShown>("find.show", listener),
   /**
    * As typing in Chrome's bar: its matches are counted and highlighted, and
    * the first after the current one becomes current. "" clears them.
    */
-  set: (text: string) => wren.invoke<null>("find.set", { text }),
+  set: (text: string) => appLink.invoke<null>("find.set", { text }),
   /** To the next match or the previous one, wrapping at the ends. */
-  step: (backwards: boolean) => wren.invoke<null>("find.step", { backwards }),
+  step: (backwards: boolean) => appLink.invoke<null>("find.step", { backwards }),
   /**
    * Ends the find, the current match left selected, and gives the active
    * tab's page the keyboard back. `activate` clicks the match, a link, as
    * Control-Return does.
    */
-  end: (activate: boolean) => wren.invoke<null>("find.end", { activate })
+  end: (activate: boolean) => appLink.invoke<null>("find.end", { activate })
 };
 
 export const groups = {
   /** Collapses an open group, or opens a collapsed one. */
-  toggle: (id: string) => wren.invoke<null>("groups.toggle", { id }),
-  rename: (id: string, title: string) => wren.invoke<null>("groups.rename", { id, title })
+  toggle: (id: string) => appLink.invoke<null>("groups.toggle", { id }),
+  rename: (id: string, title: string) => appLink.invoke<null>("groups.rename", { id, title })
 };
 
 export const items = {
@@ -1739,32 +1741,32 @@ export const items = {
    * alone, of the list or kept, onto another tab. Where one of several may
    * not go, none go.
    */
-  move: (items: Array<MovingRef>, to: Destination) => wren.invoke<null>("items.move", { items, to }),
+  move: (items: Array<MovingRef>, to: Destination) => appLink.invoke<null>("items.move", { items, to }),
   /**
    * A drag of the sidebar's items ended, wherever it was dropped: the app
    * renews the tokens it carried.
    */
-  dragEnded: (tokens: Array<string>) => wren.invoke<null>("items.dragEnded", { tokens }),
+  dragEnded: (tokens: Array<string>) => appLink.invoke<null>("items.dragEnded", { tokens }),
   /**
    * Puts a web or file address dropped on the sidebar at a place: a tab on
    * it in the list, shown, or an unopened pin among the pins or favourites.
    */
-  add: (url: string, to: Destination) => wren.invoke<null>("items.add", { url, to }),
+  add: (url: string, to: Destination) => appLink.invoke<null>("items.add", { url, to }),
   /** Shows an item's context menu at a point in the page. */
-  menu: (of: ItemMenuOf, x: number, y: number) => wren.invoke<MenuChoice>("items.menu", { of, x, y })
+  menu: (of: ItemMenuOf, x: number, y: number) => appLink.invoke<MenuChoice>("items.menu", { of, x, y })
 };
 
 export const media = {
   /** What every tab of the window plays or has paused, on screen or not. */
-  state: () => wren.invoke<Array<TabMedia>>("media.state", {}),
+  state: () => appLink.invoke<Array<TabMedia>>("media.state", {}),
   /** What they play changed: the whole list again. */
-  onState: (listener: (value: Array<TabMedia>) => void) => wren.on<Array<TabMedia>>("media.state", listener),
+  onState: (listener: (value: Array<TabMedia>) => void) => appLink.on<Array<TabMedia>>("media.state", listener),
   /** Asks for one of the media's `actions`; `onState` says what came of it. */
-  control: (tab: number, action: MediaAction) => wren.invoke<null>("media.control", { tab, action }),
+  control: (tab: number, action: MediaAction) => appLink.invoke<null>("media.control", { tab, action }),
   /** Seeks to `to`, in whole milliseconds from the start. */
-  seek: (tab: number, to: number) => wren.invoke<null>("media.seek", { tab, to }),
+  seek: (tab: number, to: number) => appLink.invoke<null>("media.seek", { tab, to }),
   /** Shows the tab, switching to its space if it is in another. */
-  show: (tab: number) => wren.invoke<null>("media.show", { tab })
+  show: (tab: number) => appLink.invoke<null>("media.show", { tab })
 };
 
 export const menu = {
@@ -1772,91 +1774,86 @@ export const menu = {
    * The main menu's Toggle Sidebar (⌘S), which has the key while a tab has
    * the keyboard too.
    */
-  onToggleSidebar: (listener: (value: null) => void) => wren.on<null>("menu.toggleSidebar", listener),
+  onToggleSidebar: (listener: (value: null) => void) => appLink.on<null>("menu.toggleSidebar", listener),
   /**
    * The main menu, as a popup at a point in the page, where there is no
    * menu bar. Answers once it closes.
    */
-  showMainMenu: (x: number, y: number) => wren.invoke<null>("menu.showMainMenu", { x, y })
+  showMainMenu: (x: number, y: number) => appLink.invoke<null>("menu.showMainMenu", { x, y })
 };
 
-/** `migrate`'s calls, made through `link`. */
-export const migrateCalls = (link: Link) => ({
+export const migrate = {
   /** Where the page is. */
-  context: () => link.invoke<MigrateContext>("migrate.context", {}),
+  context: () => appLink.invoke<MigrateContext>("migrate.context", {}),
   /**
    * The browsers installed that have a real profile, or whose profiles
    * macOS keeps from Wren, by name.
    */
-  sources: () => link.invoke<Array<MigrateSource>>("migrate.sources", {}),
+  sources: () => appLink.invoke<Array<MigrateSource>>("migrate.sources", {}),
   /** What one of a source's profiles has. */
-  survey: (source: string, profile: string) => link.invoke<Survey>("migrate.survey", { source, profile }),
+  survey: (source: string, profile: string) => appLink.invoke<Survey>("migrate.survey", { source, profile }),
   /** Starts bringing it over; it fails while another run is going. */
-  start: (plan: MigratePlan) => link.invoke<MigrateRun>("migrate.start", { plan }),
+  start: (plan: MigratePlan) => appLink.invoke<MigrateRun>("migrate.start", { plan }),
   /** The run going or last finished, if there is one. */
-  run: () => link.invoke<MigrateRun | null>("migrate.run", {}),
+  run: () => appLink.invoke<MigrateRun | null>("migrate.run", {}),
   /** The run moved on. */
-  onProgress: (listener: (value: MigrateRun) => void) => link.on<MigrateRun>("migrate.progress", listener),
+  onProgress: (listener: (value: MigrateRun) => void) => appLink.on<MigrateRun>("migrate.progress", listener),
   /**
    * Opens the system's settings where the user lets Wren read what macOS
    * keeps from it.
    */
-  openAccessSettings: () => link.invoke<null>("migrate.openAccessSettings", {})
-});
-
-export type MigrateCalls = ReturnType<typeof migrateCalls>;
-
-/** `migrate`'s calls, straight to the main process. */
-export const migrate = migrateCalls(appLink);
+  openAccessSettings: () => appLink.invoke<null>("migrate.openAccessSettings", {})
+};
 
 export const omnibox = {
   /**
    * The active tab's address to edit, or "" on a page with none to show (the
    * New Tab page).
    */
-  location: () => wren.invoke<string>("omnibox.location", {}),
+  location: () => appLink.invoke<string>("omnibox.location", {}),
   /**
    * Asks for suggestions, answered with those Chromium has at once (null
    * without a Browser); `onSuggestions` brings the rest.
    */
-  query: (query: OmniboxQuery) => wren.invoke<Suggestions | null>("omnibox.query", { query }),
+  query: (query: OmniboxQuery) => appLink.invoke<Suggestions | null>("omnibox.query", { query }),
   /**
    * More of Chromium's suggestions for the query, or an icon of one.
    * Nothing is heard once the omnibox stops.
    */
-  onSuggestions: (listener: (value: Suggestions) => void) => wren.on<Suggestions>("omnibox.suggestions", listener),
+  onSuggestions: (listener: (value: Suggestions) => void) => appLink.on<Suggestions>("omnibox.suggestions", listener),
   /**
    * Opens a suggestion as Chrome does, so history and search engines learn
    * from it, and ends the query.
    */
   open: (result: string, index: number, disposition: OpenDisposition) =>
-    wren.invoke<null>("omnibox.open", { result, index, disposition }),
+    appLink.invoke<null>("omnibox.open", { result, index, disposition }),
   /**
    * Opens a bang's address, ending the query as `open` does, unless it opens
    * behind the active tab.
    */
-  navigate: (url: string, disposition: BangDisposition) => wren.invoke<null>("omnibox.navigate", { url, disposition }),
+  navigate: (url: string, disposition: BangDisposition) =>
+    appLink.invoke<null>("omnibox.navigate", { url, disposition }),
   /**
    * Removes a suggestion from history or a search engine's record, as
    * Chrome's X does; `onSuggestions` brings the list without it.
    */
-  delete: (result: string, index: number) => wren.invoke<null>("omnibox.delete", { result, index }),
+  delete: (result: string, index: number) => appLink.invoke<null>("omnibox.delete", { result, index }),
   /** Ends the query, and gives the active tab's page the keyboard back. */
-  close: () => wren.invoke<null>("omnibox.close", {}),
+  close: () => appLink.invoke<null>("omnibox.close", {}),
   /**
    * Makes sure the window's space has a Browser to ask, making it one with
    * no tab yet; settled once it has.
    */
-  prepare: () => wren.invoke<null>("omnibox.prepare", {}),
+  prepare: () => appLink.invoke<null>("omnibox.prepare", {}),
   /**
    * Which omnibox the page shows, if one: ⌘W closes the one for a new tab
    * rather than a tab.
    */
-  shown: (target: OmniboxTarget | null) => wren.invoke<null>("omnibox.shown", { target }),
+  shown: (target: OmniboxTarget | null) => appLink.invoke<null>("omnibox.shown", { target }),
   /** The app closes the omnibox: ⌘W with the one for a new tab open. */
-  onHide: (listener: (value: null) => void) => wren.on<null>("omnibox.hide", listener),
+  onHide: (listener: (value: null) => void) => appLink.on<null>("omnibox.hide", listener),
   /** The omnibox for `target`, asked for from the main menu. */
-  onShow: (listener: (value: OmniboxShow) => void) => wren.on<OmniboxShow>("omnibox.show", listener)
+  onShow: (listener: (value: OmniboxShow) => void) => appLink.on<OmniboxShow>("omnibox.show", listener)
 };
 
 export const onboarding = {
@@ -1864,108 +1861,108 @@ export const onboarding = {
    * The user is done, with what they chose: the window closes, and the app
    * starts.
    */
-  finish: (choices: OnboardingChoices) => wren.invoke<null>("onboarding.finish", { choices })
+  finish: (choices: OnboardingChoices) => appLink.invoke<null>("onboarding.finish", { choices })
 };
 
 export const peeks = {
   /** Closes the peek, and shows the tab behind it again. */
-  close: (tab: number) => wren.invoke<null>("peeks.close", { tab }),
+  close: (tab: number) => appLink.invoke<null>("peeks.close", { tab }),
   /** Makes the peek a tab of the list, at its top. */
-  expand: (tab: number) => wren.invoke<null>("peeks.expand", { tab }),
+  expand: (tab: number) => appLink.invoke<null>("peeks.expand", { tab }),
   /**
    * Makes the peek and the tab behind it a split in the list, the peek on
    * the right.
    */
-  split: (tab: number) => wren.invoke<null>("peeks.split", { tab }),
+  split: (tab: number) => appLink.invoke<null>("peeks.split", { tab }),
   /** The main menu's Open as Tab asks this peek to expand. */
-  onExpandAsked: (listener: (value: number) => void) => wren.on<number>("peeks.expandAsked", listener)
+  onExpandAsked: (listener: (value: number) => void) => appLink.on<number>("peeks.expandAsked", listener)
 };
 
 export const perf = {
   /** The run's settings; null outside one. */
-  config: () => wren.invoke<RunData | null>("perf.config", {}),
+  config: () => appLink.invoke<RunData | null>("perf.config", {}),
   /** Adds a line to the run's output. */
-  report: (entry: RunData) => wren.invoke<null>("perf.report", { entry }),
+  report: (entry: RunData) => appLink.invoke<null>("perf.report", { entry }),
   /**
    * Puts the window at `frame`. Only in a run, and the Settings window's
    * page calls it too.
    */
-  place: (frame: ScreenFrame) => wren.invoke<null>("perf.place", { frame }),
+  place: (frame: ScreenFrame) => appLink.invoke<null>("perf.place", { frame }),
   /** Answers at once, to time the channel by. */
-  ping: () => wren.invoke<null>("perf.ping", {}),
+  ping: () => appLink.invoke<null>("perf.ping", {}),
   /**
    * What the page has been sent since the last call, which starts the
    * counts again.
    */
-  counts: () => wren.invoke<PerfCounts>("perf.counts", {}),
+  counts: () => appLink.invoke<PerfCounts>("perf.counts", {}),
   /**
    * Puts tabs of the window's list in a new group, as the tab's menu does,
    * which no drag can. Only in a run.
    */
-  group: (tabs: Array<number>) => wren.invoke<null>("perf.group", { tabs }),
+  group: (tabs: Array<number>) => appLink.invoke<null>("perf.group", { tabs }),
   /**
    * What an item's menu holds, without showing it: its items' labels, with
    * " | " for each line between them, a disabled one in brackets, and a
    * submenu's label followed by ">". Only in a run.
    */
-  menu: (of: ItemMenuOf) => wren.invoke<string>("perf.menu", { of }),
+  menu: (of: ItemMenuOf) => appLink.invoke<string>("perf.menu", { of }),
   /**
    * Does what the item of a label would, chosen from an item's menu
    * (`items.menu`). Fails for a label the menu has not, or has disabled.
    * Only in a run.
    */
-  choose: (of: ItemMenuOf, label: string) => wren.invoke<MenuChoice>("perf.choose", { of, label }),
+  choose: (of: ItemMenuOf, label: string) => appLink.invoke<MenuChoice>("perf.choose", { of, label }),
   /**
    * Reopens what the window's space closed last, as Reopen Closed Tab does,
    * which no call of the page's does. Only in a run.
    */
-  reopenClosedTab: () => wren.invoke<null>("perf.reopenClosedTab", {}),
+  reopenClosedTab: () => appLink.invoke<null>("perf.reopenClosedTab", {}),
   /**
    * Moves the tab in front one place up (-1) or down (1), as Move Tab Up and
    * Move Tab Down do, which no call of the page's does. Only in a run.
    */
-  moveTab: (by: number) => wren.invoke<null>("perf.moveTab", { by }),
+  moveTab: (by: number) => appLink.invoke<null>("perf.moveTab", { by }),
   /**
    * The addresses of the window's tabs that are closing for a pin that has
    * gone, which no sidebar draws until they have. Only in a run.
    */
-  leaving: () => wren.invoke<Array<string>>("perf.leaving", {}),
+  leaving: () => appLink.invoke<Array<string>>("perf.leaving", {}),
   /**
    * Tells the page the pointer is over the sidebar or the window's left
    * edge, or not, as the app does as it moves. Only in a run.
    */
-  hover: (over: boolean) => wren.invoke<null>("perf.hover", { over }),
+  hover: (over: boolean) => appLink.invoke<null>("perf.hover", { over }),
   /**
    * Opens Chromium's find bar on the active tab, as Edit ▸ Find (⌘F) does.
    * Only in a run.
    */
-  openFind: () => wren.invoke<null>("perf.openFind", {}),
+  openFind: () => appLink.invoke<null>("perf.openFind", {}),
   /**
    * Opens `url` in a peek in front of tab `behind`, as Development's Open
    * Peek Tab does. Only in a run.
    */
-  openPeek: (behind: number, url: string) => wren.invoke<null>("perf.openPeek", { behind, url }),
+  openPeek: (behind: number, url: string) => appLink.invoke<null>("perf.openPeek", { behind, url }),
   /**
    * Opens the tab switcher or moves it on, as ⌃Tab does with Control held.
    * Only in a run.
    */
-  stepTabSwitcher: () => wren.invoke<null>("perf.stepTabSwitcher", {}),
+  stepTabSwitcher: () => appLink.invoke<null>("perf.stepTabSwitcher", {}),
   /** Ends the run: the app quits. */
-  done: () => wren.invoke<null>("perf.done", {})
+  done: () => appLink.invoke<null>("perf.done", {})
 };
 
 export const permission = {
   /** Null while no request is open. */
-  state: () => wren.invoke<PermissionPrompt | null>("permission.state", {}),
+  state: () => appLink.invoke<PermissionPrompt | null>("permission.state", {}),
   onState: (listener: (value: PermissionPrompt | null) => void) =>
-    wren.on<PermissionPrompt | null>("permission.state", listener),
+    appLink.on<PermissionPrompt | null>("permission.state", listener),
   /**
    * Answers the request, which closes; `onState` follows. An Allow too soon
    * after it opened fails, and it stays, as Chrome ignores such a click.
    */
-  answer: (id: number, answer: PermissionAnswer) => wren.invoke<null>("permission.answer", { id, answer }),
+  answer: (id: number, answer: PermissionAnswer) => appLink.invoke<null>("permission.answer", { id, answer }),
   /** A quiet request's full prompt, which comes as a new request. */
-  showFull: (id: number) => wren.invoke<null>("permission.showFull", { id })
+  showFull: (id: number) => appLink.invoke<null>("permission.showFull", { id })
 };
 
 export const pins = {
@@ -1973,70 +1970,70 @@ export const pins = {
    * A space's favourites and pins; null for the favourites of the profile a
    * window on one shows.
    */
-  list: (space: number | null) => wren.invoke<Pins>("pins.list", { space }),
+  list: (space: number | null) => appLink.invoke<Pins>("pins.list", { space }),
   /** Pins changed, here or in another window: read them again. */
-  onChanged: (listener: (value: null) => void) => wren.on<null>("pins.changed", listener),
+  onChanged: (listener: (value: null) => void) => appLink.on<null>("pins.changed", listener),
   /**
    * Only a pin's last use changed, as its tab was switched to or from:
    * nothing need be read again.
    */
-  onUsed: (listener: (value: PinUsed) => void) => wren.on<PinUsed>("pins.used", listener),
+  onUsed: (listener: (value: PinUsed) => void) => appLink.on<PinUsed>("pins.used", listener),
   /**
    * Makes a folder named "New Folder" among a space's pins, at the top or in
    * `parent`, at `index` (null: last), and answers its ID.
    */
   newFolder: (space: number, parent: number | null, index: number | null) =>
-    wren.invoke<number>("pins.newFolder", { space, parent, index }),
+    appLink.invoke<number>("pins.newFolder", { space, parent, index }),
   /**
    * Names a pin; null, or nothing but spaces, lets a tab or a split go by
    * its page's title again. A folder keeps a name.
    */
-  rename: (id: number, name: string | null) => wren.invoke<null>("pins.rename", { id, name }),
+  rename: (id: number, name: string | null) => appLink.invoke<null>("pins.rename", { id, name }),
   /** Opens a pin in the window's space, or selects its tab if it is open. */
-  open: (id: number) => wren.invoke<null>("pins.open", { id }),
+  open: (id: number) => appLink.invoke<null>("pins.open", { id }),
   /**
    * Takes an open pin's tab on `side`, its only one or a split's first or
    * second, back to the pin's page.
    */
-  back: (id: number, side: number) => wren.invoke<null>("pins.back", { id, side }),
+  back: (id: number, side: number) => appLink.invoke<null>("pins.back", { id, side }),
   /** Closes an open pin's tabs, leaving it unopened. */
-  close: (id: number) => wren.invoke<null>("pins.close", { id }),
+  close: (id: number) => appLink.invoke<null>("pins.close", { id }),
   /** Opens a folder, or closes it. */
-  setOpen: (id: number, open: boolean) => wren.invoke<null>("pins.setOpen", { id, open }),
+  setOpen: (id: number, open: boolean) => appLink.invoke<null>("pins.setOpen", { id, open }),
   /** Deletes a pin, and what is in it if it is a folder, closing their tabs. */
-  delete: (id: number) => wren.invoke<null>("pins.delete", { id })
+  delete: (id: number) => appLink.invoke<null>("pins.delete", { id })
 };
 
 export const profileMove = {
   /** A move would make tabs again in another profile: it waits for `answer`. */
-  onAsk: (listener: (value: MoveQuestion) => void) => wren.on<MoveQuestion>("profileMove.ask", listener),
+  onAsk: (listener: (value: MoveQuestion) => void) => appLink.on<MoveQuestion>("profileMove.ask", listener),
   /** Answers what the page asks: true moves them, false leaves them. */
-  answer: (go: boolean) => wren.invoke<null>("profileMove.answer", { go })
+  answer: (go: boolean) => appLink.invoke<null>("profileMove.answer", { go })
 };
 
 export const profiles = {
   /** The user's profiles, in Chromium's order. */
-  list: () => wren.invoke<Array<ProfileEntry>>("profiles.list", {}),
+  list: () => appLink.invoke<Array<ProfileEntry>>("profiles.list", {}),
   /**
    * Makes one, with no space, and answers with it once it is made. Fails
    * for a name that is empty.
    */
-  create: (name: string) => wren.invoke<ProfileEntry>("profiles.create", { name }),
+  create: (name: string) => appLink.invoke<ProfileEntry>("profiles.create", { name }),
   /**
    * Opens a window for one: on its most recent space, or with none, on the
    * profile. Fails for one that is gone.
    */
-  openWindow: (id: string) => wren.invoke<null>("profiles.openWindow", { id }),
+  openWindow: (id: string) => appLink.invoke<null>("profiles.openWindow", { id }),
   /**
    * Renames one, answering once Chromium has its new name. Fails for a name
    * that is empty.
    */
-  rename: (id: string, name: string) => wren.invoke<null>("profiles.rename", { id, name }),
+  rename: (id: string, name: string) => appLink.invoke<null>("profiles.rename", { id, name }),
   /**
    * Deletes one, with its data and its spaces, once its windows have
    * closed. Fails for the last profile, or if a page keeps its tab open.
    */
-  delete: (id: string) => wren.invoke<null>("profiles.delete", { id })
+  delete: (id: string) => appLink.invoke<null>("profiles.delete", { id })
 };
 
 export const quit = {
@@ -2044,57 +2041,57 @@ export const quit = {
    * ⌘Q warns, in this window's page; the quit waits for its answer. ⌘Q
    * again quits without one.
    */
-  onShow: (listener: (value: QuitShown) => void) => wren.on<QuitShown>("quit.show", listener),
+  onShow: (listener: (value: QuitShown) => void) => appLink.on<QuitShown>("quit.show", listener),
   /** ⌘Q again quits without the page's answer: the warning goes. */
-  onHide: (listener: (value: null) => void) => wren.on<null>("quit.hide", listener),
+  onHide: (listener: (value: null) => void) => appLink.on<null>("quit.hide", listener),
   /** Answers the warning this window's page shows. */
-  answer: (answer: QuitAnswer) => wren.invoke<null>("quit.answer", { answer })
+  answer: (answer: QuitAnswer) => appLink.invoke<null>("quit.answer", { answer })
 };
 
 export const settings = {
-  versions: () => wren.invoke<Versions>("settings.versions", {}),
-  quitWarning: () => wren.invoke<QuitWarning>("settings.quitWarning", {}),
-  setQuitWarning: (on: boolean) => wren.invoke<null>("settings.setQuitWarning", { on }),
+  versions: () => appLink.invoke<Versions>("settings.versions", {}),
+  quitWarning: () => appLink.invoke<QuitWarning>("settings.quitWarning", {}),
+  setQuitWarning: (on: boolean) => appLink.invoke<null>("settings.setQuitWarning", { on }),
   onQuitWarningChanged: (listener: (value: QuitWarning) => void) =>
-    wren.on<QuitWarning>("settings.quitWarningChanged", listener),
-  get: () => wren.invoke<Settings>("settings.get", {}),
+    appLink.on<QuitWarning>("settings.quitWarningChanged", listener),
+  get: () => appLink.invoke<Settings>("settings.get", {}),
   /** Sets what is given, and answers with every setting as it is now. */
-  update: (change: SettingsChange) => wren.invoke<Settings>("settings.update", { change }),
+  update: (change: SettingsChange) => appLink.invoke<Settings>("settings.update", { change }),
   /** A setting changed, in this window or another. */
-  onChanged: (listener: (value: Settings) => void) => wren.on<Settings>("settings.changed", listener),
+  onChanged: (listener: (value: Settings) => void) => appLink.on<Settings>("settings.changed", listener),
   /**
    * Opens the Settings window, or brings it forward (a browser window's
    * page).
    */
-  showWindow: () => wren.invoke<null>("settings.showWindow", {}),
+  showWindow: () => appLink.invoke<null>("settings.showWindow", {}),
   /** Opens a destination from the Settings window in a browser tab. */
-  openLink: (link: SettingsLink) => wren.invoke<null>("settings.openLink", { link })
+  openLink: (link: SettingsLink) => appLink.invoke<null>("settings.openLink", { link })
 };
 
 export const shortcuts = {
   /** Every command, as it is now. */
-  get: () => wren.invoke<Array<Shortcut>>("shortcuts.get", {}),
+  get: () => appLink.invoke<Array<Shortcut>>("shortcuts.get", {}),
   /** A command changed, in the Settings window. */
-  onChanged: (listener: (value: Array<Shortcut>) => void) => wren.on<Array<Shortcut>>("shortcuts.changed", listener),
+  onChanged: (listener: (value: Array<Shortcut>) => void) => appLink.on<Array<Shortcut>>("shortcuts.changed", listener),
   /** Gives command `id` `keys`, or no key (the Settings window). */
-  record: (id: string, keys: Keys | null) => wren.invoke<Recorded>("shortcuts.record", { id, keys }),
+  record: (id: string, keys: Keys | null) => appLink.invoke<Recorded>("shortcuts.record", { id, keys }),
   /** What has `keys` now (the Settings window). */
-  owner: (keys: Keys) => wren.invoke<Owner>("shortcuts.owner", { keys }),
+  owner: (keys: Keys) => appLink.invoke<Owner>("shortcuts.owner", { keys }),
   /**
    * Sets who gets command `id`'s key when a site uses it too (the Settings
    * window).
    */
-  prefer: (id: string, preference: Preference) => wren.invoke<null>("shortcuts.prefer", { id, preference }),
+  prefer: (id: string, preference: Preference) => appLink.invoke<null>("shortcuts.prefer", { id, preference }),
   /**
    * Takes command `id` back to its default key and preference (the Settings
    * window).
    */
-  restoreDefault: (id: string) => wren.invoke<null>("shortcuts.restoreDefault", { id }),
+  restoreDefault: (id: string) => appLink.invoke<null>("shortcuts.restoreDefault", { id }),
   /**
    * Says the Settings window records a key, or stopped, so that every key
    * reaches it while it does.
    */
-  setRecording: (on: boolean) => wren.invoke<null>("shortcuts.setRecording", { on })
+  setRecording: (on: boolean) => appLink.invoke<null>("shortcuts.setRecording", { on })
 };
 
 export const sidePanel = {
@@ -2102,80 +2099,81 @@ export const sidePanel = {
    * The side panel now; `onState` says when it changes, Chromium's own
    * opening of one included.
    */
-  state: () => wren.invoke<SidePanelState>("sidePanel.state", {}),
-  onState: (listener: (value: SidePanelState) => void) => wren.on<SidePanelState>("sidePanel.state", listener),
+  state: () => appLink.invoke<SidePanelState>("sidePanel.state", {}),
+  onState: (listener: (value: SidePanelState) => void) => appLink.on<SidePanelState>("sidePanel.state", listener),
   /** Opens a panel by Chromium's name for it. */
-  show: (id: string) => wren.invoke<null>("sidePanel.show", { id }),
-  close: () => wren.invoke<null>("sidePanel.close", {}),
+  show: (id: string) => appLink.invoke<null>("sidePanel.show", { id }),
+  close: () => appLink.invoke<null>("sidePanel.close", {}),
   /**
    * The width the user drags the panel to, as they drag, which Chromium
    * keeps for the kind of panel.
    */
-  setWidth: (width: number) => wren.invoke<null>("sidePanel.setWidth", { width })
+  setWidth: (width: number) => appLink.invoke<null>("sidePanel.setWidth", { width })
 };
 
 export const sidebar = {
   /** What was saved, or null for nothing yet. */
-  state: () => wren.invoke<SidebarState | null>("sidebar.state", {}),
+  state: () => appLink.invoke<SidebarState | null>("sidebar.state", {}),
   /** Keeps the sidebar as the user left it. */
-  save: (state: SidebarState) => wren.invoke<null>("sidebar.save", { state }),
+  save: (state: SidebarState) => appLink.invoke<null>("sidebar.save", { state }),
   /**
    * Where the pointer brings the sidebar out and keeps it out, as the
    * window's size or the sidebar changes: the app watches every move,
    * beyond the window too. Answers whether it is over now; `onHovered`
    * says when that changes.
    */
-  setHoverRegions: (regions: HoverRegions) => wren.invoke<boolean>("sidebar.setHoverRegions", { regions }),
-  onHovered: (listener: (value: boolean) => void) => wren.on<boolean>("sidebar.hovered", listener)
+  setHoverRegions: (regions: HoverRegions) => appLink.invoke<boolean>("sidebar.setHoverRegions", { regions }),
+  onHovered: (listener: (value: boolean) => void) => appLink.on<boolean>("sidebar.hovered", listener)
 };
 
 export const site = {
   /** Null before the active tab has shown a page. */
-  state: () => wren.invoke<Site | null>("site.state", {}),
-  onState: (listener: (value: Site | null) => void) => wren.on<Site | null>("site.state", listener),
+  state: () => appLink.invoke<Site | null>("site.state", {}),
+  onState: (listener: (value: Site | null) => void) => appLink.on<Site | null>("site.state", listener),
   /**
    * A permission's menu at a point in the page; the app sets what is
    * chosen, then answers with it.
    */
-  permissionMenu: (id: string, x: number, y: number) => wren.invoke<string | null>("site.permissionMenu", { id, x, y }),
+  permissionMenu: (id: string, x: number, y: number) =>
+    appLink.invoke<string | null>("site.permissionMenu", { id, x, y }),
   /**
    * The site's other settings (Chromium's pages and dialogs for it), as
    * `permissionMenu`.
    */
-  menu: (x: number, y: number) => wren.invoke<string | null>("site.menu", { x, y }),
+  menu: (x: number, y: number) => appLink.invoke<string | null>("site.menu", { x, y }),
   /** Chromium's certificate viewer, for a connection with one. */
-  certificate: () => wren.invoke<null>("site.certificate", {}),
+  certificate: () => appLink.invoke<null>("site.certificate", {}),
   /** Reloads the page, for the changes made to apply. */
-  reload: () => wren.invoke<null>("site.reload", {})
+  reload: () => appLink.invoke<null>("site.reload", {})
 };
 
 export const spaces = {
   /** Every space, of any profile, in the user's order. */
-  list: () => wren.invoke<Array<SpaceEntry>>("spaces.list", {}),
+  list: () => appLink.invoke<Array<SpaceEntry>>("spaces.list", {}),
   /** Adds one after every other, and answers with it. */
-  create: (profile: string, space: NewSpace) => wren.invoke<SpaceEntry>("spaces.create", { profile, space }),
+  create: (profile: string, space: NewSpace) => appLink.invoke<SpaceEntry>("spaces.create", { profile, space }),
   /** Changes what is given, and answers with the space as it is now. */
-  update: (id: number, change: SpaceChange) => wren.invoke<SpaceEntry>("spaces.update", { id, change }),
+  update: (id: number, change: SpaceChange) => appLink.invoke<SpaceEntry>("spaces.update", { id, change }),
   /** Moves one to `index` among every space; past the last puts it last. */
-  move: (id: number, index: number) => wren.invoke<null>("spaces.move", { id, index }),
+  move: (id: number, index: number) => appLink.invoke<null>("spaces.move", { id, index }),
   /**
    * Fails for the app's last space, and when a page's "Leave site?" keeps
    * it; a profile can be left with none.
    */
-  delete: (id: number) => wren.invoke<null>("spaces.delete", { id }),
+  delete: (id: number) => appLink.invoke<null>("spaces.delete", { id }),
   /**
    * Shows a space's context menu at a point in the page; answers with what
    * is chosen, for the page to do.
    */
-  menu: (x: number, y: number) => wren.invoke<SpaceMenuChoice | null>("spaces.menu", { x, y }),
+  menu: (x: number, y: number) => appLink.invoke<SpaceMenuChoice | null>("spaces.menu", { x, y }),
   /** The spaces changed, here or in another window: read them again. */
-  onChanged: (listener: (value: null) => void) => wren.on<null>("spaces.changed", listener)
+  onChanged: (listener: (value: null) => void) => appLink.on<null>("spaces.changed", listener)
 };
 
 export const splits = {
   /** The first tab's share, as the divider is dragged and once it is let go. */
   setRatio: (id: string, ratio: number, dragging: boolean) =>
-    wren.invoke<null>("splits.setRatio", { id, ratio, dragging })
+    appLink.invoke<null>("splits.setRatio", { id, ratio, dragging })
 };
 
 export const tabSwitcher = {
@@ -2184,16 +2182,16 @@ export const tabSwitcher = {
    * opens the switcher, or moves its selection. The app hears it wherever
    * the keyboard is, in a tab's page too.
    */
-  onStep: (listener: (value: number) => void) => wren.on<number>("tabSwitcher.step", listener),
+  onStep: (listener: (value: number) => void) => appLink.on<number>("tabSwitcher.step", listener),
   /** The key's modifier was let go: the tab selected is shown. */
-  onRelease: (listener: (value: null) => void) => wren.on<null>("tabSwitcher.release", listener),
+  onRelease: (listener: (value: null) => void) => appLink.on<null>("tabSwitcher.release", listener),
   /** Escape: it closes, and the active tab stays. */
-  onCancel: (listener: (value: null) => void) => wren.on<null>("tabSwitcher.cancel", listener),
+  onCancel: (listener: (value: null) => void) => appLink.on<null>("tabSwitcher.cancel", listener),
   /**
    * The page closed it itself, before the modifier was let go: Escape is
    * the page's again.
    */
-  closed: () => wren.invoke<null>("tabSwitcher.closed", {})
+  closed: () => appLink.invoke<null>("tabSwitcher.closed", {})
 };
 
 export const tabs = {
@@ -2201,43 +2199,43 @@ export const tabs = {
    * The tabs of each of the window's Browsers, and none for its place in
    * front if that has no Browser and none on the way.
    */
-  list: () => wren.invoke<Array<BrowserTabs>>("tabs.list", {}),
+  list: () => appLink.invoke<Array<BrowserTabs>>("tabs.list", {}),
   /** Hears one Browser's tabs again, as their structure or order changes. */
-  onList: (listener: (value: BrowserTabs) => void) => wren.on<BrowserTabs>("tabs.list", listener),
+  onList: (listener: (value: BrowserTabs) => void) => appLink.on<BrowserTabs>("tabs.list", listener),
   /** Hears tabs whose fields changed. */
-  onChanged: (listener: (value: TabsChanged) => void) => wren.on<TabsChanged>("tabs.changed", listener),
+  onChanged: (listener: (value: TabsChanged) => void) => appLink.on<TabsChanged>("tabs.changed", listener),
   /** Hears another tab become active. */
-  onActive: (listener: (value: ActiveChanged) => void) => wren.on<ActiveChanged>("tabs.active", listener)
+  onActive: (listener: (value: ActiveChanged) => void) => appLink.on<ActiveChanged>("tabs.active", listener)
 };
 
 export const toast = {
   /** Null while none is showing; Chromium decides when each goes. */
-  state: () => wren.invoke<Toast | null>("toast.state", {}),
-  onState: (listener: (value: Toast | null) => void) => wren.on<Toast | null>("toast.state", listener),
+  state: () => appLink.invoke<Toast | null>("toast.state", {}),
+  onState: (listener: (value: Toast | null) => void) => appLink.on<Toast | null>("toast.state", listener),
   /** Its button, as Chrome's: it does what it says, and the toast goes. */
-  press: (id: number) => wren.invoke<null>("toast.press", { id }),
+  press: (id: number) => appLink.invoke<null>("toast.press", { id }),
   /** Closes it before Chromium's time for it is up; `onState` follows. */
-  close: (id: number) => wren.invoke<null>("toast.close", { id })
+  close: (id: number) => appLink.invoke<null>("toast.close", { id })
 };
 
 export const updates = {
   /** Where the update is, for Settings. */
-  info: () => wren.invoke<UpdateInfo>("updates.info", {}),
-  onInfoChanged: (listener: (value: UpdateInfo) => void) => wren.on<UpdateInfo>("updates.infoChanged", listener),
+  info: () => appLink.invoke<UpdateInfo>("updates.info", {}),
+  onInfoChanged: (listener: (value: UpdateInfo) => void) => appLink.on<UpdateInfo>("updates.infoChanged", listener),
   /** Checks for one now. */
-  check: () => wren.invoke<null>("updates.check", {}),
+  check: () => appLink.invoke<null>("updates.check", {}),
   /** Where the update is, as a window first reads it. */
-  state: () => wren.invoke<UpdateFirst>("updates.state", {}),
-  onChanged: (listener: (value: UpdateShown) => void) => wren.on<UpdateShown>("updates.changed", listener),
+  state: () => appLink.invoke<UpdateFirst>("updates.state", {}),
+  onChanged: (listener: (value: UpdateShown) => void) => appLink.on<UpdateShown>("updates.changed", listener),
   /** Check for Updates… found an update: the card opens on it. */
-  onOpen: (listener: (value: null) => void) => wren.on<null>("updates.open", listener),
+  onOpen: (listener: (value: null) => void) => appLink.on<null>("updates.open", listener),
   /** "available": downloads it. */
-  download: () => wren.invoke<null>("updates.download", {}),
+  download: () => appLink.invoke<null>("updates.download", {}),
   /**
    * "ready": quits, installs it and opens the app again, keeping the
    * session. A page may hold the quit back.
    */
-  restart: () => wren.invoke<null>("updates.restart", {}),
+  restart: () => appLink.invoke<null>("updates.restart", {}),
   /** Done with the version just installed: its card goes, in every window. */
-  dismiss: () => wren.invoke<null>("updates.dismiss", {})
+  dismiss: () => appLink.invoke<null>("updates.dismiss", {})
 };

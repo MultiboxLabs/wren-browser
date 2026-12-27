@@ -1,9 +1,8 @@
 // Writes the renderer's typed IPC modules from `contract!` declarations in
 // src/main/ipc/ (contract.rs):
-// - src/renderer/ipc/client.ts: native WebView IPC (`wren.invoke` / `wren.on`)
-//   plus shared types and `*Calls(link)` factories for relayed contracts.
-// - src/renderer/ipc/relay.ts: relayed `wren://` tab-page IPC over Wren
-//   Components (`relayed()` in tab-link.ts).
+// - src/renderer/ipc/client.ts: native WebView IPC plus shared contract types.
+// - src/renderer/ipc/relay.ts: self-contained relayed `wren://` tab-page IPC
+//   over Wren Components (`relayed()` in tab-link.ts).
 //
 // Both files are kept in git, unlike the other generated modules: writing them
 // compiles the main process, which needs Wren Runtime.
@@ -65,70 +64,59 @@ function method({ kind, name, docs, params, value }: Entry, link: string) {
   return `${comment}${own}: (${taken}) => ${link}.invoke<${value}>("${name}", { ${passed} })`;
 }
 
-function objectTransport(entries: Entry[]): Transport {
-  const hasWebView = entries.some((entry) => entry.transport === "webview" || entry.transport === "both");
-  const hasRelay = entries.some((entry) => entry.transport === "relay" || entry.transport === "both");
-  if (hasWebView && hasRelay) return "both";
-  if (hasRelay) return "relay";
-  return "webview";
-}
-
 function collapseOneLineDocs(source: string): string {
   return source.replace(/\/\*\*\n \* (.*)\n \*\//g, "/** $1 */") + "\n";
 }
 
+function declaredTypeNames(types: string[]): string[] {
+  return types.flatMap((decl) => {
+    const match = /\bexport\s+(?:type|interface)\s+([A-Za-z_][A-Za-z0-9_]*)\b/.exec(decl);
+    return match ? [match[1]] : [];
+  });
+}
+
+function referencedTypes(entries: Entry[], available: string[]): string[] {
+  const signatures = entries.flatMap((entry) => [entry.value, ...entry.params.map((param) => param.type)]).join(" ");
+  return available.filter((name) => new RegExp(`\\b${name}\\b`).test(signatures)).sort((a, b) => (a < b ? -1 : 1));
+}
+
 /** `src/renderer/ipc/client.ts`'s source, not yet formatted. */
 export function client({ types, entries }: Contract) {
-  const objects = Map.groupBy(entries, (entry) => entry.name.split(".")[0]);
-  let usesLink = false;
-  let usesAppLink = false;
+  const webviewEntries = entries.filter((entry) => entry.transport === "webview" || entry.transport === "both");
+  const objects = Map.groupBy(webviewEntries, (entry) => entry.name.split(".")[0]);
   const parts = [...objects]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([object, own]) => {
-      const methods = (link: string) => own.map((entry) => method(entry, link)).join(",\n");
-      const transport = objectTransport(own);
-      if (transport === "webview") return `export const ${object} = {\n${methods("wren")}\n};`;
-      usesLink = true;
-      const lines = [
-        `/** \`${object}\`'s calls, made through \`link\`. */`,
-        `export const ${object}Calls = (link: Link) => ({\n${methods("link")}\n});`,
-        "",
-        `export type ${capitalised(object)}Calls = ReturnType<typeof ${object}Calls>;`
-      ];
-      if (transport === "both") {
-        usesAppLink = true;
-        lines.push(
-          "",
-          `/** \`${object}\`'s calls, straight to the main process. */`,
-          `export const ${object} = ${object}Calls(appLink);`
-        );
-      }
-      return lines.join("\n");
+      const methods = own.map((entry) => method(entry, "appLink")).join(",\n");
+      return `export const ${object} = {\n${methods}\n};`;
     });
-  const linkImport = usesAppLink
-    ? ['import { appLink, type Link } from "./link";']
-    : usesLink
-      ? ['import type { Link } from "./link";']
-      : [];
+  const linkImport = parts.length > 0 ? ['import { appLink } from "./link";'] : [];
   const source = [CLIENT_HEADER, ...linkImport, ...types, ...parts].join("\n\n");
   return collapseOneLineDocs(source);
 }
 
 /** `src/renderer/ipc/relay.ts`'s source, not yet formatted. */
-export function relayClient({ entries }: Contract) {
-  const objects = Map.groupBy(entries, (entry) => entry.name.split(".")[0]);
-  const relayed = [...objects]
-    .filter(([, own]) => objectTransport(own) !== "webview")
-    .map(([object]) => object)
-    .sort((a, b) => (a < b ? -1 : 1));
-  if (relayed.length === 0) {
+export function relayClient({ types, entries }: Contract) {
+  const relayedEntries = entries.filter((entry) => entry.transport === "relay" || entry.transport === "both");
+  const objects = Map.groupBy(relayedEntries, (entry) => entry.name.split(".")[0]);
+  const sorted = [...objects].sort(([a], [b]) => (a < b ? -1 : 1));
+  if (sorted.length === 0) {
     return `${RELAY_HEADER}\nexport const relay = {};\n`;
   }
-  const factories = relayed.map((object) => `${object}Calls`).join(", ");
-  const members = relayed.map((object) => `  ${object}: ${object}Calls(link)`).join(",\n");
+  const imported = referencedTypes(relayedEntries, declaredTypeNames(types));
+  const imports = [
+    ...(imported.length > 0 ? [`import type { ${imported.join(", ")} } from "./client";`] : []),
+    'import { relayed } from "./tab-link";'
+  ].join("\n");
+  const members = sorted
+    .map(([object, own]) => {
+      const methods = own.map((entry) => method(entry, "link")).join(",\n");
+      return `${object}: {\n${methods}\n}`;
+    })
+    .join(",\n");
   const source = [
     RELAY_HEADER,
-    `import { ${factories} } from "./client";\nimport { relayed } from "./tab-link";`,
+    imports,
     "const link = relayed();",
     `/** Relayed IPC calls for \`wren://\` pages running inside browser tabs. */\nexport const relay = {\n${members}\n};`
   ].join("\n\n");
