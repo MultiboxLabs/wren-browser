@@ -25,7 +25,7 @@ pub enum Action {
     /// it shows the key. Nothing while there are fewer spaces.
     Space(usize),
     /// A step of the tab switcher, which `App::shortcut` hands to
-    /// ipc/tab_switcher.rs. No menu item shows it.
+    /// tab_switcher.rs. No menu item shows it.
     TabSwitcher(SwitcherStep),
 }
 
@@ -63,7 +63,7 @@ pub enum Fixed {
     InEveryApp,
     /// What it opens lasts while its key's modifiers are held, and a key a
     /// site had first could come once they were let go
-    /// (ipc/tab_switcher.rs).
+    /// (tab_switcher.rs).
     WhileHeld,
 }
 

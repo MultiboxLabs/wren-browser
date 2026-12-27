@@ -223,7 +223,7 @@ pub(super) fn app_menu(
     ];
     if let Some(warning) = warning {
         // Chrome's, above Quit: whether ⌘Q asks first
-        // (ipc/quit.rs). Policy may set it.
+        // (quit_warning.rs). Policy may set it.
         items.push(MenuItem::Item {
             id: TOGGLE_QUIT_WARNING.into(),
             label: strings::menus::app::WARN_BEFORE_QUITTING.into(),

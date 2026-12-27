@@ -115,7 +115,7 @@ pub struct BrowserWindow {
     // The page shows the omnibox for a new tab, which ⌘W closes.
     new_tab_omnibox: Cell<bool>,
     // The Browser the page's omnibox asks for suggestions, from its query
-    // until it stops (ipc/omnibox.rs).
+    // until it stops (omnibox.rs).
     omnibox_query: RefCell<Option<Browser>>,
     // Whether the window went full screen for a page, and comes back once
     // the page is done; not so for full screen the user chose.

@@ -12,6 +12,7 @@ use crate::analytics::Event;
 use crate::app::State;
 use crate::db::SpaceId;
 use crate::ipc;
+use crate::omnibox;
 use crate::spaces;
 use crate::tabs;
 use crate::windows::{self, BrowserWindow, Place, WindowId};
@@ -157,7 +158,7 @@ fn leave_front(window: &BrowserWindow) {
     if window.wants_full_screen_for_page(false) {
         window.page.set_full_screen(false);
     }
-    ipc::stop_omnibox(window);
+    omnibox::stop(window);
 }
 
 /// Brings `space` forward in window `id`, as the user asks, and counts it.

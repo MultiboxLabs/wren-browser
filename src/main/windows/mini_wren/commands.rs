@@ -6,8 +6,9 @@ use std::rc::Rc;
 use wren::MainThread;
 
 use crate::app::State;
-use crate::ipc::{self, OmniboxTarget};
+use crate::ipc;
 use crate::menus;
+use crate::omnibox;
 use crate::tabs;
 use crate::windows::{self, BrowserWindow, Kind};
 
@@ -52,7 +53,7 @@ pub fn command(state: &Rc<State>, mt: MainThread, id: &str, window: &BrowserWind
                 .mini_wren()
                 .is_some_and(|mini_wren| mini_wren.address) =>
         {
-            ipc::send_show_omnibox(window, OmniboxTarget::Current, true);
+            omnibox::show(window, omnibox::Target::Current, true);
         }
         menus::NEW_WINDOW => windows::new_window(state, mt, tabbed.as_deref()),
         menus::NEW_INCOGNITO_WINDOW => windows::new_incognito_window(state, mt, tabbed.as_deref()),
@@ -61,10 +62,10 @@ pub fn command(state: &Rc<State>, mt: MainThread, id: &str, window: &BrowserWind
             let Some(tabbed) = tabbed else { return };
             tabbed.page.bring_forward();
             let target = match id {
-                menus::NEW_TAB => OmniboxTarget::NewTab,
-                _ => OmniboxTarget::Current,
+                menus::NEW_TAB => omnibox::Target::NewTab,
+                _ => omnibox::Target::Current,
             };
-            ipc::send_show_omnibox(&tabbed, target, true);
+            omnibox::show(&tabbed, target, true);
         }
         _ => {}
     }

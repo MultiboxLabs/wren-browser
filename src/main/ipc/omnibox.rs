@@ -1,33 +1,14 @@
-// The omnibox: Chromium's suggestions for what is typed in the page's field,
-// and opening one as Chrome does, so history and search engines learn from
-// it. The page draws the field and the list (pages/ui/omnibox.tsx); the main
-// menu asks it to open (`send_show_omnibox`).
+// The omnibox's calls and messages: the page draws the field and the list
+// (components/omnibox/), and omnibox.rs does what is asked.
+// src/renderer/ipc/omnibox.ts is the page's side.
 
 use serde::{Deserialize, Serialize};
-use wren::{
-    Browser, MainThread, OmniboxFlags, OmniboxResult, OpenDisposition, SuggestionKind, WebView,
-};
+use wren::{Browser, MainThread, OmniboxResult, SuggestionKind, WebView};
 
-use super::{WindowRef, failed, with_browser, with_window};
-use crate::analytics::{Event, OmniboxPick, OpensIn};
+use super::{WindowRef, asked, failed, with_browser, with_window};
 use crate::app::State;
-use crate::tabs::{self, NewPlace};
-use crate::windows::{self, BrowserWindow};
-
-/// What the page asks suggestions for.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Query {
-    text: String,
-    /// The caret, in UTF-16 units.
-    cursor: usize,
-    /// The search engine keyword the field is in, if it is in one.
-    keyword: Option<String>,
-    /// Do not complete inline: the user deleted or pasted.
-    no_inline: bool,
-    /// The field has just opened, not been edited.
-    on_focus: bool,
-}
+use crate::omnibox::{self, BangDisposition, Disposition, Query, Target};
+use crate::windows::BrowserWindow;
 
 /// A suggestion the page chose, in the set it was read from.
 #[derive(Deserialize)]
@@ -53,47 +34,11 @@ struct Open {
     disposition: Disposition,
 }
 
-/// How a suggestion opens: in the active tab, in a new one where new tabs go
-/// (shown, or behind the active one), in a new one in a row of its own, for a
-/// window laid out as a stack, in a new window, or by switching to the tab
-/// that has its page.
-#[derive(Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum Disposition {
-    Current,
-    NewTab,
-    NewRow,
-    BackgroundTab,
-    NewWindow,
-    Switch,
-}
-
 /// An address to open, which no suggestion of Chromium's names: a bang's.
 #[derive(Deserialize)]
 struct Navigate {
     url: String,
     disposition: BangDisposition,
-}
-
-/// How a bang opens: in the active tab, or in a new one, as a suggestion does.
-#[derive(Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum BangDisposition {
-    Current,
-    NewTab,
-    NewRow,
-    BackgroundTab,
-}
-
-/// What the omnibox is for: a new tab, as the New Tab command opens it, one in
-/// a row of its own, as the plus of a stack's strip does, or the active tab's
-/// address, as Open Command Bar does.
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum OmniboxTarget {
-    NewTab,
-    NewRow,
-    Current,
 }
 
 /// Chromium's suggestions for the text the page last asked about.
@@ -133,49 +78,27 @@ struct Suggestion {
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // Makes sure the window's place has a Browser for the omnibox to ask,
-    // as one it has opened no tab in has none: one with no tab yet but its
-    // placeholder. Answers once it is there. Any Browser will do, so this
-    // asks for one, not whether the place is empty (`browser_with_tabs`).
+    // Asked before the omnibox opens, and answered once the window's place has
+    // a Browser for it to ask. One that is not made drops the call, which
+    // fails it.
     let weak = window.clone();
     let _ = web_view.handle_call("omnibox.prepare", move |call| {
-        // The window's place, if it has no Browser.
-        let without = with_window(&weak, |window| match (window.browser(), window.place()) {
-            (Some(_), _) => Ok(None),
-            (None, Some(place)) => Ok(Some(place)),
-            (None, None) => Err("The window is on no space.".to_owned()),
+        let Some(((), state, call)) = asked(&weak, call) else {
+            return;
+        };
+        omnibox::prepare(&state, mt, weak.id, move |prepared| {
+            let _ = match prepared {
+                Ok(()) => call.answer(&()),
+                Err(error) => call.fail(&error),
+            };
         });
-        match (without, weak.state()) {
-            (Ok(None), _) => {
-                let _ = call.answer(&());
-            }
-            // A Browser that is not made drops the call, which fails it.
-            (Ok(Some(place)), Ok(state)) => {
-                windows::open_browser(&state, mt, weak.id, place, move || {
-                    let _ = call.answer(&());
-                });
-            }
-            (Err(error), _) => {
-                let _ = call.fail(&error);
-            }
-            (_, Err(error)) => {
-                let _ = call.fail(error);
-            }
-        }
     });
 
-    // Which omnibox the page shows, if one: ⌘W closes the one for a new tab
-    // rather than a tab.
+    // Which omnibox the page shows, if one.
     let weak = window.clone();
-    let _ = web_view.handle("omnibox.shown", move |shown: Option<OmniboxTarget>| {
+    let _ = web_view.handle("omnibox.shown", move |target: Option<Target>| {
         with_window(&weak, |window| {
-            let new_tab = matches!(shown, Some(OmniboxTarget::NewTab | OmniboxTarget::NewRow));
-            window.set_new_tab_omnibox(new_tab);
-            if shown.is_some() {
-                weak.state()?
-                    .analytics
-                    .record(Event::OmniboxOpened { new_tab });
-            }
+            omnibox::shown(&*weak.state()?, window, target);
             Ok(())
         })
     });
@@ -197,130 +120,26 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("omnibox.query", move |query: Query| {
         with_browser(&weak, |window, browser| {
-            let mut flags = OmniboxFlags::empty();
-            if query.no_inline {
-                flags |= OmniboxFlags::NO_INLINE;
-            }
-            if query.on_focus {
-                flags |= OmniboxFlags::ON_FOCUS;
-            }
-            browser
-                .query_omnibox(&query.text, query.cursor, query.keyword.as_deref(), flags)
-                .map_err(failed)?;
-            window.set_omnibox_query(browser.clone());
+            omnibox::ask(window, browser, &query)?;
             let state = weak.state()?;
             Ok(suggestions(&state, browser))
         })
     });
 
-    // Opens a suggestion, then stops the query, as Chrome reverts its field.
-    // One opened in the background leaves the omnibox as it is.
     let weak = window.clone();
     let _ = web_view.handle("omnibox.open", move |open: Open| {
         with_browser(&weak, |window, browser| {
-            let (result, index) = (open.chosen.result()?, open.chosen.index);
-            // Read before it opens, which may stop the query.
-            let kind = browser
-                .omnibox()
-                .ok()
-                .and_then(|omnibox| {
-                    omnibox
-                        .suggestions
-                        .get(index)
-                        .map(|suggestion| suggestion.kind.into())
-                })
-                .unwrap_or(OmniboxPick::Other);
-            let opens_in = match open.disposition {
-                Disposition::Current => OpensIn::CurrentTab,
-                Disposition::NewTab | Disposition::NewRow => OpensIn::NewTab,
-                Disposition::BackgroundTab => OpensIn::BackgroundTab,
-                Disposition::NewWindow => OpensIn::NewWindow,
-                Disposition::Switch => OpensIn::OpenTab,
-            };
+            let chosen = (open.chosen.result()?, open.chosen.index);
             let state = weak.state()?;
-            let new_place = tabs::place_of_new(&state, browser);
-            let open_as = |disposition| {
-                browser
-                    .open_suggestion(result, index, disposition, None)
-                    .map(drop)
-            };
-            let open_new = |disposition, place| {
-                tabs::open_new_with(&state, mt, browser, place, |at| {
-                    browser.open_suggestion(result, index, disposition, Some(at))
-                })
-            };
-            let opened = match open.disposition {
-                Disposition::Current if replaces_page(window) => {
-                    open_as(OpenDisposition::ReplacePage)
-                }
-                Disposition::Current => open_as(OpenDisposition::CurrentTab),
-                Disposition::NewTab => open_new(OpenDisposition::NewTab, new_place),
-                Disposition::NewRow => open_new(OpenDisposition::NewTab, NewPlace::TOP),
-                Disposition::BackgroundTab => open_new(OpenDisposition::BackgroundTab, new_place),
-                Disposition::NewWindow => open_as(OpenDisposition::NewWindow),
-                Disposition::Switch => open_as(OpenDisposition::SwitchToTab),
-            };
-            if opened.is_ok() {
-                let chose = Event::OmniboxChose { kind, opens_in };
-                state.analytics.record(chose);
-            }
-            if matches!(open.disposition, Disposition::BackgroundTab) {
-                return opened.map_err(failed);
-            }
-            let _ = stop(window, browser);
-            opened.map_err(failed)?;
-            // A new tab gets it as it arrives in its element (App::changed),
-            // and a new window as it is shown.
-            if !matches!(open.disposition, Disposition::NewWindow) {
-                give_page_keyboard(&state, window, browser);
-            }
-            Ok(())
+            omnibox::open(&state, mt, window, browser, chosen, open.disposition)
         })
     });
 
-    // Opens a bang's address, as `omnibox.open` opens a suggestion. Only a web
-    // address: the page takes it from a list it loaded.
     let weak = window.clone();
-    let _ = web_view.handle("omnibox.navigate", move |navigate: Navigate| {
+    let _ = web_view.handle("omnibox.navigate", move |bang: Navigate| {
         with_browser(&weak, |window, browser| {
-            let Navigate { url, disposition } = navigate;
-            if !(url.starts_with("https://") || url.starts_with("http://")) {
-                return Err("Only a web address opens.".into());
-            }
-            let opens_in = match disposition {
-                BangDisposition::Current => OpensIn::CurrentTab,
-                BangDisposition::NewTab | BangDisposition::NewRow => OpensIn::NewTab,
-                BangDisposition::BackgroundTab => OpensIn::BackgroundTab,
-            };
-            let kind = OmniboxPick::Bang;
             let state = weak.state()?;
-            state
-                .analytics
-                .record(Event::OmniboxChose { kind, opens_in });
-            let open_new = |place, activate| {
-                tabs::open_new(&state, mt, browser, &url, place, activate).map_err(failed)
-            };
-            let new_place = tabs::place_of_new(&state, browser);
-            if matches!(disposition, BangDisposition::BackgroundTab) {
-                return open_new(new_place, false);
-            }
-            let _ = stop(window, browser);
-            match disposition {
-                BangDisposition::Current => {
-                    let tab = browser
-                        .active_tab()
-                        .ok_or("There is no tab to open it in.")?;
-                    if replaces_page(window) {
-                        tab.replace_page(&url).map_err(failed)?;
-                    } else {
-                        tab.navigate(&url).map_err(failed)?;
-                    }
-                }
-                BangDisposition::NewRow => open_new(NewPlace::TOP, true)?,
-                _ => open_new(new_place, true)?,
-            }
-            give_page_keyboard(&state, window, browser);
-            Ok(())
+            omnibox::open_bang(&state, mt, window, browser, &bang.url, bang.disposition)
         })
     });
 
@@ -335,25 +154,16 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         })
     });
 
-    // Stops the query, and gives the active tab's page the keyboard back.
     let weak = window.clone();
     let _ = web_view.handle("omnibox.close", move |()| {
         with_browser(&weak, |window, browser| {
-            stop(window, browser).map_err(failed)?;
-            let state = weak.state()?;
-            tabs::input::give_back_keyboard(&state, browser);
-            Ok(())
+            omnibox::closed(&*weak.state()?, window, browser)
         })
     });
 }
 
-/// Tells the page Chromium's suggestions changed: more arrived, or an icon.
-/// Only for the omnibox's query: once it stops, Chromium's list is cleared,
-/// which is no news of the list the page shows as it closes.
+/// Tells the page Chromium's suggestions changed.
 pub fn send_omnibox(state: &State, window: &BrowserWindow, browser: &Browser) {
-    if !window.asks_omnibox(browser) {
-        return;
-    }
     if let Some(suggestions) = suggestions(state, browser) {
         let _ = window
             .page
@@ -363,15 +173,13 @@ pub fn send_omnibox(state: &State, window: &BrowserWindow, browser: &Browser) {
 }
 
 /// Tells the page to open the omnibox for `target`; and, if `toggles`, to
-/// close it instead if that one is open, as the main menu's shortcuts do.
-/// The page takes the keyboard from the tab for it.
-pub fn send_show_omnibox(window: &BrowserWindow, target: OmniboxTarget, toggles: bool) {
+/// close it instead if that one is open.
+pub fn send_show_omnibox(window: &BrowserWindow, target: Target, toggles: bool) {
     #[derive(Serialize)]
     struct Show {
-        target: OmniboxTarget,
+        target: Target,
         toggles: bool,
     }
-    let _ = window.page.web_view.focus();
     let _ = window
         .page
         .web_view
@@ -381,39 +189,6 @@ pub fn send_show_omnibox(window: &BrowserWindow, target: OmniboxTarget, toggles:
 /// Tells the page to close the omnibox, as a press outside it does.
 pub fn send_close_omnibox(window: &BrowserWindow) {
     let _ = window.page.web_view.send("omnibox.hide", &());
-}
-
-/// Stops the query of the Browser the page's omnibox asks, if it asks one:
-/// the window is leaving that Browser for another space's, and the page
-/// closes its omnibox as it does.
-pub fn stop_omnibox(window: &BrowserWindow) {
-    if let Some(browser) = window.take_omnibox_query() {
-        let _ = browser.stop_omnibox();
-    }
-}
-
-// Whether what opens in the active tab takes the place of its page in the
-// tab's history. A Mini Wren's New Tab page gives its place up: it is drawn as
-// the omnibox alone, which is no page for Back to return to.
-fn replaces_page(window: &BrowserWindow) -> bool {
-    window.is_on_new_tab_page()
-}
-
-// The active tab's page has the keyboard once what was chosen opens. Not a
-// Mini Wren's drawn as the omnibox alone: its page is not shown, and the
-// omnibox stays for another choice. The page gets the keyboard once it
-// is shown (`mini_wren::follow_new_tab_page`).
-fn give_page_keyboard(state: &State, window: &BrowserWindow, browser: &Browser) {
-    if !window.is_on_new_tab_page() {
-        tabs::input::give_back_keyboard(state, browser);
-    }
-}
-
-// Stops the omnibox's query, which clears Chromium's suggestions; the page
-// hears nothing of it.
-fn stop(window: &BrowserWindow, browser: &Browser) -> Result<(), wren::Error> {
-    window.take_omnibox_query();
-    browser.stop_omnibox()
 }
 
 fn suggestions(app: &State, browser: &Browser) -> Option<Suggestions> {
@@ -460,25 +235,6 @@ fn kind(kind: SuggestionKind) -> &'static str {
     }
 }
 
-/// Chromium wants the address field, as a New Tab page given the keyboard
-/// does, for `App::focus_location_bar`: the omnibox opens for it, as ⌘L
-/// opens it. Not for the placeholder, which the page does not show, nor
-/// over the omnibox for a new tab, nor in a Mini Wren, whose omnibox opens
-/// only when the user asks for it.
-pub fn focus_location_bar(state: &State, browser: &Browser) {
-    let Some(window) = state
-        .windows
-        .of(browser)
-        .filter(|window| window.is_front(browser) && !window.is_mini_wren())
-    else {
-        return;
-    };
-    if window.active_tab(state).is_none() || window.has_new_tab_omnibox() {
-        return;
-    }
-    send_show_omnibox(&window, OmniboxTarget::Current, false);
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -520,12 +276,12 @@ mod tests {
 
     #[test]
     fn omnibox_target_round_trips_and_suggestions_serialize_camel_case() {
-        let new_tab: OmniboxTarget = serde_json::from_value(json!("new-tab")).unwrap();
-        assert_eq!(serde_json::to_value(&new_tab).unwrap(), json!("new-tab"));
-        let new_row: OmniboxTarget = serde_json::from_value(json!("new-row")).unwrap();
-        assert_eq!(serde_json::to_value(&new_row).unwrap(), json!("new-row"));
-        let current: OmniboxTarget = serde_json::from_value(json!("current")).unwrap();
-        assert_eq!(serde_json::to_value(&current).unwrap(), json!("current"));
+        let new_tab: Target = serde_json::from_value(json!("new-tab")).unwrap();
+        assert_eq!(serde_json::to_value(new_tab).unwrap(), json!("new-tab"));
+        let new_row: Target = serde_json::from_value(json!("new-row")).unwrap();
+        assert_eq!(serde_json::to_value(new_row).unwrap(), json!("new-row"));
+        let current: Target = serde_json::from_value(json!("current")).unwrap();
+        assert_eq!(serde_json::to_value(current).unwrap(), json!("current"));
 
         let out = Suggestions {
             result: "42".into(),

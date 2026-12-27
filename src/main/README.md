@@ -25,6 +25,9 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 | [`pins/`](pins/README.md)             | Favourites and pins, and the tabs open for them                                                                                |
 | [`peeks/`](peeks/README.md)           | The peeks, the tabs another tab opens in front of it until they are closed, expanded or split                                  |
 | [`profiles/`](profiles/README.md)     | Making, renaming and deleting a profile, and what every profile follows                                                        |
+| `omnibox.rs`                          | The omnibox. When it opens and closes, and where what is chosen in it opens                                                    |
+| `tab_switcher.rs`                     | The tab switcher. The keys that open it, turn it and end it                                                                    |
+| `quit_warning.rs`                     | Warn Before Quitting. Which window asks, and what its answer does                                                              |
 | [`downloads/`](downloads/README.md)   | The downloads the shelf and the Library list                                                                                   |
 | [`settings/`](settings/README.md)     | The Settings window, what follows a change to the settings, and whether Wren is the default browser, which it shows            |
 | [`shortcuts/`](shortcuts/README.md)   | The keys Wren runs, and the user's choice of them in Settings                                                                  |

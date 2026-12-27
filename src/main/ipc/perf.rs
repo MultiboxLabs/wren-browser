@@ -7,11 +7,12 @@ use wren::{BrowserTab, ChromiumCommand, MainThread, RequestedBounds, ShortcutMod
 use super::browser::tab;
 use super::items::{MenuOf, choose, menu_of};
 use super::window::PageRef;
-use super::{WindowRef, step_tab_switcher, with_browser, with_window};
+use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
 use crate::peeks;
 use crate::perf::{self, PageCounts};
 use crate::shortcuts::SwitcherStep;
+use crate::tab_switcher;
 use crate::tabs;
 use crate::tabs::roles::{self, Role};
 
@@ -225,7 +226,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let weak = window.clone();
     let _ = web_view.handle("perf.stepTabSwitcher", move |()| {
         let state = run(&weak)?;
-        step_tab_switcher(&state, SwitcherStep::Forward, ShortcutModifiers::CONTROL)
+        tab_switcher::step(&state, SwitcherStep::Forward, ShortcutModifiers::CONTROL)
             .then_some(())
             .ok_or_else(|| "The window has no tab switcher now.".to_string())
     });

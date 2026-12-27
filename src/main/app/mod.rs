@@ -28,7 +28,7 @@ use crate::db::{Db, LayoutMode};
 use crate::downloads::Downloads;
 use crate::extensions::Extensions;
 use crate::import::Import;
-use crate::ipc::{self, DownloadsShelf, TabSwitcher};
+use crate::ipc::DownloadsShelf;
 use crate::menus;
 use crate::onboarding;
 use crate::pages::{Pages, Source};
@@ -37,9 +37,11 @@ use crate::perf::Perf;
 use crate::pins::Pins;
 use crate::platform::PageWindow;
 use crate::profiles::Profiles;
+use crate::quit_warning::QuitWarning;
 use crate::shortcuts::Shortcuts;
 use crate::sidebar::Sidebar;
 use crate::spaces;
+use crate::tab_switcher::TabSwitcher;
 use crate::tabs::{self, Tabs};
 use crate::updates::{self, Updates};
 use crate::windows::mini_wren::MiniWrens;
@@ -81,10 +83,10 @@ pub struct State {
     pub(crate) restoring: Cell<u32>,
     /// The sidebar's performance run, if this is one.
     pub perf: Option<Perf>,
-    /// The warning before quitting a window's page shows (ipc/quit.rs).
-    pub quit_prompt: RefCell<Option<ipc::OpenQuitPrompt>>,
+    /// The warning before quitting a window's page shows (quit_warning.rs).
+    pub quit_warning: QuitWarning,
     /// The tab switcher, while it is open, and what hears the keys that end it
-    /// (ipc/tab_switcher.rs).
+    /// (tab_switcher.rs).
     pub tab_switcher: TabSwitcher,
     /// The window whose shelf shows for Chromium's download bubble
     /// (ipc/downloads.rs).
@@ -155,7 +157,7 @@ impl State {
             import: Import::default(),
             restoring: Cell::new(0),
             perf,
-            quit_prompt: RefCell::default(),
+            quit_warning: QuitWarning::default(),
             tab_switcher: TabSwitcher::default(),
             downloads_shelf: DownloadsShelf::default(),
             pending_menu_commands: RefCell::default(),

@@ -1,4 +1,4 @@
-// The keys that end the tab switcher (ipc/tab_switcher.rs), read from the
+// The keys that end the tab switcher (tab_switcher.rs), read from the
 // app's keyboard events before a page, Chromium or the menu sees them, as a
 // page that has the keyboard hears a modifier let go where the app would
 // not. The keys that open it are in Wren Runtime's list (shortcuts/). Each

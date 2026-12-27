@@ -8,6 +8,7 @@ use wren::{Browser, Change, ChangeKind, Download, Profile, TabFields};
 
 use crate::app::State;
 use crate::ipc;
+use crate::omnibox;
 use crate::tabs;
 
 use super::BrowserWindow;
@@ -72,7 +73,7 @@ fn tell_batch(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool
             ChangeKind::Site => site_changed = true,
             ChangeKind::ExtensionActions => extensions_changed = true,
             ChangeKind::Anchors => ipc::send_anchors(window, &browser),
-            ChangeKind::Omnibox => ipc::send_omnibox(state, window, &browser),
+            ChangeKind::Omnibox => omnibox::changed(state, window, &browser),
             // One the app answered has gone: Chromium's time for it is
             // up, the tab switched, or another came. A find going is a
             // popover going.

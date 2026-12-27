@@ -8,8 +8,9 @@ use std::rc::Rc;
 use wren::{Browser, ChromiumCommand, MainThread, ShortcutAction, ShortcutAnswer, ShortcutEvent};
 
 use super::State;
-use crate::ipc::{self, CanvasStep, OmniboxTarget};
+use crate::ipc::{self, CanvasStep};
 use crate::menus;
+use crate::omnibox;
 use crate::onboarding;
 use crate::pages;
 use crate::peeks;
@@ -17,6 +18,7 @@ use crate::pins;
 use crate::platform::{self, PageWindow, close_other_key_window};
 use crate::settings;
 use crate::shortcuts;
+use crate::tab_switcher;
 use crate::tabs;
 use crate::tabs::rows::{self, Toward};
 use crate::windows::{self, Kind};
@@ -25,7 +27,7 @@ use crate::windows::{self, Kind};
 const PEEK_TAB_URL: &str = "https://wrenbrowser.com";
 
 // A key of the shortcut list's ran (shortcuts/list.rs). Chromium runs its own
-// commands, and the tab switcher steps at once (ipc/tab_switcher.rs). Any
+// commands, and the tab switcher steps at once (tab_switcher.rs). Any
 // other of the app's runs as its item's click does, once Chromium's
 // call is over. A key the list leaves to go on (`shortcuts::passes_on`), or
 // whose item is greyed out, goes on as if it had none: to the page, or past
@@ -36,7 +38,7 @@ pub(super) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent)
     }
     // Not in `later`, as its modifiers may be let go of before it runs.
     if let Some((step, held)) = shortcuts::switcher_step(state, event) {
-        return if ipc::step_tab_switcher(state, step, held) {
+        return if tab_switcher::step(state, step, held) {
             ShortcutAnswer::Handled
         } else {
             ShortcutAnswer::Pass
@@ -191,10 +193,10 @@ pub(crate) fn menu_command(state: &Rc<State>, mt: MainThread, id: &str, browser:
         return ipc::send_reveal(&window, None);
     }
     if id == menus::NEW_TAB {
-        return ipc::send_show_omnibox(&window, OmniboxTarget::NewTab, true);
+        return omnibox::show(&window, omnibox::Target::NewTab, true);
     }
     if id == menus::OPEN_COMMAND_BAR {
-        return ipc::send_show_omnibox(&window, OmniboxTarget::Current, true);
+        return omnibox::show(&window, omnibox::Target::Current, true);
     }
     if id == menus::CLOSE_TAB {
         return windows::close_tab(state, mt, &window);

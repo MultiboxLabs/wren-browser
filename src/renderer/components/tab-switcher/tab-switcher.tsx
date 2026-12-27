@@ -1,4 +1,4 @@
-// The tab switcher (ipc/tab_switcher.rs hears its keys, ⌃Tab and ⌃⇧Tab
+// The tab switcher (tab_switcher.rs hears its keys, ⌃Tab and ⌃⇧Tab
 // unless Settings changed them, as they are called here): ⌃Tab shows the
 // five tabs used last in a row over the window, the last used first, with
 // the one used before the active tab selected, or the active tab while it

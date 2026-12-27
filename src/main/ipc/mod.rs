@@ -68,23 +68,22 @@ pub use find::{send_find, show_find_bar};
 pub use media::send_media_changes;
 pub use menu::send_toggle_sidebar;
 pub use migrate::{handle_migrate, send_migrate_progress, send_migrate_progress_in};
-pub use omnibox::{
-    OmniboxTarget, focus_location_bar, send_close_omnibox, send_omnibox, send_show_omnibox,
-    stop_omnibox,
-};
+pub use omnibox::{send_close_omnibox, send_omnibox, send_show_omnibox};
 pub use onboarding::handle_onboarding;
 pub use peeks::send_expand_peek;
 pub use permission::{send_permission, show_permission_prompt};
 pub use pins::{broadcast_pin_used, broadcast_pins};
 pub use profile_move::send_profile_move_question;
-pub use quit::{OpenQuitPrompt, quit_window_closing, show_quit_prompt};
+pub use quit::{send_hide_quit, send_show_quit};
 pub use settings::{broadcast_settings, handle_settings_window, send_quit_warning};
 pub use shortcuts::broadcast_shortcuts;
 pub use side_panel::send_side_panel;
 pub use sidebar::check_sidebar_hover;
 pub use site::send_site;
 pub use spaces::broadcast_spaces;
-pub use tab_switcher::{TabSwitcher, step_tab_switcher, watch_tab_switcher_keys};
+pub use tab_switcher::{
+    send_tab_switcher_cancel, send_tab_switcher_release, send_tab_switcher_step,
+};
 pub use tabs::{TabChanges, send_no_tabs_for, send_tabs};
 pub use toast::{OwnToast, send_toast, show_requested_toast, show_toast, show_zoom_bubble};
 pub use told::Told;

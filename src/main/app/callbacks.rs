@@ -17,13 +17,16 @@ use crate::extensions::{self, components};
 use crate::import;
 use crate::ipc;
 use crate::menus;
+use crate::omnibox;
 use crate::onboarding;
 use crate::pages::SCHEME;
 use crate::peeks;
 use crate::platform::{self, MenuLook};
 use crate::profiles::{self, filling};
+use crate::quit_warning;
 use crate::settings;
 use crate::sidebar::items;
+use crate::tab_switcher;
 use crate::tabs;
 use crate::windows;
 
@@ -37,7 +40,7 @@ impl App for Wren {
         settings::check_default_browser(&self.state, mt);
         components::ready(&self.state, mt);
         ipc::handle_migrate(mt, &self.state);
-        ipc::watch_tab_switcher_keys(&self.state);
+        tab_switcher::watch_keys(&self.state);
         let pages = self.state.pages.clone();
         let _ = mt.set_scheme_handler(SCHEME, Some(Box::new(move |request| pages.serve(request))));
         // The pages get a Profile of their own, so their storage is not
@@ -239,9 +242,9 @@ impl App for Wren {
     }
 
     // Chromium wants the address field, as a New Tab page given the
-    // keyboard does (ipc/omnibox.rs).
+    // keyboard does (omnibox.rs).
     fn focus_location_bar(&self, _: MainThread, browser: Browser) {
-        ipc::focus_location_bar(&self.state, &browser);
+        omnibox::focus_location_bar(&self.state, &browser);
     }
 
     // A page wants the whole window, or is done with it (windows/request.rs).
@@ -258,7 +261,7 @@ impl App for Wren {
     // ⌘Q warns in the page of the window used last, in place of Chromium's
     // "Hold ⌘Q to Quit".
     fn quit_prompt(&self, mt: MainThread, prompt: &QuitPrompt) -> PopoverAnswer {
-        ipc::show_quit_prompt(&self.state, mt, prompt)
+        quit_warning::ask(&self.state, mt, prompt)
     }
 
     // The quit can no longer be cancelled: every window goes off the screen
