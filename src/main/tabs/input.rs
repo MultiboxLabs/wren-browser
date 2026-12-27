@@ -83,6 +83,26 @@ pub fn give_keyboard(state: &State, tab: BrowserTab) {
     }
 }
 
+/// Gives `tab`, the active one of a Browser in front, the keyboard if its page
+/// has come into the window's page, which asks for it only once it is active.
+pub fn active_page_moved(state: &State, tab: BrowserTab) {
+    if tab.state().is_ok_and(|state| state.in_element) {
+        give_keyboard(state, tab);
+    }
+}
+
+/// Gives the page of `browser`'s active tab the keyboard back, as something of
+/// the window's that had it closes, such as the omnibox or the find bar. Not a
+/// New Tab page: Chromium would ask for the address field for it, and the
+/// omnibox that closed would open again.
+pub fn give_back_keyboard(state: &State, browser: &Browser) {
+    if let Some(tab) = browser.active_tab()
+        && !super::is_new_tab(&tab.url())
+    {
+        give_keyboard(state, tab);
+    }
+}
+
 /// Holds `lock` on `window`'s tabs, or lets it go.
 pub fn set_on_window(state: &State, window: &BrowserWindow, lock: InputLock, held: bool) {
     let was_locked = !window.input_locks.0.borrow().is_empty();

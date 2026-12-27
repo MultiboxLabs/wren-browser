@@ -12,11 +12,13 @@ use crate::analytics::Event;
 use crate::app::State;
 use crate::db::{SidebarState, SidebarStore};
 
-/// What `sidebar/` keeps between calls: its saved state on disk and the
-/// cross-window drag tokens (items/carry.rs).
+/// What `sidebar/` keeps between calls: its saved state on disk, the
+/// cross-window drag tokens (items/carry.rs), and the moves to another profile
+/// that wait for the user (items/crossing.rs).
 pub struct Sidebar {
     pub store: SidebarStore,
     pub(crate) carry: items::carry::Carry,
+    pub(crate) asking: items::Asking,
 }
 
 impl Sidebar {
@@ -24,6 +26,7 @@ impl Sidebar {
         Sidebar {
             store: SidebarStore::new(data),
             carry: items::carry::Carry::default(),
+            asking: items::Asking::default(),
         }
     }
 }

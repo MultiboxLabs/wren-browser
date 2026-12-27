@@ -4,15 +4,13 @@
 // onboarding window's (onboarding.rs); the Settings window's (settings.rs);
 // and wren://migrate's, which come through Wren Components (migrate.rs).
 // Keep the two sides together. A handler reads its call, calls one action of
-// a part, and answers. What a window's page has been told is told.rs's, and
-// what Chromium's changes tell each page is changes.rs's.
+// a part, and answers. What a window's page has been told is told.rs's.
 
 mod ad_block;
 mod analytics;
 mod anchors;
 mod browser;
 mod canvas;
-pub mod changes;
 mod default_browser;
 mod downloads;
 mod extensions;
@@ -54,8 +52,6 @@ use wren::{Browser, MainThread, MenuItem, PageCall, WebView};
 use crate::app::State;
 use crate::menus;
 use crate::platform;
-use crate::tabs::input::give_keyboard;
-use crate::tabs::is_new_tab;
 use crate::windows::{self, BrowserWindow, WindowId};
 
 pub use ad_block::broadcast_ad_block;
@@ -71,7 +67,7 @@ pub use extensions::send_extensions;
 pub use find::{send_find, show_find_bar};
 pub use media::send_media_changes;
 pub use menu::send_toggle_sidebar;
-pub use migrate::handle_migrate;
+pub use migrate::{handle_migrate, send_migrate_progress, send_migrate_progress_in};
 pub use omnibox::{
     OmniboxTarget, focus_location_bar, send_close_omnibox, send_omnibox, send_show_omnibox,
     stop_omnibox,
@@ -80,7 +76,7 @@ pub use onboarding::handle_onboarding;
 pub use peeks::send_expand_peek;
 pub use permission::{send_permission, show_permission_prompt};
 pub use pins::{broadcast_pin_used, broadcast_pins};
-pub use profile_move::{ProfileMove, ask_before_profile_move, forget_move_question};
+pub use profile_move::send_profile_move_question;
 pub use quit::{OpenQuitPrompt, quit_window_closing, show_quit_prompt};
 pub use settings::{broadcast_settings, handle_settings_window, send_quit_warning};
 pub use shortcuts::broadcast_shortcuts;
@@ -285,18 +281,6 @@ fn menu_call<Id: DeserializeOwned>(
     });
     if let Err(error) = show(&state, &found, &browser, at, done) {
         eprintln!("Wren showed no menu: {error}");
-    }
-}
-
-// The active tab's page has the keyboard back, as the omnibox or the find
-// bar closes. Not a New Tab page's: Chromium would ask for the address field
-// for it (`focus_location_bar`, omnibox.rs), and the omnibox that closed
-// would open again.
-fn give_back_keyboard(state: &State, browser: &Browser) {
-    if let Some(tab) = browser.active_tab()
-        && !is_new_tab(&tab.url())
-    {
-        give_keyboard(state, tab);
     }
 }
 

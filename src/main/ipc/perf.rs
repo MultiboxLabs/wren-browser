@@ -2,9 +2,7 @@ use std::rc::Rc;
 
 use serde::Deserialize;
 use serde_json::Value;
-use wren::{
-    BrowserTab, ChromiumCommand, MainThread, MenuItem, RequestedBounds, ShortcutModifiers, WebView,
-};
+use wren::{BrowserTab, ChromiumCommand, MainThread, RequestedBounds, ShortcutModifiers, WebView};
 
 use super::browser::tab;
 use super::items::{MenuOf, choose, menu_of};
@@ -12,7 +10,7 @@ use super::window::PageRef;
 use super::{WindowRef, step_tab_switcher, with_browser, with_window};
 use crate::app::State;
 use crate::peeks;
-use crate::perf::PageCounts;
+use crate::perf::{self, PageCounts};
 use crate::shortcuts::SwitcherStep;
 use crate::tabs;
 use crate::tabs::roles::{self, Role};
@@ -158,7 +156,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     let _ = web_view.handle("perf.menu", move |of: MenuOf| {
         let state = run(&weak)?;
         let (_, items) = menu_of(&state, mt, weak.id, &of)?;
-        Ok::<_, String>(picture(&items))
+        Ok::<_, String>(perf::menu_text(&items))
     });
 
     // Does what the item of a label would, chosen from an item's menu, and
@@ -172,7 +170,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             .and_then(|choose| {
                 let state = run(&weak)?;
                 let (subject, items) = menu_of(&state, mt, weak.id, &choose.of)?;
-                let id = id_of(&items, &choose.label).ok_or("The menu has no such item.")?;
+                let id = perf::item_labelled(&items, &choose.label)
+                    .ok_or("The menu has no such item.")?;
                 Ok((state, subject, id))
             });
         match found {
@@ -253,44 +252,4 @@ fn in_run(state: &State) -> Result<(), String> {
         Some(_) => Ok(()),
         None => Err("There is no performance run.".into()),
     }
-}
-
-// A menu's items as one line of text ("perf.menu").
-fn picture(items: &[MenuItem]) -> String {
-    let mut sections = vec![Vec::new()];
-    for item in items {
-        let label = match item {
-            MenuItem::Separator => {
-                sections.push(Vec::new());
-                continue;
-            }
-            MenuItem::Item {
-                label,
-                enabled: true,
-                ..
-            } => label.clone(),
-            MenuItem::Item { label, .. } => format!("[{label}]"),
-            MenuItem::Submenu { label, .. } => format!("{} >", label.as_deref().unwrap_or("")),
-            _ => continue,
-        };
-        if let Some(section) = sections.last_mut() {
-            section.push(label);
-        }
-    }
-    let sections: Vec<String> = sections.iter().map(|section| section.join(", ")).collect();
-    sections.join(" | ")
-}
-
-// The ID of the enabled item of a label, in a menu or a submenu of it.
-fn id_of(items: &[MenuItem], wanted: &str) -> Option<String> {
-    items.iter().find_map(|item| match item {
-        MenuItem::Item {
-            id,
-            label,
-            enabled: true,
-            ..
-        } if label == wanted => Some(id.clone()),
-        MenuItem::Submenu { items, .. } => id_of(items, wanted),
-        _ => None,
-    })
 }

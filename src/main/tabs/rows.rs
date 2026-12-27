@@ -70,8 +70,9 @@ pub fn width_of(state: &State, persistent_id: &str) -> Option<f64> {
     state.tabs.rows.kept.borrow().get(persistent_id)?.width
 }
 
-/// Gives `tab`'s page `width`, a share of its row's room.
-pub fn set_width(state: &State, tab: BrowserTab, width: f64) {
+/// Gives the page of `tab`, one of `browser`'s, `width`, a share of its row's
+/// room, and tells the page.
+pub fn set_width(state: &State, browser: &Browser, tab: BrowserTab, width: f64) {
     let id = tab.persistent_id();
     let row = match state.tabs.rows.kept.borrow().get(&id) {
         Some(kept) => kept.row.clone(),
@@ -80,6 +81,11 @@ pub fn set_width(state: &State, tab: BrowserTab, width: f64) {
     let (narrowest, widest) = WIDTHS;
     let width = Some(width.clamp(narrowest, widest));
     keep(state, tab, id, TabRow { row, width });
+    if let Some(window) = state.windows.of(browser) {
+        let mut changes = ipc::TabChanges::default();
+        changes.hear_tab(tab);
+        changes.send(state, &window, browser);
+    }
 }
 
 /// Puts `tab`, which the user has just opened, in the row of `beside`, or in one

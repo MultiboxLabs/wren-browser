@@ -283,10 +283,7 @@ describe("IPC files pair", () => {
 
   test("a paired file passes, as do the layer's own", () => {
     expect(
-      pairingIssues(
-        ["src/main/ipc/tab_switcher.rs", "src/main/ipc/mod.rs", "src/main/ipc/changes.rs", "src/main/ipc/told.rs"],
-        rendererFiles
-      )
+      pairingIssues(["src/main/ipc/tab_switcher.rs", "src/main/ipc/mod.rs", "src/main/ipc/told.rs"], rendererFiles)
     ).toEqual([]);
   });
 });

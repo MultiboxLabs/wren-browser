@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use wren::{Browser, WebView};
 
 use super::{WindowRef, failed, with_browser};
-use crate::analytics::Event;
 use crate::app::State;
+use crate::extensions;
 use crate::windows::BrowserWindow;
 
 /// An extension's action, as the page info popover lists it and the
@@ -53,16 +53,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("extensions.setPinned", move |pin: Pin| {
         with_browser(&weak, |_, browser| {
-            browser
-                .profile()
-                .ok_or("The Browser has no profile.")?
-                .set_extension_pinned(&pin.id, pin.pinned)
-                .map_err(failed)?;
-            let pinned = pin.pinned;
-            weak.state()?
-                .analytics
-                .record(Event::ExtensionPinned { pinned });
-            Ok(())
+            extensions::set_pinned(&*weak.state()?, browser, &pin.id, pin.pinned)
         })
     });
 

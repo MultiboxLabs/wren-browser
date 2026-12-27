@@ -1,6 +1,6 @@
 // The page's tabs: each of the window's Browsers' tabs, in order, with their
 // groups, splits, open pins and peeks, which the page asks for once
-// ("browser.tabs"). As Chromium changes them (changes.rs), each batch of
+// ("browser.tabs"). As Chromium changes them (windows/changes.rs), each batch of
 // changes tells the page what it changed of each Browser (`TabChanges`): the
 // tabs that changed, or which tab is active, or the whole list again when
 // its structure or order changed. src/renderer/ipc/tabs.ts is the page's

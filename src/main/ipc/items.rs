@@ -3,49 +3,25 @@
 // ("items.add"), an item's menu ("items.menu"), and the end of a drag
 // ("items.dragEnded"). The app decides what each does (items/).
 // src/renderer/ipc/items.ts is the page's side.
-//
-// A move that makes tabs again in another profile asks the user first
-// (profile_move.rs). Its items are found before it asks, as a drag's tokens
-// name nothing once it is over.
 
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, MenuItem, PageCall, WebView};
 
-use super::{WindowRef, asked, profile_move};
+use super::{WindowRef, asked};
 use crate::app::State;
 use crate::db::PinId;
 use crate::menus;
+use crate::sidebar::items::carry::{self, Moving};
 use crate::sidebar::items::menu::Subject;
-use crate::sidebar::items::{self, Destination, ItemRef, carry};
+use crate::sidebar::items::{self, Destination, ItemRef};
 use crate::windows::WindowId;
 
 #[derive(Deserialize)]
 struct Move {
     items: Vec<Moving>,
     to: Destination,
-}
-
-/// An item a move names: as the page knows it, or, dropped from another
-/// window's sidebar, by the token its drag carried (sidebar/items/carry.rs).
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Moving {
-    Carried { carried: String },
-    Item(ItemRef),
-}
-
-impl Moving {
-    // The item it names; a token, once its drag is long over, names none.
-    fn item(self, state: &State) -> Result<ItemRef, String> {
-        match self {
-            Moving::Carried { carried } => {
-                carry::item_of(state, &carried).ok_or_else(|| "The drag has ended.".into())
-            }
-            Moving::Item(item) => Ok(item),
-        }
-    }
 }
 
 #[derive(Deserialize)]
@@ -91,30 +67,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         let Some((moving, state, call)) = asked::<Move>(&weak, call) else {
             return;
         };
-        let found: Result<Vec<ItemRef>, String> = moving
-            .items
-            .into_iter()
-            .map(|item| item.item(&state))
-            .collect();
-        let found = match found {
-            Ok(found) => found,
-            Err(error) => return answer(call, Err(error)),
-        };
-        let to = moving.to;
-        let crossing = match items::crossing(&state, mt, weak.id, &found, &to) {
-            Ok(crossing) => crossing,
-            Err(error) => return answer(call, Err(error)),
-        };
-        let (window, mover) = (weak.id, state.clone());
-        let proceed = move |go: bool| {
-            if !go {
-                return answer(call, Err("The move was cancelled.".into()));
-            }
-            items::move_items(&mover, mt, window, found, to, move |moved| {
-                answer(call, moved)
-            });
-        };
-        profile_move::ask_before_profile_move(&state, window, crossing, proceed);
+        items::ask_and_move(&state, mt, weak.id, moving.items, moving.to, |moved| {
+            answer(call, moved);
+        });
     });
 
     // A drag of the sidebar's items ended, wherever it was dropped: the

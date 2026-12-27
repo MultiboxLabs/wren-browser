@@ -23,8 +23,7 @@ use super::land::{bookmarks, extensions, spaces};
 use super::source::{ReadError, Source, SourceProfile, SpaceSurvey, Survey};
 use crate::app::main_thread::MainHandle;
 use crate::app::{State, strings};
-use crate::extensions::bridge;
-use crate::pages::MIGRATE;
+use crate::ipc;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "lowercase")]
@@ -175,7 +174,7 @@ fn tell(state: &State, id: u64) {
     let Some((view, watch)) = with(state, id, |run| (run.view.clone(), run.watch.clone())) else {
         return;
     };
-    bridge::send(state, &MIGRATE, "migrate.progress", &view);
+    ipc::send_migrate_progress(state, &view);
     if let Some(watch) = watch {
         watch(&view);
     }

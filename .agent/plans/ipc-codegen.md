@@ -2,7 +2,7 @@
 
 ## Progress and current state
 
-- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stage 1 is done. The next step is stage 2.
+- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stages 1 to 3 are done. The next step is stage 4.
 - **Starts from:** `b1f34ab8` on `main`.
 - **Tried in a scratch crate, not in Wren:** the `contract!` form below, and `ts-rs` 12.0.1 on copies of Wren's hardest payloads (`Destination`, `Moving`, a recursive `Pin`, `UpdaterState`, a partial change). Each came out as the TypeScript written by hand today.
 - **Measured on this Mac in a scratch clone:** `cargo test --no-run` took 23 s after a cold `cargo clippy`, and about 2 s after a touch of `src/main/ipc/mod.rs`.
@@ -82,21 +82,21 @@ send::<TopColourChanged>(&page.web_view, &top);
 
 **The renderer.** `src/renderer/ipc/client.ts` is generated: every type, and each object (`browser`, `pins`, `appWindow`) with today's method names, positional arguments and doc comments, so most of the 163 imports of `@/ipc` don't change. Where the two sides' comments differ, the fuller one moves to Rust. By hand there remain `index.ts`, `link.ts` (`wren`, and `hasApp`), `tab-page.ts`, `follow.ts` and `icons.ts`. What the hand-written files did beyond calling moves to its user: the omnibox's rewriting of `chrome://` addresses to `components/omnibox/`, `THINGS` to `state/migrate.ts`, a run's settings and reports to `src/renderer/perf/`, and default arguments to the call sites.
 
-**Behaviour that leaves `ipc/`.** No new `State` fields. Four change owner: `profile_move`, `downloads_shelf`, `tab_switcher` and `quit_prompt`.
+**Behaviour that leaves `ipc/`.** No new `State` fields. Three change owner: `downloads_shelf`, `tab_switcher` and `quit_prompt`. A fourth, `profile_move`, went into `Sidebar`, as a part's state is one field.
 
-| From `src/main/ipc/`                                                       | To                                                           | README line that gives it a home                             |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| `profile_move.rs`: the waiting move, whether to ask (`State.profile_move`) | `sidebar/items/crossing.rs`                                  | `sidebar/`: "What a drop or an item's menu does"             |
-| `items.rs`: the steps of a move, from tokens to asking to moving           | one action in `sidebar/items/`                               | the same                                                     |
-| `perf.rs`: reading a menu by its labels                                    | `src/main/perf.rs`                                           | the table of parts, `perf.rs`                                |
-| `changes.rs`: what each of Chromium's changes tells a window's page        | `windows/changes.rs`                                         | `windows/`: "What a window is and holds"                     |
-| `changes.rs`: giving the keyboard to a tab as it arrives                   | `tabs/`                                                      | `tabs/`: "What follows a change Chromium makes"              |
-| `canvas.rs`: telling the page of a new width                               | `tabs/rows.rs`                                               | `tabs/`: "how wide its page is there"                        |
-| `extensions.rs`, `side_panel.rs`: counting                                 | actions in `extensions/` and `windows/`                      | `ipc/`: "Never count in a handler"                           |
-| `downloads.rs`: the bubble and its request (`State.downloads_shelf`)       | `downloads/shelf.rs`                                         | `downloads/`: "The downloads the shelf and the Library list" |
-| `omnibox.rs`, `tab_switcher.rs` (`State.tab_switcher`), `quit.rs`          | new parts `omnibox.rs`, `tab_switcher.rs`, `quit_warning.rs` | decision 5's layer rule 2                                    |
-| `toast.rs`, `find.rs`, `permission.rs`: what each callback decides         | new parts `toasts.rs`, `find_bar.rs`, `permission_prompt.rs` | the same                                                     |
-| `site.rs`: doing what its menus chose                                      | new part `page_info.rs`                                      | the same                                                     |
+| From `src/main/ipc/`                                                                                                 | To                                                           | README line that gives it a home                                        |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `profile_move.rs`: the waiting move, whether to ask (`State.profile_move`)                                           | `sidebar/items/crossing.rs`                                  | `sidebar/`: "What a drop or an item's menu does"                        |
+| `items.rs`: the steps of a move, from tokens to asking to moving                                                     | one action in `sidebar/items/`                               | the same                                                                |
+| `perf.rs`: reading a menu by its labels                                                                              | `src/main/perf.rs`                                           | the table of parts, `perf.rs`                                           |
+| `changes.rs`: what each of Chromium's changes tells a window's page                                                  | `windows/changes.rs`                                         | `windows/`: "What a window is and holds"                                |
+| `changes.rs`: giving the keyboard to a tab as it arrives; `mod.rs`: giving it back as the omnibox or a dialog closes | `tabs/input.rs`                                              | `tabs/`: "What follows a change Chromium makes", and the locks on input |
+| `canvas.rs`: telling the page of a new width                                                                         | `tabs/rows.rs`                                               | `tabs/`: "how wide its page is there"                                   |
+| `extensions.rs`, `side_panel.rs`: counting                                                                           | actions in `extensions/` and `windows/`                      | `ipc/`: "Never count in a handler"                                      |
+| `downloads.rs`: the bubble and its request (`State.downloads_shelf`)                                                 | `downloads/shelf.rs`                                         | `downloads/`: "The downloads the shelf and the Library list"            |
+| `omnibox.rs`, `tab_switcher.rs` (`State.tab_switcher`), `quit.rs`                                                    | new parts `omnibox.rs`, `tab_switcher.rs`, `quit_warning.rs` | decision 5's layer rule 2                                               |
+| `toast.rs`, `find.rs`, `permission.rs`: what each callback decides                                                   | new parts `toasts.rs`, `find_bar.rs`, `permission_prompt.rs` | the same                                                                |
+| `site.rs`: doing what its menus chose                                                                                | new part `page_info.rs`                                      | the same                                                                |
 
 `migrate.progress` goes the other way: `onboarding.rs` and `import/run.rs` send it themselves today, and will call `ipc/migrate.rs`.
 

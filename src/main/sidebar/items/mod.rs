@@ -23,7 +23,10 @@ mod crossing;
 pub mod menu;
 mod together;
 
-pub use crossing::{Crossing, crossing, page_crossing};
+pub(crate) use crossing::Asking;
+pub use crossing::{
+    Crossing, answer_crossing, ask_before_crossing, forget_crossing, page_crossing,
+};
 
 use std::rc::Rc;
 
@@ -170,6 +173,39 @@ pub fn move_item(
             move_listed(state, mt, window, place, item, to.target, done)
         }
     }
+}
+
+/// Moves what a page names to `to` in window `window`, as `move_items` does,
+/// once the user agrees, if it makes tabs again in another profile. The items
+/// are found before it asks, as a drag's tokens name nothing once it is over.
+pub fn ask_and_move(
+    state: &Rc<State>,
+    mt: MainThread,
+    window: WindowId,
+    items: Vec<carry::Moving>,
+    to: Destination,
+    done: impl FnOnce(Result<(), String>) + 'static,
+) {
+    let found = items
+        .into_iter()
+        .map(|item| item.item(state))
+        .collect::<Result<Vec<_>, _>>()
+        .and_then(|items| {
+            let crossing = crossing::crossing(state, mt, window, &items, &to)?;
+            Ok((items, crossing))
+        });
+    let (items, crossing) = match found {
+        Ok(found) => found,
+        Err(error) => return done(Err(error)),
+    };
+    let mover = state.clone();
+    ask_before_crossing(state, window, crossing, move |go| {
+        if go {
+            move_items(&mover, mt, window, items, to, done);
+        } else {
+            done(Err("The move was cancelled.".into()));
+        }
+    });
 }
 
 /// Moves `items` to `to` in window `window`, counts what each move did, then

@@ -3,7 +3,7 @@ use std::rc::{Rc, Weak};
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, WebView, WindowState};
 
-use super::{WindowRef, failed, give_back_keyboard, with_window};
+use super::{WindowRef, failed, with_window};
 use crate::app::State;
 use crate::db::SpaceId;
 use crate::platform::{self, PageWindow};
@@ -114,7 +114,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_window(&weak, |window| {
             let state = weak.state()?;
             if let Some(browser) = window.browser() {
-                give_back_keyboard(&state, &browser);
+                input::give_back_keyboard(&state, &browser);
             }
             Ok(())
         })

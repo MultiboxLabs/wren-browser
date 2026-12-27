@@ -1,7 +1,14 @@
 // Whether a move takes tabs to another profile, where they are made again
 // without their history (windows/move_tabs.rs), and what of them: tabs of
-// the list a drop moves, or a Mini Wren's page. The page asks before they go,
-// unless the user said not to (ipc/profile_move.rs).
+// the list a drop moves (`ask_and_move`), or a Mini Wren's page opened as a tab
+// (windows/mini_wren/as_tab.rs).
+//
+// The page of the window it happens in asks before they go
+// (ipc/profile_move.rs), and the move waits for its answer, unless the user
+// said not to ask, which Settings' Ask Before Moving Tabs turns back on.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 use serde::Serialize;
 use wren::{Browser, MainThread};
@@ -9,7 +16,16 @@ use wren::{Browser, MainThread};
 use super::{Destination, ItemRef, Listed, listed, moving, place_of};
 use crate::app::State;
 use crate::db::SpaceId;
+use crate::ipc;
+use crate::tabs::input;
 use crate::windows::{self, Place, WindowId};
+
+/// A move waiting for the page's answer: it goes if the answer is yes.
+type Waiting = Box<dyn FnOnce(bool)>;
+
+/// The move each window's page is asking about.
+#[derive(Default)]
+pub(crate) struct Asking(RefCell<HashMap<WindowId, Waiting>>);
 
 /// What a move makes again in another profile, tabs of the list or a Mini
 /// Wren's page, as the page asks about it.
@@ -106,6 +122,61 @@ fn crossing_to(
         what,
         tabs,
     })
+}
+
+/// Calls `answered` with whether a move that makes `crossing` again in
+/// another profile goes: at once if it makes nothing, or the user said not
+/// to ask, or else once window `id`'s page has its answer. A page asks one
+/// at a time: a move while it asks does not go.
+pub fn ask_before_crossing(
+    state: &State,
+    id: WindowId,
+    crossing: Option<Crossing>,
+    answered: impl FnOnce(bool) + 'static,
+) {
+    let asks = state
+        .db
+        .settings()
+        .is_ok_and(|settings| settings.ask_before_profile_move);
+    let Some(crossing) = crossing.filter(|_| asks) else {
+        return answered(true);
+    };
+    let Some(window) = state.windows.get(id) else {
+        return answered(false);
+    };
+    let asking = &state.sidebar.asking.0;
+    if asking.borrow().contains_key(&id) {
+        return answered(false);
+    }
+    asking.borrow_mut().insert(id, Box::new(answered));
+    // The dialog takes the keyboard, for Return and Escape.
+    let _ = window.page.web_view.focus();
+    ipc::send_profile_move_question(&window, &crossing);
+}
+
+/// Gives the move window `id`'s page asks about the user's answer, and the
+/// tab in front the keyboard back. Fails if it asks nothing.
+pub fn answer_crossing(state: &State, id: WindowId, go: bool) -> Result<(), String> {
+    let window = state.windows.get(id).ok_or("The window is closing.")?;
+    if !answer(state, id, go) {
+        return Err("The window asks nothing.".into());
+    }
+    if let Some(browser) = window.browser() {
+        input::give_back_keyboard(state, &browser);
+    }
+    Ok(())
+}
+
+/// Forgets the move window `id`'s page asks about, as the window closes: no
+/// answer can come, and the move does not go.
+pub fn forget_crossing(state: &State, id: WindowId) {
+    answer(state, id, false);
+}
+
+// Gives window `id`'s move the answer, and says whether one was asked.
+fn answer(state: &State, id: WindowId, go: bool) -> bool {
+    let answered = state.sidebar.asking.0.borrow_mut().remove(&id);
+    answered.map(|answered| answered(go)).is_some()
 }
 
 #[cfg(test)]

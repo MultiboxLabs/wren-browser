@@ -131,6 +131,16 @@ pub fn handle_migrate_in(web_view: &WebView, state: &Rc<State>, mt: MainThread) 
     });
 }
 
+/// Tells the open wren://migrate pages how the run is going.
+pub fn send_migrate_progress(state: &State, run: &RunState) {
+    bridge::send(state, &MIGRATE, "migrate.progress", run);
+}
+
+/// Tells onboarding's window how the run it started is going.
+pub fn send_migrate_progress_in(web_view: &WebView, run: &RunState) {
+    let _ = web_view.send("migrate.progress", run);
+}
+
 // Every call, through `link`, with `start` to start a run.
 fn handle_calls(
     link: impl Link,

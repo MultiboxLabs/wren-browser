@@ -10,6 +10,7 @@ use crate::analytics::TabFrom;
 use crate::app::State;
 use crate::ipc;
 use crate::platform::QUITS_WITH_LAST_WINDOW;
+use crate::sidebar::items;
 use crate::tabs;
 use crate::windows::{self, BrowserWindow, WindowId};
 
@@ -33,7 +34,7 @@ pub fn close(state: &Rc<State>, mt: MainThread, id: WindowId) {
     }
     ipc::quit_window_closing(state, id);
     // A move its page asks about waits for an answer that can't come now.
-    ipc::forget_move_question(state, id);
+    items::forget_crossing(state, id);
     if window.has_browsers() {
         let state = Rc::downgrade(state);
         let closed = window.clone();
@@ -110,7 +111,7 @@ pub fn browser_closed(state: &Rc<State>, mt: MainThread, browser: &Browser) {
     if window.is_mini_wren() {
         windows::mini_wren::closed(state, &window);
         ipc::quit_window_closing(state, window.id);
-        ipc::forget_move_question(state, window.id);
+        items::forget_crossing(state, window.id);
         state.windows.remove(window.id);
         if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
             mt.quit();

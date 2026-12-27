@@ -12,6 +12,7 @@ use std::path::PathBuf;
 
 use serde::Serialize;
 use serde_json::Value;
+use wren::MenuItem;
 
 use crate::app::channel::Channel;
 
@@ -136,6 +137,48 @@ impl PageCounts {
     pub fn take(&self) -> Counts {
         self.0.take()
     }
+}
+
+/// A menu's items as one line of text, which a run reads in place of the menu:
+/// their labels, with " | " for each line between them, a disabled one in
+/// brackets, and a submenu's label followed by ">".
+pub fn menu_text(items: &[MenuItem]) -> String {
+    let mut sections = vec![Vec::new()];
+    for item in items {
+        let label = match item {
+            MenuItem::Separator => {
+                sections.push(Vec::new());
+                continue;
+            }
+            MenuItem::Item {
+                label,
+                enabled: true,
+                ..
+            } => label.clone(),
+            MenuItem::Item { label, .. } => format!("[{label}]"),
+            MenuItem::Submenu { label, .. } => format!("{} >", label.as_deref().unwrap_or("")),
+            _ => continue,
+        };
+        if let Some(section) = sections.last_mut() {
+            section.push(label);
+        }
+    }
+    let sections: Vec<String> = sections.iter().map(|section| section.join(", ")).collect();
+    sections.join(" | ")
+}
+
+/// The ID of the enabled item labelled `wanted`, in a menu or a submenu of it.
+pub fn item_labelled(items: &[MenuItem], wanted: &str) -> Option<String> {
+    items.iter().find_map(|item| match item {
+        MenuItem::Item {
+            id,
+            label,
+            enabled: true,
+            ..
+        } if label == wanted => Some(id.clone()),
+        MenuItem::Submenu { items, .. } => item_labelled(items, wanted),
+        _ => None,
+    })
 }
 
 #[cfg(test)]

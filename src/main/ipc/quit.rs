@@ -9,8 +9,9 @@ use std::rc::Rc;
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, PopoverAnswer, QuitPrompt, WebView};
 
-use super::{WindowRef, give_back_keyboard, with_window};
+use super::{WindowRef, with_window};
 use crate::app::State;
+use crate::tabs::input;
 use crate::windows::{Kind, WindowId};
 
 /// The prompt open, and the window whose page asks it.
@@ -111,7 +112,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             }
             let quit = !matches!(answer, Answer::Cancel);
             if !quit && let Some(browser) = found.browser() {
-                give_back_keyboard(&state, &browser);
+                input::give_back_keyboard(&state, &browser);
             }
             answer_open(&state, quit);
             Ok(())

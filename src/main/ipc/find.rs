@@ -12,9 +12,10 @@ use wren::{
     PopoverRequest, PopoverTrigger, WebView,
 };
 
-use super::{WindowRef, failed, give_back_keyboard, with_browser};
+use super::{WindowRef, failed, with_browser};
 use crate::analytics::Event;
 use crate::app::State;
+use crate::tabs::input;
 use crate::windows::BrowserWindow;
 
 /// The find open in the active tab, as the page's bar shows it.
@@ -104,7 +105,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
                     .map_err(failed)?;
             }
             let state = weak.state()?;
-            give_back_keyboard(&state, browser);
+            input::give_back_keyboard(&state, browser);
             Ok(())
         })
     });

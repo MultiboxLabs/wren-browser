@@ -2,9 +2,8 @@ use serde::Serialize;
 use wren::{Browser, WebView};
 
 use super::{WindowRef, failed, with_browser};
-use crate::analytics::Event;
 use crate::app::State;
-use crate::windows::BrowserWindow;
+use crate::windows::{self, BrowserWindow};
 
 /// The Browser's side panel: which is open, if one is, and how wide.
 #[derive(Serialize)]
@@ -34,9 +33,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     let weak = window.clone();
     let _ = web_view.handle("sidePanel.show", move |id: String| {
         with_browser(&weak, |_, browser| {
-            browser.show_side_panel(&id).map_err(failed)?;
-            weak.state()?.analytics.record(Event::SidePanelOpened);
-            Ok(())
+            windows::show_side_panel(&*weak.state()?, browser, &id)
         })
     });
 

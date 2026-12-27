@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use wren::{MainThread, WebView};
 
 use super::browser::tab;
-use super::{TabChanges, WindowRef, with_browser};
+use super::{WindowRef, with_browser};
 use crate::tabs::rows::{self, RowPlace};
 use crate::windows::BrowserWindow;
 
@@ -50,13 +50,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // The width of a tab's page, as a share of the canvas's.
     let weak = window.clone();
     let _ = web_view.handle("canvas.setWidth", move |set: SetWidth| {
-        with_browser(&weak, |window, browser| {
+        with_browser(&weak, |_, browser| {
             let state = weak.state()?;
-            let tab = tab(mt, browser, set.tab)?;
-            rows::set_width(&state, tab, set.width);
-            let mut changes = TabChanges::default();
-            changes.hear_tab(tab);
-            changes.send(&state, window, browser);
+            rows::set_width(&state, browser, tab(mt, browser, set.tab)?, set.width);
             Ok(())
         })
     });

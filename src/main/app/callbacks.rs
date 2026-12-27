@@ -15,7 +15,7 @@ use wren::{
 use super::{State, commands};
 use crate::extensions::{self, components};
 use crate::import;
-use crate::ipc::{self, changes};
+use crate::ipc;
 use crate::menus;
 use crate::onboarding;
 use crate::pages::SCHEME;
@@ -103,7 +103,7 @@ impl App for Wren {
         }
         // Before anything below tells a page of its tabs.
         for window in state.windows.all() {
-            changes::forget_changed(&window, changes);
+            windows::forget_changed(&window, changes);
         }
         for change in changes {
             if change.kind == ChangeKind::ContextMenu
@@ -142,7 +142,7 @@ impl App for Wren {
             }
         }
         for window in self.state.windows.all() {
-            if changes::apply(state, &window, changes) {
+            if windows::tell_changes(state, &window, changes) {
                 windows::update_title(state, &window);
             }
             // A Mini Wren's page may have gone to the New Tab page, or left

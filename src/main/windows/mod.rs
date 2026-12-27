@@ -17,6 +17,8 @@
 // - move_tabs.rs: moving tabs from one of its spaces to another;
 // - session.rs: keeping the windows, so each comes back as it was;
 // - request.rs: what Chromium asks of a window, done;
+// - changes.rs: what each of Chromium's changes tells a window's page;
+// - side_panel.rs: opening one of Chromium's side panels;
 // - close.rs: the close button, ⌘W, and a window as one of its Browsers
 //   closes;
 // - layout.rs: what a window has, as Layout Mode in Settings lays it out;
@@ -29,6 +31,7 @@
 // platform's (`platform::PageWindow`).
 
 mod browsers;
+mod changes;
 mod close;
 mod devtools;
 mod held_tabs;
@@ -42,11 +45,13 @@ mod open_urls;
 mod request;
 mod session;
 mod show_page;
+mod side_panel;
 mod switch;
 mod window;
 
 use browsers::{host_as_requested, open_profile_of};
 pub use browsers::{open_browser, place_opened, with_browser_of};
+pub use changes::{forget_changed, tell_changes};
 pub use close::{browser_closed, close, close_tab};
 pub use devtools::DevTools;
 pub(crate) use held_tabs::hold as open_in_tabs;
@@ -64,6 +69,7 @@ pub use session::{forget, is_restoring, open_saved, restore_sessions, save, save
 use session::{is_left_by_closed_window, new_key, place_tagged};
 pub(crate) use session::{restore_finished, restore_started};
 pub use show_page::show_page;
+pub use side_panel::show_side_panel;
 pub use switch::{
     cancel_new_space, foreground_requested, leave_gone_profiles, leave_gone_spaces, new_space,
     show_space, show_tab, switch_space,

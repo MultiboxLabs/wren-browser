@@ -2,14 +2,16 @@
 // it: the ad blocker, which the user may turn off, and Wren Components,
 // which they never see. The extensions' own files are in the repository's
 // extensions/ folder (`wren-app.json` bundles them). bridge.rs answers the
-// pages Wren Components relays to the app.
+// pages Wren Components relays to the app. The user's own have buttons, which
+// a page draws (ipc/extensions.rs) and this pins.
 
 pub mod ad_block;
 pub mod bridge;
 pub mod components;
 
-use wren::{ProfileExtensionsRequest, ProfileKind};
+use wren::{Browser, ProfileExtensionsRequest, ProfileKind};
 
+use crate::analytics::Event;
 use crate::app::State;
 
 /// What `extensions/` keeps between calls: where the ad blocker was shipped
@@ -41,4 +43,16 @@ pub fn for_profile(state: &State, request: &mut ProfileExtensionsRequest) {
     let settings = state.db.settings();
     let block_ads = settings.map_or(true, |settings| settings.block_ads_in_new_profiles);
     ad_block::on_install(state, request, block_ads);
+}
+
+/// Pins the button of extension `id` to the address field in `browser`'s
+/// profile, or unpins it, and counts which.
+pub fn set_pinned(state: &State, browser: &Browser, id: &str, pinned: bool) -> Result<(), String> {
+    browser
+        .profile()
+        .ok_or("The Browser has no profile.")?
+        .set_extension_pinned(id, pinned)
+        .map_err(|error| format!("{error:?}"))?;
+    state.analytics.record(Event::ExtensionPinned { pinned });
+    Ok(())
 }

@@ -9,23 +9,24 @@ use wren::{Browser, Change, ChangeKind, Download, Profile, TabFields};
 use crate::app::State;
 use crate::ipc;
 use crate::tabs;
-use crate::windows::BrowserWindow;
+
+use super::BrowserWindow;
 
 /// Tells `window`'s page of the changes to its Browser in front, and
 /// answers whether the window's title may have changed with them: the
 /// active tab's title, or which tab is active, or whether one is.
-pub fn apply(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool {
+pub fn tell_changes(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool {
     // A performance run counts the batches that send the page its tabs.
     let Some(counts) = &window.perf_counts else {
-        return apply_batch(state, window, changes);
+        return tell_batch(state, window, changes);
     };
     let before = counts.messages();
-    let title_changed = apply_batch(state, window, changes);
+    let title_changed = tell_batch(state, window, changes);
     counts.batch_done(before);
     title_changed
 }
 
-fn apply_batch(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool {
+fn tell_batch(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool {
     ipc::send_media_changes(state, window, changes);
     let mut behind = collect_behind(state, window, changes);
     let Some(browser) = window.browser() else {
@@ -91,14 +92,8 @@ fn apply_batch(state: &State, window: &BrowserWindow, changes: &[Change]) -> boo
                 if change.tab_fields.contains(TabFields::STATUS) {
                     ipc::send_status(window, tab);
                 }
-                // A newly active tab's page arrives in the page's
-                // element after the page asks for it, and gets the
-                // keyboard then.
-                if change.tab_fields.contains(TabFields::IN_ELEMENT)
-                    && active
-                    && tab.state().is_ok_and(|state| state.in_element)
-                {
-                    tabs::input::give_keyboard(state, tab);
+                if active && change.tab_fields.contains(TabFields::IN_ELEMENT) {
+                    tabs::input::active_page_moved(state, tab);
                 }
             }
             _ => {}

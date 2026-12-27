@@ -17,6 +17,7 @@ use std::fmt::Write;
 use std::rc::Rc;
 use std::time::Duration;
 
+use serde::Deserialize;
 use wren::{Browser, BrowserTab, MainThread, TabGroup};
 
 use super::{ItemRef, Listed};
@@ -35,6 +36,27 @@ pub(crate) struct Carry {
     // What each token names: the tokens above, and those renewed within
     // `GRACE`.
     named: RefCell<HashMap<String, Listed>>,
+}
+
+/// An item a move names: as the page knows it, or, dropped from another
+/// window's sidebar, by the token its drag carried.
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum Moving {
+    Carried { carried: String },
+    Item(ItemRef),
+}
+
+impl Moving {
+    // The item it names; a token, once its drag is long over, names none.
+    pub(super) fn item(self, state: &State) -> Result<ItemRef, String> {
+        match self {
+            Moving::Carried { carried } => {
+                item_of(state, &carried).ok_or_else(|| "The drag has ended.".into())
+            }
+            Moving::Item(item) => Ok(item),
+        }
+    }
 }
 
 /// The token of `tab`, made if it has none; none if no token can be made,

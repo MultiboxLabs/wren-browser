@@ -9,8 +9,8 @@ use crate::app::State;
 use crate::db::SpaceId;
 use crate::sidebar::items;
 use crate::spaces;
+use crate::tabs;
 use crate::windows::{self, BrowserWindow, Kind, Place, WindowId};
-use crate::{ipc, tabs};
 
 /// Moves the page of Mini Wren `id` to a new tab, at the top of the
 /// list and in front (`tabs::bring_in`). The tab is in `space`, as the
@@ -20,7 +20,7 @@ use crate::{ipc, tabs};
 /// off-the-record page goes only to its profile's off-the-record
 /// window. A window is opened if none shows the place. A page that goes
 /// to another profile is made again there, once the Mini Wren's page
-/// has asked the user (`ipc::ask_before_profile_move`). The Mini Wren's
+/// has asked the user (`items::ask_before_crossing`). The Mini Wren's
 /// window closes with its Browser. Fails if `id` is no Mini Wren's, it
 /// is on the New Tab page, which is no page to move, its page has gone,
 /// or a private page is sent to another profile.
@@ -49,7 +49,7 @@ pub fn open_as_tab(
     };
     windows::may_bring(state, &source, &place)?;
     let crossing = items::page_crossing(state, &source, &place)?;
-    ipc::ask_before_profile_move(state, id, crossing, {
+    items::ask_before_crossing(state, id, crossing, {
         let state = state.clone();
         move |go| {
             if go {

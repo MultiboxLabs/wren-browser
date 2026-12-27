@@ -217,7 +217,7 @@ export function TabView({
 // A tab kept in a hidden <wren-view> is already `in_element`, so Chromium
 // sends no IN_ELEMENT change when it becomes active. Gives it the keyboard
 // once React has removed `hidden`; a brand-new tab gets it on IN_ELEMENT
-// (ipc/changes.rs).
+// (tabs/input.rs).
 function useFocusActiveTab(active: number | null, enabled: boolean) {
   const lastActive = useRef<number | null>(active);
   useEffect(() => {

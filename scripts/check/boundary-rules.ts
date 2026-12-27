@@ -335,7 +335,7 @@ export function ipcIssues(rust: IpcNames[], renderer: IpcNames[]): Issue[] {
 
 // Beside the files that carry a page's calls, `ipc/` has these of its own
 // (src/main/ipc/README.md).
-const IPC_OWN_FILES = new Set(["mod", "changes", "told"]);
+const IPC_OWN_FILES = new Set(["mod", "told"]);
 
 /** The files of `src/main/ipc/` with no pair in `src/renderer/ipc/`. */
 export function pairingIssues(rustFiles: string[], rendererFiles: string[]): Issue[] {

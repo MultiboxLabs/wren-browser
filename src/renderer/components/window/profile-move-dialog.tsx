@@ -1,5 +1,5 @@
 // Asks before a move makes tabs again in another profile, where they open
-// without their history (ipc/profile_move.rs): a drop of tabs of the list,
+// without their history (sidebar/items/crossing.rs): a drop of tabs of the list,
 // or a Mini Wren's page opened as a tab. The move waits for the answer. The
 // space they go to, on a tile of its colour badged with an arrow, says
 // where. Move, the default, moves them; Cancel, on Escape, leaves them.

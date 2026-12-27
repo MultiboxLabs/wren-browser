@@ -8,7 +8,7 @@ use wren::{
     Browser, MainThread, OmniboxFlags, OmniboxResult, OpenDisposition, SuggestionKind, WebView,
 };
 
-use super::{WindowRef, failed, give_back_keyboard, with_browser, with_window};
+use super::{WindowRef, failed, with_browser, with_window};
 use crate::analytics::{Event, OmniboxPick, OpensIn};
 use crate::app::State;
 use crate::tabs::{self, NewPlace};
@@ -341,7 +341,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_browser(&weak, |window, browser| {
             stop(window, browser).map_err(failed)?;
             let state = weak.state()?;
-            give_back_keyboard(&state, browser);
+            tabs::input::give_back_keyboard(&state, browser);
             Ok(())
         })
     });
@@ -405,7 +405,7 @@ fn replaces_page(window: &BrowserWindow) -> bool {
 // is shown (`mini_wren::follow_new_tab_page`).
 fn give_page_keyboard(state: &State, window: &BrowserWindow, browser: &Browser) {
     if !window.is_on_new_tab_page() {
-        give_back_keyboard(state, browser);
+        tabs::input::give_back_keyboard(state, browser);
     }
 }
 
