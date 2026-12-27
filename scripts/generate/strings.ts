@@ -14,7 +14,7 @@
 import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
-import type { Generator } from "./index";
+import type { Generator } from "./index.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const catalogDir = join(root, "src", "strings", "en");

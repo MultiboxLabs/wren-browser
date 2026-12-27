@@ -8,8 +8,8 @@
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { format, resolveConfig } from "prettier";
-import { cargoTest } from "../shared/cargo-test";
-import type { Generator } from "./index";
+import { cargoTest } from "../shared/cargo-test.ts";
+import type { Generator } from "./index.ts";
 
 const path = "src/renderer/ipc/client.ts";
 

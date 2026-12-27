@@ -2,9 +2,9 @@
 // the one list of them, which `bun run codegen`, Vite (vite.ts) and the
 // commands that need one first all read.
 import { readFileSync, writeFileSync } from "node:fs";
-import { cn } from "./cn-tables";
-import { ipc } from "./ipc";
-import { strings } from "./strings";
+import { cn } from "./cn-tables.ts";
+import { ipc } from "./ipc.ts";
+import { strings } from "./strings.ts";
 
 /** A module to write, and its whole text. */
 export type Generated = { path: string; text: string };

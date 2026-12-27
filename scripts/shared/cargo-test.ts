@@ -2,7 +2,7 @@
 // so test binaries find Wren Runtime's DLLs (Cargo's `[env]` replaces `PATH`
 // instead of appending).
 import { delimiter, resolve } from "node:path";
-import { isWindows } from "./platform";
+import { isWindows } from "./platform.ts";
 
 /** Runs `cargo test` with `args`, and `env` beside this process's own. Answers its exit code, and what it printed if `quiet`. */
 export async function cargoTest(

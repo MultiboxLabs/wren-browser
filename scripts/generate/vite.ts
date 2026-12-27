@@ -3,7 +3,7 @@
 // of its own, which vite.config.ts adds beside this.
 import { resolve, sep } from "node:path";
 import type { Plugin } from "vite";
-import { generate, generators } from "./index";
+import { generate, generators } from "./index.ts";
 
 export function codegen(): Plugin {
   const watched = generators.flatMap(({ name, watch }) => (watch ? [{ name, folder: resolve(watch) + sep }] : []));

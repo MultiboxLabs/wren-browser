@@ -7,7 +7,7 @@
 // so a class built at runtime merges as a written one does.
 import { build } from "cn/build";
 import { fileURLToPath } from "url";
-import type { Generator } from "./index";
+import type { Generator } from "./index.ts";
 
 /** The settings both this and Vite's plugin build with. */
 export const cnTables = {
