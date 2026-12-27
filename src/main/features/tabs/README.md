@@ -7,7 +7,7 @@ Tab lifecycle, roles, listed-index moves, groups, splits, Stack rows, closes, hi
 - Opening, duplicating, selecting, reloading, pinning/unpinning, splitting and copying links for tabs (`mod.rs`, `divider.rs`, `back.rs`).
 - Tab role table (`roles.rs::Roles`: `Listed`, `Placeholder`, `Pin`, `Peek`, `Leaving`) and placeholder tab lifecycle (`placeholder.rs`).
 - Listed-tab queries, index conversion and moves (`list.rs::listed`, `at_list`, `move_tab`, `move_by`, `move_split`, `move_group`, `bring_in`).
-- Tab groups (`groups.rs`), tab closes (`closes.rs::close`, `close_uncounted`, `with_peeks`, `clear`, `may_ask_before_close`), Stack layout rows (`rows.rs`), archiving (`archive.rs`), cross-profile recreation (`recreate.rs`), history (`history.rs`), previews (`previews.rs`), top-edge colour sampling (`top_colour.rs`), auto-PiP (`auto_pip.rs`) and tab input locks (`input.rs`).
+- Tab groups (`groups.rs`), tab closes (`closes.rs::try_close`, `try_close_then`, `close_active`, `clear`, `with_peeks`, `may_ask_before_close`), Stack layout rows (`rows.rs`), archiving (`archive.rs`), cross-profile recreation (`recreate.rs`), history (`history.rs`), previews (`previews.rs`), top-edge colour sampling (`top_colour.rs`), auto-PiP (`auto_pip.rs`) and tab input locks (`input.rs`).
 
 ## Does not own
 
@@ -21,5 +21,5 @@ Tab lifecycle, roles, listed-index moves, groups, splits, Stack rows, closes, hi
 - **Single tab-role table.** `roles.rs::Roles` is the sole source of truth for what every tab is. Never infer a tab's role from Chromium's pinned flag or track roles in a second map; a tab two places describe differently stays open with no row in the sidebar (enforced by debug check in `ipc/tabs.rs::role_for_page` + `bun run test:drags`).
 - **Public indices count listed tabs only.** Every index passed into `tabs/` is a listed-tab index (excluding pins, peeks and the placeholder). Convert to a Chromium `Browser` index only inside `list.rs::at_list` right before placing a tab (enforced by unit tests + review).
 - **Stack rows are independent of Chromium tab groups.** `rows.rs::Rows` alone tracks Stack row membership and card width, and only Stack-mode windows read it. Never reuse Chromium tab groups for Stack rows, or changes in one layout leak into the other (enforced by unit tests + review).
-- **Uncounted internal closes stay separate.** User-initiated closes record analytics once (`closes.rs::close`, `close_together`); internal teardown and cleanup use `closes.rs::close_uncounted` (enforced by review).
+- **Single pre-close and post-close paths.** Every tab close request goes through `closes.rs::try_close` / `try_close_then` (handling peek expansion, Normal-Browser stand-in placeholders and optional `TabFrom` analytics in one place; only `placeholder.rs` closes a placeholder itself). Confirmed closes flow through `mod.rs::changed` (`ChangeKind::Tabs`), which counts analytics and clears per-tab state in one order (enforced by review).
 - **Skip keyboard hand-back on New Tab pages.** `input.rs::give_back_keyboard` skips New Tab pages so closing the omnibox or find bar does not immediately refocus the omnibox (enforced by review).

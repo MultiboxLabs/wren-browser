@@ -28,20 +28,29 @@ pub fn close_then(
     if opening.closing {
         return Ok(());
     }
-    let open = tabs::with_peeks(state, &opening.tabs());
-    tabs::placeholder::stand_in(state, browser, &open).map_err(|error| error.to_string())?;
+    let tabs = opening.tabs();
     open::set_closing(state, browser, id, true);
     let kept = browser.clone();
     let roles = state.tabs.roles.clone();
-    BrowserTab::close_all(&open, move |result| {
-        let Err(error) = result else {
-            return gone();
-        };
-        roles.set_pin_closing(&kept, id, false);
-        if error != Error::Cancelled {
-            eprintln!("Wren could not close a pin's tabs: {error:?}");
-        }
-    });
+    let started = tabs::closes::try_close_then(
+        state,
+        browser,
+        &tabs,
+        tabs::closes::CloseOptions::default(),
+        move |result| {
+            let Err(error) = result else {
+                return gone();
+            };
+            roles.set_pin_closing(&kept, id, false);
+            if error != Error::Cancelled {
+                eprintln!("Wren could not close a pin's tabs: {error:?}");
+            }
+        },
+    );
+    if let Err(error) = started {
+        open::set_closing(state, browser, id, false);
+        return Err(error.to_string());
+    }
     Ok(())
 }
 
@@ -84,15 +93,18 @@ pub(super) fn close_where(
             if all.is_empty() {
                 continue;
             }
-            if let Err(error) = tabs::placeholder::stand_in(state, &browser, &all) {
-                eprintln!("Wren closed no pin's tabs: {error:?}");
-                for tab in all {
-                    roles::release(state, tab);
+            if going.len() > 1 {
+                let all_with_peeks = tabs::with_peeks(state, &all);
+                if let Err(error) = tabs::placeholder::stand_in(state, &browser, &all_with_peeks) {
+                    eprintln!("Wren closed no pin's tabs: {error:?}");
+                    for tab in all {
+                        roles::release(state, tab);
+                    }
+                    continue;
                 }
-                continue;
             }
             for tabs in going {
-                let_go(state, tabs);
+                let_go(state, &browser, tabs);
             }
         }
     }
@@ -103,7 +115,7 @@ pub(super) fn close_where(
 // draws them, as their pin has no row and they are not the list's. One
 // whose page may ask first is a tab of the list at once, to be seen while
 // it asks. If a page keeps its tab, they all stay, as tabs of the list.
-fn let_go(state: &State, tabs: Vec<BrowserTab>) {
+fn let_go(state: &State, browser: &Browser, tabs: Vec<BrowserTab>) {
     for tab in &tabs {
         if tabs::may_ask_before_close(*tab) {
             roles::release(state, *tab);
@@ -113,15 +125,27 @@ fn let_go(state: &State, tabs: Vec<BrowserTab>) {
     }
     let kept = tabs.clone();
     let roles = state.tabs.roles.clone();
-    BrowserTab::close_all(&tabs, move |result| {
-        let Err(error) = result else {
-            return;
-        };
-        for tab in kept.into_iter().filter(|tab| tab.browser().is_some()) {
-            roles.release_tab(tab);
+    let started = tabs::closes::try_close_then(
+        state,
+        browser,
+        &tabs,
+        tabs::closes::CloseOptions::default(),
+        move |result| {
+            let Err(error) = result else {
+                return;
+            };
+            for tab in kept.into_iter().filter(|tab| tab.browser().is_some()) {
+                roles.release_tab(tab);
+            }
+            if error != Error::Cancelled {
+                eprintln!("Wren could not close a pin's tabs: {error:?}");
+            }
+        },
+    );
+    if let Err(error) = started {
+        eprintln!("Wren closed no pin's tabs: {error:?}");
+        for tab in tabs {
+            roles::release(state, tab);
         }
-        if error != Error::Cancelled {
-            eprintln!("Wren could not close a pin's tabs: {error:?}");
-        }
-    });
+    }
 }

@@ -7,14 +7,15 @@
 // what was typed in its page and its sign-ins stay with the profile it
 // left.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use wren::{
-    Browser, BrowserTab, BrowserType, Error, MainThread, SplitLayout, TabGroupColor, TabSplit,
-    TabState,
+    Browser, BrowserTab, Error, MainThread, SplitLayout, TabGroupColor, TabSplit, TabState,
 };
 
-use super::{at_list, in_group, is_new_tab, placeholder};
+use super::closes::CloseOptions;
+use super::{at_list, in_group, is_new_tab};
 use crate::app::State;
 
 /// Closes `moving`, tabs of one Browser of a profile not `browser`'s, all
@@ -38,24 +39,34 @@ pub fn recreate_in(
         let from = moving.first().and_then(|tab| tab.browser());
         let from = from.ok_or(Error::TabUnavailable)?;
         let shape = Shape::read(&from, moving)?;
-        // A popup closes with its tab, as it should.
-        if from.browser_type() == BrowserType::Normal {
-            placeholder::stand_in_behind(state, &from, moving)?;
-        }
-        Ok(shape)
+        Ok((from, shape))
     })();
-    let shape = match read {
-        Ok(shape) => shape,
+    let (from, shape) = match read {
+        Ok(pair) => pair,
         Err(error) => return done(Err(error)),
     };
     let browser = browser.clone();
     let weak = Rc::downgrade(state);
-    BrowserTab::close_all(moving, move |result| {
-        done(result.and_then(|()| {
-            let state = weak.upgrade().ok_or(Error::Closed)?;
-            shape.make(&state, mt, &browser, to)
-        }));
+    let options = CloseOptions {
+        with_peeks: false,
+        keep_active_on_prompt: true,
+        ..CloseOptions::default()
+    };
+    let done = Rc::new(RefCell::new(Some(done)));
+    let finish = done.clone();
+    let started = super::closes::try_close_then(state, &from, moving, options, move |result| {
+        if let Some(done) = finish.borrow_mut().take() {
+            done(result.and_then(|()| {
+                let state = weak.upgrade().ok_or(Error::Closed)?;
+                shape.make(&state, mt, &browser, to)
+            }));
+        }
     });
+    if let Err(error) = started
+        && let Some(done) = done.borrow_mut().take()
+    {
+        done(Err(error));
+    }
 }
 
 // What the tabs that are made again are, read before they close: each

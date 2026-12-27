@@ -190,16 +190,26 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, move |page, of: Close| {
         with_browser(page, |_, browser| {
             let tab = tab(mt, browser, of.id)?;
-            tabs::closes::close(&*page.state()?, browser, tab, TabFrom::Sidebar)
-                .map_err(|error| error.to_string())
+            tabs::closes::try_close(
+                &*page.state()?,
+                browser,
+                &[tab],
+                tabs::closes::CloseOptions::counted(TabFrom::Sidebar),
+            )
+            .map_err(|error| error.to_string())
         })
     });
 
     on(web_view, window, move |page, of: CloseRow| {
         with_browser(page, |_, browser| {
             let row = tabs::with_split(tab(mt, browser, of.id)?);
-            tabs::closes::close_together(&*page.state()?, browser, &row, TabFrom::Sidebar)
-                .map_err(|error| error.to_string())
+            tabs::closes::try_close(
+                &*page.state()?,
+                browser,
+                &row,
+                tabs::closes::CloseOptions::counted(TabFrom::Sidebar),
+            )
+            .map_err(|error| error.to_string())
         })
     });
 

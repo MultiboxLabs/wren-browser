@@ -288,7 +288,12 @@ pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Resul
             let split = Some((split_layout(layout), ratio));
             let sides = vec![(one, first), (two, second)];
             if let Err(error) = open::link(state, browser, id, sides, split) {
-                let _ = tabs::closes::close_uncounted(state, browser, &[one, two]);
+                let _ = tabs::closes::try_close(
+                    state,
+                    browser,
+                    &[one, two],
+                    tabs::closes::CloseOptions::best_effort(),
+                );
                 return Err(error.to_string());
             }
         }

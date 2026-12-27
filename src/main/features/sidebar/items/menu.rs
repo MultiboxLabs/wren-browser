@@ -378,19 +378,30 @@ fn on_listed(
             None => Ok(()),
         },
         command::UNSPLIT => tabs::split_of(tab).map_or(Ok(()), |split| split.unsplit()),
-        command::CLOSE => tabs::closes::close(state, browser, tab, TabFrom::Sidebar),
+        command::CLOSE => tabs::closes::try_close(
+            state,
+            browser,
+            &[tab],
+            tabs::closes::CloseOptions::counted(TabFrom::Sidebar),
+        ),
         command::CLOSE_OTHERS => {
             let mut others = tabs::listed(state, browser);
             others.retain(|each| !row.contains(each));
-            tabs::closes::close_uncounted(state, browser, &others)
+            tabs::closes::try_close(
+                state,
+                browser,
+                &others,
+                tabs::closes::CloseOptions::best_effort(),
+            )
         }
         command::CLOSE_BELOW => {
             let all = tabs::listed(state, browser);
             let last = all.iter().rposition(|each| row.contains(each));
-            tabs::closes::close_uncounted(
+            tabs::closes::try_close(
                 state,
                 browser,
                 last.map_or(&[][..], |last| &all[last + 1..]),
+                tabs::closes::CloseOptions::best_effort(),
             )
         }
         _ => match chosen.strip_prefix(command::JOIN_GROUP) {
@@ -482,7 +493,12 @@ fn on_group(
                 .and_then(|tab| group.add(&[tab]))
         }
         command::UNGROUP => BrowserTab::ungroup(mt, &members),
-        command::CLOSE_GROUP => tabs::closes::close_uncounted(state, browser, &members),
+        command::CLOSE_GROUP => tabs::closes::try_close(
+            state,
+            browser,
+            &members,
+            tabs::closes::CloseOptions::best_effort(),
+        ),
         _ => match chosen.strip_prefix(command::COLOR) {
             Some(at) => tabs::groups::set_color(group, at),
             None => Ok(()),
@@ -504,7 +520,12 @@ fn on_marked(
     let all: Vec<BrowserTab> = tabs.iter().flat_map(|tab| tabs::with_split(*tab)).collect();
     let done = match chosen {
         command::NEW_GROUP => tabs::new_group(mt, browser, &all).map(drop),
-        command::CLOSE => tabs::closes::close_uncounted(state, browser, &all),
+        command::CLOSE => tabs::closes::try_close(
+            state,
+            browser,
+            &all,
+            tabs::closes::CloseOptions::best_effort(),
+        ),
         _ => match chosen.strip_prefix(command::JOIN_GROUP) {
             Some(id) => match tabs::group(mt, browser, id) {
                 Some(group) => group.add(&all),
