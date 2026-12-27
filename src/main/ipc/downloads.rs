@@ -3,152 +3,149 @@
 // and the Library's Downloads. A window shows the downloads downloads/ lists
 // for its Browser in front.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
+use ts_rs::TS;
 use wren::{Browser, Download, MainThread, Profile, WebView};
 
-use super::{MenuAt, WindowRef, failed, menu_call, with_browser};
+use super::contract::{contract, on, on_later, send};
+use super::{WindowRef, failed, log_unshown, with_browser};
 use crate::app::State;
-use crate::downloads::{self, Indicator, shelf, thumbnails};
+use crate::downloads::{self, Action, Indicator, Item, shelf, thumbnails};
 use crate::menus;
 use crate::windows::BrowserWindow;
 
-/// What `downloads.perform` takes.
-#[derive(Deserialize)]
-struct Perform {
-    id: String,
-    action: String,
+contract! {
+    /// The downloads the shelf lists, Chrome's bubble's (the last 24 hours, at
+    /// most 30): on the record every open profile's, off it its own; each
+    /// profile's in progress first, then paused, then the rest, newest first.
+    call GetList = "downloads.list" {} -> Vec<Item>;
+    event ListChanged = "downloads.list" (Vec<Item>);
+    /// The downloads the Library lists: the same profiles' whole history, as
+    /// chrome://downloads has it, each profile's newest first.
+    call GetHistory = "downloads.history" {} -> Vec<Item>;
+    event HistoryListed = "downloads.history" (Vec<Item>);
+    /// Hears downloads of the history whose progress or state changed, each
+    /// whole, while the history's list stays as it was.
+    event HistoryChanged = "downloads.historyChanged" (Vec<Item>);
+    /// Null while no download runs.
+    call GetIndicator = "downloads.indicator" {} -> Option<Indicator>;
+    event IndicatorChanged = "downloads.indicator" (Option<Indicator>);
+    /// Each download that starts in the window the user is in, after the list
+    /// that has it.
+    event DownloadStarted = "downloads.started" (Started);
+    /// The ID its thumbnail is served by (`iconUrl`): its file's once done,
+    /// else its type's icon; null for none. The page asks again as the
+    /// download ends.
+    call GetThumbnail = "downloads.thumbnail" { id: String } -> Option<String>;
+    /// One of the download's `actions`.
+    call Perform = "downloads.perform" { id: String, action: Action } -> ();
+    /// Drags the download's file out of the page, to any app that takes files,
+    /// while the pointer is pressed; answers once the drag is over.
+    call Drag = "downloads.drag" { id: String } -> ();
+    /// Shows the download's context menu at a point in the page; the app does
+    /// what is chosen, then answers with its ID.
+    call Menu = "downloads.menu" { id: String, x: f64, y: f64 } -> Option<String>;
+    /// All downloads are done, and the shelf shows them for a few seconds, as
+    /// Chrome's bubble does; answer `shelfDone` as it goes.
+    event ShowShelf = "downloads.showShelf" (());
+    /// The shelf `onShowShelf` showed has gone.
+    call ShelfDone = "downloads.shelfDone" {} -> ();
+    /// Opens the Library at the downloads, at the one with this ID if one is
+    /// named.
+    event Reveal = "downloads.reveal" (Option<String>);
 }
 
-/// What "downloads.started" says: a download that has started in the window
-/// the user is in, and where the pointer was over the page as it did, in
-/// points from its top left; None if it was outside the window.
-#[derive(Serialize)]
-struct Started {
+/// A download that has started in the window the user is in.
+#[derive(Serialize, TS)]
+#[ts(rename = "DownloadStarted")]
+pub struct Started {
     id: String,
+    /// Where the pointer was over the page as it did, in points from its top
+    /// left; null if it was outside the window.
     at: Option<(f64, f64)>,
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // The downloads the window lists; "downloads.list" says when they
-    // change.
-    let weak = window.clone();
-    let _ = web_view.handle("downloads.list", move |()| {
-        with_browser(&weak, |found, browser| {
+    on(web_view, window, |page, _: GetList| {
+        with_browser(page, |window, browser| {
             // Those that started before the page asked are no news to it.
-            let state = weak.state()?;
-            let list = downloads::list(&state, browser);
-            found.told.note_downloads(&list);
+            let list = downloads::list(&*page.state()?, browser);
+            window.told.note_downloads(&list);
             Ok(list)
         })
     });
 
-    // The whole history, which the Library lists; "downloads.history" says
-    // when it changes.
-    let weak = window.clone();
-    let _ = web_view.handle("downloads.history", move |()| {
-        with_browser(&weak, |found, browser| {
-            let state = weak.state()?;
-            let history = downloads::history(&state, browser);
-            found.told.note_history(&history);
+    on(web_view, window, |page, _: GetHistory| {
+        with_browser(page, |window, browser| {
+            let history = downloads::history(&*page.state()?, browser);
+            window.told.note_history(&history);
             Ok(history)
         })
     });
 
-    // The indicator, or null while none is drawn; "downloads.indicator"
-    // says when it changes.
-    let weak = window.clone();
-    let _ = web_view.handle("downloads.indicator", move |()| {
-        with_browser(&weak, |_, browser| Ok(downloads::indicator(browser)))
+    on(web_view, window, |page, _: GetIndicator| {
+        with_browser(page, |_, browser| Ok(downloads::indicator(browser)))
     });
 
-    // The ID the download's thumbnail is served at, or null for none. The
-    // page asks again as the download ends.
-    let weak = window.clone();
-    let _ = web_view.handle_call("downloads.thumbnail", move |call| {
-        let found = call
-            .value::<String>()
-            .map_err(|error| error.to_string())
-            .and_then(|id| {
-                let state = weak.state()?;
-                with_browser(&weak, |_, browser| {
-                    Ok((state.clone(), downloads::find(browser, &id)?))
-                })
-            });
+    on_later(web_view, window, |page, of: GetThumbnail, answer| {
+        let found = with_browser(page, |_, browser| {
+            Ok((page.state()?, downloads::find(browser, &of.id)?))
+        });
         match found {
-            Ok((state, download)) => thumbnails::thumbnail(&state, download, move |thumbnail| {
-                // A page that went before its answer is no error.
-                let _ = call.answer(&thumbnail);
+            Ok((state, download)) => thumbnails::thumbnail(&state, download, |thumbnail| {
+                answer.give(Ok(thumbnail));
             }),
-            Err(error) => {
-                let _ = call.fail(&error);
-            }
+            Err(error) => answer.give(Err(error)),
         }
     });
 
-    // As Chrome's bubble does it: pause, resume, cancel, open, and so on.
-    let weak = window.clone();
-    let _ = web_view.handle("downloads.perform", move |perform: Perform| {
-        with_browser(&weak, |_, browser| {
-            let action = downloads::action(&perform.action).ok_or("There is no such action.")?;
-            downloads::find(browser, &perform.id)?
-                .perform(action)
-                .map_err(failed)
+    on(web_view, window, |page, perform: Perform| {
+        with_browser(page, |_, browser| {
+            let download = downloads::find(browser, &perform.id)?;
+            downloads::perform(download, perform.action).map_err(failed)
         })
     });
 
-    // Drags the download's file from the page, as its row is dragged; answers
-    // once the drag is over.
-    let weak = window.clone();
-    let _ = web_view.handle_call("downloads.drag", move |call| {
-        let found = call
-            .value::<String>()
-            .map_err(|error| error.to_string())
-            .and_then(|id| {
-                with_browser(&weak, |found, browser| {
-                    Ok((downloads::find(browser, &id)?, found.page.web_view.view()))
-                })
-            });
+    on_later(web_view, window, |page, of: Drag, answer| {
+        let found = with_browser(page, |window, browser| {
+            Ok((
+                downloads::find(browser, &of.id)?,
+                window.page.web_view.view(),
+            ))
+        });
         match found {
-            Ok((download, view)) => downloads::drag(download, view, move |dragged| {
-                // A page that went before its answer is no error.
-                let _ = match dragged {
-                    Ok(()) => call.answer(&()),
-                    Err(error) => call.fail(&error),
-                };
-            }),
-            Err(error) => {
-                let _ = call.fail(&error);
+            Ok((download, view)) => {
+                downloads::drag(download, view, |dragged| answer.give(dragged));
             }
+            Err(error) => answer.give(Err(error)),
         }
     });
 
-    // The download's menu, at a point in the page; answers with the item
-    // chosen, once it has been done.
-    let weak = window.clone();
-    let _ = web_view.handle_call("downloads.menu", move |call| {
-        menu_call(
-            &weak,
-            call,
-            |state, found, browser, at: MenuAt<String>, done| {
-                let download = downloads::find(browser, &at.id)?;
-                let info = download.info().map_err(failed)?;
-                let items = menus::download_menu_items(&info.state);
-                let chose = move |chosen: Option<String>| {
-                    if let Some(chosen) = &chosen {
-                        let _ = downloads::choose(&info, chosen);
-                    }
-                    done(chosen);
-                };
-                super::show_menu(state, mt, found, (at.x, at.y), &items, None, chose)
-            },
-        )
+    on_later(web_view, window, move |page, at: Menu, answer| {
+        log_unshown(with_browser(page, |window, browser| {
+            let info = downloads::find(browser, &at.id)?.info().map_err(failed)?;
+            let items = menus::download_menu_items(&info.state);
+            let done = move |chosen: Option<String>| {
+                if let Some(chosen) = &chosen {
+                    let _ = downloads::choose(&info, chosen);
+                }
+                answer.give(Ok(chosen));
+            };
+            super::show_menu(
+                &*page.state()?,
+                mt,
+                window,
+                (at.x, at.y),
+                &items,
+                None,
+                done,
+            )
+        }));
     });
 
-    // The page's shelf has gone.
-    let weak = window.clone();
-    let _ = web_view.handle("downloads.shelfDone", move |()| {
-        shelf::done(&*weak.state()?, weak.id);
-        Ok::<_, String>(())
+    on(web_view, window, |page, _: ShelfDone| {
+        shelf::done(&*page.state()?, page.id);
+        Ok(())
     });
 }
 
@@ -166,7 +163,7 @@ pub fn send_downloads(state: &State, window: &BrowserWindow, browser: &Browser) 
 /// changed, each with its own Profile, while the lists they are in stay as
 /// they were. A download's progress changes many times a second, and the
 /// history may hold thousands, so the Library hears only the downloads that
-/// changed ("downloads.historyChanged"). The shelf hears its list, as
+/// changed (`HistoryChanged`). The shelf hears its list, as
 /// `send_downloads` tells it.
 pub fn send_download_changes(
     state: &State,
@@ -179,7 +176,7 @@ pub fn send_download_changes(
         match window.told.note_history_changes(items) {
             Some(news) if news.is_empty() => {}
             Some(news) => {
-                let _ = window.page.web_view.send("downloads.historyChanged", &news);
+                send::<HistoryChanged>(&window.page.web_view, &news);
             }
             None => send_history(state, window, browser),
         }
@@ -196,7 +193,7 @@ fn send_history(state: &State, window: &BrowserWindow, browser: &Browser) {
     }
     let history = downloads::history(state, browser);
     if window.told.note_history(&history) {
-        let _ = window.page.web_view.send("downloads.history", &history);
+        send::<HistoryListed>(&window.page.web_view, &history);
     }
 }
 
@@ -209,42 +206,36 @@ fn send_list(state: &State, window: &BrowserWindow, browser: &Browser) {
         return;
     };
     let web_view = &window.page.web_view;
-    let _ = web_view.send("downloads.list", &list);
+    send::<ListChanged>(web_view, &list);
     // A Mini Wren has no Library button for it to go to.
     if window.is_mini_wren() || !window.page.is_active() {
         return;
     }
     let at = window.page.pointer();
     for id in started {
-        let _ = web_view.send("downloads.started", &Started { id, at });
+        send::<DownloadStarted>(web_view, &Started { id, at });
     }
 }
 
 /// Tells `window`'s page of its indicator.
 pub fn send_indicator(window: &BrowserWindow, browser: &Browser) {
-    let _ = window
-        .page
-        .web_view
-        .send("downloads.indicator", &downloads::indicator(browser));
+    send::<IndicatorChanged>(&window.page.web_view, &downloads::indicator(browser));
 }
 
 /// Tells `window`'s page there is no indicator: its space has no Browser.
 pub fn send_no_indicator(window: &BrowserWindow) {
-    let _ = window
-        .page
-        .web_view
-        .send("downloads.indicator", &None::<Indicator>);
+    send::<IndicatorChanged>(&window.page.web_view, &None);
 }
 
 /// Opens `window`'s Library at the downloads, at `download`'s if it names
 /// one, as Window ▸ Downloads does.
 pub fn send_reveal(window: &BrowserWindow, download: Option<String>) {
-    let _ = window.page.web_view.send("downloads.reveal", &download);
+    send::<Reveal>(&window.page.web_view, &download);
 }
 
 /// Shows the shelf in `window`'s page, for as long as the page keeps it.
 pub fn send_show_shelf(window: &BrowserWindow) {
-    let _ = window.page.web_view.send("downloads.showShelf", &());
+    send::<ShowShelf>(&window.page.web_view, &());
 }
 
 #[cfg(test)]
@@ -255,11 +246,9 @@ mod tests {
     #[test]
     fn download_ipc_payloads_round_trip() {
         let perform: Perform =
-            serde_json::from_value(json!({ "id": "dl-1", "action": "pause" })).unwrap();
-        assert_eq!(
-            (perform.id.as_str(), perform.action.as_str()),
-            ("dl-1", "pause")
-        );
+            serde_json::from_value(json!({ "id": "dl-1", "action": "showInFolder" })).unwrap();
+        assert_eq!(perform.id, "dl-1");
+        assert!(perform.action == Action::ShowInFolder);
 
         let started = Started {
             id: "dl-1".into(),

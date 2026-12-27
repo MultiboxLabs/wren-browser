@@ -1,20 +1,34 @@
 // The toast the page draws (components/window/toast.tsx), and its calls.
-// popovers/toasts.rs says which show. src/renderer/ipc/toast.ts is the page's side.
+// popovers/toasts.rs says which show.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
+use ts_rs::TS;
 use wren::unstable_ui::UIText;
 use wren::{Browser, Popover, WebView};
 
+use super::contract::{contract, on, send};
 use super::{WindowRef, failed, with_browser};
 use crate::app::State;
 use crate::popovers::toasts;
 use crate::windows::BrowserWindow;
 
-/// The toast as the page draws it.
-#[derive(Serialize)]
+contract! {
+    /// Null while none is showing; Chromium decides when each goes.
+    call GetState = "toast.state" {} -> Option<Toast>;
+    event StateChanged = "toast.state" (Option<Toast>);
+    /// Its button, as Chrome's: it does what it says, and the toast goes.
+    call Press = "toast.press" { id: u64 } -> ();
+    /// Closes it before Chromium's time for it is up; `onState` follows.
+    call Close = "toast.close" { id: u64 } -> ();
+}
+
+/// The toast showing, Chromium's or the app's own, which the page draws in
+/// place of Chromium's.
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct Toast {
-    /// The request's, which "toast.press" and "toast.close" name.
+pub struct Toast {
+    /// The request's, which `toast.press` and `toast.close` name. A toast
+    /// shown again is a new one.
     id: u64,
     /// Chromium's name for it ("LinkCopied", "AddedToReadingList"), or the
     /// app's for one of its own ("UrlCopied", "Zoom").
@@ -22,66 +36,46 @@ struct Toast {
     text: String,
     /// Its button's text, if it has one.
     button: Option<String>,
-    /// Chromium's icon, as an icon ID, for a toast the page has none of
-    /// its own for; None with a spinner in its place.
+    /// Chromium's icon, as an icon ID (`iconUrl`), for a toast the page has none of
+    /// its own for; null with a spinner in its place.
     icon: Option<String>,
     /// Something is under way: a spinner in place of its icon.
     busy: bool,
 }
 
-/// The toast's request, as the page names it.
-#[derive(Deserialize)]
-struct Named {
-    id: u64,
-}
-
 pub fn handle(web_view: &WebView, window: &WindowRef) {
-    // The toast showing, or null; "toast.state" says when it changes.
-    let weak = window.clone();
-    let _ = web_view.handle("toast.state", move |()| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            Ok(toast(&state, browser))
+    on(web_view, window, |page, _: GetState| {
+        with_browser(page, |_, browser| Ok(toast(&*page.state()?, browser)))
+    });
+
+    on(web_view, window, |page, of: Press| {
+        with_browser(page, |_, browser| {
+            named(browser, of.id)?.press_toast_button().map_err(failed)
         })
     });
 
-    // Its button, as Chrome's: it does what it says, and the toast goes.
-    let weak = window.clone();
-    let _ = web_view.handle("toast.press", move |named: Named| {
-        with_browser(&weak, |_, browser| {
-            named.find(browser)?.press_toast_button().map_err(failed)
-        })
-    });
-
-    // A click on it: it goes before Chromium's time for it is up.
-    let weak = window.clone();
-    let _ = web_view.handle("toast.close", move |named: Named| {
-        with_browser(&weak, |_, browser| {
-            named.find(browser)?.close().map_err(failed)
+    on(web_view, window, |page, of: Close| {
+        with_browser(page, |_, browser| {
+            named(browser, of.id)?.close().map_err(failed)
         })
     });
 }
 
-impl Named {
-    // The toast, if it is still the one showing.
-    fn find(&self, browser: &Browser) -> Result<Popover, String> {
-        toasts::showing(browser)
-            .filter(|popover| popover.id() == self.id)
-            .ok_or_else(|| "The toast has gone.".into())
-    }
+// The toast the page names, if it is still the one showing.
+fn named(browser: &Browser, id: u64) -> Result<Popover, String> {
+    toasts::showing(browser)
+        .filter(|popover| popover.id() == id)
+        .ok_or_else(|| "The toast has gone.".into())
 }
 
 /// Tells the page a toast came or went.
 pub fn send_toast(state: &State, window: &BrowserWindow, browser: &Browser) {
-    let _ = window
-        .page
-        .web_view
-        .send("toast.state", &toast(state, browser));
+    send::<StateChanged>(&window.page.web_view, &toast(state, browser));
 }
 
 /// Tells the page no toast is showing: its space has no Browser.
 pub fn send_no_toast(window: &BrowserWindow) {
-    let _ = window.page.web_view.send("toast.state", &None::<Toast>);
+    send::<StateChanged>(&window.page.web_view, &None);
 }
 
 fn toast(app: &State, browser: &Browser) -> Option<Toast> {
@@ -129,8 +123,5 @@ mod tests {
                 "busy": false
             })
         );
-
-        let named: Named = serde_json::from_value(json!({ "id": 9 })).unwrap();
-        assert_eq!(named.id, 9);
     }
 }

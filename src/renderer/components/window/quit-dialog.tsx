@@ -1,5 +1,5 @@
 // Warn Before Quitting, as the app draws it: Chromium decides when ⌘Q warns,
-// and the window in front asks whether to quit (ipc/quit.ts), under Wren's
+// and the window in front asks whether to quit (`quit`), under Wren's
 // mark in the space's colour. Quit, the default, in the space's colour too,
 // not a warning's red: nothing is lost by it, for its tabs come back as they
 // were the next time Wren opens; Cancel, on Escape; and Always Quit, apart

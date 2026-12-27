@@ -3,26 +3,34 @@
 // to be read, and is not sent.
 
 use serde::Deserialize;
+use ts_rs::TS;
 use wren::WebView;
 
 use super::WindowRef;
+use super::contract::{contract, on};
 use crate::analytics::{Event, LibrarySection};
 
-#[derive(Deserialize)]
+contract! {
+    /// Records an event only the page knows of. The app counts it with the
+    /// rest, and sends the counts if the user shares usage data.
+    call Record = "analytics.record" { event: PageEvent } -> ();
+}
+
+/// An event only a window's page knows of.
+#[derive(Deserialize, TS)]
 #[serde(tag = "event", rename_all = "snake_case")]
-enum PageEvent {
+pub enum PageEvent {
     LibraryOpened { section: LibrarySection },
     DownloadsShelfOpened,
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
-    let weak = window.clone();
-    let _ = web_view.handle("analytics.record", move |event: PageEvent| {
-        let event = match event {
+    on(web_view, window, |page, record: Record| {
+        let event = match record.event {
             PageEvent::LibraryOpened { section } => Event::LibraryOpened { section },
             PageEvent::DownloadsShelfOpened => Event::DownloadsShelfOpened,
         };
-        weak.state()?.analytics.record(event);
-        Ok::<_, String>(())
+        page.state()?.analytics.record(event);
+        Ok(())
     });
 }

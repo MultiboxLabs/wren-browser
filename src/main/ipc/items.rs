@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use wren::{MainThread, MenuItem, WebView};
 
-use super::WindowRef;
 use super::contract::{contract, on, on_later};
+use super::{WindowRef, log_unshown};
 use crate::app::State;
 use crate::db::PinId;
 use crate::menus;
@@ -100,9 +100,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             };
             super::show_menu(&state, mt, &window, (at.x, at.y), &items, None, done)
         });
-        if let Err(error) = shown {
-            eprintln!("Wren showed no menu: {error}");
-        }
+        log_unshown(shown);
     });
 
     on_later(

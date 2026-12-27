@@ -5,7 +5,7 @@
 use wren::{MainThread, WebView};
 
 use super::contract::{contract, on, on_later};
-use super::{WindowRef, broadcast, with_window};
+use super::{WindowRef, broadcast, log_unshown, with_window};
 use crate::app::State;
 use crate::db::{NewSpace, SpaceChange, SpaceId, SpaceRow};
 use crate::menus::{self, SpaceMenuChoice};
@@ -74,9 +74,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 done,
             )
         });
-        if let Err(error) = shown {
-            eprintln!("Wren showed no menu: {error}");
-        }
+        log_unshown(shown);
     });
 }
 

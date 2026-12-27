@@ -1,72 +1,110 @@
+// The calls of a run a script drives (perf.rs): what the run is, what the page
+// reports, and what no call of the page's does outside one, which each take
+// only in a run.
+
 use std::rc::Rc;
 
 use serde::Deserialize;
-use serde_json::Value;
+use ts_rs::TS;
 use wren::{BrowserTab, ChromiumCommand, MainThread, RequestedBounds, ShortcutModifiers, WebView};
 
 use super::browser::tab;
-use super::contract::send;
-use super::items::{MenuOf, choose, menu_of};
+use super::contract::{contract, on, on_later, send};
+use super::items::{MenuChoice, MenuOf, choose, menu_of};
 use super::page::PageRef;
 use super::sidebar::Hovered;
-use super::{WindowRef, with_browser, with_window};
+use super::{WindowRef, failed, with_browser, with_window};
 use crate::app::State;
 use crate::peeks;
-use crate::perf::{self, PageCounts};
+use crate::perf::{self, Counts, PageCounts, RunData};
 use crate::shortcuts::SwitcherStep;
 use crate::tab_switcher;
 use crate::tabs;
 use crate::tabs::roles::{self, Role};
 
-#[derive(Deserialize)]
-struct Choose {
-    #[serde(flatten)]
-    of: MenuOf,
-    label: String,
+contract! {
+    /// The run's settings; null outside one.
+    call GetConfig = "perf.config" {} -> Option<RunData>;
+    /// Adds a line to the run's output.
+    call Report = "perf.report" { entry: RunData } -> ();
+    /// Puts the window at `frame`. Only in a run, and the Settings window's
+    /// page calls it too.
+    call PutAt = "perf.place" { frame: ScreenFrame } -> ();
+    /// Answers at once, to time the channel by.
+    call Ping = "perf.ping" {} -> ();
+    /// What the page has been sent since the last call, which starts the
+    /// counts again.
+    call TakeCounts = "perf.counts" {} -> Counts;
+    /// Puts tabs of the window's list in a new group, as the tab's menu does,
+    /// which no drag can. Only in a run.
+    call GroupTabs = "perf.group" { tabs: Vec<i32> } -> ();
+    /// What an item's menu holds, without showing it: its items' labels, with
+    /// " | " for each line between them, a disabled one in brackets, and a
+    /// submenu's label followed by ">". Only in a run.
+    call ReadMenu = "perf.menu" { of: MenuOf } -> String;
+    /// Does what the item of a label would, chosen from an item's menu
+    /// (`items.menu`). Fails for a label the menu has not, or has disabled.
+    /// Only in a run.
+    call ChooseItem = "perf.choose" { of: MenuOf, label: String } -> MenuChoice;
+    /// Reopens what the window's space closed last, as Reopen Closed Tab does,
+    /// which no call of the page's does. Only in a run.
+    call ReopenClosedTab = "perf.reopenClosedTab" {} -> ();
+    /// Moves the tab in front one place up (-1) or down (1), as Move Tab Up and
+    /// Move Tab Down do, which no call of the page's does. Only in a run.
+    call MoveTab = "perf.moveTab" { by: isize } -> ();
+    /// The addresses of the window's tabs that are closing for a pin that has
+    /// gone, which no sidebar draws until they have. Only in a run.
+    call GetLeaving = "perf.leaving" {} -> Vec<String>;
+    /// Tells the page the pointer is over the sidebar or the window's left
+    /// edge, or not, as the app does as it moves. Only in a run.
+    call Hover = "perf.hover" { over: bool } -> ();
+    /// Opens Chromium's find bar on the active tab, as Edit ▸ Find (⌘F) does.
+    /// Only in a run.
+    call OpenFind = "perf.openFind" {} -> ();
+    /// Opens `url` in a peek in front of tab `behind`, as Development's Open
+    /// Peek Tab does. Only in a run.
+    call OpenPeek = "perf.openPeek" { behind: i32, url: String } -> ();
+    /// Opens the tab switcher or moves it on, as ⌃Tab does with Control held.
+    /// Only in a run.
+    call StepTabSwitcher = "perf.stepTabSwitcher" {} -> ();
+    /// Ends the run: the app quits.
+    call Done = "perf.done" {} -> ();
 }
 
-#[derive(Deserialize)]
-struct Place {
+/// A place on the screens, as `RequestedBounds` counts it: on macOS in points,
+/// from the bottom left of the main display.
+#[derive(Deserialize, TS)]
+pub struct ScreenFrame {
     x: f64,
     y: f64,
     width: f64,
     height: f64,
 }
 
-#[derive(Deserialize)]
-struct OpenPeek {
-    behind: i32,
-    url: String,
-}
-
 /// The calls of a run that the Settings window's page makes too, as one of
 /// the website's screenshots shows it.
 pub(super) fn handle_page(web_view: &WebView, page: &impl PageRef) {
-    // The performance run's settings, or null outside one.
-    let weak = page.clone();
-    let _ = web_view.handle("perf.config", move |()| {
-        let state = weak.app()?;
-        Ok::<_, String>(state.perf.as_ref().map(|perf| perf.config.clone()))
+    on(web_view, page, |page, _: GetConfig| {
+        let state = page.app()?;
+        Ok(state.perf.as_ref().map(|perf| RunData(perf.config.clone())))
     });
 
-    let weak = page.clone();
-    let _ = web_view.handle("perf.report", move |entry: Value| {
-        let state = weak.app()?;
-        let perf = state.perf.as_ref().ok_or("There is no performance run.")?;
-        perf.record(&entry).map_err(|error| error.to_string())
+    on(web_view, page, |page, report: Report| {
+        let state = page.app()?;
+        let perf = state.perf.as_ref().ok_or(NO_RUN)?;
+        perf.record(&report.entry.0)
+            .map_err(|error| error.to_string())
     });
 
-    // Puts the window at a place on the screens, as `RequestedBounds` counts
-    // it: a screenshot's (scripts/shots.ts).
-    let weak = page.clone();
-    let _ = web_view.handle("perf.place", move |place: Place| {
-        let state = weak.app()?;
-        in_run(&state)?;
-        weak.with_page(|page| {
+    // A screenshot's place (scripts/shots.ts).
+    on(web_view, page, |page, at: PutAt| {
+        in_run(&*page.app()?)?;
+        let frame = at.frame;
+        page.with_page(|page| {
             page.restore_frame(RequestedBounds {
-                origin: Some((place.x, place.y)),
-                width: place.width,
-                height: place.height,
+                origin: Some((frame.x, frame.y)),
+                width: frame.width,
+                height: frame.height,
             });
             Ok(())
         })
@@ -76,168 +114,128 @@ pub(super) fn handle_page(web_view: &WebView, page: &impl PageRef) {
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     handle_page(web_view, window);
 
-    // Answers at once: the page times the channel by it.
-    let _ = web_view.handle("perf.ping", move |()| Ok::<_, String>(()));
+    on(web_view, window, |_, _: Ping| Ok(()));
 
-    // What the page has been sent of its tabs since it last asked.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.counts", move |()| {
-        with_window(&weak, |window| {
+    on(web_view, window, |page, _: TakeCounts| {
+        with_window(page, |window| {
             let counts = window.perf_counts.as_ref();
-            counts
-                .map(PageCounts::take)
-                .ok_or_else(|| "There is no performance run.".to_string())
+            counts.map(PageCounts::take).ok_or_else(|| NO_RUN.into())
         })
     });
 
-    // Puts tabs of the window's list in a new group, as the tab's menu
-    // does. The run that checks the sidebar's drags makes its groups with
-    // it, as no drag makes one.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.group", move |ids: Vec<i32>| {
-        run(&weak)?;
-        with_browser(&weak, |_, browser| {
-            let grouped: Vec<_> = ids
+    // The run that checks the sidebar's drags makes its groups with it, as no
+    // drag makes one.
+    on(web_view, window, move |page, group: GroupTabs| {
+        run(page)?;
+        with_browser(page, |_, browser| {
+            let grouped: Vec<_> = group
+                .tabs
                 .iter()
                 .filter_map(|id| BrowserTab::from_id(mt, *id))
                 .collect();
             tabs::new_group(mt, browser, &grouped)
                 .map(drop)
-                .map_err(|error| format!("{error:?}"))
+                .map_err(failed)
         })
     });
 
-    // Reopens what the window's Browser in front closed last, as the main
-    // menu's Reopen Closed Tab does. The run that checks the sidebar's drags
-    // brings a pin's closed tab back with it.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.reopenClosedTab", move |()| {
-        run(&weak)?;
-        with_browser(&weak, |_, browser| {
-            browser
-                .reopen_closed_tab()
-                .map_err(|error| format!("{error:?}"))
+    // The run that checks the sidebar's drags brings a pin's closed tab back
+    // with it.
+    on(web_view, window, |page, _: ReopenClosedTab| {
+        run(page)?;
+        with_browser(page, |_, browser| {
+            browser.reopen_closed_tab().map_err(failed)
         })
     });
 
-    // Moves the tab in front one place up (-1) or down (1), as the main
-    // menu's Move Tab Up and Move Tab Down do, which no call of the page's
-    // does.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.moveTab", move |by: isize| {
-        let state = run(&weak)?;
-        with_browser(&weak, |window, browser| {
+    on(web_view, window, move |page, moved: MoveTab| {
+        let state = run(page)?;
+        with_browser(page, |window, browser| {
             let tab = browser.active_tab().ok_or("No tab is in front.")?;
             let place = window.place_of(browser).ok_or("The window is closing.")?;
-            tabs::move_by(&state, mt, &place, browser, tab, by)
+            tabs::move_by(&state, mt, &place, browser, tab, moved.by)
         })
     });
 
-    // The addresses of the tabs of the window's Browsers that are leaving
-    // (`Role::Leaving`): closing for a pin that has gone, and drawn nowhere
-    // until they have. The run that checks the sidebar's drags waits for
-    // none, as one that stayed would be a tab open and hidden.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.leaving", move |()| {
-        let state = run(&weak)?;
-        with_window(&weak, |window| {
-            let leaving = window
+    // The run that checks the sidebar's drags waits for none (`Role::Leaving`),
+    // as one that stayed would be a tab open and hidden.
+    on(web_view, window, |page, _: GetLeaving| {
+        let state = run(page)?;
+        with_window(page, |window| {
+            Ok(window
                 .browsers()
                 .iter()
                 .flat_map(tabs::all)
                 .filter(|tab| roles::of(&state, *tab) == Role::Leaving)
                 .map(BrowserTab::url)
-                .collect::<Vec<_>>();
-            Ok(leaving)
+                .collect())
         })
     });
 
-    // What an item's menu holds, without showing it: its items' labels,
-    // with " | " for each line between them, a disabled one in brackets,
-    // and a submenu's label followed by ">".
-    let weak = window.clone();
-    let _ = web_view.handle("perf.menu", move |of: MenuOf| {
-        let state = run(&weak)?;
-        let (_, items) = menu_of(&state, mt, weak.id, &of)?;
-        Ok::<_, String>(perf::menu_text(&items))
+    on(web_view, window, move |page, read: ReadMenu| {
+        let (_, items) = menu_of(&*run(page)?, mt, page.id, &read.of)?;
+        Ok(perf::menu_text(&items))
     });
 
-    // Does what the item of a label would, chosen from an item's menu, and
-    // answers as `items.menu` does. A label the menu has not, or has
-    // disabled, fails.
-    let weak = window.clone();
-    let _ = web_view.handle_call("perf.choose", move |call| {
-        let found = call
-            .value::<Choose>()
-            .map_err(|error| error.to_string())
-            .and_then(|choose| {
-                let state = run(&weak)?;
-                let (subject, items) = menu_of(&state, mt, weak.id, &choose.of)?;
-                let id = perf::item_labelled(&items, &choose.label)
-                    .ok_or("The menu has no such item.")?;
-                Ok((state, subject, id))
-            });
+    on_later(web_view, window, move |page, chosen: ChooseItem, answer| {
+        let found = run(page).and_then(|state| {
+            let (subject, items) = menu_of(&state, mt, page.id, &chosen.of)?;
+            let id =
+                perf::item_labelled(&items, &chosen.label).ok_or("The menu has no such item.")?;
+            Ok((state, subject, id))
+        });
         match found {
-            Ok((state, subject, id)) => choose(&state, mt, subject, Some(id), move |choice| {
-                let _ = call.answer(&choice);
-            }),
-            Err(error) => {
-                let _ = call.fail(&error);
+            Ok((state, subject, id)) => {
+                choose(&state, mt, subject, Some(id), |choice| {
+                    answer.give(Ok(choice))
+                });
             }
+            Err(error) => answer.give(Err(error)),
         }
     });
 
-    // Tells the page the pointer came over the sidebar or the window's left
-    // edge, or left them, as the app does as it sees the pointer move
-    // (`check_sidebar_hover`). The performance run brings the floating
+    // As `check_sidebar_hover` does. The performance run brings the floating
     // sidebar out and sends it away by it, with no pointer to move.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.hover", move |over: bool| {
-        run(&weak)?;
-        with_window(&weak, |window| {
-            send::<Hovered>(&window.page.web_view, &over);
+    on(web_view, window, |page, hover: Hover| {
+        run(page)?;
+        with_window(page, |window| {
+            send::<Hovered>(&window.page.web_view, &hover.over);
             Ok(())
         })
     });
 
-    // Opens Chromium's find bar on the active tab, as Edit ▸ Find (⌘F) does.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.openFind", move |()| {
-        run(&weak)?;
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, |page, _: OpenFind| {
+        run(page)?;
+        with_browser(page, |_, browser| {
             browser
                 .run_chromium_command(ChromiumCommand::Find)
-                .map_err(|error| format!("{error:?}"))
+                .map_err(failed)
         })
     });
 
-    // Opens `url` in a peek in front of `behind`, as Development's Open Peek Tab does.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.openPeek", move |open: OpenPeek| {
-        let state = run(&weak)?;
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, move |page, open: OpenPeek| {
+        let state = run(page)?;
+        with_browser(page, |_, browser| {
             peeks::open(&state, browser, tab(mt, browser, open.behind)?, &open.url)
         })
     });
 
-    // Opens the tab switcher or moves it on, as ⌃Tab does, with Control
-    // taken to be held.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.stepTabSwitcher", move |()| {
-        let state = run(&weak)?;
+    on(web_view, window, |page, _: StepTabSwitcher| {
+        let state = run(page)?;
         tab_switcher::step(&state, SwitcherStep::Forward, ShortcutModifiers::CONTROL)
             .then_some(())
             .ok_or_else(|| "The window has no tab switcher now.".to_string())
     });
 
-    // The run is over: the app quits, once the call is answered.
-    let weak = window.clone();
-    let _ = web_view.handle("perf.done", move |()| {
-        run(&weak)?;
+    // Once the call is answered.
+    on(web_view, window, move |page, _: Done| {
+        run(page)?;
         mt.later(|mt| mt.quit());
-        Ok::<_, String>(())
+        Ok(())
     });
 }
+
+const NO_RUN: &str = "There is no performance run.";
 
 // The app's state during a run, which alone takes the calls that are only
 // a run's.
@@ -250,6 +248,6 @@ fn run(window: &WindowRef) -> Result<Rc<State>, String> {
 fn in_run(state: &State) -> Result<(), String> {
     match state.perf {
         Some(_) => Ok(()),
-        None => Err("There is no performance run.".into()),
+        None => Err(NO_RUN.into()),
     }
 }

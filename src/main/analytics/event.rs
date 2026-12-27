@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 use wren::{SuggestionKind, TabCrash};
 
 #[derive(Debug, Serialize)]
@@ -245,7 +246,7 @@ pub enum Setting {
     ShareUsageData,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum LibrarySection {
     Profiles,

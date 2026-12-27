@@ -1,5 +1,8 @@
+// What a run's script and its page tell each other (scripts/run/page-run.ts).
+// The app only carries it, as `RunData`, so its types are here, not in Rust.
+
 import type { PerfResults } from "@/perf/budgets";
-import type { ItemRef, MenuChoice } from "./client";
+import { perf as calls, type ScreenFrame } from "./client";
 
 /** The settings of the sidebar's performance run (scripts/perf.ts). */
 export type PerfConfig = {
@@ -27,9 +30,6 @@ export type E2EConfig = {
   scenarios: string[];
 };
 
-/** A place on the screens, as the app counts it: on macOS in points, from the bottom left of the main display. */
-export type ScreenFrame = { x: number; y: number; width: number; height: number };
-
 /** The settings of a run that opens one of the website's screenshots (scripts/shots.ts). */
 export type ShotConfig = {
   run: "shot";
@@ -47,14 +47,6 @@ export type ShotConfig = {
 
 /** The settings of a run the page drives (scripts/run/page-run.ts): which it is, and what it takes. */
 export type RunConfig = PerfConfig | E2EConfig | ShotConfig;
-
-/** What the page has been sent of its tabs since it last asked. */
-export type PerfCounts = {
-  /** The length of each message of tabs, in bytes of JSON. */
-  bytes: number[];
-  /** How many batches of Chromium's changes sent the page any. */
-  batches: number;
-};
 
 /** What the page reports, each a line of the run's output. */
 export type PerfEntry =
@@ -89,42 +81,9 @@ export type PerfEntry =
   | { kind: "failed"; error: string };
 
 export const perf = {
+  ...calls,
   /** Null outside a run. */
-  config: () => wren.invoke<RunConfig | null>("perf.config"),
-  report: (entry: PerfEntry) => wren.invoke<null>("perf.report", entry),
-  /** Answers at once, to time the channel by. */
-  ping: () => wren.invoke<null>("perf.ping"),
-  /** What the page has been sent since the last call, which starts the counts again. */
-  counts: () => wren.invoke<PerfCounts>("perf.counts"),
-  /** Puts tabs of the window's list in a new group, as the tab's menu does, which no drag can. Only in a run. */
-  group: (tabs: number[]) => wren.invoke<null>("perf.group", tabs),
-  /**
-   * What an item's menu holds, without showing it: its items' labels, with
-   * " | " for each line between them, a disabled one in brackets, and a
-   * submenu's label followed by ">". `marked` is as `items.menu` takes it.
-   * Only in a run.
-   */
-  menu: (item: ItemRef, side: number, marked: ItemRef[] = []) =>
-    wren.invoke<string>("perf.menu", { item, side, marked }),
-  /** Does what the item of a label would, chosen from an item's menu (`items.menu`). Only in a run. */
-  choose: (item: ItemRef, side: number, label: string, marked: ItemRef[] = []) =>
-    wren.invoke<MenuChoice>("perf.choose", { item, side, label, marked }),
-  /** Reopens what the window's space closed last, as Reopen Closed Tab does, which no call of the page's does. Only in a run. */
-  reopenClosedTab: () => wren.invoke<null>("perf.reopenClosedTab"),
-  /** Moves the tab in front one place up (-1) or down (1), as Move Tab Up and Move Tab Down do, which no call of the page's does. Only in a run. */
-  moveTab: (by: -1 | 1) => wren.invoke<null>("perf.moveTab", by),
-  /** The addresses of the window's tabs that are closing for a pin that has gone, which no sidebar draws until they have. Only in a run. */
-  leaving: () => wren.invoke<string[]>("perf.leaving"),
-  /** Tells the page the pointer is over the sidebar or the window's left edge, or not, as the app does as it moves. Only in a run. */
-  hover: (over: boolean) => wren.invoke<null>("perf.hover", over),
-  /** Opens Chromium's find bar on the active tab, as Edit ▸ Find (⌘F) does. Only in a run. */
-  openFind: () => wren.invoke<null>("perf.openFind"),
-  /** Opens `url` in a peek in front of tab `behind`, as Development's Open Peek Tab does. Only in a run. */
-  openPeek: (behind: number, url: string) => wren.invoke<null>("perf.openPeek", { behind, url }),
-  /** Puts the window at `frame`. Only in a run, and the Settings window's page calls it too. */
-  place: (frame: ScreenFrame) => wren.invoke<null>("perf.place", frame),
-  /** Opens the tab switcher or moves it on, as ⌃Tab does with Control held. Only in a run. */
-  stepTabSwitcher: () => wren.invoke<null>("perf.stepTabSwitcher"),
-  /** Ends the run: the app quits. */
-  done: () => wren.invoke<null>("perf.done")
+  config: () => calls.config() as Promise<RunConfig | null>,
+  /** Adds a line to the run's output. */
+  report: (entry: PerfEntry) => calls.report(entry)
 };

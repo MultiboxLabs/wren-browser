@@ -1,24 +1,40 @@
 // The active tab's site, as the page info popover shows it, with its menus and
-// buttons. page_info.rs does what they ask. src/renderer/ipc/site.ts is the
-// page's side.
+// buttons. page_info.rs does what they ask.
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::unstable_ui::UIText;
 use wren::{Browser, Error, MainThread, PermissionSetting, SiteAction, SiteSecurity, WebView};
 
-use super::{MenuAt, WindowRef, failed, menu_call, with_browser};
+use super::contract::{contract, on, on_later, send};
+use super::{WindowRef, failed, log_unshown, with_browser};
 use crate::menus;
 use crate::page_info;
 use crate::windows::BrowserWindow;
 
+contract! {
+    /// Null before the active tab has shown a page.
+    call GetState = "site.state" {} -> Option<Site>;
+    event StateChanged = "site.state" (Option<Site>);
+    /// A permission's menu at a point in the page; the app sets what is
+    /// chosen, then answers with it.
+    call PermissionMenu = "site.permissionMenu" { id: String, x: f64, y: f64 } -> Option<String>;
+    /// The site's other settings (Chromium's pages and dialogs for it), as
+    /// `permissionMenu`.
+    call Menu = "site.menu" { x: f64, y: f64 } -> Option<String>;
+    /// Chromium's certificate viewer, for a connection with one.
+    call Certificate = "site.certificate" {} -> ();
+    /// Reloads the page, for the changes made to apply.
+    call Reload = "site.reload" {} -> ();
+}
+
 /// The active tab's site, as the page info popover shows it.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Site {
     /// "https://example.com", or "" for a page with no origin of its own.
     origin: String,
-    /// "secure", "not-secure", "dangerous", "internal" or "enterprise".
-    security: &'static str,
+    security: Security,
     /// Chrome's summary of it: "Connection is secure".
     summary: String,
     /// The connection has a certificate, which `site.certificate` shows.
@@ -28,10 +44,23 @@ pub struct Site {
     permissions: Vec<Permission>,
 }
 
+/// How the active tab's connection stands, as Chromium judges it.
+#[derive(Serialize, TS)]
+#[serde(rename_all = "kebab-case")]
+#[ts(rename = "SiteSecurity")]
+pub enum Security {
+    Secure,
+    NotSecure,
+    Dangerous,
+    Internal,
+    Enterprise,
+}
+
 /// A permission or setting Chrome's page info lists for the site: those set
 /// for it, in use, or changed here.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "SitePermission")]
 pub struct Permission {
     /// Chromium's name for it: "geolocation", "notifications".
     id: String,
@@ -45,76 +74,70 @@ pub struct Permission {
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // The site, or null before the tab has shown a page; "site.state" says
-    // when it changes.
-    let weak = window.clone();
-    let _ = web_view.handle("site.state", move |()| {
-        with_browser(&weak, |_, browser| Ok(site(browser)))
+    on(web_view, window, |page, _: GetState| {
+        with_browser(page, |_, browser| Ok(site(browser)))
     });
 
-    // A permission's menu, by its ID, at the point the page names, which
-    // sets what is chosen.
-    let weak = window.clone();
-    let _ = web_view.handle_call("site.permissionMenu", move |call| {
-        menu_call(
-            &weak,
-            call,
-            |state, found, browser, at: MenuAt<String>, done| {
-                let site = browser.site().map_err(failed)?;
-                let permission = site
-                    .permissions
-                    .iter()
-                    .find(|permission| permission.id == at.id)
-                    .ok_or_else(|| failed(Error::InvalidArgument))?;
-                let items = menus::permission_menu_items(permission);
-                let page = site.state.page;
-                let browser = browser.clone();
-                let id = at.id;
-                let chose = move |chosen: Option<String>| {
-                    if let Some(chosen) = &chosen {
-                        page_info::choose_permission(&browser, page, &id, chosen);
-                    }
-                    done(chosen);
-                };
-                super::show_menu(state, mt, found, (at.x, at.y), &items, None, chose)
-            },
-        )
+    on_later(web_view, window, move |page, at: PermissionMenu, answer| {
+        log_unshown(with_browser(page, |window, browser| {
+            let site = browser.site().map_err(failed)?;
+            let permission = site
+                .permissions
+                .iter()
+                .find(|permission| permission.id == at.id)
+                .ok_or_else(|| failed(Error::InvalidArgument))?;
+            let items = menus::permission_menu_items(permission);
+            let browser = browser.clone();
+            let done = move |chosen: Option<String>| {
+                if let Some(chosen) = &chosen {
+                    page_info::choose_permission(&browser, site.state.page, &at.id, chosen);
+                }
+                answer.give(Ok(chosen));
+            };
+            super::show_menu(
+                &*page.state()?,
+                mt,
+                window,
+                (at.x, at.y),
+                &items,
+                None,
+                done,
+            )
+        }));
     });
 
-    // The site's other settings: Chromium's pages and dialogs for it.
-    let weak = window.clone();
-    let _ = web_view.handle_call("site.menu", move |call| {
-        menu_call(
-            &weak,
-            call,
-            |state, found, browser, at: MenuAt<()>, done| {
-                let site_state = browser.site().ok().map(|site| site.state);
-                let web = site_state.is_some_and(|site| site.security != SiteSecurity::Internal);
-                let items = menus::site_menu_items(web);
-                let browser = browser.clone();
-                let chose = move |chosen: Option<String>| {
-                    if let (Some(chosen), Some(site)) = (&chosen, site_state) {
-                        page_info::choose(&browser, site.page, chosen);
-                    }
-                    done(chosen);
-                };
-                super::show_menu(state, mt, found, (at.x, at.y), &items, None, chose)
-            },
-        )
+    on_later(web_view, window, move |page, at: Menu, answer| {
+        log_unshown(with_browser(page, |window, browser| {
+            let site = browser.site().ok().map(|site| site.state);
+            let web = site.is_some_and(|site| site.security != SiteSecurity::Internal);
+            let items = menus::site_menu_items(web);
+            let browser = browser.clone();
+            let done = move |chosen: Option<String>| {
+                if let (Some(chosen), Some(site)) = (&chosen, site) {
+                    page_info::choose(&browser, site.page, chosen);
+                }
+                answer.give(Ok(chosen));
+            };
+            super::show_menu(
+                &*page.state()?,
+                mt,
+                window,
+                (at.x, at.y),
+                &items,
+                None,
+                done,
+            )
+        }));
     });
 
-    // Chromium's certificate viewer, for a connection with one.
-    let weak = window.clone();
-    let _ = web_view.handle("site.certificate", move |()| {
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, |page, _: Certificate| {
+        with_browser(page, |_, browser| {
             page_info::act(browser, SiteAction::Certificate)
         })
     });
 
-    // Reloads the page, for the changes made to apply.
-    let weak = window.clone();
-    let _ = web_view.handle("site.reload", move |()| {
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, |page, _: Reload| {
+        with_browser(page, |_, browser| {
             page_info::act(browser, SiteAction::Reload)
         })
     });
@@ -123,12 +146,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 /// Tells the page the active tab's site changed: another page, its
 /// security, or its permissions.
 pub fn send_site(window: &BrowserWindow, browser: &Browser) {
-    let _ = window.page.web_view.send("site.state", &site(browser));
+    send::<StateChanged>(&window.page.web_view, &site(browser));
 }
 
 /// Tells the page there is no site: its space has no Browser.
 pub fn send_no_site(window: &BrowserWindow) {
-    let _ = window.page.web_view.send("site.state", &None::<Site>);
+    send::<StateChanged>(&window.page.web_view, &None);
 }
 
 fn site(browser: &Browser) -> Option<Site> {
@@ -154,11 +177,11 @@ fn site(browser: &Browser) -> Option<Site> {
     Some(Site {
         origin: info.origin,
         security: match info.state.security {
-            SiteSecurity::Secure => "secure",
-            SiteSecurity::NotSecure => "not-secure",
-            SiteSecurity::Dangerous => "dangerous",
-            SiteSecurity::Internal => "internal",
-            SiteSecurity::Enterprise => "enterprise",
+            SiteSecurity::Secure => Security::Secure,
+            SiteSecurity::NotSecure => Security::NotSecure,
+            SiteSecurity::Dangerous => Security::Dangerous,
+            SiteSecurity::Internal => Security::Internal,
+            SiteSecurity::Enterprise => Security::Enterprise,
         },
         summary: browser.site_text(UIText::Title),
         has_certificate: info.state.has_certificate,

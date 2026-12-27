@@ -10,11 +10,18 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::PathBuf;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 use wren::MenuItem;
 
 use crate::app::channel::Channel;
+
+/// What the run's script and its page tell each other, which the app only
+/// carries: src/renderer/ipc/perf.ts has its types.
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[ts(rename = "RunData")]
+pub struct RunData(#[ts(type = "unknown")] pub Value);
 
 pub struct Perf {
     /// The script's settings, as the page reads them.
@@ -101,11 +108,13 @@ impl Perf {
 }
 
 /// What a window's page has been sent of its tabs during a run, which the
-/// page reads and clears ("perf.counts").
+/// page reads and clears (`perf.counts`).
 #[derive(Default)]
 pub struct PageCounts(RefCell<Counts>);
 
-#[derive(Default, Serialize)]
+/// What a page has been sent of its tabs since it last asked.
+#[derive(Default, Serialize, TS)]
+#[ts(rename = "PerfCounts")]
 pub struct Counts {
     /// The length of each message of tabs, in bytes of JSON.
     bytes: Vec<usize>,

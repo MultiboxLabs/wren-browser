@@ -1,23 +1,14 @@
 // The renderer's side of the calls the main process answers, gathered here so
 // pages import from "ipc" alone: client.ts, which is generated from
-// src/main/ipc/, and a file by hand for each part of the app not yet in it.
+// src/main/ipc/, and what the pages need around it. Where a file here has an
+// object of the client's own name, pages get the file's.
 
-export * from "./analytics";
-export * from "./anchors";
 export * from "./client";
-export * from "./downloads";
-export * from "./extensions";
 export * from "./follow";
 export * from "./icons";
 export * from "./link";
-export * from "./menu";
-export * from "./omnibox";
+export { omnibox } from "./omnibox";
 export * from "./onboarding";
 export * from "./perf";
-export * from "./permission";
-export * from "./quit";
-export * from "./side-panel";
-export * from "./site";
+export { perf } from "./perf";
 export * from "./tab-page";
-export * from "./tab-switcher";
-export * from "./toast";

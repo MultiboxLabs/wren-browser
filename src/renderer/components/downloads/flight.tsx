@@ -6,7 +6,7 @@
 // button at speed, a ripple spreading from it. The badge is the same for
 // every download, dark with an arrow down: a file's own icon may be as white
 // as the page under it. The app says which window it started in, and where
-// the pointer was (ipc/downloads.ts); with Reduced Motion, it does not fly.
+// the pointer was (`DownloadStarted`); with Reduced Motion, it does not fly.
 
 import { animate, easeInOut, easeOut, motion, useMotionValue, useTransform } from "motion/react";
 import { ArrowDown } from "lucide-react";

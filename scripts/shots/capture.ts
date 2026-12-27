@@ -3,7 +3,7 @@
 import { $ } from "bun";
 import { mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { ScreenFrame } from "../../src/renderer/ipc/perf";
+import type { ScreenFrame } from "../../src/renderer/ipc/client";
 
 const SOURCE = "scripts/shots/capture.swift";
 const BUILT = "target/shots/capture";

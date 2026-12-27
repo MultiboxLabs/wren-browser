@@ -1,9 +1,8 @@
-// The calls a browser window's page makes (`wren.invoke`), each by name, and
-// the messages the app sends it (`wren.on`): one file for each kind, paired
-// with the file of its name in src/renderer/ipc/, the page's side; the
-// onboarding window's (onboarding.rs); the Settings window's (settings.rs);
-// and wren://migrate's, which come through Wren Components (migrate.rs).
-// Keep the two sides together. A handler reads its call, calls one action of
+// The calls a browser window's page makes, and the messages the app sends it:
+// one file for each kind, which declares both sides of its own
+// (`contract!`, contract.rs); the onboarding window's (onboarding.rs); the
+// Settings window's (settings.rs); and wren://migrate's, which come through
+// Wren Components (migrate.rs). A handler reads its call, calls one action of
 // a part, and answers. What a window's page has been told is told.rs's.
 
 mod ad_block;
@@ -45,11 +44,7 @@ mod told;
 mod update;
 mod window;
 
-use std::rc::Rc;
-
-use serde::Deserialize;
-use serde::de::DeserializeOwned;
-use wren::{Browser, MainThread, MenuItem, PageCall, WebView};
+use wren::{Browser, MainThread, MenuItem, WebView};
 
 use crate::app::State;
 use crate::menus;
@@ -170,41 +165,6 @@ pub fn send_no_browser(window: &BrowserWindow) {
     send_space(window);
 }
 
-// What a call asks, the app's state, and the call to answer. A call that
-// asks nothing the app can read, or comes as the app closes, is failed.
-fn asked<V: DeserializeOwned>(
-    window: &WindowRef,
-    call: PageCall,
-) -> Option<(V, Rc<State>, PageCall)> {
-    let found = call
-        .value::<V>()
-        .map_err(|error| error.to_string())
-        .and_then(|value| Ok((value, window.state()?)));
-    match found {
-        Ok((value, state)) => Some((value, state, call)),
-        Err(error) => {
-            let _ = call.fail(&error);
-            None
-        }
-    }
-}
-
-/// Where a menu that is for nothing in particular goes: the point in the page.
-#[derive(Deserialize)]
-struct MenuPoint {
-    x: f64,
-    y: f64,
-}
-
-/// Where a context menu goes: what it is for (a download's ID, or a
-/// permission's), and the point in the page.
-#[derive(Deserialize)]
-struct MenuAt<Id> {
-    id: Id,
-    x: f64,
-    y: f64,
-}
-
 // Shows `items` as a context menu at `point` in `window`'s page, and hands
 // the ID chosen, if any, to `done`. A Chromium command among them runs on
 // `browser`.
@@ -222,45 +182,10 @@ fn show_menu(
     platform::show_context_menu(mt, owner, point, items, browser, style, done)
 }
 
-// Answers a call for a context menu: `show` finds what the menu is for and
-// shows it with `done`, which answers the call with the item chosen. A menu
-// that is not shown drops `done`, and with it the call, which fails it.
-fn menu_call<Id: DeserializeOwned>(
-    window: &WindowRef,
-    call: PageCall,
-    show: impl FnOnce(
-        &Rc<State>,
-        &BrowserWindow,
-        &Browser,
-        MenuAt<Id>,
-        Box<dyn FnOnce(Option<String>)>,
-    ) -> Result<(), String>,
-) {
-    let at = match call.value::<MenuAt<Id>>() {
-        Ok(at) => at,
-        Err(error) => {
-            let _ = call.fail(&error.to_string());
-            return;
-        }
-    };
-    let found = with_browser(window, |found, browser| {
-        Ok((window.state()?, found.id, browser.clone()))
-    });
-    let (state, id, browser) = match found {
-        Ok(found) => found,
-        Err(error) => {
-            let _ = call.fail(&error);
-            return;
-        }
-    };
-    let Some(found) = state.windows.get(id) else {
-        let _ = call.fail("The window is closing.");
-        return;
-    };
-    let done = Box::new(move |chosen: Option<String>| {
-        let _ = call.answer(&chosen);
-    });
-    if let Err(error) = show(&state, &found, &browser, at, done) {
+// Logs why a menu was not shown. It dropped the call's answer, which fails the
+// call.
+fn log_unshown(shown: Result<(), String>) {
+    if let Err(error) = shown {
         eprintln!("Wren showed no menu: {error}");
     }
 }

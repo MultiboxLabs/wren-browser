@@ -1,32 +1,31 @@
 use wren::{Browser, WebView};
 
+use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
 use crate::windows::{BrowserWindow, marks};
 
+contract! {
+    /// The page's marks (components/ui/anchor.tsx) that one of Chromium's
+    /// bubbles hangs off now, so their buttons show as pressed while it is
+    /// open: "page-info", "extension:<id>".
+    call GetShowing = "anchors.showing" {} -> Vec<String>;
+    event Showing = "anchors.showing" (Vec<String>);
+}
+
 pub fn handle(web_view: &WebView, window: &WindowRef) {
-    // The page's marks that one of Chromium's bubbles hangs off now, so
-    // their buttons show as pressed while it is open; "anchors.showing"
-    // says when that changes.
-    let weak = window.clone();
-    let _ = web_view.handle("anchors.showing", move |()| {
-        with_browser(&weak, |_, browser| Ok(showing(browser)))
+    on(web_view, window, |page, _: GetShowing| {
+        with_browser(page, |_, browser| Ok(showing(browser)))
     });
 }
 
 /// Tells the page a bubble opened or closed on one of its marks.
 pub fn send_anchors(window: &BrowserWindow, browser: &Browser) {
-    let _ = window
-        .page
-        .web_view
-        .send("anchors.showing", &showing(browser));
+    send::<Showing>(&window.page.web_view, &showing(browser));
 }
 
 /// Tells the page no bubble hangs off its marks: its space has no Browser.
 pub fn send_no_anchors(window: &BrowserWindow) {
-    let _ = window
-        .page
-        .web_view
-        .send("anchors.showing", &Vec::<String>::new());
+    send::<Showing>(&window.page.web_view, &Vec::new());
 }
 
 fn showing(browser: &Browser) -> Vec<String> {

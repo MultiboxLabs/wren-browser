@@ -39,6 +39,9 @@ export type AddressBar = "sidebar" | "top";
 /** How long a tab goes unused before it is archived. */
 export type ArchiveAfter = "12h" | "24h" | "7d" | "30d";
 
+/** How a bang opens: in the active tab, or in a new one, as a suggestion does. */
+export type BangDisposition = "current" | "new-tab" | "new-row" | "background-tab";
+
 /** A tab as the window draws it. */
 export type BrowserTab = {
   id: number;
@@ -166,6 +169,105 @@ export type Destination = { space: number | null } & (
   | { to: "tabs"; group: string | null; index: number }
   | { to: "split"; with: ItemRef; side: SplitSide }
 );
+
+/** A download, as the page draws it. */
+export type Download = {
+  /** Wren's ID, a `u64`, which a JS number cannot hold. */
+  id: string;
+  /** The ID of the profile it is of; off the record, its original's. */
+  profile: string;
+  name: string;
+  /**
+   * The file's kind, as the platform's file manager says it: "PDF
+   * document"; "" when it has none.
+   */
+  kind: string;
+  /** Where it came from, after redirects. */
+  url: string;
+  status: DownloadStatus;
+  paused: boolean;
+  /** The bytes received so far, and the total; each 0 when not known. */
+  received: number;
+  total: number;
+  /**
+   * Chromium's estimate, of the time left, in whole seconds; null when it
+   * has none.
+   */
+  secondsLeft: number | null;
+  /**
+   * When it started, and when it ended, in milliseconds since the Unix
+   * epoch; `ended` is null until it has.
+   */
+  started: number;
+  ended: number | null;
+  warning: DownloadWarning;
+  /** Chrome's sentence for the warning; "" without one. */
+  warningText: string;
+  failure: DownloadFailure;
+  /** Done, but the file has since been moved or deleted. */
+  fileRemoved: boolean;
+  /** What may be done to it now. */
+  actions: Array<DownloadAction>;
+};
+
+/** What may be done to a download, as Chrome's bubble offers it. */
+export type DownloadAction =
+  "pause" | "resume" | "cancel" | "open" | "showInFolder" | "openWhenDone" | "keep" | "discard" | "retry";
+
+/** Why a download failed. */
+export type DownloadFailure = "none" | "file" | "network" | "server" | "blocked" | "crash";
+
+/**
+ * The Library button's indicator: Chromium's download button, as its
+ * toolbar would show it.
+ */
+export type DownloadIndicator = {
+  /** Downloads in progress, and their progress together, 0 to 100. */
+  inProgress: number;
+  percent: number;
+  /** The sizes of all of them are known; if not, the ring spins. */
+  percentKnown: boolean;
+  /** A file is being scanned; the ring spins. */
+  scanning: boolean;
+};
+
+/** A download that has started in the window the user is in. */
+export type DownloadStarted = {
+  id: string;
+  /**
+   * Where the pointer was over the page as it did, in points from its top
+   * left; null if it was outside the window.
+   */
+  at: [number, number] | null;
+};
+
+/** How far a download has come. */
+export type DownloadStatus = "inProgress" | "done" | "cancelled" | "failed";
+
+/** What Chromium warns of a download. */
+export type DownloadWarning = "none" | "dangerous" | "suspicious";
+
+/**
+ * An extension's action, as the page info popover lists it and the
+ * address field shows it while it is pinned or popped out.
+ */
+export type ExtensionAction = {
+  id: string;
+  name: string;
+  pinned: boolean;
+  /** Pinned by policy: it cannot be unpinned. */
+  forcePinned: boolean;
+  /**
+   * Shown in the address field although not pinned, while its popup
+   * opens, as Chrome pops its button out.
+   */
+  poppedOut: boolean;
+  /**
+   * The icon ID (`iconUrl`) of Chrome's 28-point button: the icon, with its
+   * badge.
+   */
+  icon: string | null;
+};
 
 /**
  * How many favourites go in a row of the sidebar: as many as its width has
@@ -308,6 +410,8 @@ export type Landing = { kind: "this" } | { kind: "existing"; id: string } | { ki
  */
 export type LayoutMode = "vertical" | "stack";
 
+export type LibrarySection = "profiles" | "spaces" | "boosts" | "downloads";
+
 /**
  * Where a link from another app opens: in a Mini Wren of its own, or in a
  * new tab of the window the user browses in.
@@ -432,6 +536,33 @@ export type NewSpace = {
   theme: SpaceTheme;
 };
 
+/** What the page asks suggestions for. */
+export type OmniboxQuery = {
+  text: string;
+  /** The caret, in UTF-16 units. */
+  cursor: number;
+  /** The search engine keyword the field is in, if it is in one. */
+  keyword: string | null;
+  /** Do not complete inline: the user deleted or pasted. */
+  noInline: boolean;
+  /** The field has just opened, not been edited. */
+  onFocus: boolean;
+};
+
+/** The omnibox to open. */
+export type OmniboxShow = {
+  target: OmniboxTarget;
+  /** Closes it instead if that one is open. */
+  toggles: boolean;
+};
+
+/**
+ * What the omnibox is for: a new tab, as the New Tab command opens it, one in
+ * a row of its own, as the plus of a stack's strip does, or the active tab's
+ * address, as Open Command Bar does.
+ */
+export type OmniboxTarget = "new-tab" | "new-row" | "current";
+
 /** What the user chose in onboarding, which the app takes as they finish. */
 export type OnboardingChoices = {
   /**
@@ -452,6 +583,14 @@ export type OnboardingChoices = {
 };
 
 /**
+ * How a suggestion opens: in the active tab, in a new one where new tabs go
+ * (shown, or behind the active one), in a new one in a row of its own, for a
+ * window laid out as a stack, in a new window, or by switching to the tab
+ * that has its page.
+ */
+export type OpenDisposition = "current" | "new-tab" | "new-row" | "background-tab" | "new-window" | "switch";
+
+/**
  * Where a page of a tab's history opens: in the tab, or in a copy of it
  * after it, shown or behind the active tab.
  */
@@ -459,6 +598,9 @@ export type OpenIn = "current" | "new-tab" | "background-tab";
 
 /** What has some keys now, as the page hears it. */
 export type Owner = { kind: "command"; id: string } | { kind: "wren" } | { kind: "nobody" };
+
+/** An event only a window's page knows of. */
+export type PageEvent = { event: "library_opened"; section: LibrarySection } | { event: "downloads_shelf_opened" };
 
 /**
  * A peek, drawn in front of `behind`, the tab that opened it, until it is
@@ -472,6 +614,41 @@ export type Peek = {
    * its top left, which it grows out of; null if it was beyond the page.
    */
   from: [number, number] | null;
+};
+
+/** What a page has been sent of its tabs since it last asked. */
+export type PerfCounts = {
+  /** The length of each message of tabs, in bytes of JSON. */
+  bytes: Array<number>;
+  /** How many batches of Chromium's changes sent the page any. */
+  batches: number;
+};
+
+/** The user's answer to a request. */
+export type PermissionAnswer = "allow" | "allow-once" | "block" | "dismiss";
+
+/**
+ * A page's request for permissions, which the page draws as a prompt off page
+ * info in place of Chromium's.
+ */
+export type PermissionPrompt = {
+  /**
+   * The request's, which `permission.answer` names. A request made again
+   * is a new one.
+   */
+  id: number;
+  /** Chrome's title: "example.com wants to". */
+  title: string;
+  permissions: Array<RequestedPermission>;
+  /** "Allow this time" is offered for every one of them. */
+  canAllowOnce: boolean;
+  /**
+   * Chromium wants it quiet: the site asked with no click, is known for
+   * abusive requests, or is predicted to be blocked, or you chose quieter
+   * messaging. The button shows a dot, and `showFull` asks for the full
+   * prompt.
+   */
+  quiet: boolean;
 };
 
 /**
@@ -545,6 +722,18 @@ export type ProfileEntry = {
   color: string;
 };
 
+/** The user's answer. */
+export type QuitAnswer = "quit" | "always" | "cancel";
+
+/** The warning before quitting, as the page shows it. */
+export type QuitShown = {
+  /**
+   * It offers Always Quit, which turns the warning off: not when policy
+   * sets it.
+   */
+  alwaysQuit: boolean;
+};
+
 /**
  * The warning before Wren quits: whether this platform has one, whether it is
  * on, and whether policy sets it.
@@ -553,6 +742,26 @@ export type QuitWarning = { supported: boolean; on: boolean; managed: boolean };
 
 /** What became of the keys asked for a command, as the page hears it. */
 export type Recorded = { kind: "set" } | { kind: "used"; by: string } | { kind: "reserved" };
+
+/** One permission asked for. */
+export type RequestedPermission = {
+  /** Chromium's name for it: "geolocation", "media-stream-camera". */
+  id: string;
+  /** Chrome's line for it: "Know your location". */
+  label: string;
+};
+
+/**
+ * What the run's script and its page tell each other, which the app only
+ * carries: src/renderer/ipc/perf.ts has its types.
+ */
+export type RunData = unknown;
+
+/**
+ * A place on the screens, as `RequestedBounds` counts it: on macOS in points,
+ * from the bottom left of the main display.
+ */
+export type ScreenFrame = { x: number; y: number; width: number; height: number };
 
 /** Every setting, as the page has them. */
 export type Settings = {
@@ -705,6 +914,21 @@ export type Shortcut = {
   fixed: Fixed | null;
 };
 
+/** The Browser's side panel: which is open, if one is, and how wide. */
+export type SidePanelState = {
+  open: boolean;
+  /** Chromium's name for it ("ReadingList", "Bookmarks", ...). */
+  id: string;
+  /** In Chromium's language. */
+  title: string;
+  /**
+   * An extension's panel: its action's icon, as an icon ID
+   * (`iconUrl`).
+   */
+  icon: string | null;
+  width: number;
+};
+
 /** The sidebar as the user left it, for the next run. */
 export type SidebarState = {
   /** Docked beside the page, rather than away. */
@@ -712,6 +936,39 @@ export type SidebarState = {
   /** The docked sidebar's width, in points. */
   width: number;
 };
+
+/** The active tab's site, as the page info popover shows it. */
+export type Site = {
+  /** "https://example.com", or "" for a page with no origin of its own. */
+  origin: string;
+  security: SiteSecurity;
+  /** Chrome's summary of it: "Connection is secure". */
+  summary: string;
+  /** The connection has a certificate, which `site.certificate` shows. */
+  hasCertificate: boolean;
+  /** A change made here applies once the page reloads. */
+  reloadNeeded: boolean;
+  permissions: Array<SitePermission>;
+};
+
+/**
+ * A permission or setting Chrome's page info lists for the site: those set
+ * for it, in use, or changed here.
+ */
+export type SitePermission = {
+  /** Chromium's name for it: "geolocation", "notifications". */
+  id: string;
+  /** In Chromium's language: "Location", and "Allowed" or "Using now". */
+  label: string;
+  state: string;
+  /** Allowed, by the site's setting or by the default. */
+  allowed: boolean;
+  /** Set by policy or an extension: the user cannot change it. */
+  managed: boolean;
+};
+
+/** How the active tab's connection stands, as Chromium judges it. */
+export type SiteSecurity = "secure" | "not-secure" | "dangerous" | "internal" | "enterprise";
 
 /** One of a source's real profiles. */
 export type SourceProfile = {
@@ -781,6 +1038,59 @@ export type StoreExtension = {
   icon: string;
   /** It is on in the source, so it is chosen to start with. */
   enabled: boolean;
+};
+
+/** A suggestion as the page draws it, its text as Chromium's list has it. */
+export type Suggestion = {
+  kind: SuggestionKind;
+  /** Return opens it; its inline completion follows the caret. */
+  isDefault: boolean;
+  /** `omnibox.delete` removes it from history, or a search engine's record. */
+  deletable: boolean;
+  /** Its page is open in a tab, which it can switch to. */
+  hasTab: boolean;
+  /** The description goes first: an answer to a search. */
+  swap: boolean;
+  /** The main line: "youtube.com", "weather paris". */
+  contents: string;
+  /** The second part: the page's title, "Google Search". */
+  description: string;
+  /** What the field shows while it is selected. */
+  fill: string;
+  /**
+   * For the default: the text to add after the caret, selected; "" for
+   * none.
+   */
+  inline: string;
+  /**
+   * The keyword Tab enters keyword mode with ("youtube.com"), and its chip's
+   * name ("YouTube"); "" for none.
+   */
+  keyword: string;
+  keywordName: string;
+  /**
+   * The icon ID (`iconUrl`) of its page's favicon, or of the picture a search
+   * engine sent with it, once Chromium has it.
+   */
+  icon: string | null;
+};
+
+/**
+ * What a suggestion is, as Chromium sorts them; each without a picture draws
+ * its own icon.
+ */
+export type SuggestionKind =
+  "search" | "search-history" | "url" | "history" | "bookmark" | "open-tab" | "calculator" | "clipboard" | "other";
+
+/** Chromium's suggestions for the text the page last asked about. */
+export type Suggestions = {
+  /**
+   * The set they are, which choosing one names, so a click as the list
+   * changes opens nothing else; as text: a u64, which a JS number cannot
+   * hold.
+   */
+  result: string;
+  suggestions: Array<Suggestion>;
 };
 
 /**
@@ -916,6 +1226,33 @@ export type ThingProgress = {
   note?: string;
 };
 
+/**
+ * The toast showing, Chromium's or the app's own, which the page draws in
+ * place of Chromium's.
+ */
+export type Toast = {
+  /**
+   * The request's, which `toast.press` and `toast.close` name. A toast
+   * shown again is a new one.
+   */
+  id: number;
+  /**
+   * Chromium's name for it ("LinkCopied", "AddedToReadingList"), or the
+   * app's for one of its own ("UrlCopied", "Zoom").
+   */
+  name: string;
+  text: string;
+  /** Its button's text, if it has one. */
+  button: string | null;
+  /**
+   * Chromium's icon, as an icon ID (`iconUrl`), for a toast the page has none of
+   * its own for; null with a spinner in its place.
+   */
+  icon: string | null;
+  /** Something is under way: a spinner in place of its icon. */
+  busy: boolean;
+};
+
 /** The update as the window's page first reads it. */
 export type UpdateFirst = {
   /**
@@ -1023,6 +1360,24 @@ export const adBlock = {
    * Chromium's extensions page.
    */
   onChanged: (listener: (value: AdBlockChange) => void) => wren.on<AdBlockChange>("adBlock.changed", listener)
+};
+
+export const analytics = {
+  /**
+   * Records an event only the page knows of. The app counts it with the
+   * rest, and sends the counts if the user shares usage data.
+   */
+  record: (event: PageEvent) => wren.invoke<null>("analytics.record", { event })
+};
+
+export const anchors = {
+  /**
+   * The page's marks (components/ui/anchor.tsx) that one of Chromium's
+   * bubbles hangs off now, so their buttons show as pressed while it is
+   * open: "page-info", "extension:<id>".
+   */
+  showing: () => wren.invoke<Array<string>>("anchors.showing", {}),
+  onShowing: (listener: (value: Array<string>) => void) => wren.on<Array<string>>("anchors.showing", listener)
 };
 
 export const appWindow = {
@@ -1258,6 +1613,83 @@ export const defaultBrowser = {
   onChanged: (listener: (value: DefaultBrowser) => void) => wren.on<DefaultBrowser>("defaultBrowser.changed", listener)
 };
 
+export const downloads = {
+  /**
+   * The downloads the shelf lists, Chrome's bubble's (the last 24 hours, at
+   * most 30): on the record every open profile's, off it its own; each
+   * profile's in progress first, then paused, then the rest, newest first.
+   */
+  list: () => wren.invoke<Array<Download>>("downloads.list", {}),
+  onList: (listener: (value: Array<Download>) => void) => wren.on<Array<Download>>("downloads.list", listener),
+  /**
+   * The downloads the Library lists: the same profiles' whole history, as
+   * chrome://downloads has it, each profile's newest first.
+   */
+  history: () => wren.invoke<Array<Download>>("downloads.history", {}),
+  onHistory: (listener: (value: Array<Download>) => void) => wren.on<Array<Download>>("downloads.history", listener),
+  /**
+   * Hears downloads of the history whose progress or state changed, each
+   * whole, while the history's list stays as it was.
+   */
+  onHistoryChanged: (listener: (value: Array<Download>) => void) =>
+    wren.on<Array<Download>>("downloads.historyChanged", listener),
+  /** Null while no download runs. */
+  indicator: () => wren.invoke<DownloadIndicator | null>("downloads.indicator", {}),
+  onIndicator: (listener: (value: DownloadIndicator | null) => void) =>
+    wren.on<DownloadIndicator | null>("downloads.indicator", listener),
+  /**
+   * Each download that starts in the window the user is in, after the list
+   * that has it.
+   */
+  onStarted: (listener: (value: DownloadStarted) => void) => wren.on<DownloadStarted>("downloads.started", listener),
+  /**
+   * The ID its thumbnail is served by (`iconUrl`): its file's once done,
+   * else its type's icon; null for none. The page asks again as the
+   * download ends.
+   */
+  thumbnail: (id: string) => wren.invoke<string | null>("downloads.thumbnail", { id }),
+  /** One of the download's `actions`. */
+  perform: (id: string, action: DownloadAction) => wren.invoke<null>("downloads.perform", { id, action }),
+  /**
+   * Drags the download's file out of the page, to any app that takes files,
+   * while the pointer is pressed; answers once the drag is over.
+   */
+  drag: (id: string) => wren.invoke<null>("downloads.drag", { id }),
+  /**
+   * Shows the download's context menu at a point in the page; the app does
+   * what is chosen, then answers with its ID.
+   */
+  menu: (id: string, x: number, y: number) => wren.invoke<string | null>("downloads.menu", { id, x, y }),
+  /**
+   * All downloads are done, and the shelf shows them for a few seconds, as
+   * Chrome's bubble does; answer `shelfDone` as it goes.
+   */
+  onShowShelf: (listener: (value: null) => void) => wren.on<null>("downloads.showShelf", listener),
+  /** The shelf `onShowShelf` showed has gone. */
+  shelfDone: () => wren.invoke<null>("downloads.shelfDone", {}),
+  /**
+   * Opens the Library at the downloads, at the one with this ID if one is
+   * named.
+   */
+  onReveal: (listener: (value: string | null) => void) => wren.on<string | null>("downloads.reveal", listener)
+};
+
+export const extensions = {
+  /** The Browser's extensions with an action, in their order. */
+  actions: () => wren.invoke<Array<ExtensionAction>>("extensions.actions", {}),
+  onActions: (listener: (value: Array<ExtensionAction>) => void) =>
+    wren.on<Array<ExtensionAction>>("extensions.actions", listener),
+  /** As a click on its button: its popup opens below its anchor. */
+  click: (id: string) => wren.invoke<null>("extensions.click", { id }),
+  /** Pins it to the address field, or unpins it; `onActions` says so. */
+  setPinned: (id: string, pinned: boolean) => wren.invoke<null>("extensions.setPinned", { id, pinned }),
+  /**
+   * Chromium's menu for it (pin, options, site access, remove), at its
+   * anchor.
+   */
+  menu: (id: string) => wren.invoke<null>("extensions.menu", { id })
+};
+
 export const find = {
   /**
    * The find open in the active tab, or null while none is. Chromium
@@ -1334,6 +1766,19 @@ export const media = {
   show: (tab: number) => wren.invoke<null>("media.show", { tab })
 };
 
+export const menu = {
+  /**
+   * The main menu's Toggle Sidebar (⌘S), which has the key while a tab has
+   * the keyboard too.
+   */
+  onToggleSidebar: (listener: (value: null) => void) => wren.on<null>("menu.toggleSidebar", listener),
+  /**
+   * The main menu, as a popup at a point in the page, where there is no
+   * menu bar. Answers once it closes.
+   */
+  showMainMenu: (x: number, y: number) => wren.invoke<null>("menu.showMainMenu", { x, y })
+};
+
 /** `migrate`'s calls, made through `link`. */
 export const migrateCalls = (link: Link) => ({
   /** Where the page is. */
@@ -1360,6 +1805,56 @@ export const migrateCalls = (link: Link) => ({
 
 export type MigrateCalls = ReturnType<typeof migrateCalls>;
 
+export const omnibox = {
+  /**
+   * The active tab's address to edit, or "" on a page with none to show (the
+   * New Tab page).
+   */
+  location: () => wren.invoke<string>("omnibox.location", {}),
+  /**
+   * Asks for suggestions, answered with those Chromium has at once (null
+   * without a Browser); `onSuggestions` brings the rest.
+   */
+  query: (query: OmniboxQuery) => wren.invoke<Suggestions | null>("omnibox.query", { query }),
+  /**
+   * More of Chromium's suggestions for the query, or an icon of one.
+   * Nothing is heard once the omnibox stops.
+   */
+  onSuggestions: (listener: (value: Suggestions) => void) => wren.on<Suggestions>("omnibox.suggestions", listener),
+  /**
+   * Opens a suggestion as Chrome does, so history and search engines learn
+   * from it, and ends the query.
+   */
+  open: (result: string, index: number, disposition: OpenDisposition) =>
+    wren.invoke<null>("omnibox.open", { result, index, disposition }),
+  /**
+   * Opens a bang's address, ending the query as `open` does, unless it opens
+   * behind the active tab.
+   */
+  navigate: (url: string, disposition: BangDisposition) => wren.invoke<null>("omnibox.navigate", { url, disposition }),
+  /**
+   * Removes a suggestion from history or a search engine's record, as
+   * Chrome's X does; `onSuggestions` brings the list without it.
+   */
+  delete: (result: string, index: number) => wren.invoke<null>("omnibox.delete", { result, index }),
+  /** Ends the query, and gives the active tab's page the keyboard back. */
+  close: () => wren.invoke<null>("omnibox.close", {}),
+  /**
+   * Makes sure the window's space has a Browser to ask, making it one with
+   * no tab yet; settled once it has.
+   */
+  prepare: () => wren.invoke<null>("omnibox.prepare", {}),
+  /**
+   * Which omnibox the page shows, if one: ⌘W closes the one for a new tab
+   * rather than a tab.
+   */
+  shown: (target: OmniboxTarget | null) => wren.invoke<null>("omnibox.shown", { target }),
+  /** The app closes the omnibox: ⌘W with the one for a new tab open. */
+  onHide: (listener: (value: null) => void) => wren.on<null>("omnibox.hide", listener),
+  /** The omnibox for `target`, asked for from the main menu. */
+  onShow: (listener: (value: OmniboxShow) => void) => wren.on<OmniboxShow>("omnibox.show", listener)
+};
+
 export const onboarding = {
   /**
    * The user is done, with what they chose: the window closes, and the app
@@ -1380,6 +1875,93 @@ export const peeks = {
   split: (tab: number) => wren.invoke<null>("peeks.split", { tab }),
   /** The main menu's Open as Tab asks this peek to expand. */
   onExpandAsked: (listener: (value: number) => void) => wren.on<number>("peeks.expandAsked", listener)
+};
+
+export const perf = {
+  /** The run's settings; null outside one. */
+  config: () => wren.invoke<RunData | null>("perf.config", {}),
+  /** Adds a line to the run's output. */
+  report: (entry: RunData) => wren.invoke<null>("perf.report", { entry }),
+  /**
+   * Puts the window at `frame`. Only in a run, and the Settings window's
+   * page calls it too.
+   */
+  place: (frame: ScreenFrame) => wren.invoke<null>("perf.place", { frame }),
+  /** Answers at once, to time the channel by. */
+  ping: () => wren.invoke<null>("perf.ping", {}),
+  /**
+   * What the page has been sent since the last call, which starts the
+   * counts again.
+   */
+  counts: () => wren.invoke<PerfCounts>("perf.counts", {}),
+  /**
+   * Puts tabs of the window's list in a new group, as the tab's menu does,
+   * which no drag can. Only in a run.
+   */
+  group: (tabs: Array<number>) => wren.invoke<null>("perf.group", { tabs }),
+  /**
+   * What an item's menu holds, without showing it: its items' labels, with
+   * " | " for each line between them, a disabled one in brackets, and a
+   * submenu's label followed by ">". Only in a run.
+   */
+  menu: (of: ItemMenuOf) => wren.invoke<string>("perf.menu", { of }),
+  /**
+   * Does what the item of a label would, chosen from an item's menu
+   * (`items.menu`). Fails for a label the menu has not, or has disabled.
+   * Only in a run.
+   */
+  choose: (of: ItemMenuOf, label: string) => wren.invoke<MenuChoice>("perf.choose", { of, label }),
+  /**
+   * Reopens what the window's space closed last, as Reopen Closed Tab does,
+   * which no call of the page's does. Only in a run.
+   */
+  reopenClosedTab: () => wren.invoke<null>("perf.reopenClosedTab", {}),
+  /**
+   * Moves the tab in front one place up (-1) or down (1), as Move Tab Up and
+   * Move Tab Down do, which no call of the page's does. Only in a run.
+   */
+  moveTab: (by: number) => wren.invoke<null>("perf.moveTab", { by }),
+  /**
+   * The addresses of the window's tabs that are closing for a pin that has
+   * gone, which no sidebar draws until they have. Only in a run.
+   */
+  leaving: () => wren.invoke<Array<string>>("perf.leaving", {}),
+  /**
+   * Tells the page the pointer is over the sidebar or the window's left
+   * edge, or not, as the app does as it moves. Only in a run.
+   */
+  hover: (over: boolean) => wren.invoke<null>("perf.hover", { over }),
+  /**
+   * Opens Chromium's find bar on the active tab, as Edit ▸ Find (⌘F) does.
+   * Only in a run.
+   */
+  openFind: () => wren.invoke<null>("perf.openFind", {}),
+  /**
+   * Opens `url` in a peek in front of tab `behind`, as Development's Open
+   * Peek Tab does. Only in a run.
+   */
+  openPeek: (behind: number, url: string) => wren.invoke<null>("perf.openPeek", { behind, url }),
+  /**
+   * Opens the tab switcher or moves it on, as ⌃Tab does with Control held.
+   * Only in a run.
+   */
+  stepTabSwitcher: () => wren.invoke<null>("perf.stepTabSwitcher", {}),
+  /** Ends the run: the app quits. */
+  done: () => wren.invoke<null>("perf.done", {})
+};
+
+export const permission = {
+  /** Null while no request is open. */
+  state: () => wren.invoke<PermissionPrompt | null>("permission.state", {}),
+  onState: (listener: (value: PermissionPrompt | null) => void) =>
+    wren.on<PermissionPrompt | null>("permission.state", listener),
+  /**
+   * Answers the request, which closes; `onState` follows. An Allow too soon
+   * after it opened fails, and it stays, as Chrome ignores such a click.
+   */
+  answer: (id: number, answer: PermissionAnswer) => wren.invoke<null>("permission.answer", { id, answer }),
+  /** A quiet request's full prompt, which comes as a new request. */
+  showFull: (id: number) => wren.invoke<null>("permission.showFull", { id })
 };
 
 export const pins = {
@@ -1453,6 +2035,18 @@ export const profiles = {
   delete: (id: string) => wren.invoke<null>("profiles.delete", { id })
 };
 
+export const quit = {
+  /**
+   * ⌘Q warns, in this window's page; the quit waits for its answer. ⌘Q
+   * again quits without one.
+   */
+  onShow: (listener: (value: QuitShown) => void) => wren.on<QuitShown>("quit.show", listener),
+  /** ⌘Q again quits without the page's answer: the warning goes. */
+  onHide: (listener: (value: null) => void) => wren.on<null>("quit.hide", listener),
+  /** Answers the warning this window's page shows. */
+  answer: (answer: QuitAnswer) => wren.invoke<null>("quit.answer", { answer })
+};
+
 export const settings = {
   versions: () => wren.invoke<Versions>("settings.versions", {}),
   quitWarning: () => wren.invoke<QuitWarning>("settings.quitWarning", {}),
@@ -1499,6 +2093,23 @@ export const shortcuts = {
   setRecording: (on: boolean) => wren.invoke<null>("shortcuts.setRecording", { on })
 };
 
+export const sidePanel = {
+  /**
+   * The side panel now; `onState` says when it changes, Chromium's own
+   * opening of one included.
+   */
+  state: () => wren.invoke<SidePanelState>("sidePanel.state", {}),
+  onState: (listener: (value: SidePanelState) => void) => wren.on<SidePanelState>("sidePanel.state", listener),
+  /** Opens a panel by Chromium's name for it. */
+  show: (id: string) => wren.invoke<null>("sidePanel.show", { id }),
+  close: () => wren.invoke<null>("sidePanel.close", {}),
+  /**
+   * The width the user drags the panel to, as they drag, which Chromium
+   * keeps for the kind of panel.
+   */
+  setWidth: (width: number) => wren.invoke<null>("sidePanel.setWidth", { width })
+};
+
 export const sidebar = {
   /** What was saved, or null for nothing yet. */
   state: () => wren.invoke<SidebarState | null>("sidebar.state", {}),
@@ -1512,6 +2123,26 @@ export const sidebar = {
    */
   setHoverRegions: (regions: HoverRegions) => wren.invoke<boolean>("sidebar.setHoverRegions", { regions }),
   onHovered: (listener: (value: boolean) => void) => wren.on<boolean>("sidebar.hovered", listener)
+};
+
+export const site = {
+  /** Null before the active tab has shown a page. */
+  state: () => wren.invoke<Site | null>("site.state", {}),
+  onState: (listener: (value: Site | null) => void) => wren.on<Site | null>("site.state", listener),
+  /**
+   * A permission's menu at a point in the page; the app sets what is
+   * chosen, then answers with it.
+   */
+  permissionMenu: (id: string, x: number, y: number) => wren.invoke<string | null>("site.permissionMenu", { id, x, y }),
+  /**
+   * The site's other settings (Chromium's pages and dialogs for it), as
+   * `permissionMenu`.
+   */
+  menu: (x: number, y: number) => wren.invoke<string | null>("site.menu", { x, y }),
+  /** Chromium's certificate viewer, for a connection with one. */
+  certificate: () => wren.invoke<null>("site.certificate", {}),
+  /** Reloads the page, for the changes made to apply. */
+  reload: () => wren.invoke<null>("site.reload", {})
 };
 
 export const spaces = {
@@ -1543,6 +2174,24 @@ export const splits = {
     wren.invoke<null>("splits.setRatio", { id, ratio, dragging })
 };
 
+export const tabSwitcher = {
+  /**
+   * Tab Switcher (Forward)'s key (1) or (Back)'s (-1), held or repeating:
+   * opens the switcher, or moves its selection. The app hears it wherever
+   * the keyboard is, in a tab's page too.
+   */
+  onStep: (listener: (value: number) => void) => wren.on<number>("tabSwitcher.step", listener),
+  /** The key's modifier was let go: the tab selected is shown. */
+  onRelease: (listener: (value: null) => void) => wren.on<null>("tabSwitcher.release", listener),
+  /** Escape: it closes, and the active tab stays. */
+  onCancel: (listener: (value: null) => void) => wren.on<null>("tabSwitcher.cancel", listener),
+  /**
+   * The page closed it itself, before the modifier was let go: Escape is
+   * the page's again.
+   */
+  closed: () => wren.invoke<null>("tabSwitcher.closed", {})
+};
+
 export const tabs = {
   /**
    * The tabs of each of the window's Browsers, and none for its place in
@@ -1555,6 +2204,16 @@ export const tabs = {
   onChanged: (listener: (value: TabsChanged) => void) => wren.on<TabsChanged>("tabs.changed", listener),
   /** Hears another tab become active. */
   onActive: (listener: (value: ActiveChanged) => void) => wren.on<ActiveChanged>("tabs.active", listener)
+};
+
+export const toast = {
+  /** Null while none is showing; Chromium decides when each goes. */
+  state: () => wren.invoke<Toast | null>("toast.state", {}),
+  onState: (listener: (value: Toast | null) => void) => wren.on<Toast | null>("toast.state", listener),
+  /** Its button, as Chrome's: it does what it says, and the toast goes. */
+  press: (id: number) => wren.invoke<null>("toast.press", { id }),
+  /** Closes it before Chromium's time for it is up; `onState` follows. */
+  close: (id: number) => wren.invoke<null>("toast.close", { id })
 };
 
 export const updates = {

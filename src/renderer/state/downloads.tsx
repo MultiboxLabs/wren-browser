@@ -1,5 +1,5 @@
 // The downloads the window lists, the shelf's and the Library's, and the
-// Library button's indicator, as the app last said (ipc/downloads.ts): kept
+// Library button's indicator, as the app last said (`downloads`): kept
 // once for the whole window, each in a context of its own, so what reads one
 // is not drawn again as another changes. A download's progress changes the
 // history's one item, and the rest stay the objects they were.

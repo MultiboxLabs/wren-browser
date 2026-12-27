@@ -207,7 +207,7 @@ export const submenu = (label: string) => `${label} >`;
 /** What an item's menu would do for the item of a label, done as if it were chosen there. */
 export const chosen = (what: What, label: string) => async () => {
   const { item, side } = await menuRef(what);
-  await perf.choose(item, side, label);
+  await perf.choose({ item, side, marked: [] }, label);
 };
 
 /** Waits for an item's menu to hold `expected`: after what changes it a moment later, as a tab that opens or closes does. */
@@ -216,16 +216,16 @@ export const menuComes = (what: What, expected: string) => async () => {
   await until(
     async () => {
       const { item, side } = await menuRef(what);
-      return (held = await perf.menu(item, side)) === expected;
+      return (held = await perf.menu({ item, side, marked: [] })) === expected;
     },
     () => `Its menu holds "${held}", not "${expected}".`
   );
 };
 
-/** Fails unless an item's menu holds `expected` (`perf.menu`, ipc/perf.ts). */
+/** Fails unless an item's menu holds `expected` (`perf.menu`). */
 export const menuHolds = (what: What, expected: string) => async () => {
   const { item, side } = await menuRef(what);
-  const held = await perf.menu(item, side);
+  const held = await perf.menu({ item, side, marked: [] });
   if (held !== expected) throw new Error(`Its menu holds "${held}", not "${expected}".`);
 };
 
@@ -274,14 +274,14 @@ export const refsOf = (whats: What[]) => Promise.all(whats.map(async (what) => (
 /** Fails unless the menu of these rows, marked together, holds `expected`. */
 export const markedMenuHolds = (whats: What[], expected: string) => async () => {
   const marked = await refsOf(whats);
-  const held = await perf.menu(marked[0], 0, marked);
+  const held = await perf.menu({ item: marked[0], side: 0, marked });
   if (held !== expected) throw new Error(`Their menu holds "${held}", not "${expected}".`);
 };
 
 /** What the menu of these rows, marked together, would do for the item of a label. */
 export const chosenOfMarked = (whats: What[], label: string) => async () => {
   const marked = await refsOf(whats);
-  await perf.choose(marked[0], 0, label, marked);
+  await perf.choose({ item: marked[0], side: 0, marked }, label);
 };
 
 /** A drag that nothing must take: it fails if something does, and the sidebar must then hold what it did. */

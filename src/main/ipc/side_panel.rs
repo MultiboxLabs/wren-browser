@@ -1,65 +1,67 @@
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{Browser, WebView};
 
+use super::contract::{contract, on, send};
 use super::{WindowRef, failed, with_browser};
 use crate::app::State;
 use crate::windows::{self, BrowserWindow};
 
+contract! {
+    /// The side panel now; `onState` says when it changes, Chromium's own
+    /// opening of one included.
+    call GetState = "sidePanel.state" {} -> SidePanel;
+    event StateChanged = "sidePanel.state" (SidePanel);
+    /// Opens a panel by Chromium's name for it.
+    call Show = "sidePanel.show" { id: String } -> ();
+    call Close = "sidePanel.close" {} -> ();
+    /// The width the user drags the panel to, as they drag, which Chromium
+    /// keeps for the kind of panel.
+    call SetWidth = "sidePanel.setWidth" { width: f64 } -> ();
+}
+
 /// The Browser's side panel: which is open, if one is, and how wide.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(rename = "SidePanelState")]
 pub struct SidePanel {
     open: bool,
     /// Chromium's name for it ("ReadingList", "Bookmarks", ...).
     id: String,
     /// In Chromium's language.
     title: String,
-    /// An extension's panel: its action's icon, as an icon ID.
+    /// An extension's panel: its action's icon, as an icon ID
+    /// (`iconUrl`).
     icon: Option<String>,
     width: f64,
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
-    // The side panel; "sidePanel.state" says when it changes, Chromium's
-    // own opening of one included.
-    let weak = window.clone();
-    let _ = web_view.handle("sidePanel.state", move |()| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            Ok(side_panel(&state, browser))
+    on(web_view, window, |page, _: GetState| {
+        with_browser(page, |_, browser| Ok(side_panel(&*page.state()?, browser)))
+    });
+
+    on(web_view, window, |page, show: Show| {
+        with_browser(page, |_, browser| {
+            windows::show_side_panel(&*page.state()?, browser, &show.id)
         })
     });
 
-    // Opens a panel by Chromium's name for it.
-    let weak = window.clone();
-    let _ = web_view.handle("sidePanel.show", move |id: String| {
-        with_browser(&weak, |_, browser| {
-            windows::show_side_panel(&*weak.state()?, browser, &id)
-        })
-    });
-
-    let weak = window.clone();
-    let _ = web_view.handle("sidePanel.close", move |()| {
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, |page, _: Close| {
+        with_browser(page, |_, browser| {
             browser.close_side_panel().map_err(failed)
         })
     });
 
-    // The width the user drags the panel to, which Chromium keeps for the
-    // kind of panel.
-    let weak = window.clone();
-    let _ = web_view.handle("sidePanel.setWidth", move |width: f64| {
-        with_browser(&weak, |_, browser| {
-            browser.set_side_panel_width(width).map_err(failed)
+    on(web_view, window, |page, set: SetWidth| {
+        with_browser(page, |_, browser| {
+            browser.set_side_panel_width(set.width).map_err(failed)
         })
     });
 }
 
 /// Tells the page the side panel opened, closed, or changed width.
 pub fn send_side_panel(state: &State, window: &BrowserWindow, browser: &Browser) {
-    let _ = window
-        .page
-        .web_view
-        .send("sidePanel.state", &side_panel(state, browser));
+    send::<StateChanged>(&window.page.web_view, &side_panel(state, browser));
 }
 
 /// Tells the page no side panel is open: its space has no Browser.
@@ -71,7 +73,7 @@ pub fn send_no_side_panel(window: &BrowserWindow) {
         title: String::new(),
         width: 0.0,
     };
-    let _ = window.page.web_view.send("sidePanel.state", &none);
+    send::<StateChanged>(&window.page.web_view, &none);
 }
 
 fn side_panel(app: &State, browser: &Browser) -> SidePanel {

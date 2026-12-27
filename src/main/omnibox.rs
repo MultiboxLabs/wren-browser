@@ -8,6 +8,7 @@
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use wren::{Browser, MainThread, OmniboxFlags, OmniboxResult, OpenDisposition};
 
 use crate::analytics::{Event, OmniboxPick, OpensIn};
@@ -19,8 +20,9 @@ use crate::windows::{self, BrowserWindow, WindowId};
 /// What the omnibox is for: a new tab, as the New Tab command opens it, one in
 /// a row of its own, as the plus of a stack's strip does, or the active tab's
 /// address, as Open Command Bar does.
-#[derive(Clone, Copy, Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
+#[ts(rename = "OmniboxTarget")]
 pub enum Target {
     NewTab,
     NewRow,
@@ -28,8 +30,9 @@ pub enum Target {
 }
 
 /// What the page asks suggestions for.
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "OmniboxQuery")]
 pub struct Query {
     pub text: String,
     /// The caret, in UTF-16 units.
@@ -46,8 +49,9 @@ pub struct Query {
 /// (shown, or behind the active one), in a new one in a row of its own, for a
 /// window laid out as a stack, in a new window, or by switching to the tab
 /// that has its page.
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
+#[ts(rename = "OpenDisposition")]
 pub enum Disposition {
     Current,
     NewTab,
@@ -58,7 +62,7 @@ pub enum Disposition {
 }
 
 /// How a bang opens: in the active tab, or in a new one, as a suggestion does.
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum BangDisposition {
     Current,

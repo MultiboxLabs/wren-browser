@@ -8,6 +8,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use serde::Deserialize;
+use ts_rs::TS;
 use wren::{MainThread, PopoverAnswer, QuitPrompt};
 
 use crate::app::State;
@@ -26,8 +27,9 @@ struct Open {
 }
 
 /// The user's answer.
-#[derive(Clone, Copy, PartialEq, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "QuitAnswer")]
 pub enum Answer {
     Quit,
     /// Quit, and never warn again.
