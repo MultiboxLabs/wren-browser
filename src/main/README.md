@@ -5,7 +5,7 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 ## Three kinds of module
 
 1. **The core, `app/`.** The app's state (`State`), startup, Wren Runtime's callbacks and the main menu's commands. A callback or a command finds the part an event is for and calls it. The core decides nothing a part could.
-2. **Parts.** One for each thing Wren does that a person who uses it would name. A part holds Wren's behaviour for its thing. That is its rules, its state and the actions anything may ask of it.
+2. **Parts.** One for each thing Wren does that a person who uses it would name, or for small things of one kind. A part holds Wren's behaviour for its thing. That is its rules, its state and the actions anything may ask of it.
 3. **Layers.** How a part reaches what is outside the main process. There are five, and no others.
 
 | Layer                             | What it reaches                                                                 |
@@ -82,7 +82,7 @@ On a Mac, `bun run check` never compiles code that only Windows builds, and the 
 
 ## Rules for parts
 
-1. **A part is named as the UI names its thing,** in snake case, such as `mini_wren` or `downloads`. Not for an idea in the code. A name nobody can guess hides what the folder holds.
+1. **A part is named as the UI names its thing,** in snake case, such as `mini_wren` or `downloads`. Not for an idea in the code. A name nobody can guess hides what the folder holds. Small things of one kind share a part named for the kind, when Wren hears of them all in the same way and they share code for it, as toasts, the find bar and permission prompts do in `popovers/`. Something that only looks alike, or has a part already, stays out.
 2. **A part is one file until it needs two, then a folder** with a `mod.rs` that says what the part holds and lists its files. Don't make a folder of one file.
 3. **A part goes inside another only when it is a kind of it** and shares its code. Mini Wren is a kind of window, so it is `windows/mini_wren/`. Spaces and pins are a kind of nothing else, so they are parts at the top.
 4. **An action is a function of its part's module,** called as `part::action(state, …)`, as `pins::close` and `spaces::delete` are. The call then names the part, and a function in the wrong file reads wrong where it is called. No file but `app/mod.rs` gives `State` a method. A method reads the same at its call wherever its file is, so one in the wrong file shows nowhere.
