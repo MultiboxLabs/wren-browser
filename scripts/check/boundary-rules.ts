@@ -8,8 +8,7 @@
 // - `src/main/db/`, `pages/` and `platform/` reach no part and no other layer,
 //   and `menus/` never reaches `ipc/`;
 // - no layer calls the core: layers use only its `State`, `strings`,
-//   `channel` and `main_thread`, and `menus/` alone hands a main-menu command
-//   to `app::commands::menu_command`;
+//   `channel` and `main_thread`;
 // - code for one platform lives in `src/main/platform/`'s folders: no
 //   platform `cfg` elsewhere but the crate's entry points;
 // - `radix-ui` stays in `src/renderer/components/ui/`;
@@ -224,8 +223,7 @@ export function rustIssues(file: string, source: string, crates: PlatformCrates)
       }
     }
     for (const match of code.matchAll(/(?<![\w:])(?:crate::)?app::([A-Za-z_]+)(?:::([A-Za-z_]+))?/g)) {
-      const [, name, member] = match;
-      if (top === "menus" && name === "commands" && member === "menu_command") continue;
+      const [, name] = match;
       used.push({ name, index: match.index });
     }
     for (const { name, index } of used) {

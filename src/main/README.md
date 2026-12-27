@@ -4,7 +4,7 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 
 ## Three kinds of module
 
-1. **The core, `app/`.** The app's state (`State`), startup, Wren Runtime's callbacks and the main menu's commands. A callback or a command finds the part an event is for and calls it. The core decides nothing a part could.
+1. **The core, `app/`.** The app's state (`State`), startup and Wren Runtime's callbacks. A callback finds the part an event is for and calls it. The core decides nothing a part could.
 2. **Parts.** One for each thing Wren does that a person who uses it would name, or for small things of one kind. A part holds Wren's behaviour for its thing. That is its rules, its state and the actions anything may ask of it.
 3. **Layers.** How a part reaches what is outside the main process. There are five, and no others.
 
@@ -33,6 +33,7 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 | [`downloads/`](downloads/README.md)   | The downloads the shelf and the Library list                                                                                   |
 | [`settings/`](settings/README.md)     | The Settings window, what follows a change to the settings, and whether Wren is the default browser, which it shows            |
 | [`shortcuts/`](shortcuts/README.md)   | The keys Wren runs, and the user's choice of them in Settings                                                                  |
+| [`commands/`](commands/README.md)     | Main-menu and shortcut commands, their typed IDs, front-window enablement and dispatch                                         |
 | `updates.rs`                          | Wren's own updates. Checks and downloads, shown in Settings, Chromium's About page and each window's update card               |
 | `onboarding.rs`                       | The onboarding window, and starting the app once the user is through it                                                        |
 | [`extensions/`](extensions/README.md) | The extensions Wren ships, which profiles get them, and the buttons of the user's own                                          |
@@ -62,7 +63,7 @@ Code that fits no folder's README is a new part. Don't stretch a part to hold it
 1. A part calls other parts, and any layer. An action that saves calls `db/`, and one that tells every window calls `ipc/`.
 2. `ipc/` and `menus/` call parts, as that is how a page or a menu asks for something. `ipc/` also calls `menus/`, to show the menu a page asks for. `menus/` never calls `ipc/`. Both may read `db/` for what they list, and call `pages/` and `platform/`.
 3. `db/`, `pages/` and `platform/` call no part and no other layer. They may use the core's `app::channel`, which says which build this is, `app::strings`, the UI's text, and `app::main_thread`, which carries main-thread values across worker threads.
-4. No layer calls the core. Layers use only its `State`, `strings`, `channel` and `main_thread`, as a layer that calls the core makes the two need each other. One door is open, to `menus/` alone: the main menu, wherever `menus/` shows it, hands the command chosen to `app::commands::menu_command`, as the core's rule 4 says.
+4. No layer calls the core. Layers use only its `State`, `strings`, `channel` and `main_thread`, as a layer that calls the core makes the two need each other.
 
 `scripts/check/boundaries.ts` (run by `bun run check`) enforces rules 3 and 4, checks that `menus/` never calls `ipc/`, and checks that each file of `ipc/` but its own declares its calls and messages in a `contract!`, handles or sends each one, and leaves the web view to `contract.rs`. Read any new `use crate::` line against the rest in review.
 
@@ -95,7 +96,7 @@ On a Mac, `bun run check` never compiles code that only Windows builds, and the 
 
 ## Rules for the core
 
-1. `app/mod.rs` holds `State` and startup. `app/callbacks.rs` holds Wren Runtime's callbacks. `app/commands.rs` holds the main menu's commands. `app/channel.rs` says which build this is. `app/main_thread.rs` carries main-thread values across worker threads. `app/strings.rs` is the UI's text, which `scripts/generate/strings.ts` generates from `src/strings/`.
-2. A callback or a command hands off. It may find the window or the Browser an event is for, and call several parts in turn. A test of the app's state that picks what happens is a rule, and a rule is a part's. Move it to the part, and have the callback call it.
+1. `app/mod.rs` holds `State`, startup and derived `PageWindow` queries. `app/callbacks.rs` holds Wren Runtime's callbacks. `app/channel.rs` says which build this is. `app/main_thread.rs` carries main-thread values across worker threads. `app/strings.rs` is the UI's text, which `scripts/generate/strings.ts` generates from `src/strings/`.
+2. A callback hands off. It may find the window or the Browser an event is for, and call several parts in turn. A test of the app's state that picks what happens is a rule, and a rule is a part's. Move it to the part, and have the callback call it.
 3. What must wait until Chromium's call is over waits in the part. `popover`, `context_menu`, `fullscreen`, `quit_prompt` and `quit_committed` run while Chromium waits, and a change to a Browser, a tab or a popover fails there (`.wren/runtime/AGENTS.md`). The part's function answers at once and puts that work off with `MainThread::later`.
-4. Main-menu commands enter the core one way. They come through Wren Runtime's menu callback, or, on a platform with no menu bar, through the main menu's popup in `menus/`, which hands the command chosen to `app::commands::menu_command`. A command then runs the same however it was chosen.
+4. Main-menu commands enter `commands/` one way. They come through Wren Runtime's menu callback, or, on a platform with no menu bar, through the main menu's popup in `menus/`, which calls `commands::menu_command`. A command then runs the same however it was chosen.

@@ -147,12 +147,12 @@ describe("what a layer uses of the core", () => {
     expect(rust("src/main/ipc/menu.rs", "crate::app::commands::menu_command(state, mt, id, None);")).toHaveLength(1);
   });
 
-  test("its shared items pass, and menus alone hands on a main-menu command", () => {
+  test("its shared items pass, and menus may not call into app::commands", () => {
     expect(
       rust("src/main/ipc/menu.rs", "use crate::app::{State, strings};\nuse crate::app::main_thread::MainOnce;")
     ).toEqual([]);
     expect(rust("src/main/menus/main_menu/popup.rs", "app::commands::menu_command(&state, mt, &id, browser);")).toEqual(
-      []
+      ["a layer uses only State, strings, channel and main_thread of crate::app, not commands"]
     );
   });
 

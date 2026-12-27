@@ -1,11 +1,11 @@
 # `app/`
 
-The core. It holds the app's state, startup, and the hand-off of Wren Runtime's callbacks and the main menu's commands. [The main process](../README.md) says how the core, the parts and the layers fit together.
+The core. It holds the app's state, startup and the hand-off of Wren Runtime's callbacks. [The main process](../README.md) says how the core, the parts and the layers fit together.
 
 ## What belongs here
 
-- `State`, which lists each part's state, and starting the app.
-- A callback or a command that finds the window or the Browser an event is for, and calls the part that does it.
+- `State`, which lists each part's state, starting the app, and derived `PageWindow` queries.
+- A callback that finds the window or the Browser an event is for, and calls the part that does it.
 - Which release channel this build is.
 
 ## What goes elsewhere
