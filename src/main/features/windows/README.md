@@ -16,7 +16,7 @@ Chromium-hosting windows (`BrowserWindow`, Mini Wren, undocked DevTools), window
 
 ## Invariants
 
-- **Single window-removal path.** Every browser window leaves `state.windows` through `close.rs::remove`, which runs all per-window cleanup (closing popovers, cancelling pending quit warnings, forgetting sidebar drags and dropping the window) before removing it, and only after all of its Browsers have closed (`beforeunload` can cancel a close) (enforced by unit tests + review).
+- **Single window-removal path.** Every browser window leaves `state.windows` through `close.rs::remove`, which runs all per-window cleanup (closing popovers, cancelling pending quit warnings, forgetting sidebar drags and dropping the window) before removing it, and only after all of its Browsers have closed (`beforeunload` can cancel a close). Closing a space's Browsers also routes through `close.rs::close_place` (enforced by `pub(super)` on `Windows::remove` + `scripts/check/boundaries.ts` for `Browser::close_all` + unit tests).
 - **Every Chromium `Browser` is adopted or closed.** `browsers.rs::place_opened` and `mini_wren/mod.rs::show` either attach each new `Browser` to a window or close it immediately so no invisible `Browser` leaks (enforced by review).
 - **At most one `Browser` is in front per window.** `BrowserWindow::switch_to` updates the active space and `Browser` together so two Browsers never show on top of each other (enforced by review).
 - **DevTools windows drop before browser windows.** `devtools` is declared before `windows` inside `Windows` (`list.rs`) so undocked DevTools windows tear down cleanly on exit (enforced by field order in `list.rs`).

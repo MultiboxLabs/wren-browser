@@ -28,12 +28,13 @@ Find the code that owns the decision today, and ask whether a menu, a key, Chrom
 
 Stop and ask when no README gives a piece a home, when a rule would have to change, when an approved decision would be reversed, or when you would write a second copy of something.
 
-- **A handler translates.** One in `src/main/ipc/` reads the call, calls one action of a feature and answers. A file in `src/main/menus/` lists a menu and hands back the choice. Code that does more is out of a menu's or a key's reach.
-- **An action is `feature::action(state, …)`** and counts what a person asked for, once. No file but `src/main/app/mod.rs` gives `State` a method, as a method reads the same wherever its file is, so a misplaced one shows nowhere.
+- **A handler translates.** One in `src/main/ipc/` reads the call, calls one feature action and answers. A file in `src/main/menus/` lists a menu and hands back the choice. Code that does more is out of a menu's or key's reach.
+- **An action is `feature::action(state, …)`** and counts what a person asked for, once. Only `src/main/app/mod.rs` defines methods on `State`, so misplaced methods cannot hide.
+- **One funnel per stateful write.** When a Chromium or DB call needs pre-work (placeholders, peeks, broadcasts, analytics) or cleanup, wrap it in one function taking options and forbid calling the raw primitive elsewhere. Keep requesting a change separate from reacting once Chromium confirms it.
 - **`src/main/features/tabs/roles.rs` alone says what a tab is.** A tab two places describe differently stays open with no row in the sidebar.
-- **A call is declared once,** in the `contract!` of `src/main/ipc/<name>.rs`. `bun run codegen:ipc` writes the pages' side, `src/renderer/ipc/client.ts`. Commit both together, and never edit the client.
-- **Platform code lives in `src/main/platform/`,** behind an interface named for what it does. `objc2` and AppKit stay in `platform/macos/`, `windows` and `windows_sys` in `platform/windows/`. No machine compiles the other platform's code, so code for one platform stays in those folders, and the rest asks `platform/` what differs.
-- **UI text lives in `src/strings/en/`,** read by its whole path (`strings.file.group.key`, `strings::file::group::KEY`), which is how `bun run check` finds unread keys.
+- **A call is declared once,** in the `contract!` of `src/main/ipc/<name>.rs`. `bun run codegen:ipc` writes `src/renderer/ipc/client.ts`. Commit both together, and never edit the client.
+- **Platform code lives in `src/main/platform/`** behind a cross-platform interface. `objc2`/AppKit stay in `platform/macos/`, `windows`/`windows_sys` in `platform/windows/`, as neither machine compiles the other's code.
+- **UI text lives in `src/strings/en/`,** read by its whole path (`strings.file.group.key`, `strings::file::group::KEY`), so `bun run check` finds unread keys.
 
 ## Limits
 

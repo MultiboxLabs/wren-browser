@@ -286,3 +286,50 @@ describe("calls and messages", () => {
     expect(renderer("src/renderer/ipc/client.ts", source)).toEqual([]);
   });
 });
+
+describe("single-owner stateful primitives", () => {
+  test("raw tab closes fail outside tabs/closes.rs and pass inside it", () => {
+    const wanted = ["close tabs through src/main/features/tabs/closes.rs::try_close, not raw tab close calls"];
+    expect(rust("src/main/features/pins/closing.rs", "BrowserTab::close_all(&tabs, |_| {});")).toEqual(wanted);
+    expect(rust("src/main/features/tabs/recreate.rs", "let _ = tab.close_without_asking();")).toEqual(wanted);
+    expect(rust("src/main/features/peeks/mod.rs", "tab.close()?;")).toEqual(wanted);
+    expect(
+      rust(
+        "src/main/features/tabs/closes.rs",
+        "tab.close()?; tab.close_without_asking()?; BrowserTab::close_all(&tabs, done);"
+      )
+    ).toEqual([]);
+    // Non-tab close calls (popovers, ports, browsers) still pass.
+    expect(rust("src/main/features/downloads/shelf.rs", "let _ = popover.close();")).toEqual([]);
+  });
+
+  test("raw tab pinning fails outside tabs/roles.rs, while extension pinning passes", () => {
+    expect(rust("src/main/features/pins/mod.rs", "tab.set_pinned(true)?;")).toEqual([
+      "pin tabs through src/main/features/tabs/roles.rs, not raw set_pinned calls"
+    ]);
+    expect(rust("src/main/features/tabs/roles.rs", "tab.set_pinned(true)?;")).toEqual([]);
+    expect(rust("src/main/ipc/extensions.rs", "extensions::set_pinned(state, browser, id, true);")).toEqual([]);
+  });
+
+  test("persisted settings writes fail outside settings/mod.rs and db/settings.rs", () => {
+    expect(rust("src/main/features/onboarding.rs", "state.db.update_settings(change)?;")).toEqual([
+      "write persisted settings through src/main/features/settings/mod.rs::update"
+    ]);
+    expect(rust("src/main/features/settings/mod.rs", "state.db.update_settings(change)?;")).toEqual([]);
+    expect(rust("src/main/db/settings.rs", "db.update_settings(change).unwrap();")).toEqual([]);
+  });
+
+  test("quit-warning writes fail outside quit_warning.rs", () => {
+    expect(rust("src/main/ipc/settings.rs", "mt.set_quit_warning(true)?;")).toEqual([
+      "change Warn Before Quitting through src/main/features/quit_warning.rs"
+    ]);
+    expect(rust("src/main/features/quit_warning.rs", "mt.set_quit_warning(true)?;")).toEqual([]);
+  });
+
+  test("Browser::close_all fails outside features/windows/", () => {
+    expect(rust("src/main/features/spaces.rs", "Browser::close_all(&browsers, done);")).toEqual([
+      "close Browsers through src/main/features/windows/, not Browser::close_all directly"
+    ]);
+    expect(rust("src/main/features/windows/close.rs", "Browser::close_all(&browsers, done);")).toEqual([]);
+  });
+});

@@ -18,7 +18,11 @@
 //   touches `wren.invoke` and `wren.on`;
 // - every file in `src/main/ipc/` but the layer's own declares its calls and
 //   messages in a `contract!`, handles each call and sends each message;
-// - `State` keeps nothing of `src/main/ipc/`'s.
+// - `State` keeps nothing of `src/main/ipc/`'s;
+// - single-owner stateful primitives stay inside their owning funnel
+//   (`tabs/closes.rs` for tab closes, `tabs/roles.rs` for tab pinning,
+//   `settings/mod.rs` for persisted settings writes, `quit_warning.rs` for
+//   Warn Before Quitting, `windows/` for `Browser::close_all`).
 //
 // They read text, not syntax, so a rule catches only the forms its fixture
 // shows it catching. Add the fixture before trusting a new form.
@@ -259,6 +263,35 @@ export function rustIssues(file: string, source: string, crates: PlatformCrates)
           ? "an interface file of platform/ passes through to each platform's folder, with no platform cfg"
           : "code for one platform goes in src/main/platform/'s folders, not behind a cfg here"
       );
+    }
+  }
+
+  // Single-owner stateful primitives stay inside their owning funnel.
+  if (file !== "src/main/features/tabs/closes.rs") {
+    const rawTabClose =
+      /\bBrowserTab::(?:close_all|close_without_asking|close)\b|\.close_without_asking\s*\(|\btab\.close\s*\(/g;
+    for (const match of code.matchAll(rawTabClose)) {
+      at(match.index, "close tabs through src/main/features/tabs/closes.rs::try_close, not raw tab close calls");
+    }
+  }
+  if (file !== "src/main/features/tabs/roles.rs") {
+    for (const match of code.matchAll(/(?:\.set_pinned\s*\(|\bBrowserTab::set_pinned\b)/g)) {
+      at(match.index, "pin tabs through src/main/features/tabs/roles.rs, not raw set_pinned calls");
+    }
+  }
+  if (file !== "src/main/features/settings/mod.rs" && file !== "src/main/db/settings.rs") {
+    for (const match of code.matchAll(/\.update_settings\s*\(/g)) {
+      at(match.index, "write persisted settings through src/main/features/settings/mod.rs::update");
+    }
+  }
+  if (file !== "src/main/features/quit_warning.rs") {
+    for (const match of code.matchAll(/\.set_quit_warning\s*\(/g)) {
+      at(match.index, "change Warn Before Quitting through src/main/features/quit_warning.rs");
+    }
+  }
+  if (!file.startsWith("src/main/features/windows/")) {
+    for (const match of code.matchAll(/\bBrowser::close_all\b/g)) {
+      at(match.index, "close Browsers through src/main/features/windows/, not Browser::close_all directly");
     }
   }
   return issues;
