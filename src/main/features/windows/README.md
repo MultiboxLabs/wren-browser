@@ -1,24 +1,23 @@
-# `windows/`
+# `features/windows/`
 
-A part. It is the windows that hold Chromium's Browsers. [The main process](../../README.md) says what a part is and where code goes.
+Chromium-hosting windows (`BrowserWindow`, Mini Wren, undocked DevTools), window list, spaces/Browsers, sessions and Layout Mode. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- What a window is and holds, what it has in each Layout Mode, and the list of the windows that are open.
-- Opening, closing and restoring windows, and getting each Browser into its window.
-- Switching a window between its spaces, and moving tabs from one of its spaces to another.
-- Mini Wren, which is a kind of window, and the plain window of Chromium's undocked DevTools.
-- Whether the pointer is over what floats out from a window's edge, such as the sidebar and the top bar.
-- What Chromium asks of a window, such as to move, resize or go full screen for a page.
+- `Windows` state on `State` (`list.rs`), holding browser windows, undocked DevTools (`devtools.rs`, dropped first), Mini Wren windows (`mini_wren/`), session-restore state and held tabs (`held_tabs.rs`).
+- `BrowserWindow` (`window/mod.rs`) and its per-window opaque state fields from other features (`Told`, `WindowOmnibox`, `WindowInputLocks`, `WindowTopColours`, `PageCounts`), edge hover (`window/hover.rs`) and layout placement (`window/place.rs`, `layout.rs`).
+- Opening, closing and restoring windows (`open.rs`, `close.rs`, `session.rs`), adopting Chromium-opened Browsers (`browsers.rs`), switching spaces (`switch.rs`), moving tabs across spaces (`move_tabs.rs`) and Chromium window requests (`request.rs`).
 
-## What goes elsewhere
+## Does not own
 
-- A window that shows only a page of Wren's, and holds no Browser. It belongs to the part it is for, as the onboarding window is `onboarding.rs`'s.
-- The spaces themselves, in `spaces.rs`.
-- The native window round a window's page, in `platform/`.
+- Pure `wren://` windows without a Chromium `Browser` (`Settings` in `features/settings/window.rs`, `Onboarding` in `features/onboarding.rs`).
+- Space metadata CRUD, in `features/spaces.rs`.
+- Native window framing and backdrops, in `platform/window.rs`.
 
-## Rules
+## Invariants
 
-- **Every Browser Chromium opens gets its window here, or is closed.** One that gets neither stays open where nobody can see it.
-- **A window goes only once its Browsers have closed.** Closing is a request to Chromium, and a page's "Leave site?" can keep a Browser open.
-- **This is the largest part.** If a file here nears 1,000 lines, or gathers rules about another part, split it by what its files do before adding to it.
+- **Single window-removal path.** Every browser window leaves `state.windows` through `close.rs::remove`, which runs all per-window cleanup (closing popovers, cancelling pending quit warnings, forgetting sidebar drags and dropping the window) before removing it, and only after all of its Browsers have closed (`beforeunload` can cancel a close) (enforced by unit tests + review).
+- **Every Chromium `Browser` is adopted or closed.** `browsers.rs::place_opened` and `mini_wren/mod.rs::show` either attach each new `Browser` to a window or close it immediately so no invisible `Browser` leaks (enforced by review).
+- **At most one `Browser` is in front per window.** `BrowserWindow::switch_to` updates the active space and `Browser` together so two Browsers never show on top of each other (enforced by review).
+- **DevTools windows drop before browser windows.** `devtools` is declared before `windows` inside `Windows` (`list.rs`) so undocked DevTools windows tear down cleanly on exit (enforced by field order in `list.rs`).
+- **Keep files under 1,000 lines.** Split by responsibility before any file in `windows/` approaches 1,000 lines or absorbs another feature's rules.

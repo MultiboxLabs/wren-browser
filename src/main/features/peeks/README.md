@@ -1,23 +1,22 @@
-# `peeks/`
+# `features/peeks/`
 
-A part. It is the peeks, the tabs another tab opens, drawn in front of it until they are closed, expanded or split. [The main process](../../README.md) says what a part is and where code goes.
+Peek tabs opened in front of a backing tab until closed, expanded into the list or placed in a split. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- Which tabs open peeks, and which of their navigations and new tabs become one.
-- Keeping each peek with the tab behind it as Chromium changes their tabs, and the lock on that tab's input.
-- Closing a peek, expanding it into the list, and setting it down in a split.
+- Deciding which tabs open peeks (`navigation.rs::opens_peeks`), intercepting cross-origin navigations (`navigation.rs`) and Shift-clicks (`shift_click.rs`).
+- Keeping each peek paired with its backing tab (`settle.rs`) and locking input on the covered tab (`hold.rs`).
+- Opening, closing, expanding and splitting peeks (`mod.rs`).
 
-## What goes elsewhere
+## Does not own
 
-- Which tab is a peek, in `tabs/`, whose `roles.rs` is the one table. Closing a tab closes its peek there too (`with_peeks`).
-- What a pin's tab is, and letting it go from its pin, in `pins/`.
-- What the page is told of the peeks, in `ipc/`, with the tabs.
+- Storing which tab is a peek, in `features/tabs/roles.rs`.
+- Closing peeks when their backing tab closes explicitly, in `features/tabs/closes.rs::with_peeks`.
+- Sending peek lists to pages, in `ipc/tabs.rs` and `ipc/peeks.rs`.
 
-## Rules
+## Invariants
 
-- **Only a pin's tab opens peeks from its links for now.** `opens_peeks` is the one place that says so. Any tab opens one from a link Shift-clicked in its page, and everything else takes any tab as the tab behind.
-- **A peek goes with the tab behind it.** Closing that tab closes the peek too. One whose tab behind closes some other way, or goes to another Browser without it, becomes a tab of the list, never closed, so a page the person was reading is never lost.
-- **A page never takes its tab to another origin.** A tab that opens peeks, or is behind one, watches its navigations, and any its page starts to another origin, by a click or by a script, opens a new tab instead: a peek from a pin's tab, and a tab of the list from a tab behind a peek, so the page under the overlay never changes unseen. A navigation the person starts, such as from the omnibox, stays in the tab.
-- **The tab behind a peek is never shown alone.** When it becomes active, the peek is made active instead, so its overlay never covers nothing.
-- **A peek never lasts.** It is kept out of Chromium's session, as a pin's tab is.
+- **Backing-tab origin stability.** A tab that opens peeks or sits behind one watches navigations (`navigation.rs::answer_navigation`): page-initiated cross-origin navigations open a new tab (peek from a pin tab, listed tab from a tab behind a peek) so the covered page never changes unseen. User-initiated navigations (such as omnibox) stay in the tab (enforced by review).
+- **A peek never orphans or loses a page.** Closing the backing tab via user action closes its peek (`with_peeks`). If the backing tab closes another way or moves to another `Browser` without its peek, `settle.rs::settle` promotes the peek to a listed tab instead of closing it (enforced by review).
+- **The backing tab is never active alone.** When a backing tab becomes active, `settle.rs` activates its peek instead so the overlay never covers nothing (enforced by review).
+- **Peeks are excluded from session restore.** `tabs/roles.rs::peek` marks them pinned and session-excluded (enforced by `tabs/roles.rs::set_pinned`).

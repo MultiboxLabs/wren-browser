@@ -1,20 +1,25 @@
 # `app/`
 
-The core. It holds the app's state, startup and the hand-off of Wren Runtime's callbacks. [The main process](../README.md) says how the core, the parts and the layers fit together.
+Core runtime wiring for the main process. See [src/main/README.md](../README.md) for overall architecture.
 
-## What belongs here
+## Owns
 
-- `State`, which lists each part's state, starting the app, and derived `PageWindow` queries.
-- A callback that finds the window or the Browser an event is for, and calls the part that does it.
-- Which release channel this build is.
+- `State`, startup (`State::start`) and stateless `PageKind` queries across open `PageWindow`s (`mod.rs`).
+- Wren Runtime's `App` trait callbacks (`callbacks.rs`), routing events to features.
+- Release channel metadata (`channel.rs`), main-thread transfer wrappers (`main_thread.rs`) and generated UI strings (`strings.rs`, built by `scripts/generate/strings.ts`).
 
-## What goes elsewhere
+## Does not own
 
-- A test of the app's state that picks what happens. That is a rule, and it goes in the part it is about.
-- What a callback does for one piece of Chromium's UI, such as a toast or the find bar. It goes in the part that UI is.
+- Feature rules or conditional branching on app state. Move those into the owning module under `features/`.
+- Main-menu and shortcut command dispatch, in `features/commands/`.
+
+## Invariants
+
+- **Invalidate cached tab state first.** `callbacks.rs::changed` must call `ipc::forget_changed` on every window before any feature or IPC sender notifies a page (enforced by review).
+- **Only `app/mod.rs` defines methods on `State`.** Feature actions are free functions `feature::action(state, ...)` so call sites name the owning module (enforced by review).
+- **Do not include Settings in `close_other_key_window`.** Derived `PageKind` helpers serve UI DevTools, Reload UI and `quit_committed`; `close_other_key_window` receives browser windows only so ⌘W closes Settings (enforced by review).
 
 ## Rules
 
-- **Only `mod.rs` gives `State` a method.** An action is a function of its part, called as `part::action(state, …)`, so the call names the part.
-- **A callback decides nothing.** When one grows a rule, a menu or a page that needs the same rule can't reach it.
-- **Keep the order of the steps that follow a change from Chromium.** Each window forgets what changed before any page is told of its tabs.
+- Keep `callbacks.rs` thin: find the target window or `Browser` and call the owning feature.
+- Never pass `!Send` values across `wren::post_to_main_thread` via `thread_local!`; wrap them with `MainOnce` or `MainHandle` (`main_thread.rs`).

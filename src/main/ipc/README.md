@@ -1,19 +1,26 @@
 # `ipc/`
 
-A layer. It is how the main process talks to Wren's own pages. [The main process](../README.md) says what a layer is and where code goes.
+Transport layer between the Rust main process and Wren's `wren://` pages. See [src/main/README.md](../README.md) for layer rules.
 
-## What belongs here
+## Owns
 
-- Handling the calls a page makes.
-- The functions app code calls to send a page a message.
-- What each page has been told, so the same is not sent twice.
+- One contract file per JS namespace (`<namespace>.rs`) declaring calls and events in `contract!`, thin handlers and message senders.
+- `contract.rs`: the `contract!` macro, `Call`/`Event` traits, sole registration/send entry points and codegen export test (`the_contract_is_whole`).
+- `page.rs`: `WindowRef`, `PageRef` and `PageWindowRef` helpers.
+- `told.rs`: per-window delivery cache (`Told`, held on `BrowserWindow`) and encapsulation helpers (`forget_changed`, `has_new_tab`).
 
-## What goes elsewhere
+## Does not own
 
-- What a call does, and when a page is sent a message. That is behaviour, and it goes in the part it is about, Chromium's own UI included.
+- Application behaviour, feature rules or deciding when to notify pages. Those live in `features/`.
+- Generated client code (`src/renderer/ipc/client.ts`), written by `bun run codegen:ipc`.
+
+## Invariants
+
+- **Single source of truth for contracts.** Every call and event is declared once in `contract!` and sent/registered solely through `contract.rs` (enforced by `scripts/check/boundaries.ts` and `bun run codegen:ipc --check`).
+- **`Told` internals stay inside `ipc/`.** Other modules interact with `BrowserWindow.told` only via `ipc::` functions such as `ipc::forget_changed` and `ipc::has_new_tab` (enforced by Rust visibility).
 
 ## Rules
 
-- **It carries, and decides nothing.** A handler reads the call, calls one action of a part, and answers. A function that sends turns what it is given into what the page reads. Anything more is code a menu, a key or Chromium can't reach.
-- **Each file declares its calls and messages in one `contract!`,** and registers and sends them only through `contract.rs`. A name or a type written anywhere else can drift from the page's.
-- **Never count in a handler.** The action counts, so a menu that asks for the same thing is counted too.
+- Keep handlers thin: unpack arguments, locate the window or `Browser`, call one feature action (or one direct Wren Runtime call when that single call is the entire action), and return the answer.
+- Never record analytics inside a handler. The sole exception is `ipc/analytics.rs`, which forwards page-only UI events.
+- Keep `ipc/`'s own non-contract files limited to `mod.rs`, `contract.rs`, `page.rs` and `told.rs` (`scripts/check/boundaries.ts`).

@@ -1,18 +1,16 @@
-# `downloads/`
+# `features/downloads/`
 
-A part. It is the downloads a window lists. [The main process](../../README.md) says what a part is and where code goes.
+Download lists, thumbnails, actions and shelf coordination. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- The downloads the shelf and the Library list, each as the page draws it.
-- Their thumbnails.
-- What a download's menu does, and dragging its file to another app.
-- What Wren does about Chromium's downloads bubble, which the shelf or the Library shows in its place.
+- Reading and formatting active/recent downloads for the shelf and full history for the Library (`mod.rs`).
+- Asynchronous file thumbnails and file-type icons (`thumbnails.rs`).
+- Executing download context-menu actions and native file dragging (`mod.rs`).
+- Handling Chromium's downloads bubble (`shelf.rs`, routed from `features/popovers/`).
 
-## What goes elsewhere
+## Does not own
 
-- What a download's menu lists, in `menus/`.
-
-## Rules
-
-It has none of its own. Chromium downloads and decides, and this part reads what Chromium has.
+- Building the download context menu, in `menus/download.rs`.
+- IPC serialization and delivery diffing, in `ipc/downloads.rs` and `ipc/told.rs`.
+- Actual file downloading, which Chromium performs.

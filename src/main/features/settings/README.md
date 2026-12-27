@@ -1,21 +1,22 @@
-# `settings/`
+# `features/settings/`
 
-A part. It is the user's settings and the Settings window they're changed in. [The main process](../../README.md) says what a part is and where code goes.
+Persisted user settings, default-browser status and the Settings window. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- What follows a change to a setting, such as the updater following Automatic Updates and every profile following Password Manager.
-- The Settings window, built on `platform::PageWindow`, as the onboarding window is.
-- Whether Wren is the default browser, which the window shows beside the settings and every browser window's Library offers to change.
-- The pages people can open from the Settings window, such as More Settings and About's links.
+- The single write path for persisted settings (`mod.rs::update`), applying side effects (updater, profiles, layouts, extensions) and broadcasting changes (`ipc::broadcast_settings`).
+- The Settings `PageWindow` (`window.rs::show`, `window.rs::current`), stored in `SettingsState`.
+- Checking and caching default-browser state (`mod.rs::check_default_browser`, `mod.rs::default_browser`).
+- Opening external and `chrome://` links from Settings (`mod.rs::open_link`).
 
-## What goes elsewhere
+## Does not own
 
-- Keeping the settings on disk, in `db/`.
-- The window's page, in `src/renderer/pages/settings/`, and its calls, in `ipc/`.
-- What a part does as it reads a setting, such as Mini Wren opening a link from another app, in that part.
+- Reading and writing settings on disk, in `db/settings.rs`.
+- Warn Before Quitting, owned by `features/quit_warning.rs` (kept in macOS defaults, not `db/settings.rs`).
+- Settings IPC calls and page UI, in `ipc/settings.rs` and `src/renderer/pages/settings/`.
 
-## Rules
+## Invariants
 
-- **There is one Settings window at most.** Settings… and the Library's Settings button bring it forward once it's open, as a settings window does on the Mac.
-- **Tell the pages of a change with `ipc::broadcast_settings`.** It reaches the Settings window as well as every browser window, so a setting a menu changes, such as Toggle Address Bar, shows there at once.
+- **Single settings write path.** Every persisted setting change (from the Settings page, menu items such as `toggle_address_bar`, onboarding or Chromium autofill callbacks) goes through `mod.rs::update` so saving, side effects and `ipc::broadcast_settings` never drift (enforced by review).
+- **At most one Settings window.** `window.rs::show` focuses the existing Settings `PageWindow` if one is already open (enforced by `SettingsState`).
+- **Broadcast reaches every window.** `ipc::broadcast_settings` updates both the Settings window and every browser window so menu-driven toggles show immediately in Settings (enforced by review).

@@ -15,7 +15,7 @@ People are offered it once its entry is added to wrenbrowser.com and the site de
 3. The site lists its releases by hand, in `src/app/releases/releases.ts`, and builds `https://wrenbrowser.com/appcast.xml` and each release's notes page from that list. A release is offered once its entry is in the list and the site has deployed.
 4. Every Stable and Beta copy of Wren checks the feed once a day, when Check for Updates… is chosen, and when Chromium's settings open. General shows the result in Settings. With Automatic Updates on, Wren downloads the update in the background and shows the sidebar's card once it's ready. With it off, Settings and the card offer the download. Restarting from either installs it. Quitting installs it without opening Wren again.
 
-Sparkle never shows a window of its own. Wren draws all of it, in `src/main/updates.rs` and `src/main/platform/macos/updater/`.
+Sparkle never shows a window of its own. Wren draws all of it, in `src/main/features/updates.rs` and `src/main/platform/macos/updater/`.
 
 On Windows, a copy installed with `Setup.exe` updates in the same way, with Velopack in place of Sparkle (`src/main/platform/windows/updater/`), from feeds of its own ([Windows updates](#windows-updates)). A copy that wasn't installed, such as a `Wren\` folder from `bun run build`, has no updater.
 

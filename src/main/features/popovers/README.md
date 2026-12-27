@@ -1,18 +1,18 @@
-# `popovers/`
+# `features/popovers/`
 
-A part. It is Chromium's popovers that Wren draws itself. [The main process](../../README.md) says what a part is and where code goes.
+Chromium `App::popover` UI that Wren draws itself. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- Which of Chromium's popovers Wren shows, and which it leaves to Chromium.
-- What Wren does about each it shows, such as a toast, the find bar or a permission prompt, in a file of its own.
+- Routing each `PopoverRequest` to Wren UI or leaving it to Chromium (`mod.rs::answer`).
+- Handling individual popover types: toasts (`toasts.rs`), find bar (`find_bar.rs`) and permission prompts (`permission_prompt.rs`).
 
-## What goes elsewhere
+## Does not own
 
-- A popover for something that has a part, in that part, as the downloads bubble is in `downloads/`.
-- UI that Chromium doesn't ask for through `App::popover`, such as the omnibox, the quit warning and page info. Each is a part of its own.
-- What a page is sent to draw one, in `ipc/`.
+- Popovers owned by another feature, such as the downloads bubble in `features/downloads/`.
+- Wren UI that does not come through `App::popover`, such as `omnibox.rs`, `quit_warning.rs` and `page_info.rs`.
+- Serialising popover payloads to pages, in `ipc/`.
 
-## Rules
+## Invariants
 
-- **Tell the page once Chromium's call is over,** with `once_open`. Until then the request isn't open, so there is nothing to read of it.
+- **Defer page notifications until after `App::popover` returns.** `mod.rs::once_open` schedules work with `MainThread::later` because the popover request is not open until Chromium's callback returns, and reading or mutating it synchronously fails (enforced by Wren Runtime error + review).

@@ -1,19 +1,23 @@
 # `db/`
 
-A layer. It is what Wren keeps on disk. [The main process](../README.md) says what a layer is and where code goes.
+Persistence layer for state Wren stores on disk. See [src/main/README.md](../README.md) for layer rules.
 
-## What belongs here
+## Owns
 
-- Wren's database, with a file for each thing it keeps.
-- The files Wren keeps beside it, such as the sidebar's state.
+- Wren's SQLite database (`wren.sqlite`) and schema migrations (`migrations.rs`), with one file per domain (spaces, pins, windows, settings, shortcuts, rows, profiles, onboarding, mini_wren, imports, analytics, theme).
+- Standalone on-disk stores kept beside SQLite, such as `sidebar.rs` (`SidebarStore`) and `analytics.rs` (`UsageStore`).
 
-## What goes elsewhere
+## Does not own
 
-- What Chromium keeps for a profile, such as history and cookies. Chromium has it, and a part asks Wren Runtime for it.
-- A rule about the data, such as what follows when a space is deleted. It goes in the part.
+- Chromium profile data (history, cookies, extensions). Read that from Wren Runtime in the relevant feature.
+- Application side effects when data changes (broadcasts, analytics, menu refreshes). Those belong in `features/`.
+
+## Invariants
+
+- **Migrations are append-only.** `migrations.rs::MIGRATIONS` tracks `PRAGMA user_version`; never edit a shipped migration because existing databases have already run it (enforced by review).
+- **Main-thread only.** `Db` lives on `State` and is never shared across threads (enforced by `!Send` / `rusqlite::Connection`).
+- **Known caveat on open failure.** `Db::open` (`mod.rs`) logs an error and falls back to an in-memory SQLite database if `wren.sqlite` fails to open or migrate, meaning changes in that session are not saved. Revisit as a product decision if startup error UX is added.
 
 ## Rules
 
-- **It calls no part and no other layer.** A part calls it, and tells the windows itself.
-- **It is used on the main thread only.** `Db` is a field of `State`, which only the main thread holds.
-- **A change to the tables is a new migration.** A step that has shipped is never edited, as a database from an older version has already run it.
+- `db/` calls no features and no other layers (`scripts/check/boundaries.ts`).

@@ -1,18 +1,18 @@
-# `extensions/`
+# `features/extensions/`
 
-A part. It is the extensions Wren ships, and the buttons of the user's own. [The main process](../../README.md) says what a part is and where code goes.
+Shipped extensions, profile extension eligibility and extension toolbar actions. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- The ad blocker and Wren Components, and which profiles get them.
-- What the buttons a page draws for the user's extensions do.
-- Answering the pages that Wren Components relays to the app, and handing on what it says of other sites' pages.
+- Bundling and configuring shipped extensions: uBlock Origin (`ad_block.rs`) and Wren Components (`components.rs`), plus deciding which profiles receive them (`mod.rs::for_profile`).
+- Native-port relay between tab-hosted `wren://` pages (`wren://migrate`), auto-PiP content scripts and the main process (`bridge.rs`).
 
-## What goes elsewhere
+## Does not own
 
-- The extensions' own files, in the repository's `extensions/`.
+- Extension source files and manifests, in the repository root `extensions/`.
+- IPC calls for extension action buttons, in `ipc/extensions.rs`.
 
-## Rules
+## Invariants
 
-- **Each extension has one file, the only one that knows it.** A second place that knows an extension's ID or settings goes stale when the extension changes.
-- **Deciding which profiles get them calls nothing of Wren Runtime's.** Chromium waits for that answer, and allows no call there.
+- **One file per shipped extension.** Only `ad_block.rs` knows uBlock Origin's ID/settings and only `components.rs` knows Wren Components' ID/relay config, so extension updates cannot leave stale IDs elsewhere (enforced by review).
+- **No Wren Runtime calls inside `for_profile`.** `App::profile_extensions` runs synchronously while Chromium waits and forbids re-entrant Wren Runtime calls (enforced by Wren Runtime and review).

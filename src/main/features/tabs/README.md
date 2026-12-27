@@ -1,28 +1,25 @@
-# `tabs/`
+# `features/tabs/`
 
-A part. It is what Wren does to a Browser's tabs, whoever asks, and what each tab is. [The main process](../../README.md) says what a part is and where code goes.
+Tab lifecycle, roles, listed-index moves, groups, splits, Stack rows, closes, history, previews, auto-PiP and input locks. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- Opening, closing, moving, duplicating and grouping tabs, where a new one goes, copying a tab's link, and dragging a split's divider.
-- Going back, which closes a tab with nothing to go back to and returns to the tab that opened it.
-- The pages Back and Forward lead to, and going to one of them.
-- Which row a tab is in and how wide its page is there, for a window laid out as a stack, and moving it among the rows.
-- What each tab is, which is a tab of the sidebar's list, a pin's, a peek, the placeholder, or one closing for a pin.
-- Archiving tabs, the pictures of tabs, and making tabs again in another profile.
-- What follows a change Chromium makes to a Browser's tabs.
-- Playing a tab's video in Picture in Picture while its page is out of sight.
-- The locks on each tab's input, such as one a window holds on all its tabs while Wren's own UI covers them.
+- Opening, duplicating, selecting, reloading, pinning/unpinning, splitting and copying links for tabs (`mod.rs`, `divider.rs`, `back.rs`).
+- Tab role table (`roles.rs::Roles`: `Listed`, `Placeholder`, `Pin`, `Peek`, `Leaving`) and placeholder tab lifecycle (`placeholder.rs`).
+- Listed-tab queries, index conversion and moves (`list.rs::listed`, `at_list`, `move_tab`, `move_by`, `move_split`, `move_group`, `bring_in`).
+- Tab groups (`groups.rs`), tab closes (`closes.rs::close`, `close_uncounted`, `with_peeks`, `clear`, `may_ask_before_close`), Stack layout rows (`rows.rs`), archiving (`archive.rs`), cross-profile recreation (`recreate.rs`), history (`history.rs`), previews (`previews.rs`), top-edge colour sampling (`top_colour.rs`), auto-PiP (`auto_pip.rs`) and tab input locks (`input.rs`).
 
-## What goes elsewhere
+## Does not own
 
-- Favourites and pins, in `pins/`.
-- What a peek does, in `peeks/`.
-- What a drop or an item's menu means, in `sidebar/`.
-- What a page is told of its tabs, in `ipc/`.
+- Pin definitions and reconciliation, in `features/pins/`.
+- Peek navigation interception and pairing, in `features/peeks/`.
+- Resolving sidebar drag/drop and item-menu moves, in `features/sidebar/items/`.
+- Serialising tab state to pages, in `ipc/tabs.rs`.
 
-## Rules
+## Invariants
 
-- **`roles.rs` is the one table that says what a tab is.** Never keep that anywhere else, and never read Chromium's pinned flag to decide it. A tab that two places describe differently is open with no row in the sidebar, and `bun run test:drags` fails when one is.
-- **`rows.rs` alone says which row a tab is in, and how wide, and only a window laid out as a stack reads it.** Never use Chromium's groups for it: what is done in one layout would then show in the other.
-- **An index is among the tabs the list shows.** Turn it into the Browser's own only where a tab is put in place, as a pin's tab and the placeholder are not in the list.
+- **Single tab-role table.** `roles.rs::Roles` is the sole source of truth for what every tab is. Never infer a tab's role from Chromium's pinned flag or track roles in a second map; a tab two places describe differently stays open with no row in the sidebar (enforced by debug check in `ipc/tabs.rs::role_for_page` + `bun run test:drags`).
+- **Public indices count listed tabs only.** Every index passed into `tabs/` is a listed-tab index (excluding pins, peeks and the placeholder). Convert to a Chromium `Browser` index only inside `list.rs::at_list` right before placing a tab (enforced by unit tests + review).
+- **Stack rows are independent of Chromium tab groups.** `rows.rs::Rows` alone tracks Stack row membership and card width, and only Stack-mode windows read it. Never reuse Chromium tab groups for Stack rows, or changes in one layout leak into the other (enforced by unit tests + review).
+- **Uncounted internal closes stay separate.** User-initiated closes record analytics once (`closes.rs::close`, `close_together`); internal teardown and cleanup use `closes.rs::close_uncounted` (enforced by review).
+- **Skip keyboard hand-back on New Tab pages.** `input.rs::give_back_keyboard` skips New Tab pages so closing the omnibox or find bar does not immediately refocus the omnibox (enforced by review).

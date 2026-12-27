@@ -2,9 +2,9 @@
 
 ## Progress and current state
 
-- **Status:** in progress (approved by user; revised after adversarial review by Claude Opus High in `thr_76yr8k46rx`).
-- **Starts from:** `26b8e459` on `main`. Commits so far: `fa7748f3`, `449282be`, `693aed42`, `edc6d8eb`, `10f1a11b`, `fa35eab0`, `f8e53f44`.
-- **Next step:** Commit Stage 6 (`features/` then `testing/`), then execute Stage 7 (READMEs and invariants).
+- **Status:** completed (all 7 stages implemented; pending Windows verification and optional close-out).
+- **Starts from:** `26b8e459` on `main`. Commits so far: `fa7748f3`, `449282be`, `693aed42`, `edc6d8eb`, `10f1a11b`, `fa35eab0`, `f8e53f44`, `2c747413`, `10b896b9`, plus Stage 7 commit.
+- **Next step:** Verify on Windows, offer second-model structure review, and close out.
 
 ## Goal and non-goals
 

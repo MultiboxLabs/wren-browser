@@ -1,19 +1,22 @@
-# `import/`
+# `features/import/`
 
-A part. It is bringing things over from another browser, on `wren://migrate` and in onboarding. [The main process](../../README.md) says what a part is and where code goes.
+Importing spaces, bookmarks, history, cookies and extensions from other browsers (`wren://migrate` and onboarding). See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- The browsers Wren reads from, and the engine each is built on.
-- Reading what a browser has, and listing it for the page.
-- Landing it in Wren, one run at a time.
+- Supported browser definitions (`sources.rs`, `browsers/`) and engine readers (`engines/{chromium,gecko,safari}/`).
+- Discovering installed sources and listing available profile surveys (`listing.rs`).
+- Running one migration at a time and landing data into Wren profiles (`run.rs`, `land/`).
 
-## What goes elsewhere
+## Does not own
 
-- What only the operating system can read, such as a browser's key in the Keychain, in `platform/`.
-- The pages' calls, in `ipc/`.
+- OS-level secret decryption and installed-app discovery, in `platform/{secrets,installed_apps}.rs`.
+- `migrate.*` IPC handlers and progress events, in `ipc/migrate.rs`.
+
+## Invariants
+
+- **Read off the main thread, land on the main thread.** Source reading runs on a worker thread so UI stays responsive; landing posts batches back to the main thread (`run.rs`) because Wren Runtime and `Db` are main-thread only (enforced by `MainHandle` and `!Send` types).
 
 ## Rules
 
-- **A source is read on a thread of its own, and landed on the main thread.** Reading is slow, and Wren Runtime takes calls only on the main thread.
-- **Naming a browser is right here.** Wren reads its data. Nowhere else names one.
+- Naming third-party browsers is allowed here because Wren imports their data. Nowhere else in the repository names a browser Wren takes design inspiration from (`AGENTS.md`).

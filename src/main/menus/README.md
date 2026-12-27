@@ -1,21 +1,26 @@
 # `menus/`
 
-A layer. It is the native menus. [The main process](../README.md) says what a layer is and where code goes.
+Native menu layer for the main menu bar, Windows popup menu, Dock/app icon menu, page context menu and UI context menus. See [src/main/README.md](../README.md) for layer rules.
 
-## What belongs here
+## Owns
 
-- What each menu lists. These are the main menu, shown as the menu bar or, where there is none, as a popup, the app icon's menu, Chromium's page context menu, and the menus Wren's own pages ask for.
-- The IDs of their items, and handing back what was chosen.
+- Building `Vec<MenuItem>` lists for every menu: `main_menu/` (`mod.rs`, `submenus.rs`, `popup.rs`), `icon.rs`, `page.rs`, `item.rs`, `space.rs`, `site.rs` and `download.rs`.
+- Mapping menu item IDs to platform menu icons (`mod.rs::style`, `mod.rs::icon`).
+- Returning chosen item IDs to callers, or handing main-menu popup selections to `features::commands::menu_command`.
 
-## What goes elsewhere
+## Does not own
 
-- Doing what was chosen. That is the part's the menu is about, `commands/` for the main menu, or `app/` for a page's context menu.
-- Showing a context menu, in `platform::context_menu`, as Windows draws its own.
-- Answering the page that asked for a menu, in `ipc/`.
-- The keys the main menu's items show and run, Wren Runtime's shortcut list, in `shortcuts/`.
+- Command IDs, front-window enablement (`Front`) or command dispatch, in `features/commands/`.
+- Shortcut tables and key registration, in `features/shortcuts/`.
+- Rendering context menus on screen, in `platform/context_menu.rs`.
+- Handling IPC menu requests from pages, in `ipc/`.
+
+## Invariants
+
+- **Popup menu parity.** Every app item and Chromium command in the main menu must either be placed in `main_menu/popup.rs::POPUP` or explicitly justified in `LEFT_OUT` (enforced by unit tests in `main_menu/popup.rs`).
 
 ## Rules
 
-- **It never calls `ipc/`.** `ipc/` calls `menus/` to show a menu, and a call back would have each need the other.
-- **It lists and hands back.** A menu that acts holds code that a page or a key can't reach.
-- **It lists every menu for every platform, with no `#[cfg]`.** A menu then can't gain an item on one platform and miss it on another.
+- `menus/` never calls `ipc/` and never calls `app/` functions (`scripts/check/boundaries.ts`).
+- Build every menu for every platform with no platform `#[cfg]`, so menus cannot drift between macOS and Windows.
+- Menu builders only list items and hand back selections; keep feature actions in `features/`.

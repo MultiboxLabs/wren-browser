@@ -1,20 +1,21 @@
-# `shortcuts/`
+# `features/shortcuts/`
 
-A part. It is the keys Wren runs, and the user's choice of them in Settings' Shortcuts pane. [The main process](../../README.md) says what a part is and where code goes.
+Keyboard shortcuts, user customisations and Wren Runtime's active shortcut list. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- The commands the pane lists, each with its default key and who gets that key when a site uses it too.
-- What the user changed of them, as it is now, what has a key, and whether it may be a command's.
-- Wren Runtime's shortcut list, which the main menu sets with each menu, and which of its keys go on to the page.
+- Default shortcut table and per-command priority over site keys (`commands.rs`, `rows.rs`).
+- Recording, validating and resetting user shortcut overrides (`mod.rs::record`, `mod.rs::restore_default`, `keys.rs`).
+- Building and installing Wren Runtime's shortcut list (`list.rs::build`, `mod.rs::set_list`) and deciding which events pass on to web pages (`mod.rs::passes_on`).
 
-## What goes elsewhere
+## Does not own
 
-- Keeping the user's changes on disk, in `db/`.
-- The main menu's items, which show the keys, in `menus/`, and what each command does, in `app/` and the part it is about.
-- The pane, in `src/renderer/pages/settings/`, and its calls, in `ipc/`.
+- Storing user shortcut overrides on disk, in `db/shortcuts.rs`.
+- Command IDs and dispatch, in `features/commands/`.
+- Native menu descriptors, in `menus/main_menu/`.
+- Shortcuts settings UI and IPC calls, in `src/renderer/pages/settings/` and `ipc/shortcuts.rs`.
 
-## Rules
+## Invariants
 
-- **No two commands have one key, and no command has a key Wren keeps.** Wren Runtime refuses the whole list for one key on two actions at one moment, and every key then stops working.
-- **A command's ID is kept on disk.** Renaming one forgets the key the user gave it, so give a new command a new ID instead.
+- **No duplicate or reserved keys in the active shortcut list.** Wren Runtime rejects the entire shortcut list if two commands claim the same key at the same time, disabling every shortcut. `mod.rs::owner` and `list.rs::build` prevent collisions and reserved keys (enforced by unit tests in `shortcuts/list.rs` and `shortcuts/commands.rs`).
+- **Command IDs stay stable.** Custom shortcuts are keyed on disk by `FixedCommand::id` and matched by `src/renderer/state/shortcuts.ts`. Never rename an existing ID; add a new ID for a new command (enforced by unit tests in `shortcuts/commands.rs` and `commands/id.rs`).

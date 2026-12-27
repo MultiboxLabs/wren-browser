@@ -1,24 +1,25 @@
 # `platform/`
 
-A layer. It is what differs by platform: what Wren asks the operating system for without Wren Runtime, and what one platform draws its own way in place of Wren Runtime's. [The main process](../README.md) says what a layer is and where code goes.
+OS abstraction layer for everything that differs between macOS and Windows. See [src/main/README.md](../README.md) for layer rules.
 
-## What belongs here
+## Owns
 
-- An interface for each thing Wren asks for, as a file here, and the platform's facts that differ, such as whether it has a menu bar.
-- Each platform's implementation, under the same name in the platform's folder (`macos/` and `windows/`). Where a platform replaces Wren Runtime's version, as Windows does with context menus, the other platforms' implementations call Wren Runtime.
+- Cross-platform interface files at `platform/*.rs` (`window.rs`, `context_menu.rs`, `files.rs`, `secrets.rs`, `updater.rs`, `system.rs`, `paths.rs`, `keyboard.rs`, `shortcut.rs`, `apps.rs`, `installed_apps.rs`, `property_list.rs`).
+- Per-OS implementations in `platform/macos/` and `platform/windows/` mirroring the same filenames. Where one OS replaces Wren Runtime's implementation (such as Windows context menus), the other OS's file delegates to Wren Runtime.
 
-## What goes elsewhere
+## Does not own
 
-- Anything Wren Runtime does the same way on every platform. The code that calls it is a part's.
-- What Wren does with what it asked for, and whatever needs `State`, such as which window owns a menu. That is behaviour, and the caller passes it in.
+- Cross-platform Wren Runtime calls. Those belong in `features/`.
+- Application behaviour or anything requiring `State`. Callers pass values and callbacks in.
+
+## Invariants
+
+- **Platform crates stay in their OS folder.** `objc2`/AppKit stay in `platform/macos/`; `windows`/`windows_sys`/Velopack stay in `platform/windows/` (enforced by `scripts/check/boundaries.ts` from `Cargo.toml`).
+- **Interface files have no platform `#[cfg]`.** Only `platform/mod.rs` selects `macos` or `windows` as `current`, so every machine compiles every interface signature (enforced by `scripts/check/boundaries.ts`; the sole allowed attribute is `#[cfg_attr(target_os = ..., expect(dead_code, reason = ...))]` for in-progress port gaps).
 
 ## Rules
 
-- **A thing more than one platform has gets one name,** for what it does and not in one platform's terms, such as `secrets`, not `keychain`. Then another platform can answer it too.
-- **A hook only one platform has carries that platform's prefix,** as `macos_set_buttons` and `windows_show_system_menu` do. On the others it does nothing, or answers no. The prefix tells a reader that the call is ignored elsewhere. Once a second platform has the thing, it gets one name.
-- **A platform without a thing gives one honest answer:** None, `Unsupported`, or a `HAS_` constant the caller reads first. It never reports a state it cannot see. One that lacks a feature yet says so at the top of its file. A type it never builds meanwhile carries `#[cfg_attr(target_os = "…", expect(dead_code, reason = "…"))]`, which fails once it does, so the gap can't be forgotten.
-- **An interface file has no `cfg`.** It holds the documented item and passes it through to `current::<file>::<the same name>`, and only `mod.rs` picks the folder. So every machine compiles every interface, and no caller asks which platform it is on.
-- **A platform's crates stay in its folder:** `objc2` and AppKit in `macos/`, `windows` in `windows/`, and whatever else `Cargo.toml` gives one platform alone. So no other file compiles for one platform only.
-- **It calls no part and no other layer,** so a part can call it without the two needing each other.
-
-`bun run check` (`scripts/check/boundaries.ts`) checks the interface files' `cfg`s and the crates.
+- `platform/` calls no features and no other layers (`scripts/check/boundaries.ts`).
+- Name cross-platform capabilities for what they do, not in one OS's terms (`secrets`, not `keychain`).
+- Prefix single-OS hooks with the OS name (`macos_set_buttons`, `windows_show_system_menu`) so readers know they are no-ops elsewhere; rename once a second OS implements them.
+- Return an honest answer (`None`, `Unsupported` or a `HAS_*` constant) when an OS lacks a capability; never report fabricated state.

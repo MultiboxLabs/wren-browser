@@ -1,20 +1,22 @@
-# `commands/`
+# `features/commands/`
 
-A part. It owns Wren's main-menu and shortcut commands, their typed IDs, front-window enablement and dispatch. [The main process](../../README.md) says where code goes.
+Main-menu and shortcut commands, front-window enablement and dispatch. See [src/main/README.md](../../README.md) for feature rules.
 
 ## Owns
 
-- Typed command IDs (`FixedCommand`, `AppCommand`) and dynamic prefixes (`space:`, `favorite:`).
-- Front-window enablement (`Front`, `is_id_allowed`) used by both menus and shortcuts.
-- Cold-launch command buffering and dispatch from `App::menu_command`, `App::shortcut` and the popup main menu.
+- Typed command identifiers (`id.rs::FixedCommand`, `id.rs::AppCommand`) and dynamic prefixes (`space:`, `favorite:`).
+- Front-window enablement (`front.rs::Front`, `is_id_allowed`, `refresh_front`, `update_front`) shared by the main menu, popup menu and shortcuts.
+- Cold-launch command buffering (`mod.rs::handle_menu_command`, `replay_pending`) and dispatch (`mod.rs::menu_command`, `mod.rs::shortcut`).
 
 ## Does not own
 
-- Listing menu items and submenus, in `menus/main_menu/`.
-- Mini Wren's command overrides, in `windows/mini_wren/commands.rs`.
-- Default key bindings and user shortcut overrides, in `shortcuts/`.
+- Building native menu trees, in `menus/main_menu/`.
+- Mini Wren command overrides, in `features/windows/mini_wren/commands.rs`.
+- Default key bindings and user shortcut customisations, in `features/shortcuts/`.
 
 ## Invariants
 
-- **Command IDs are stored data.** `FixedCommand::id` values are persisted in `db/shortcuts.rs` and matched by `src/renderer/state/shortcuts.ts`. Never rename an existing ID; add a new variant instead.
-- **One entry point for main-menu commands.** Menu bar items, shortcuts and the Windows popup menu all dispatch through `commands::menu_command`.
+- **Command IDs are persisted data.** `id.rs::FixedCommand::id` strings are stored in `db/shortcuts.rs` and matched by `src/renderer/state/shortcuts.ts`. Never rename an existing ID; add a new variant instead (enforced by unit tests in `id.rs` and `shortcuts/commands.rs`).
+- **Single dispatch entry point.** Menu bar items, shortcuts and the Windows popup menu all run through `mod.rs::menu_command` (enforced by review).
+- **Stack canvas routing runs first.** `mod.rs::run` must check `canvas_step` before `MoveTabUp`/`MoveTabDown` and `SelectNextTab`/`SelectPreviousTab` when `windows::layout(state).rows` is true (enforced by review).
+- **Cold-launch ordering.** `handle_menu_command` buffers non-Quit commands while `ui_profile` is unset or `pending` is non-empty so later commands cannot overtake buffered ones, and never buffers `Quit` (enforced by review).

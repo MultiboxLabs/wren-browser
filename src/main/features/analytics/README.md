@@ -1,20 +1,19 @@
-# `analytics/`
+# `features/analytics/`
 
-A part. It is what Wren counts and sends, and its crash reports. [The main process](../../README.md) says what a part is and where code goes.
+Usage analytics and crash reporting. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- The events Wren counts, and what each carries.
-- Sending them, and turning that on or off.
-- Crash reports.
+- Typed event definitions (`event.rs::Event`), batched counting and PostHog delivery (`mod.rs::Analytics`, `sender.rs`).
+- UI page crash watching (`mod.rs::watch_page_crashes`), Rust panic capture (`mod.rs::catch_panics`) and Crashpad minidump counting (`crashpad.rs`).
 
-## What goes elsewhere
+## Does not own
 
-- Deciding when to count. The action a person asked for counts it, in its part.
-- Keeping the counts between runs, in `db/`.
+- Deciding when user actions are recorded. Each feature's user-triggered action calls `state.analytics.record(...)` once.
+- Persisting counts on disk between launches, in `db/analytics.rs`.
 
-## Rules
+## Invariants
 
-- **Only what `Event` names is counted, never what is browsed.** No address, title, text typed or name of the user's leaves the app.
-- **Sending never waits on the network.** It happens on a thread of its own.
-- **A Dev build and a performance run send nothing,** so working on Wren never counts as using it.
+- **Privacy by type.** Only fields declared on `event.rs::Event` leave the app; never record URLs, page titles, typed text or user/profile names (enforced by type system and review).
+- **Non-blocking delivery.** Network sends run exclusively on `sender.rs`'s background thread so the main thread never blocks (enforced by `sender.rs`).
+- **Dev and test builds never send.** `mod.rs::sends` disables PostHog delivery for `Channel::Dev` and whenever `State.perf` is `Some` (enforced by unit tests).

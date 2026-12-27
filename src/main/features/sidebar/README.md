@@ -1,21 +1,20 @@
-# `sidebar/`
+# `features/sidebar/`
 
-A part. It is what the main process does for the sidebar. [The main process](../../README.md) says what a part is and where code goes.
+Sidebar persistence, dock/undock analytics and sidebar drag/drop and item-menu resolution. See [src/main/README.md](../../README.md) for feature rules.
 
-## What belongs here
+## Owns
 
-- Saving the sidebar's state, and counting when it is docked or undocked.
-- What a drop or an item's menu does to a tab, a group or a pin, in `items/`.
+- Saving sidebar state and recording dock/undock analytics (`mod.rs::save_state`).
+- Interpreting sidebar drops, multi-item moves and item context-menu moves (`items/mod.rs::move_item`, `move_items`, `ask_and_move`, `add_address`), including cross-window and cross-profile transfers (`items/crossing.rs`, `items/carry.rs`, `items/together.rs`).
 
-## What goes elsewhere
+## Does not own
 
-- Drawing the sidebar, in `src/renderer/components/sidebar/`.
-- Whether the pointer is over a window's floating sidebar, in `windows/`, which works it out for whatever floats out from a window's edge.
-- What a tab is, and what Wren does to tabs, in `tabs/`.
-- Carrying out a change to a pin, in `pins/`.
-- Keeping the saved state on disk, in `db/`.
+- Rendering the sidebar, in `src/renderer/components/sidebar/`.
+- Floating-sidebar pointer hover detection, in `features/windows/window/hover.rs`.
+- Executing tab moves or pin updates, in `features/tabs/` and `features/pins/`.
+- Writing sidebar state to disk, in `db/`.
 
-## Rules
+## Invariants
 
-- **`items/` decides what a drop means, and the part the drop lands in carries it out.** It is the one place that knows which item may go where, so `tabs/` and `pins/` never ask.
-- **A move is counted here, once.** A drop and an item's menu both move items the same way, so counting in either caller would count some moves twice or not at all.
+- **One place decides what a drop or item move means.** `items/` resolves every drop and item-menu move into concrete calls on `features/tabs/` or `features/pins/`, so `tabs/` and `pins/` never duplicate placement rules (enforced by review).
+- **Moves are counted once, here.** Both drag/drop and item menus route through `items/`, which records move analytics once rather than in each caller (enforced by review).

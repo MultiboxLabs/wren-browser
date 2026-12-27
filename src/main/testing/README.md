@@ -1,12 +1,12 @@
 # `testing/`
 
-Support for page-driven automated runs started by `bun run test:perf`, `bun run test:e2e` and `bun run shots`. [The main process](../README.md) explains how top-level modules fit together.
+Support for page-driven automated runs started by `bun run test:perf`, `bun run test:e2e` and `bun run shots` (`scripts/run/page-run.ts`). See [src/main/README.md](../README.md) for top-level layout.
 
 ## Owns
 
-- Reading `WREN_PERF` configuration, isolated run data folders, Chromium launch switches and JSONL output (`mod.rs`).
-- Per-window IPC byte and batch counters (`counts.rs`, held on `BrowserWindow`).
-- Native menu text serialization and label lookup for e2e assertions (`menu.rs`).
+- Loading `WREN_PERF` configuration, isolated run data folders, Chromium launch switches and JSONL output (`mod.rs::Perf`).
+- Per-window IPC byte and batch counters (`counts.rs::PageCounts`, held on `BrowserWindow`).
+- Native menu text formatting and label lookup for e2e assertions (`menu.rs`).
 
 ## Does not own
 
@@ -15,5 +15,5 @@ Support for page-driven automated runs started by `bun run test:perf`, `bun run 
 
 ## Invariants
 
-- **Dev builds only.** `Perf::from_env` (`testing/mod.rs`) returns `None` outside `Channel::Dev` so Stable and Beta builds never activate automated run hooks or expose `perf.*` actions.
-- **No analytics during runs.** `features/analytics/mod.rs` disables sending whenever `State.perf` is `Some`.
+- **Dev builds only.** `Perf::from_env` (`testing/mod.rs`) returns `None` outside `Channel::Dev`, so Stable and Beta binaries never activate test hooks or answer `perf.*` actions (enforced by `Perf::from_env` + `ipc/perf.rs::in_run`).
+- **No analytics during runs.** `features/analytics/mod.rs` disables sending whenever `State.perf` is `Some` (enforced by unit tests).
