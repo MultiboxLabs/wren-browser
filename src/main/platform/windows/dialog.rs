@@ -1,14 +1,18 @@
 // Windows' side of platform/dialog.rs: a task dialog, as MessageBox has no
 // buttons of one's own.
 
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, LPARAM, S_OK, WPARAM};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::Win32::UI::Controls::{
-    TASKDIALOG_BUTTON, TASKDIALOGCONFIG, TASKDIALOGCONFIG_0, TD_WARNING_ICON,
-    TDF_ALLOW_DIALOG_CANCELLATION,
+    TASKDIALOG_BUTTON, TASKDIALOG_NOTIFICATIONS, TASKDIALOGCONFIG, TASKDIALOGCONFIG_0,
+    TD_WARNING_ICON, TDF_ALLOW_DIALOG_CANCELLATION, TDN_CREATED,
 };
-use windows::Win32::UI::WindowsAndMessaging::IDCANCEL;
+use windows::Win32::UI::WindowsAndMessaging::{
+    ICON_SMALL, IDCANCEL, SM_CXSMICON, SendMessageW, WM_SETICON,
+};
 use windows::core::{BOOL, HRESULT, HSTRING, PCWSTR, s, w};
+
+use super::window::executable_icon;
 
 pub const QUIT_BUTTON: &str = crate::app::strings::recovery::buttons::EXIT;
 
@@ -36,6 +40,33 @@ fn task_dialog() -> Option<TaskDialogIndirect> {
     }
 }
 
+// Gives the title bar the app's icon as the dialog is made: with no window it
+// belongs to, it would have the warning's there too.
+unsafe extern "system" fn notified(
+    dialog: HWND,
+    notification: TASKDIALOG_NOTIFICATIONS,
+    _: WPARAM,
+    _: LPARAM,
+    _: isize,
+) -> HRESULT {
+    if notification == TDN_CREATED {
+        let icon = executable_icon(SM_CXSMICON);
+        if !icon.is_invalid() {
+            // SAFETY: `dialog` is the one that calls this, and the icon is
+            // shared (`LR_SHARED`), so it outlasts it.
+            unsafe {
+                SendMessageW(
+                    dialog,
+                    WM_SETICON,
+                    Some(WPARAM(ICON_SMALL as usize)),
+                    Some(LPARAM(icon.0 as isize)),
+                );
+            }
+        }
+    }
+    S_OK
+}
+
 pub fn ask(title: &str, body: &str, buttons: &[&str]) -> Option<usize> {
     let show = task_dialog()?;
     let (title, body) = (HSTRING::from(title), HSTRING::from(body));
@@ -61,6 +92,7 @@ pub fn ask(title: &str, body: &str, buttons: &[&str]) -> Option<usize> {
         cButtons: buttons.len() as u32,
         pButtons: buttons.as_ptr(),
         nDefaultButton: FIRST_ID,
+        pfCallback: Some(notified),
         ..Default::default()
     };
     let mut chosen = 0;
