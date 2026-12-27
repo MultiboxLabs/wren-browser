@@ -82,7 +82,9 @@ export function PopoverMenu({
 
   return (
     <DropdownMenu.Root modal={false} open={open} onOpenChange={setOpen}>
-      <span className="relative flex shrink-0">
+      {/* The button says `no-drag` for itself, but what the menu hangs off lies
+          over it, and would make it a place to move the window by. */}
+      <span className="no-drag relative flex shrink-0">
         <Slot.Root
           ref={button}
           aria-haspopup="menu"
