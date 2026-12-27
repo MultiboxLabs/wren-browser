@@ -43,8 +43,8 @@ use crate::features::updates::{self, Updates};
 use crate::features::windows::{self, Windows};
 use crate::menus;
 use crate::pages::{Pages, Source};
-use crate::perf::Perf;
 use crate::platform::PageWindow;
+use crate::testing::Perf;
 
 // What the app holds, shared with the closures it hands Wren.
 pub struct State {

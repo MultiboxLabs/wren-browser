@@ -12,7 +12,7 @@ import type { PerfEntry, RunConfig } from "../../src/renderer/perf/run-data";
 import { app, isWindows } from "../shared/platform";
 import { launchApp } from "./launch";
 
-/** The isolated data folder for perf and E2E runs (`Perf::data_folder` in `src/main/perf.rs`): `slot`'s, for one of several at once. */
+/** The isolated data folder for perf and E2E runs (`Perf::data_folder` in `src/main/testing/mod.rs`): `slot`'s, for one of several at once. */
 function perfDataFolder(slot?: number): string {
   const name = slot === undefined ? "Wren Perf" : `Wren Perf ${slot}`;
   if (isWindows) {
@@ -67,7 +67,7 @@ export async function pageRun(
   const settings = join(run, "config.json");
   const fullConfig = {
     ...config,
-    // The app's own to read (src/main/perf.rs): where its reports go, and
+    // The app's own to read (src/main/testing/mod.rs): where its reports go, and
     // that it is to stay behind the user's windows.
     output,
     ...(background ? { background: true } : {}),
@@ -97,7 +97,7 @@ export async function pageRun(
   // keeps itself too, as showing a window would otherwise bring it in front:
   // Perf::stays_behind). On Windows, spawns the executable directly. Either
   // way the app draws its page though it is covered (Perf::chromium_switches
-  // in src/main/perf.rs).
+  // in src/main/testing/mod.rs).
   console.log(starting);
   const launch = launchApp({
     bundle: resolve(app),

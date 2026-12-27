@@ -17,8 +17,8 @@ use crate::features::windows::{self, BrowserWindow, Kind, MiniWren, Place, Windo
 use crate::ipc::{self, WindowRef};
 use crate::menus;
 use crate::pages::UI;
-use crate::perf::PageCounts;
 use crate::platform::{PageWindow, SavedFrame, WindowKind, WindowSize};
+use crate::testing::PageCounts;
 
 /// A browser window's size when nothing gives it one.
 const WINDOW_SIZE: (f64, f64) = (1280.0, 800.0);

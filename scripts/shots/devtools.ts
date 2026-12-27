@@ -1,4 +1,4 @@
-// Sees into the pages of a shot's app by its DevTools port (src/main/perf.rs):
+// Sees into the pages of a shot's app by its DevTools port (src/main/testing/mod.rs):
 // waits until a tab's page has loaded what it shows, and tells Wren's own page
 // so. The interface knows only when a page's load event came, not whether its
 // fonts and late images have.

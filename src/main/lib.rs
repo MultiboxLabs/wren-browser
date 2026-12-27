@@ -4,8 +4,8 @@ mod features;
 mod ipc;
 mod menus;
 mod pages;
-mod perf;
 mod platform;
+mod testing;
 
 use std::rc::Rc;
 
@@ -14,7 +14,7 @@ use wren::{DialogLook, ExitStatus, PictureInPictureLook, Scheme, SchemePrivilege
 use crate::app::channel::{self, Channel};
 use crate::app::{State, Wren, strings};
 use crate::pages::{SCHEME, Source};
-use crate::perf::Perf;
+use crate::testing::Perf;
 
 /// The name of the profile Chromium makes at the first launch, in place of
 /// the one Chromium would choose. The first space is named for it too

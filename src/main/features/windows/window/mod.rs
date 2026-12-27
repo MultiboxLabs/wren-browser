@@ -34,8 +34,8 @@ use crate::features::tabs::input::{self, InputLock, WindowInputLocks};
 use crate::features::tabs::placeholder;
 use crate::features::tabs::top_colour::TopColours;
 use crate::ipc::Told;
-use crate::perf::PageCounts;
 use crate::platform::{PageWindow, PopupContent};
+use crate::testing::PageCounts;
 
 use hover::EdgeHover;
 

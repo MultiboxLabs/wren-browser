@@ -1,6 +1,6 @@
 // Records Chromium's trace over the performance run's still scenes
 // (src/renderer/perf/still-scenes.ts) and the tabs opening, by the DevTools
-// port the app opens for a run with --trace (src/main/perf.rs), and reports
+// port the app opens for a run with --trace (src/main/testing/mod.rs), and reports
 // where the time went in each scene the page marked: on the interface's
 // main thread, by what it did and by the functions its script ran
 // (cpu-profile.ts), and on the main process's main thread, by what ran there.

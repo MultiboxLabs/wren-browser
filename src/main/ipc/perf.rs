@@ -20,7 +20,7 @@ use crate::features::shortcuts::SwitcherStep;
 use crate::features::tab_switcher;
 use crate::features::tabs;
 use crate::features::tabs::roles::{self, Role};
-use crate::perf::{self, Counts, PageCounts, RunData};
+use crate::testing::{self as perf, Counts, PageCounts, RunData};
 
 contract! {
     /// The run's settings; null outside one.
