@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use wren::{MainThread, WebView};
 
-use super::contract::{self, Answer, Call, contract};
+use super::contract::{self, Answer, RelayedCall, WebViewCall, contract};
 use crate::app::{State, strings};
 use crate::features::extensions::bridge::Here;
 use crate::features::import::listing::{self, Context, ListedSource, ListedSurvey};
@@ -20,6 +20,7 @@ use crate::pages::{MIGRATE, Page};
 use crate::platform;
 
 contract! {
+    transport: webview + relay(&crate::pages::MIGRATE);
     /// Where the page is.
     call GetContext = "migrate.context" {} -> Context;
     /// The browsers installed that have a real profile, or whose profiles
@@ -41,7 +42,7 @@ contract! {
 /// What carries a page's calls to the app.
 trait Link {
     /// Answers the page's call with `handler`, given where it comes from.
-    fn on<C: Call>(&self, handler: impl Fn(Here, C, Answer<C>) + 'static);
+    fn on<C: WebViewCall + RelayedCall>(&self, handler: impl Fn(Here, C, Answer<C>) + 'static);
 }
 
 /// A page in a tab, through Wren Components.
@@ -51,14 +52,14 @@ struct TabPage<'a> {
 }
 
 impl Link for TabPage<'_> {
-    fn on<C: Call>(&self, handler: impl Fn(Here, C, Answer<C>) + 'static) {
+    fn on<C: WebViewCall + RelayedCall>(&self, handler: impl Fn(Here, C, Answer<C>) + 'static) {
         contract::on_later_in_tab(self.state, self.page, handler);
     }
 }
 
 /// A window of the app's own, in no profile of the user's.
 impl Link for &WebView {
-    fn on<C: Call>(&self, handler: impl Fn(Here, C, Answer<C>) + 'static) {
+    fn on<C: WebViewCall + RelayedCall>(&self, handler: impl Fn(Here, C, Answer<C>) + 'static) {
         contract::on_later(self, &(), move |(), call, answer| {
             handler(Here::default(), call, answer);
         });

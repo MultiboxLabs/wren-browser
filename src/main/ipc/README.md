@@ -5,18 +5,18 @@ Transport layer between the Rust main process and Wren's `wren://` pages. See [s
 ## Owns
 
 - One contract file per JS namespace (`<namespace>.rs`) declaring calls and events in `contract!`, thin handlers and message senders.
-- `contract.rs`: the `contract!` macro, `Call`/`Event` traits, sole registration/send entry points and codegen export test (`the_contract_is_whole`).
+- `contract.rs`: the `contract!` macro, `WebViewCall`/`WebViewEvent` and `RelayedCall`/`RelayedEvent` transport traits, sole registration/send entry points and codegen export test (`the_contract_is_whole`).
 - `page.rs`: `WindowRef`, `PageRef` and `PageWindowRef` helpers.
 - `told.rs`: per-window delivery cache (`Told`, held on `BrowserWindow`) and encapsulation helpers (`forget_changed`, `has_new_tab`).
 
 ## Does not own
 
 - Application behaviour, feature rules or deciding when to notify pages. Those live in `features/`.
-- Generated client code (`src/renderer/ipc/client.ts`), written by `bun run codegen:ipc`.
+- Generated client code (`src/renderer/ipc/client.ts` for WebView pages and `src/renderer/ipc/relay.ts` for relayed `wren://` tab pages), written by `bun run codegen:ipc`.
 
 ## Invariants
 
-- **Single source of truth for contracts.** Every call and event is declared once in `contract!` and sent/registered solely through `contract.rs` (enforced by `scripts/check/boundaries.ts` and `bun run codegen:ipc --check`).
+- **Single source of truth for contracts and transports.** Every call and event is declared once in `contract!` and sent/registered solely through `contract.rs`. Contracts are WebView-only by default; relayed tab-page contracts must opt in explicitly via `transport: relay(...)` or `transport: webview + relay(...)`, enforced at compile time by `WebViewCall`/`RelayedCall` traits (enforced by Rust type system, `scripts/check/boundaries.ts` and `bun run codegen:ipc --check`).
 - **`Told` internals stay inside `ipc/`.** Other modules interact with `BrowserWindow.told` only via `ipc::` functions such as `ipc::forget_changed` and `ipc::has_new_tab` (enforced by Rust visibility).
 
 ## Rules

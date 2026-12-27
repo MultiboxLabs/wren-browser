@@ -1,73 +1,50 @@
-// The app's end of the relay Wren Components makes between one of Wren's
-// own pages in a tab (wren://migrate) and the app: a page in a tab has no
-// `wren` to call the app with, as a web view of the app's has. Each page
-// open gets a native port of its own (extensions/wren-components/bridge/),
-// whose first message says which page it is, from Chromium; then the page's
-// calls, each answered, as `wren.invoke`'s are, and the app's messages to
-// it, as `wren.on` gets them. src/renderer/ipc/tab-link.ts is the page's
-// side, and ipc/contract.rs registers each page's calls (`handle_call`).
-//
-// Any other site's page with a video being watched has a port too
-// (extensions/wren-components/auto-pip/). Its first message says which tab it
-// is in, by the ID extensions know the tab by, and each after how the page is,
-// which is tabs/auto_pip.rs's to act on. The port keeps that ID and looks the
-// tab up as it is needed: a popup's page moved to a tab is a new tab to the
-// app, while its port stays open.
-// The app says on it whether the page's window is in use.
+// The app's end of the `wren://` tab-page IPC relay carried by Wren Components
+// (`extensions/wren-components/bridge/`). A page in a tab has no `wren`
+// WebView bridge, so Wren Components opens a native port per page, handshakes
+// with Chromium's verified origin and incognito flag, and relays RPC calls and
+// events. `ipc/contract.rs` registers calls (`handle_call`) and sends events
+// (`send`); `src/renderer/ipc/relay.ts` and `tab-link.ts` are the page side.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use wren::{BrowserTab, MainThread, NativePort, NativePortEvent, Profile};
+use wren::{Error, NativePort, Profile};
 
 use crate::app::State;
-use crate::features::tabs::auto_pip;
-use crate::pages::{self, Page, SCHEME};
+use crate::pages::{self, Page};
 
-/// The pages Wren Components relays, which bridge/worker.js lists too.
-const RELAYED: [&Page; 1] = [&pages::MIGRATE];
-
-/// A port: from when it opens to its first message, then what that made it.
-#[derive(Clone, Copy, PartialEq)]
-enum Session {
-    Waiting,
-    Open {
-        page: &'static str,
-        incognito: bool,
-    },
-    /// A page of the tab extensions know by this ID has a video being watched
-    /// in it.
-    Watched {
-        extension_tab: i32,
-    },
+#[derive(Clone, Copy)]
+struct PageSession {
+    page: &'static str,
+    incognito: bool,
 }
 
 type Handler = Rc<dyn Fn(Call)>;
 
-/// The active native-port sessions and page call handlers for Wren Components.
+/// Active relayed-page native ports and call handlers.
 #[derive(Default)]
 pub(crate) struct Bridge {
-    sessions: RefCell<HashMap<NativePort, Session>>,
-    // By page (its host) and call.
+    sessions: RefCell<HashMap<NativePort, PageSession>>,
+    // By page host and call name.
     handlers: RefCell<HashMap<(&'static str, String), Handler>>,
 }
 
-/// Where a call comes from. A page that is in no tab is in no profile either.
+/// Where a relayed call comes from. A WebView call uses `Here::default()`.
 #[derive(Default)]
 pub struct Here {
     /// The Profile of the page's tab; an incognito tab's original one, so
-    /// check `incognito` before changing it.
+    /// check `incognito` before mutating it.
     pub profile: Option<Profile>,
     /// Whether the page's tab is incognito.
     pub incognito: bool,
 }
 
-/// One call of a page's, to answer once, then or later. One that is never
-/// answered fails as it is dropped.
+/// One relayed call from a tab page, to answer once. Dropping it unanswered
+/// sends an error so the page's promise never hangs.
 pub struct Call {
     port: NativePort,
     id: u64,
@@ -77,8 +54,7 @@ pub struct Call {
 }
 
 impl Call {
-    /// What the page passed, as `V`. It comes from a page: refuse what does
-    /// not fit.
+    /// Deserialises the page's arguments as `V`.
     pub fn args<V: DeserializeOwned>(&self) -> Result<V, String> {
         V::deserialize(&self.args).map_err(|error| error.to_string())
     }
@@ -91,7 +67,9 @@ impl Call {
         }
     }
 
-    /// Answers the page: the value, or why it could not be had.
+    /// Answers the page with a value or an error. If the encoded reply exceeds
+    /// Chromium native messaging's 1 MiB limit or fails to send, falls back to
+    /// a small error reply so the page's promise rejects instead of hanging.
     pub fn answer<A: Serialize>(mut self, result: Result<A, String>) {
         self.answered = true;
         let message = match result
@@ -100,7 +78,14 @@ impl Call {
             Ok(value) => json!({ "id": self.id, "value": value }),
             Err(error) => json!({ "id": self.id, "error": error }),
         };
-        send_to(self.port, &message);
+        if let Err(error) = send_to(self.port, &message) {
+            eprintln!("Wren could not send a page answer: {error:?}");
+            let fallback = json!({
+                "id": self.id,
+                "error": "Wren could not send the answer.",
+            });
+            let _ = send_to(self.port, &fallback);
+        }
     }
 }
 
@@ -108,13 +93,13 @@ impl Drop for Call {
     fn drop(&mut self) {
         if !self.answered {
             let message = json!({ "id": self.id, "error": "Wren did not answer." });
-            send_to(self.port, &message);
+            let _ = send_to(self.port, &message);
         }
     }
 }
 
-/// Answers `page`'s call `name` with `handler`, which answers the `Call`
-/// itself, then or later.
+/// Registers `handler` for relayed `page`'s call `name`. Only `ipc/contract.rs`
+/// calls this (`scripts/check/boundaries.ts`).
 pub fn handle_call(
     state: &State,
     page: &'static Page,
@@ -129,8 +114,8 @@ pub fn handle_call(
         .insert((page.host, name.to_owned()), Rc::new(handler));
 }
 
-/// Sends every open `page` the message `event`, with `value`, as `wren.on`
-/// gets one.
+/// Broadcasts `event` with `value` to every open relayed tab of `page`. Only
+/// `ipc/contract.rs` calls this (`scripts/check/boundaries.ts`).
 pub fn send<V: Serialize + ?Sized>(state: &State, page: &Page, event: &str, value: &V) {
     let Ok(value) = serde_json::to_value(value) else {
         return;
@@ -142,181 +127,110 @@ pub fn send<V: Serialize + ?Sized>(state: &State, page: &Page, event: &str, valu
         .sessions
         .borrow()
         .iter()
-        .filter(|(_, session)| {
-            matches!(session, Session::Open { page: host, .. } if *host == page.host)
-        })
+        .filter(|(_, session)| session.page == page.host)
         .map(|(port, _)| *port)
         .collect();
     for port in ports {
-        send_to(port, &message);
-    }
-}
-
-fn send_to(port: NativePort, message: &Value) {
-    // A message over 1 MiB is refused: a page is sent IDs (icons::id), never
-    // what they name.
-    if let Err(error) = port.send(&message.to_string()) {
-        eprintln!("Wren could not send a page a message: {error:?}");
-    }
-}
-
-/// Each event of each of Wren Components' ports (components.rs).
-pub fn serve(state: &State, mt: MainThread, port: NativePort, event: NativePortEvent) {
-    match event {
-        NativePortEvent::Opened => {
-            state
-                .extensions
-                .bridge
-                .sessions
-                .borrow_mut()
-                .insert(port, Session::Waiting);
-        }
-        NativePortEvent::Message(json) => receive(state, mt, port, &json),
-        NativePortEvent::Closed => {
-            let mut sessions = state.extensions.bridge.sessions.borrow_mut();
-            let closed = sessions.remove(&port);
-            // Each of a tab's frames with a video has a port of its own.
-            let is_last = !sessions.values().any(|session| Some(*session) == closed);
-            drop(sessions);
-            if let Some(Session::Watched { extension_tab }) = closed
-                && is_last
-                && let Some(tab) = BrowserTab::from_extension_tab_id(mt, extension_tab)
-            {
-                auto_pip::seen(state, tab);
-            }
+        if let Err(error) = send_to(port, &message) {
+            eprintln!("Wren could not send a page event: {error:?}");
         }
     }
 }
 
-fn receive(state: &State, mt: MainThread, port: NativePort, json: &str) {
-    let Ok(message) = serde_json::from_str::<Value>(json) else {
-        return refuse(state, port);
+/// Accepts a native port whose handshake opens a relayed `wren://` page.
+pub(super) fn accept_port(state: &State, port: NativePort, message: &Value) -> bool {
+    let Some(session) = parse_open(message) else {
+        return false;
     };
-    let session = state
+    state
+        .extensions
+        .bridge
+        .sessions
+        .borrow_mut()
+        .insert(port, session);
+    true
+}
+
+/// Handles a call message on an open relayed-page port. Returns `false` if
+/// the message is malformed and the port should be closed.
+pub(super) fn receive(state: &State, port: NativePort, message: Value) -> bool {
+    let Some(session) = state
         .extensions
         .bridge
         .sessions
         .borrow()
         .get(&port)
-        .copied();
-    match session {
-        // Its first message: which page it is, or which tab's.
-        Some(Session::Waiting) => match opened(&message).or_else(|| watched(mt, &message)) {
-            Some(session) => {
-                state
-                    .extensions
-                    .bridge
-                    .sessions
-                    .borrow_mut()
-                    .insert(port, session);
-                if let Session::Watched { extension_tab } = session
-                    && let Some(tab) = BrowserTab::from_extension_tab_id(mt, extension_tab)
-                {
-                    auto_pip::opened(state, tab);
-                }
-            }
-            None => refuse(state, port),
-        },
-        Some(Session::Open { page, incognito }) => call(state, port, page, incognito, message),
-        Some(Session::Watched { extension_tab }) => match serde_json::from_value(message) {
-            Ok(report) => {
-                // None as the tab closes, before its port does.
-                if let Some(tab) = BrowserTab::from_extension_tab_id(mt, extension_tab) {
-                    auto_pip::reported(state, tab, report);
-                }
-            }
-            Err(_) => refuse(state, port),
-        },
-        None => refuse(state, port),
-    }
-}
-
-// The session a port's first message opens: one of `RELAYED`, by the origin
-// Chromium gave the service worker.
-fn opened(message: &Value) -> Option<Session> {
-    let open = message.get("open")?;
-    let origin = open.get("origin")?.as_str()?;
-    let page = RELAYED
-        .iter()
-        .find(|page| origin == format!("{SCHEME}://{}", page.host))?;
-    Some(Session::Open {
-        page: page.host,
-        incognito: open.get("incognito")?.as_bool()?,
-    })
-}
-
-// The session of a page with a video being watched, by the ID Chromium told the
-// service worker its tab has. None for one that is no tab open now.
-fn watched(mt: MainThread, message: &Value) -> Option<Session> {
-    let extension_tab = i32::try_from(message.get("watched")?.as_i64()?).ok()?;
-    BrowserTab::from_extension_tab_id(mt, extension_tab)?;
-    Some(Session::Watched { extension_tab })
-}
-
-/// The tabs with a page that has a video being watched.
-pub fn watched_tabs(state: &State, mt: MainThread) -> HashSet<BrowserTab> {
-    let sessions = state.extensions.bridge.sessions.borrow();
-    sessions
-        .values()
-        .filter_map(|session| match session {
-            Session::Watched { extension_tab } => {
-                BrowserTab::from_extension_tab_id(mt, *extension_tab)
-            }
-            _ => None,
-        })
-        .collect()
-}
-
-/// Tells the pages of `tab` with a video being watched whether its window is
-/// in use. Each answers with how it is.
-pub fn tell_window_in_use(state: &State, tab: BrowserTab, in_use: bool) {
-    let Some(extension_tab) = tab.extension_tab_id() else {
-        return;
+        .copied()
+    else {
+        return false;
     };
-    let message = json!({ "windowInUse": in_use });
-    let ports: Vec<NativePort> = state
-        .extensions
-        .bridge
-        .sessions
-        .borrow()
-        .iter()
-        .filter(|(_, session)| **session == Session::Watched { extension_tab })
-        .map(|(port, _)| *port)
-        .collect();
-    for port in ports {
-        send_to(port, &message);
-    }
-}
-
-fn call(state: &State, port: NativePort, page: &'static str, incognito: bool, message: Value) {
     let (Some(id), Some(name)) = (
         message.get("id").and_then(Value::as_u64),
         message.get("call").and_then(Value::as_str),
     ) else {
-        return refuse(state, port);
+        return false;
     };
     let handler = state
         .extensions
         .bridge
         .handlers
         .borrow()
-        .get(&(page, name.to_owned()))
+        .get(&(session.page, name.to_owned()))
         .cloned();
     let call = Call {
         port,
         id,
         args: message.get("args").cloned().unwrap_or(Value::Null),
-        incognito,
+        incognito: session.incognito,
         answered: false,
     };
     match handler {
         Some(handler) => handler(call),
         None => call.answer::<()>(Err(format!("The page has no call “{name}”."))),
     }
+    true
 }
 
-// A port that says what it should not: it is closed, and `Closed` follows.
-fn refuse(state: &State, port: NativePort) {
+/// Forgets a closed relayed-page port.
+pub(super) fn close_port(state: &State, port: NativePort) {
     state.extensions.bridge.sessions.borrow_mut().remove(&port);
-    let _ = port.close();
+}
+
+fn parse_open(message: &Value) -> Option<PageSession> {
+    let open = message.get("open")?;
+    let origin = open.get("origin")?.as_str()?;
+    let page = pages::relayed_by_origin(origin)?;
+    Some(PageSession {
+        page: page.host,
+        incognito: open.get("incognito")?.as_bool()?,
+    })
+}
+
+fn send_to(port: NativePort, message: &Value) -> Result<(), Error> {
+    port.send(&message.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_open_accepts_only_relayed_wren_pages() {
+        let ok = parse_open(&json!({ "open": { "origin": "wren://migrate", "incognito": false } }));
+        assert!(matches!(
+            ok,
+            Some(PageSession {
+                page: "migrate",
+                incognito: false
+            })
+        ));
+        assert!(
+            parse_open(&json!({ "open": { "origin": "wren://ui", "incognito": false } })).is_none()
+        );
+        assert!(
+            parse_open(&json!({ "open": { "origin": "https://example.com", "incognito": false } }))
+                .is_none()
+        );
+        assert!(parse_open(&json!({ "watched": 42 })).is_none());
+    }
 }

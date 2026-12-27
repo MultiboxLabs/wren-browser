@@ -2,13 +2,14 @@
 // before, in a tab. A sky with the wren migrating from the old browser to
 // Wren, and under it the app's own UI: the browsers to choose from, their
 // profiles, what comes over, and the button. It calls the app through Wren
-// Components (`tabMigrate`, ipc/tab-link.ts); its state is state/migrate.ts.
+// Components (`relay.migrate`, ipc/relay.ts); its state is state/migrate.ts.
 
 import { motion, MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { type AccessNeeded, iconUrl, tabMigrate } from "@/ipc";
+import { type AccessNeeded, iconUrl } from "@/ipc";
+import { relay } from "@/ipc/relay";
 import { type MigrateState, useMigrate } from "@/state/migrate";
 import { useSystemScheme } from "@/state/window";
 import { ExtensionsDialog } from "@/components/migrate/extensions-dialog";
@@ -24,7 +25,7 @@ export function Migrate() {
     document.documentElement.dataset.scheme = scheme;
   }, [scheme]);
 
-  const state = useMigrate(tabMigrate);
+  const state = useMigrate(relay.migrate);
   // The column is scrolled: its edge under the sky blurs.
   const [scrolled, setScrolled] = useState(false);
   const { phase, run, source, sources } = state;
@@ -256,7 +257,7 @@ function AccessNotice({ access, browser, onRetry }: { access: AccessNeeded; brow
   return (
     <div className="flex items-center gap-3 rounded-[12px] bg-(--group) px-3.5 py-3 text-[13px]">
       <span className="flex-1 text-(--fg-quiet)">{strings.import.page.needsAccess}</span>
-      <Button variant="filled" onClick={() => void tabMigrate.openAccessSettings()}>
+      <Button variant="filled" onClick={() => void relay.migrate.openAccessSettings()}>
         {strings.import.things.openSettings}
       </Button>
     </div>

@@ -4,8 +4,8 @@ Shipped extensions, profile extension eligibility and extension toolbar actions.
 
 ## Owns
 
-- Bundling and configuring shipped extensions: uBlock Origin (`ad_block.rs`) and Wren Components (`components.rs`), plus deciding which profiles receive them (`mod.rs::for_profile`).
-- Native-port relay between tab-hosted `wren://` pages (`wren://migrate`), auto-PiP content scripts and the main process (`bridge.rs`).
+- Bundling and configuring shipped extensions: uBlock Origin (`ad_block.rs`) and Wren Components (`components.rs`), plus deciding which profiles receive them (`mod.rs::for_profile`) and routing Wren Components' native host ports (`components.rs::Ports` -> `bridge.rs` for `wren://` tab pages, `tabs/auto_pip.rs` for watched videos).
+- The `wren://` tab-page IPC relay (`bridge.rs`), accepting only `Page::relayed` origins from `pages/mod.rs` and falling back to an error reply if a response fails to send (such as exceeding 1 MiB).
 
 ## Does not own
 

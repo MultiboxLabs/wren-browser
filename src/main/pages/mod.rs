@@ -36,6 +36,9 @@ pub struct Page {
     /// A tab may load it (a typed address); otherwise only the app's own web
     /// views get it.
     pub in_tabs: bool,
+    /// Its page runs in a tab and reaches the app over Wren Components' relay
+    /// (`extensions/bridge.rs`). Must have `in_tabs: true` and `messages: false`.
+    pub relayed: bool,
     /// Its page's `wheel` events say where a trackpad scroll is: the fingers
     /// landing, moving and lifting, and its glide after (`wrenPhase`).
     pub wheel_phases: bool,
@@ -56,6 +59,7 @@ pub const UI: Page = Page {
     embeds_views: true,
     anchors: true,
     in_tabs: false,
+    relayed: false,
     wheel_phases: true,
     icons: true,
     glass: true,
@@ -70,6 +74,7 @@ pub const ONBOARDING: Page = Page {
     embeds_views: false,
     anchors: false,
     in_tabs: false,
+    relayed: false,
     wheel_phases: false,
     icons: true,
     glass: false,
@@ -85,6 +90,7 @@ pub const SETTINGS: Page = Page {
     embeds_views: false,
     anchors: false,
     in_tabs: false,
+    relayed: false,
     wheel_phases: false,
     icons: false,
     glass: true,
@@ -97,6 +103,7 @@ pub const GAME: Page = Page {
     embeds_views: false,
     anchors: false,
     in_tabs: true,
+    relayed: false,
     wheel_phases: false,
     icons: false,
     glass: false,
@@ -112,6 +119,7 @@ pub const MIGRATE: Page = Page {
     embeds_views: false,
     anchors: false,
     in_tabs: true,
+    relayed: true,
     wheel_phases: false,
     icons: true,
     glass: false,
@@ -126,6 +134,7 @@ pub const DESIGN: Page = Page {
     embeds_views: false,
     anchors: false,
     in_tabs: true,
+    relayed: false,
     wheel_phases: false,
     icons: false,
     glass: false,
@@ -134,7 +143,32 @@ pub const DESIGN: Page = Page {
 
 // One for each folder of src/renderer/pages, which are what Vite builds and
 // what the renderer knows as the app's own (`__PAGES__`, vite.config.ts).
-const PAGES: [&Page; 6] = [&UI, &ONBOARDING, &SETTINGS, &GAME, &MIGRATE, &DESIGN];
+pub const PAGES: [&Page; 6] = [&UI, &ONBOARDING, &SETTINGS, &GAME, &MIGRATE, &DESIGN];
+
+const _: () = assert!(
+    valid_relayed_pages(&PAGES),
+    "a relayed page must have in_tabs: true and messages: false"
+);
+
+const fn valid_relayed_pages(pages: &[&Page]) -> bool {
+    let mut i = 0;
+    while i < pages.len() {
+        if pages[i].relayed && (!pages[i].in_tabs || pages[i].messages) {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Finds a relayed page by its `wren://<host>` origin.
+pub fn relayed_by_origin(origin: &str) -> Option<&'static Page> {
+    let host = origin.strip_prefix(SCHEME)?.strip_prefix("://")?;
+    PAGES
+        .iter()
+        .copied()
+        .find(|page| page.relayed && page.host == host)
+}
 
 // `FOLDERS`, the folders of src/renderer/pages, as build.rs finds them.
 include!(concat!(env!("OUT_DIR"), "/pages.rs"));

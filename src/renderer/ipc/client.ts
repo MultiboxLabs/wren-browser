@@ -1,6 +1,7 @@
-// The pages' side of the calls the main process answers and the messages it
-// sends. Generated from the `contract!` of each file in src/main/ipc/ by
-// scripts/generate/ipc.ts: change it there, and run `bun run codegen:ipc`.
+// The WebView pages' side of the calls the main process answers and the
+// messages it sends. Generated from the `contract!` of each file in
+// src/main/ipc/ by scripts/generate/ipc.ts: change it there, and run
+// `bun run codegen:ipc`.
 
 import { appLink, type Link } from "./link";
 

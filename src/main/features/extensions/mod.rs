@@ -15,9 +15,11 @@ use crate::app::State;
 use crate::features::analytics::Event;
 
 /// What `extensions/` keeps between calls: where the ad blocker was shipped
-/// in `Startup::extensions`, and Wren Components' active native-port bridge.
+/// in `Startup::extensions`, Wren Components' native-port router, and active
+/// relayed-page sessions.
 pub struct Extensions {
     pub(crate) ad_block_at: Option<usize>,
+    pub(crate) ports: components::Ports,
     pub(crate) bridge: bridge::Bridge,
 }
 
@@ -25,6 +27,7 @@ impl Extensions {
     pub fn new(ad_block_at: Option<usize>) -> Extensions {
         Extensions {
             ad_block_at,
+            ports: components::Ports::default(),
             bridge: bridge::Bridge::default(),
         }
     }

@@ -15,7 +15,7 @@ Scheme layer that serves `wren://` assets, icons, artwork and tab previews. See 
 
 ## Invariants
 
-- **Every renderer page has a `Page` entry here.** The build checks page definitions against built assets (enforced by build/tests).
+- **Every renderer page has a `Page` entry here.** The build checks page definitions against built assets, and `Page::relayed` is the single Rust source of truth for tab-relayed `wren://` pages (checked against `manifest.json` and `bridge/worker.js` by `scripts/wren-components/bridge-pages.test.ts` and against `contract!` by `ipc/contract.rs`).
 - **Strict CSP on built pages.** Built `wren://` pages execute only their own bundled scripts (`policy.rs`, enforced by unit tests).
 
 ## Rules

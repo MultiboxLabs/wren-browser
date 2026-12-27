@@ -31,7 +31,7 @@ export type ThingSummary = { thing: Thing; count: number; pins?: number; locked?
 /** A survey's key: its source's and profile's IDs. */
 const surveyKey = (source: string, profile: string) => `${source}/${profile}`;
 
-/** The state, with the page's `calls`, which must not change: `migrate`, or `tabMigrate` in a tab. */
+/** The state, with the page's `calls`, which must not change: `migrate` (WebView), or `relay.migrate` in a tab. */
 export function useMigrate(calls: MigrateCalls) {
   const [context, setContext] = useState<MigrateContext>();
   const [sources, setSources] = useState<MigrateSource[]>();

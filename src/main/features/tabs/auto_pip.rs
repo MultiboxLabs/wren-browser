@@ -17,10 +17,10 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use serde::Deserialize;
-use wren::{BrowserTab, Change, MainThread, MediaActions, TabAlerts, TabFields};
+use serde_json::{Value, json};
+use wren::{BrowserTab, Change, MainThread, MediaActions, NativePort, TabAlerts, TabFields};
 
 use crate::app::State;
-use crate::features::extensions::bridge;
 use crate::features::windows::BrowserWindow;
 
 /// How much of a window is covered as its video goes in Picture in Picture,
@@ -29,12 +29,14 @@ use crate::features::windows::BrowserWindow;
 const COVERED: f64 = 0.65;
 const UNCOVERED: f64 = 0.45;
 
-/// The tabs out of sight that have a video, and those whose video Wren put in
-/// Picture in Picture.
+/// The tabs out of sight that have a video, those whose video Wren put in
+/// Picture in Picture, and the Wren Components ports watching each tab.
 #[derive(Default)]
 pub(crate) struct AutoPip {
     out_of_sight: RefCell<HashSet<BrowserTab>>,
     entries: RefCell<HashMap<BrowserTab, Entry>>,
+    // Active Wren Components ports by native port -> extension tab ID.
+    ports: RefCell<HashMap<NativePort, i32>>,
 }
 
 /// What a page with a video says of itself.
@@ -56,22 +58,109 @@ enum Entry {
     SeenTooSoon,
 }
 
+/// Accepts a Wren Components native port whose handshake names a tab with a
+/// watched video (`{ "watched": <extension_tab_id> }`).
+pub fn accept_port(state: &State, mt: MainThread, port: NativePort, message: &Value) -> bool {
+    let Some(extension_tab) = message
+        .get("watched")
+        .and_then(Value::as_i64)
+        .and_then(|id| i32::try_from(id).ok())
+    else {
+        return false;
+    };
+    let Some(tab) = BrowserTab::from_extension_tab_id(mt, extension_tab) else {
+        return false;
+    };
+    state
+        .tabs
+        .auto_pip
+        .ports
+        .borrow_mut()
+        .insert(port, extension_tab);
+    opened(state, tab);
+    true
+}
+
+/// Handles a visibility/playback report on a watched-video port. Returns
+/// `false` if the message is malformed and the port should be closed.
+pub fn receive_port(state: &State, mt: MainThread, port: NativePort, message: Value) -> bool {
+    let Some(extension_tab) = state.tabs.auto_pip.ports.borrow().get(&port).copied() else {
+        return false;
+    };
+    let Ok(report) = serde_json::from_value(message) else {
+        return false;
+    };
+    // None as the tab closes, before its port does.
+    if let Some(tab) = BrowserTab::from_extension_tab_id(mt, extension_tab) {
+        reported(state, tab, report);
+    }
+    true
+}
+
+/// Forgets a closed watched-video port and exits Auto-PiP if no other frame in
+/// its tab still watches a video.
+pub fn close_port(state: &State, mt: MainThread, port: NativePort) {
+    let mut ports = state.tabs.auto_pip.ports.borrow_mut();
+    let closed = ports.remove(&port);
+    // Each of a tab's frames with a video has a port of its own.
+    let is_last = !ports.values().any(|id| Some(*id) == closed);
+    drop(ports);
+    if let Some(extension_tab) = closed
+        && is_last
+        && let Some(tab) = BrowserTab::from_extension_tab_id(mt, extension_tab)
+    {
+        seen(state, tab);
+    }
+}
+
 /// A page of `tab` with a video being watched is heard from now on. It is told
 /// whether its window is in use, to go on saying how it is while it isn't.
-pub fn opened(state: &State, tab: BrowserTab) {
+fn opened(state: &State, tab: BrowserTab) {
     // Its last video never entered, and this one is not to leave for it.
     entries(state).retain(|each, entry| *each != tab || *entry != Entry::SeenTooSoon);
     let in_use = window_of(state, tab).is_some_and(|window| window.page.is_active());
-    bridge::tell_window_in_use(state, tab, in_use);
+    tell_window_in_use(state, tab, in_use);
 }
 
 /// `window` came into use or went out of it, so what covers it may have
 /// changed: its pages are told, and each says at once how it is.
 pub fn window_use_changed(state: &State, mt: MainThread, window: &BrowserWindow) {
     let in_use = window.page.is_active();
-    for tab in bridge::watched_tabs(state, mt) {
+    for tab in watched_tabs(state, mt) {
         if window_of(state, tab).is_some_and(|its| its.id == window.id) {
-            bridge::tell_window_in_use(state, tab, in_use);
+            tell_window_in_use(state, tab, in_use);
+        }
+    }
+}
+
+fn watched_tabs(state: &State, mt: MainThread) -> HashSet<BrowserTab> {
+    state
+        .tabs
+        .auto_pip
+        .ports
+        .borrow()
+        .values()
+        .filter_map(|extension_tab| BrowserTab::from_extension_tab_id(mt, *extension_tab))
+        .collect()
+}
+
+fn tell_window_in_use(state: &State, tab: BrowserTab, in_use: bool) {
+    let Some(extension_tab) = tab.extension_tab_id() else {
+        return;
+    };
+    let message = json!({ "windowInUse": in_use }).to_string();
+    let ports: Vec<NativePort> = state
+        .tabs
+        .auto_pip
+        .ports
+        .borrow()
+        .iter()
+        .filter(|(_, id)| **id == extension_tab)
+        .map(|(port, _)| *port)
+        .collect();
+    for port in ports {
+        if let Err(error) = port.send(&message) {
+            eprintln!("Wren could not send a page a message: {error:?}");
         }
     }
 }
@@ -79,7 +168,7 @@ pub fn window_use_changed(state: &State, mt: MainThread, window: &BrowserWindow)
 /// A page of `tab` says how it is, and the tab is followed out of sight and
 /// back. Only going counts, not being so: a video the person takes out of
 /// Picture in Picture meanwhile stays out.
-pub fn reported(state: &State, tab: BrowserTab, report: Report) {
+fn reported(state: &State, tab: BrowserTab, report: Report) {
     let was_out = out_of_sight(state).contains(&tab);
     let is_out = report.hidden || is_out_of_sight(was_out, covered(state, tab));
     if is_out == was_out {

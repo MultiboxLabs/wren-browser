@@ -1,8 +1,16 @@
 // How a call or a message is declared, once, for both sides: `contract!`
 // makes the types a handler and a sender must fit, and `bun run codegen:ipc`
 // (scripts/generate/ipc.ts) writes the pages' side from the same
-// declarations, src/renderer/ipc/client.ts. A handler is registered and a
-// message sent only through the functions here, which take a declared one.
+// declarations: `src/renderer/ipc/client.ts` for WebView pages and
+// `src/renderer/ipc/relay.ts` for relayed `wren://` tab pages. A handler is
+// registered and a message sent only through the functions here.
+//
+// By default a `contract!` is WebView-only (`WebViewCall` / `WebViewEvent`).
+// To expose calls over Wren Components' tab-page relay, declare the transport
+// explicitly at the top of `contract!`:
+//
+// - `transport: relay(&crate::pages::SOME_PAGE);` (relayed tab page only)
+// - `transport: webview + relay(&crate::pages::MIGRATE);` (both transports)
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -24,6 +32,18 @@ pub trait Event {
     type Value: Serialize;
 }
 
+/// Marker for calls allowed over a native app `WebView` (`wren.invoke`).
+pub trait WebViewCall: Call {}
+
+/// Marker for events allowed over a native app `WebView` (`wren.on`).
+pub trait WebViewEvent: Event {}
+
+/// Marker for calls allowed over Wren Components' tab-page relay.
+pub trait RelayedCall: Call {}
+
+/// Marker for events allowed over Wren Components' tab-page relay.
+pub trait RelayedEvent: Event {}
+
 /// Declares a file's calls and messages:
 ///
 /// ```ignore
@@ -40,19 +60,52 @@ pub trait Event {
 /// Its comment is the method's in the client too. A type that crosses
 /// derives `TS`, and no two that do share a name.
 macro_rules! contract {
+    (
+        transport: webview + relay($page:expr);
+        $(
+            $(#[doc = $doc:literal])*
+            $kind:ident $marker:ident = $name:literal $body:tt $(-> $answer:ty)?;
+        )*
+    ) => {
+        contract!(@items [both, Some($page)] $(
+            $(#[doc = $doc])*
+            $kind $marker = $name $body $(-> $answer)?;
+        )*);
+    };
+    (
+        transport: relay($page:expr);
+        $(
+            $(#[doc = $doc:literal])*
+            $kind:ident $marker:ident = $name:literal $body:tt $(-> $answer:ty)?;
+        )*
+    ) => {
+        contract!(@items [relay, Some($page)] $(
+            $(#[doc = $doc])*
+            $kind $marker = $name $body $(-> $answer)?;
+        )*);
+    };
     ($(
         $(#[doc = $doc:literal])*
         $kind:ident $marker:ident = $name:literal $body:tt $(-> $answer:ty)?;
     )*) => {
-        $( contract!(@declare $kind [$($doc),*] $marker $name $body [$($answer)?]); )*
+        contract!(@items [webview, None] $(
+            $(#[doc = $doc])*
+            $kind $marker = $name $body $(-> $answer)?;
+        )*);
+    };
+    (@items [$transport:ident, $page:expr] $(
+        $(#[doc = $doc:literal])*
+        $kind:ident $marker:ident = $name:literal $body:tt $(-> $answer:ty)?;
+    )*) => {
+        $( contract!(@declare $transport $kind [$($doc),*] $marker $name $body [$($answer)?]); )*
 
         /// What this file declares, for the client's generator.
         #[cfg(test)]
         pub const CONTRACT: &[$crate::ipc::contract::tests::Entry] = &[
-            $( contract!(@entry $kind [$($doc),*] $name $body [$($answer)?]) ),*
+            $( contract!(@entry $transport $page, $kind [$($doc),*] $name $body [$($answer)?]) ),*
         ];
     };
-    (@declare call [$($doc:literal),*] $marker:ident $name:literal
+    (@declare $transport:ident call [$($doc:literal),*] $marker:ident $name:literal
         { $($param:ident: $ty:ty),* $(,)? } [$answer:ty]) => {
         $(#[doc = $doc])*
         #[derive(serde::Deserialize)]
@@ -63,8 +116,9 @@ macro_rules! contract {
             const NAME: &'static str = $name;
             type Answer = $answer;
         }
+        contract!(@mark_call $transport $marker);
     };
-    (@declare event [$($doc:literal),*] $marker:ident $name:literal ($ty:ty) []) => {
+    (@declare $transport:ident event [$($doc:literal),*] $marker:ident $name:literal ($ty:ty) []) => {
         $(#[doc = $doc])*
         pub enum $marker {}
 
@@ -72,20 +126,45 @@ macro_rules! contract {
             const NAME: &'static str = $name;
             type Value = $ty;
         }
+        contract!(@mark_event $transport $marker);
     };
-    (@entry call [$($doc:literal),*] $name:literal
+    (@mark_call webview $marker:ident) => {
+        impl $crate::ipc::contract::WebViewCall for $marker {}
+    };
+    (@mark_call relay $marker:ident) => {
+        impl $crate::ipc::contract::RelayedCall for $marker {}
+    };
+    (@mark_call both $marker:ident) => {
+        impl $crate::ipc::contract::WebViewCall for $marker {}
+        impl $crate::ipc::contract::RelayedCall for $marker {}
+    };
+    (@mark_event webview $marker:ident) => {
+        impl $crate::ipc::contract::WebViewEvent for $marker {}
+    };
+    (@mark_event relay $marker:ident) => {
+        impl $crate::ipc::contract::RelayedEvent for $marker {}
+    };
+    (@mark_event both $marker:ident) => {
+        impl $crate::ipc::contract::WebViewEvent for $marker {}
+        impl $crate::ipc::contract::RelayedEvent for $marker {}
+    };
+    (@entry $transport:ident $page:expr, call [$($doc:literal),*] $name:literal
         { $($param:ident: $ty:ty),* $(,)? } [$answer:ty]) => {
         $crate::ipc::contract::tests::Entry {
             kind: "call",
+            transport: stringify!($transport),
+            relay_page: $page,
             name: $name,
             docs: &[$($doc),*],
             params: |_types| vec![$((stringify!($param), _types.name::<$ty>())),*],
             value: |types| types.name::<$answer>(),
         }
     };
-    (@entry event [$($doc:literal),*] $name:literal ($ty:ty) []) => {
+    (@entry $transport:ident $page:expr, event [$($doc:literal),*] $name:literal ($ty:ty) []) => {
         $crate::ipc::contract::tests::Entry {
             kind: "event",
+            transport: stringify!($transport),
+            relay_page: $page,
             name: $name,
             docs: &[$($doc),*],
             params: |_| Vec::new(),
@@ -105,9 +184,9 @@ impl<C: Call> Answer<C> {
     }
 }
 
-/// Answers a page's call at once. `page` is what the handler finds its page
-/// with (page.rs), which it is given each time.
-pub fn on<C: Call, P: Clone + 'static>(
+/// Answers a WebView page's call at once. `page` is what the handler finds its
+/// page with (page.rs), which it is given each time.
+pub fn on<C: WebViewCall, P: Clone + 'static>(
     web_view: &WebView,
     page: &P,
     handler: impl Fn(&P, C) -> Result<C::Answer, String> + 'static,
@@ -117,8 +196,8 @@ pub fn on<C: Call, P: Clone + 'static>(
     });
 }
 
-/// `on`, for a call whose answer may come later.
-pub fn on_later<C: Call, P: Clone + 'static>(
+/// `on`, for a WebView call whose answer may come later.
+pub fn on_later<C: WebViewCall, P: Clone + 'static>(
     web_view: &WebView,
     page: &P,
     handler: impl Fn(&P, C, Answer<C>) + 'static,
@@ -140,13 +219,19 @@ pub fn on_later<C: Call, P: Clone + 'static>(
     });
 }
 
-/// `on_later`, for `page` in a tab, whose calls come through Wren Components
-/// (extensions/bridge.rs). The handler is given where each comes from.
-pub fn on_later_in_tab<C: Call>(
+/// Registers a relayed call for `page` in a tab, carried by Wren Components
+/// (extensions/bridge.rs). Only calls declared with `transport: relay(...)` or
+/// `transport: webview + relay(...)` compile here.
+pub fn on_later_in_tab<C: RelayedCall>(
     state: &State,
     page: &'static Page,
     handler: impl Fn(Here, C, Answer<C>) + 'static,
 ) {
+    debug_assert!(
+        page.relayed,
+        "page `{}` must have relayed: true in pages/mod.rs",
+        page.host
+    );
     bridge::handle_call(state, page, C::NAME, move |call| {
         let (here, asked) = (call.here(), call.args::<C>());
         let answer = Answer(Box::new(move |result| call.answer(result)));
@@ -161,15 +246,15 @@ fn not_taken(error: &str) -> String {
     format!("The call's value is not what the app takes: {error}")
 }
 
-/// Sends a page a message. A page that has gone, or has yet to load, misses
-/// it, which is no error.
-pub fn send<E: Event>(web_view: &WebView, value: &E::Value) {
+/// Sends a WebView page a message. A page that has gone, or has yet to load,
+/// misses it, which is no error.
+pub fn send<E: WebViewEvent>(web_view: &WebView, value: &E::Value) {
     let _ = web_view.send(E::NAME, value);
 }
 
 /// `send`, which answers how long the message is, for a performance run to
 /// count.
-pub fn send_measured<E: Event>(web_view: &WebView, value: &E::Value) -> usize {
+pub fn send_measured<E: WebViewEvent>(web_view: &WebView, value: &E::Value) -> usize {
     let Ok(json) = serde_json::to_string(value) else {
         return 0;
     };
@@ -177,8 +262,14 @@ pub fn send_measured<E: Event>(web_view: &WebView, value: &E::Value) -> usize {
     json.len()
 }
 
-/// `send`, to every open `page` in a tab.
-pub fn send_in_tabs<E: Event>(state: &State, page: &Page, value: &E::Value) {
+/// Sends an event to every open relayed tab of `page`. Only events declared
+/// with `transport: relay(...)` or `transport: webview + relay(...)` compile.
+pub fn send_in_tabs<E: RelayedEvent>(state: &State, page: &Page, value: &E::Value) {
+    debug_assert!(
+        page.relayed,
+        "page `{}` must have relayed: true in pages/mod.rs",
+        page.host
+    );
     bridge::send(state, page, E::NAME, value);
 }
 
@@ -196,6 +287,7 @@ pub mod tests {
         pins, profile_move, profiles, quit, settings, shortcuts, side_panel, sidebar, site, spaces,
         splits, tab_switcher, tabs, toast, update, window,
     };
+    use crate::pages::{self, Page};
 
     /// Every file with a `contract!`, and what it declares.
     const FILES: &[(&str, &[Entry])] = &[
@@ -242,6 +334,8 @@ pub mod tests {
     /// A call or a message, as the client's generator needs it.
     pub struct Entry {
         pub kind: &'static str,
+        pub transport: &'static str,
+        pub relay_page: Option<&'static Page>,
         pub name: &'static str,
         pub docs: &'static [&'static str],
         /// What a call takes, each by name, with its TypeScript type.
@@ -332,11 +426,26 @@ pub mod tests {
             seen: HashSet::new(),
         };
         let mut names = HashSet::new();
+        let mut relayed_hosts = BTreeSet::new();
         let mut entries = Vec::new();
         for entry in FILES.iter().flat_map(|(_, entries)| *entries) {
-            let Entry { kind, name, .. } = entry;
+            let Entry {
+                kind,
+                transport,
+                relay_page,
+                name,
+                ..
+            } = entry;
             assert!(names.insert((kind, name)), "two {kind}s are named {name}");
             assert_eq!(name.split('.').count(), 2, "{name} is no object and method");
+            if let Some(page) = relay_page {
+                assert!(
+                    page.relayed,
+                    "contract `{name}` relays to page `{}`, which does not have relayed: true in pages/mod.rs",
+                    page.host
+                );
+                relayed_hosts.insert(page.host);
+            }
             let params: Vec<_> = (entry.params)(&mut types)
                 .into_iter()
                 .map(|(name, ty)| json!({ "name": camel_case(name), "type": ty }))
@@ -344,12 +453,22 @@ pub mod tests {
             let docs: Vec<&str> = entry.docs.iter().map(|line| line.trim()).collect();
             entries.push(json!({
                 "kind": kind,
+                "transport": transport,
                 "name": name,
                 "docs": docs.join("\n"),
                 "params": params,
                 "value": (entry.value)(&mut types),
             }));
         }
+        let expected_relayed: BTreeSet<&str> = pages::PAGES
+            .iter()
+            .filter(|page| page.relayed)
+            .map(|page| page.host)
+            .collect();
+        assert_eq!(
+            relayed_hosts, expected_relayed,
+            "relayed pages in pages/mod.rs and contract! declarations must match"
+        );
         if let Some(path) = std::env::var_os(OUT) {
             let types: Vec<&String> = types.declared.values().collect();
             let contract = json!({ "types": types, "entries": entries });

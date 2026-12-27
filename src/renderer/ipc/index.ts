@@ -1,9 +1,8 @@
-// The renderer's side of the calls the main process answers, gathered here so
-// pages import from "ipc" alone: client.ts, which is generated from
-// src/main/ipc/, and what the pages need around it.
+// The renderer's WebView IPC barrel: re-exports native WebView calls from
+// `client.ts` (generated from src/main/ipc/) plus shared helpers. Relayed
+// `wren://` tab pages import `{ relay }` explicitly from `@/ipc/relay`.
 
 export * from "./client";
 export * from "./follow";
 export * from "./icons";
 export * from "./link";
-export * from "./tab-link";

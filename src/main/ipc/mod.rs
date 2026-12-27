@@ -55,7 +55,7 @@ pub use ad_block::broadcast_ad_block;
 pub use anchors::send_anchors;
 pub use browser::send_status;
 pub use canvas::{CanvasStep, send_canvas_step};
-use contract::{Event, send};
+use contract::{WebViewEvent, send};
 pub use default_browser::broadcast_default_browser;
 pub use downloads::{
     send_download_changes, send_downloads, send_indicator, send_reveal, send_show_shelf,
@@ -191,7 +191,7 @@ fn log_unshown(shown: Result<(), String>) {
 }
 
 // Sends a message to every browser window's page.
-fn broadcast<E: Event>(state: &State, value: &E::Value) {
+fn broadcast<E: WebViewEvent>(state: &State, value: &E::Value) {
     for window in state.windows.all() {
         send::<E>(&window.page.web_view, value);
     }
@@ -199,7 +199,7 @@ fn broadcast<E: Event>(state: &State, value: &E::Value) {
 
 // `broadcast`, and to the Settings window's page, for what both show, such as
 // the settings, the shortcuts and whether Wren is the default browser.
-fn broadcast_with_settings_window<E: Event>(state: &State, value: &E::Value) {
+fn broadcast_with_settings_window<E: WebViewEvent>(state: &State, value: &E::Value) {
     broadcast::<E>(state, value);
     if let Some(page) = crate::features::settings::window::current(state) {
         send::<E>(&page.web_view, value);

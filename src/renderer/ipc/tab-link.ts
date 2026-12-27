@@ -1,34 +1,61 @@
-// The calls a page of Wren's own in a tab (wren://migrate) makes, and the
-// messages the app sends it. A tab has no `wren`, as the app's web views
-// have: Wren Components relays the page to the app instead
-// (extensions/wren-components/bridge/, src/main/extensions/bridge.rs), and
-// its `Link` reads as `wren.invoke` and `wren.on` do.
+// The transport Link for `wren://` pages running inside browser tabs
+// (generated callers live in `relay.ts`). A tab has no `wren` WebView bridge,
+// so Wren Components relays calls and events over a MessagePort
+// (extensions/wren-components/bridge/, src/main/features/extensions/bridge.rs).
 //
-// The page posts { wren: "connect" } to itself, and Wren Components' script
-// in it answers with a port, once, on the first call. Calls made before then
-// wait for it.
+// The page posts `{ wren: "connect" }` to itself, and Wren Components' content
+// script answers with `{ wren: "port" }` and a MessagePort. If the service
+// worker restarts or disconnects, the content script sends
+// `{ wren: "disconnected" }`; pending calls reject, the cached port clears,
+// and active listeners or the next call reconnect automatically.
 
-import { migrateCalls } from "./client";
 import type { Link } from "./link";
 
 /**
- * How long the page waits for Wren Components to answer its first call
- * before it gives up. Its script is in the page from before the page's own,
- * and answers at once: only a page it is not in waits this long.
+ * How long the page waits for Wren Components to answer a connection request
+ * before failing. Only a page without the content script hits this timeout.
  */
 const CONNECT_TIMEOUT = 2000;
 
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
 
-type Message = { id: number; value?: unknown; error?: string } | { event: string; value: unknown };
+type Message =
+  { wren: "disconnected" } | { id: number; value?: unknown; error?: string } | { event: string; value: unknown };
 
-function relayed(): Link {
+export type RelayedOptions = {
+  timeoutMs?: number;
+  target?: Pick<Window, "addEventListener" | "removeEventListener" | "postMessage"> & {
+    location: { origin: string };
+  };
+};
+
+export function relayed({ timeoutMs = CONNECT_TIMEOUT, target = window }: RelayedOptions = {}): Link {
   const pending = new Map<number, Pending>();
   const listeners = new Map<string, Set<(value: unknown) => void>>();
   let nextId = 1;
   let port: Promise<MessagePort> | undefined;
 
-  const receive = (message: Message) => {
+  const hasListeners = () => {
+    for (const set of listeners.values()) {
+      if (set.size > 0) return true;
+    }
+    return false;
+  };
+
+  const handleDisconnect = (disconnected: MessagePort) => {
+    disconnected.close();
+    port = undefined;
+    const error = new Error("Wren Components disconnected.");
+    for (const call of pending.values()) call.reject(error);
+    pending.clear();
+    if (hasListeners()) void connect().catch(() => {});
+  };
+
+  const receive = (source: MessagePort, message: Message) => {
+    if ("wren" in message) {
+      if (message.wren === "disconnected") handleDisconnect(source);
+      return;
+    }
     if ("event" in message) {
       listeners.get(message.event)?.forEach((listener) => listener(message.value));
       return;
@@ -40,24 +67,30 @@ function relayed(): Link {
     else call.resolve(message.value ?? null);
   };
 
-  const connect = () =>
-    (port ??= new Promise<MessagePort>((resolve, reject) => {
+  const connect = () => {
+    if (port) return port;
+    const attempt = new Promise<MessagePort>((resolve, reject) => {
       const timer = setTimeout(() => {
-        window.removeEventListener("message", answered);
+        target.removeEventListener("message", answered);
+        if (port === attempt) port = undefined;
         reject(new Error("Wren Components did not answer."));
-      }, CONNECT_TIMEOUT);
-      function answered(event: MessageEvent) {
-        if (event.source !== window || event.origin !== location.origin) return;
-        if (event.data?.wren !== "port" || !event.ports[0]) return;
+      }, timeoutMs);
+      function answered(event: Event) {
+        const message = event as MessageEvent;
+        if (message.source !== target || message.origin !== target.location.origin) return;
+        if (message.data?.wren !== "port" || !message.ports[0]) return;
         clearTimeout(timer);
-        window.removeEventListener("message", answered);
-        const [given] = event.ports;
-        given.onmessage = ({ data }) => receive(data as Message);
+        target.removeEventListener("message", answered);
+        const [given] = message.ports;
+        given.onmessage = ({ data }) => receive(given, data as Message);
         resolve(given);
       }
-      window.addEventListener("message", answered);
-      window.postMessage({ wren: "connect" }, location.origin);
-    }));
+      target.addEventListener("message", answered);
+      target.postMessage({ wren: "connect" }, target.location.origin);
+    });
+    port = attempt;
+    return attempt;
+  };
 
   return {
     async invoke<Answer>(call: string, args?: unknown) {
@@ -78,6 +111,3 @@ function relayed(): Link {
     }
   };
 }
-
-/** wren://migrate's calls, through Wren Components. */
-export const tabMigrate = migrateCalls(relayed());

@@ -13,7 +13,7 @@ use wren::{
     TabInfo, TabState, WebView,
 };
 
-use super::contract::{Event, contract, on, send_measured};
+use super::contract::{WebViewEvent, contract, on, send_measured};
 use super::groups::Group;
 use super::splits::Split;
 use super::window::page_space;
@@ -329,7 +329,7 @@ pub fn send_no_tabs_for(window: &BrowserWindow, place: &Place) {
 }
 
 // Sends the page a message of its tabs, whose size a performance run counts.
-fn send_counted<E: Event>(window: &BrowserWindow, value: &E::Value) {
+fn send_counted<E: WebViewEvent>(window: &BrowserWindow, value: &E::Value) {
     let length = send_measured::<E>(&window.page.web_view, value);
     if let Some(counts) = &window.perf_counts {
         counts.sent(length);
