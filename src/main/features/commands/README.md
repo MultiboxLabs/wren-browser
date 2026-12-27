@@ -5,7 +5,7 @@ Main-menu and shortcut commands, front-window enablement, main-menu orchestratio
 ## Owns
 
 - Typed command identifiers (`id.rs::FixedCommand`, `id.rs::AppCommand`) and dynamic prefixes (`space:`, `favorite:`).
-- Front-window enablement (`front.rs::Front`, single `gate` table behind `acts_on_front`, `is_allowed` and `is_layout_gated`, `refresh_front`, `update_front`) shared by the main menu, popup menu and shortcuts.
+- Front-window enablement (`front.rs::Front`, single `gate` table behind `acts_on_front`, `is_allowed` and `is_layout_gated`, and `mod.rs::{refresh_front, update_front}`) shared by the main menu, popup menu and shortcuts.
 - Main-menu and shortcut orchestration (`mod.rs::update_main_menu`, `mod.rs::update_front_menu`), pairing `menus/main_menu/` descriptors with `shortcuts::{set_list, clear_list}` and the app icon menu.
 - Cold-launch command buffering (`mod.rs::handle_menu_command`, `replay_pending`) and dispatch (`mod.rs::menu_command`, `mod.rs::shortcut`).
 

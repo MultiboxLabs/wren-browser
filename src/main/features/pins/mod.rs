@@ -1,6 +1,6 @@
 // Pins: tabs, splits and folders the user keeps, drawn as favourites (a
 // profile's, which each of its spaces shows) or as a space's pins. They are
-// kept in the app's database (db/pins.rs), not as Chromium's bookmarks.
+// kept in the app's database (db/pins/), not as Chromium's bookmarks.
 //
 // A pin opens in place: a tab of the window's Browser claims it
 // (tabs/roles.rs), which pins the tab in Chromium's sense so it is never in
@@ -150,7 +150,7 @@ fn pin_tab_quiet(
                 })
                 .map_err(|error| error.to_string());
             if let Err(error) = linked {
-                let _ = state.db.delete_pin(id);
+                rollback_pin(state, id);
                 return Err(error);
             }
             Ok(id)
@@ -159,12 +159,20 @@ fn pin_tab_quiet(
             let page = page_for(tab, captured);
             let id = state.db.create_pin(&to, index, NewPin::Tab(page.clone()))?;
             if let Err(error) = open::link(state, browser, id, vec![(tab, page)], None) {
-                let _ = state.db.delete_pin(id);
+                rollback_pin(state, id);
                 return Err(error.to_string());
             }
             Ok(id)
         }
     }
+}
+
+fn rollback_pin(state: &State, id: PinId) {
+    for (tab, _) in roles::claims_of(state, id) {
+        roles::release(state, tab);
+    }
+    open::forget_unopened(state);
+    let _ = state.db.delete_pin(id);
 }
 
 /// Makes an unopened pin of `place` on an address dropped on the sidebar,

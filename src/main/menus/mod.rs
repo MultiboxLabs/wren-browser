@@ -22,7 +22,6 @@ use crate::features::commands::FixedCommand;
 use crate::features::shortcuts;
 use crate::platform::{MenuIcon, MenuLook, MenuStyle};
 
-pub use crate::features::commands::{update_front_menu, update_main_menu};
 pub use download::download_menu_items;
 pub use icon::set_icon_menu;
 pub use item::item_menu;

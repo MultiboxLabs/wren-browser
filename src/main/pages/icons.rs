@@ -124,17 +124,9 @@ impl Icons {
 mod tests {
     use super::*;
 
-    fn with_capacity(capacity: usize) -> Icons {
-        Icons(Rc::new(RefCell::new(Store {
-            capacity,
-            by_name: HashMap::new(),
-            order: VecDeque::new(),
-        })))
-    }
-
     #[test]
     fn evicts_least_recently_used_icon() {
-        let icons = with_capacity(2);
+        let icons = Icons::with_capacity(2);
         let a = icons.id(vec![1]);
         let b = icons.id(vec![2]);
         // Re-inserting `a` refreshes its recency, so `b` is evicted next.
@@ -154,7 +146,7 @@ mod tests {
 
     #[test]
     fn hash_collision_keeps_distinct_icons() {
-        let icons = with_capacity(4);
+        let icons = Icons::with_capacity(4);
         let first = icons.0.borrow_mut().insert_with_hash(0xdead_beef, vec![1]);
         let second = icons.0.borrow_mut().insert_with_hash(0xdead_beef, vec![2]);
         assert_ne!(first, second);

@@ -12,10 +12,10 @@ use ts_rs::TS;
 use wren::{MainThread, PopoverAnswer, QuitPrompt, QuitWarningState};
 
 use crate::app::State;
+use crate::features::commands;
 use crate::features::tabs::input;
 use crate::features::windows::{Kind, WindowId};
 use crate::ipc;
-use crate::menus;
 use crate::platform;
 
 /// Reads the OS Warn Before Quitting state, or `None` on platforms without it.
@@ -47,7 +47,7 @@ pub fn changed(state: &State, mt: MainThread) {
     if !platform::HAS_QUIT_WARNING {
         return;
     }
-    menus::update_main_menu(state, mt);
+    commands::update_main_menu(state, mt);
     ipc::send_quit_warning(state, mt);
 }
 
@@ -103,18 +103,20 @@ pub fn ask(state: &Rc<State>, mt: MainThread, prompt: &QuitPrompt) -> PopoverAns
         window: window.id,
     });
     if let Some(prev) = previous {
-        let _ = prev.prompt.answer(false);
-        if prev.window != window.id {
-            let state = Rc::downgrade(state);
-            let prev_id = prev.window;
-            mt.later(move |_| {
-                if let Some(state) = state.upgrade()
-                    && let Some(window) = state.windows.get(prev_id)
-                {
-                    ipc::send_hide_quit(&window);
-                }
-            });
-        }
+        let state = Rc::downgrade(state);
+        let prev_id = prev.window;
+        let hide_prev = prev_id != window.id;
+        // `Wren_AnswerQuitPrompt` refuses calls inside Chromium's quit_prompt
+        // callback, so the replaced prompt is answered once this call returns.
+        mt.later(move |_| {
+            let _ = prev.prompt.answer(false);
+            if hide_prev
+                && let Some(state) = state.upgrade()
+                && let Some(window) = state.windows.get(prev_id)
+            {
+                ipc::send_hide_quit(&window);
+            }
+        });
     }
     let state = Rc::downgrade(state);
     let id = window.id;

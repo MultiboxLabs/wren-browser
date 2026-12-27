@@ -23,9 +23,10 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Deserialize;
 use ts_rs::TS;
-use wren::{Browser, BrowserTab};
+use wren::{Browser, BrowserTab, MainThread};
 
 use crate::app::State;
+use crate::features::commands;
 use crate::features::windows::BrowserWindow;
 
 /// Why a tab ignores input. Each is held and let go on its own.
@@ -107,9 +108,15 @@ pub fn give_back_keyboard(state: &State, browser: &Browser) {
 }
 
 /// Holds `lock` on `window`'s tabs, or lets it go.
-pub fn set_on_window(state: &State, window: &BrowserWindow, lock: InputLock, held: bool) {
+pub fn set_on_window(
+    state: &State,
+    mt: MainThread,
+    window: &BrowserWindow,
+    lock: InputLock,
+    held: bool,
+) {
     let was_locked = !window.input_locks.0.borrow().is_empty();
-    toggle(&mut window.input_locks.0.borrow_mut(), lock, held);
+    let changed = toggle(&mut window.input_locks.0.borrow_mut(), lock, held);
     // Its active tab in front, if it waits for the keyboard.
     let waiting = window
         .browser()
@@ -117,7 +124,9 @@ pub fn set_on_window(state: &State, window: &BrowserWindow, lock: InputLock, hel
         .filter(|tab| state.tabs.input.waiting.borrow().contains(tab));
     for browser in window.browsers() {
         for tab in super::all(&browser) {
-            change(state, tab, |on_tab| toggle(on_tab, lock, held));
+            change(state, tab, |on_tab| {
+                toggle(on_tab, lock, held);
+            });
         }
     }
     // A tab that ignores input can still take keys from an input method and
@@ -128,19 +137,24 @@ pub fn set_on_window(state: &State, window: &BrowserWindow, lock: InputLock, hel
     if let Some(tab) = waiting.filter(|tab| !is_locked(state, *tab)) {
         let _ = tab.focus();
     }
+    if lock == InputLock::Dialog && changed {
+        commands::update_front_menu(state, mt);
+    }
 }
 
 /// Holds `lock`, one of a tab's own, on `tab`, or lets it go.
 pub fn set_on_tab(state: &State, tab: BrowserTab, lock: InputLock, held: bool) {
     debug_assert!(!lock.is_window_wide(), "a window holds {lock:?}");
-    change(state, tab, |on_tab| toggle(on_tab, lock, held));
+    change(state, tab, |on_tab| {
+        toggle(on_tab, lock, held);
+    });
 }
 
 /// Lets go every lock `window`'s page held, as the page has gone.
-pub fn page_gone(state: &State, window: &BrowserWindow) {
+pub fn page_gone(state: &State, mt: MainThread, window: &BrowserWindow) {
     let held: Vec<InputLock> = window.input_locks.0.borrow().iter().copied().collect();
     for lock in held {
-        set_on_window(state, window, lock, false);
+        set_on_window(state, mt, window, lock, false);
     }
 }
 
@@ -177,11 +191,11 @@ fn is_locked(state: &State, tab: BrowserTab) -> bool {
     state.tabs.input.locks.borrow().contains_key(&tab)
 }
 
-fn toggle(locks: &mut HashSet<InputLock>, lock: InputLock, held: bool) {
+fn toggle(locks: &mut HashSet<InputLock>, lock: InputLock, held: bool) -> bool {
     if held {
-        locks.insert(lock);
+        locks.insert(lock)
     } else {
-        locks.remove(&lock);
+        locks.remove(&lock)
     }
 }
 

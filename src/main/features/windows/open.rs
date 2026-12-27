@@ -11,13 +11,13 @@ use super::mini_wren::MINI_WREN_MIN_SIZE;
 use super::session::unkept_window_key;
 use crate::app::{State, strings};
 use crate::features::analytics::{self, Event};
+use crate::features::commands;
 use crate::features::omnibox;
 use crate::features::sidebar::items;
 use crate::features::spaces;
 use crate::features::tabs;
 use crate::features::windows::{self, BrowserWindow, Kind, MiniWren, Place, WindowId};
 use crate::ipc::{self, WindowRef};
-use crate::menus;
 use crate::pages::UI;
 use crate::platform::{PageWindow, SavedFrame, WindowKind, WindowSize};
 use crate::testing::PageCounts;
@@ -125,14 +125,14 @@ pub(super) fn open_page_window(
                 windows::mini_wren::window_left(&state, mt, &window);
                 // What acts on the window in use alone, such as Back, is
                 // greyed out until another is.
-                menus::update_front_menu(&state, mt);
+                commands::update_front_menu(&state, mt);
             }
         } else {
             in_use.set(true);
             windows::mini_wren::window_used(&state, id);
             state.windows.set_used(id);
             // The main menu follows the window now in use.
-            menus::update_front_menu(&state, mt);
+            commands::update_front_menu(&state, mt);
             // The space the user is in is the one used last.
             if !window.is_mini_wren()
                 && let Some(space) = window.space()
@@ -160,7 +160,7 @@ pub(super) fn open_page_window(
     page.watch_page_gone(move || {
         let Some(state) = weak.upgrade() else { return };
         if let Some(window) = state.windows.get(id) {
-            tabs::input::page_gone(&state, &window);
+            tabs::input::page_gone(&state, mt, &window);
             tabs::top_colour::page_gone(&window);
             omnibox::page_gone(&window);
         }

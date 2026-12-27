@@ -60,14 +60,13 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
             let flag = closing_flag.clone();
             mt.later(move |_| {
                 if let Some(state) = weak.upgrade() {
-                    let mut slot = state.settings.window.borrow_mut();
-                    if slot
-                        .as_ref()
-                        .is_some_and(|current| Rc::ptr_eq(&current.closing, &flag))
-                    {
-                        slot.take();
-                    }
-                    drop(slot);
+                    let closed = {
+                        let mut slot = state.settings.window.borrow_mut();
+                        slot.take_if(|current| Rc::ptr_eq(&current.closing, &flag))
+                    };
+                    // Drop the `PageWindow` outside the `RefCell` borrow so OS
+                    // close/activation callbacks can safely read `current()`.
+                    drop(closed);
                     // Its page can no longer say it stopped.
                     shortcuts::set_recording(&state, mt, false);
                 }
@@ -104,5 +103,10 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
         }
     });
     analytics::watch_page_crashes(state, &page);
-    *state.settings.window.borrow_mut() = Some(SettingsWindow { page, closing });
+    let previous = state
+        .settings
+        .window
+        .borrow_mut()
+        .replace(SettingsWindow { page, closing });
+    drop(previous);
 }

@@ -16,21 +16,23 @@ use wren::{MainThread, ProfileListEntry};
 use crate::app::{State, strings};
 use crate::db::{Db, FirstSpace, SettingsChange, SpaceChange};
 use crate::features::analytics;
+use crate::features::commands;
 use crate::features::extensions::ad_block;
 use crate::features::import::Landing;
 use crate::features::import::run::{self, Plan, RunState, Stage};
 use crate::features::profiles;
 use crate::features::settings;
 use crate::ipc;
-use crate::menus;
 use crate::pages::ONBOARDING;
 use crate::platform::{PageWindow, WindowKind, WindowSize};
 
-/// What `onboarding` keeps between calls: its window while open, and whether
-/// the database had no record of a prior run at startup.
+/// What `onboarding` keeps between calls: its window while open, whether
+/// the database had no record of a prior run at startup, and whether the
+/// unused startup profile has already been deleted during this session.
 pub struct Onboarding {
     window: RefCell<Option<Rc<PageWindow>>>,
     is_first_run: bool,
+    startup_deleted: Cell<bool>,
 }
 
 impl Onboarding {
@@ -40,6 +42,7 @@ impl Onboarding {
         Onboarding {
             window: RefCell::default(),
             is_first_run: db.is_first_run(),
+            startup_deleted: Cell::new(false),
         }
     }
 }
@@ -105,7 +108,7 @@ pub(crate) fn open(state: &Rc<State>, mt: MainThread) -> bool {
     });
     analytics::watch_page_crashes(state, &page);
     *state.onboarding.window.borrow_mut() = Some(page);
-    menus::update_main_menu(state, mt);
+    commands::update_main_menu(state, mt);
     true
 }
 
@@ -160,7 +163,7 @@ pub(crate) fn finish(state: &Rc<State>, mt: MainThread, choices: Choices) {
         let Some(window) = state.onboarding.window.take() else {
             return;
         };
-        menus::update_main_menu(&state, mt);
+        commands::update_main_menu(&state, mt);
         state.start(mt);
         drop(window);
     });
@@ -225,6 +228,7 @@ pub(crate) fn import(
 struct StartupDeleteCheck<'a> {
     fell_back: bool,
     is_first_run: bool,
+    startup_deleted: bool,
     profiles_before: usize,
     profiles_after: usize,
     run: &'a RunState,
@@ -239,12 +243,14 @@ fn run_landed(run: &RunState) -> bool {
 fn can_consider_deleting_startup(
     fell_back: bool,
     is_first_run: bool,
+    startup_deleted: bool,
     profiles_before: usize,
     profiles_after: usize,
     run: &RunState,
 ) -> bool {
     !fell_back
         && is_first_run
+        && !startup_deleted
         && profiles_after > 1
         && profiles_after > profiles_before
         && run_landed(run)
@@ -254,6 +260,7 @@ fn can_delete_startup_profile(check: &StartupDeleteCheck<'_>) -> bool {
     can_consider_deleting_startup(
         check.fell_back,
         check.is_first_run,
+        check.startup_deleted,
         check.profiles_before,
         check.profiles_after,
         check.run,
@@ -274,6 +281,7 @@ fn delete_startup_profile(
     if !can_consider_deleting_startup(
         state.db.fell_back(),
         state.onboarding.is_first_run,
+        state.onboarding.startup_deleted.get(),
         profiles_before,
         profiles_after,
         &run,
@@ -304,6 +312,7 @@ fn delete_startup_profile(
             let check = StartupDeleteCheck {
                 fell_back: checked.db.fell_back(),
                 is_first_run: checked.onboarding.is_first_run,
+                startup_deleted: checked.onboarding.startup_deleted.get(),
                 profiles_before,
                 profiles_after: mt.profile_list().len(),
                 run: &run,
@@ -315,8 +324,11 @@ fn delete_startup_profile(
             }
             let finished = checked.clone();
             profiles::delete_profile(&checked, mt, profile, move |result| {
-                if let Err(error) = result {
-                    eprintln!("Wren could not delete the profile it started on: {error:?}");
+                match result {
+                    Ok(()) => finished.onboarding.startup_deleted.set(true),
+                    Err(error) => {
+                        eprintln!("Wren could not delete the profile it started on: {error:?}");
+                    }
                 }
                 tell(&finished, &run);
             });
@@ -460,6 +472,7 @@ mod tests {
         let base = || StartupDeleteCheck {
             fell_back: false,
             is_first_run: true,
+            startup_deleted: false,
             profiles_before: 1,
             profiles_after: 2,
             run: &ok_run,
@@ -474,6 +487,10 @@ mod tests {
         }));
         assert!(!can_delete_startup_profile(&StartupDeleteCheck {
             is_first_run: false,
+            ..base()
+        }));
+        assert!(!can_delete_startup_profile(&StartupDeleteCheck {
+            startup_deleted: true,
             ..base()
         }));
         assert!(!can_delete_startup_profile(&StartupDeleteCheck {

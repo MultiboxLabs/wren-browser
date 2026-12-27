@@ -8,6 +8,7 @@ use wren::{Browser, MainThread};
 
 use crate::app::State;
 use crate::features::analytics::TabFrom;
+use crate::features::commands;
 use crate::features::downloads;
 use crate::features::quit_warning;
 use crate::features::sidebar::items;
@@ -15,7 +16,6 @@ use crate::features::tab_switcher;
 use crate::features::tabs;
 use crate::features::windows::{self, BrowserWindow, Place, WindowId};
 use crate::ipc;
-use crate::menus;
 use crate::platform::QUITS_WITH_LAST_WINDOW;
 
 /// The close button of window `id`. Where the last window quits the app
@@ -44,12 +44,14 @@ pub fn close(state: &Rc<State>, mt: MainThread, id: WindowId) {
 }
 
 /// Closes and forgets a window whose profile was deleted, without ever
-/// triggering `should_quit_on_close` (deleting a profile from Settings or
-/// cleaning up a stale startup row must not quit the app).
+/// triggering `should_quit_on_close` or quitting the app when removed
+/// (deleting a profile from Settings or cleaning up a stale startup row must
+/// not quit the app).
 pub(super) fn close_gone_profile(state: &Rc<State>, mt: MainThread, id: WindowId) {
     let Some(window) = state.windows.get(id) else {
         return;
     };
+    window.mark_gone_profile();
     if window.is_closing() {
         return;
     }
@@ -68,6 +70,9 @@ fn close_and_forget(state: &Rc<State>, mt: MainThread, window: Rc<BrowserWindow>
                 windows::forget(&state, &closed);
             }
         });
+    }
+    if !window.mark_closing() {
+        return;
     }
     if window.is_kept() {
         windows::forget(state, &window);
@@ -163,10 +168,11 @@ pub fn close_place(
 // Removes window `id` through the single cleanup path once its Browsers have
 // closed (or it had none). `windows::forget` stays outside this helper so a
 // sole window on Windows is still kept across quit.
-fn remove(state: &State, mt: MainThread, id: WindowId) {
+fn remove(state: &Rc<State>, mt: MainThread, id: WindowId) {
     let Some(window) = state.windows.get(id) else {
         return;
     };
+    let gone_profile = window.is_gone_profile();
     window.fail_all_opening("The window is closing.");
     if window.is_mini_wren() {
         windows::mini_wren::closed(state, &window);
@@ -176,9 +182,12 @@ fn remove(state: &State, mt: MainThread, id: WindowId) {
     quit_warning::window_closing(state, id);
     items::forget_crossing(state, id);
     state.windows.remove(id);
-    menus::update_front_menu(state, mt);
-    if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, state.windows.len()) {
+    commands::update_front_menu(state, mt);
+    let remaining = state.windows.len();
+    if should_quit_after_remove(QUITS_WITH_LAST_WINDOW, remaining, gone_profile) {
         mt.quit();
+    } else if gone_profile && QUITS_WITH_LAST_WINDOW && remaining == 0 {
+        windows::open_recent(state, mt);
     }
 }
 
@@ -194,8 +203,13 @@ fn should_quit_on_close(
 }
 
 /// Whether removing a closed window should quit the app because none remain.
-fn should_quit_after_remove(quits_with_last_window: bool, remaining_windows: usize) -> bool {
-    quits_with_last_window && remaining_windows == 0
+/// Windows closed because their profile was deleted never quit the app.
+fn should_quit_after_remove(
+    quits_with_last_window: bool,
+    remaining_windows: usize,
+    gone_profile: bool,
+) -> bool {
+    quits_with_last_window && remaining_windows == 0 && !gone_profile
 }
 
 #[cfg(test)]
@@ -207,7 +221,8 @@ mod tests {
         for count in [0, 1, 2] {
             assert!(!should_quit_on_close(false, count, false));
             assert!(!should_quit_on_close(false, count, true));
-            assert!(!should_quit_after_remove(false, count));
+            assert!(!should_quit_after_remove(false, count, false));
+            assert!(!should_quit_after_remove(false, count, true));
         }
     }
 
@@ -222,9 +237,10 @@ mod tests {
     }
 
     #[test]
-    fn windows_quits_after_removing_last_window() {
-        assert!(should_quit_after_remove(true, 0));
-        assert!(!should_quit_after_remove(true, 1));
-        assert!(!should_quit_after_remove(true, 2));
+    fn windows_quits_after_removing_last_window_unless_profile_was_deleted() {
+        assert!(should_quit_after_remove(true, 0, false));
+        assert!(!should_quit_after_remove(true, 0, true));
+        assert!(!should_quit_after_remove(true, 1, false));
+        assert!(!should_quit_after_remove(true, 2, false));
     }
 }

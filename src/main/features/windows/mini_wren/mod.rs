@@ -37,7 +37,6 @@ use crate::db::SpaceId;
 use crate::features::tabs;
 use crate::features::windows::{self, BrowserWindow, Kind, MiniWren, Place, WindowId};
 use crate::ipc;
-use crate::menus;
 use crate::platform::{self, Backdrop, PopupContent};
 
 /// The height of the row the page draws the window's buttons in, atop a
@@ -191,7 +190,7 @@ pub fn follow_new_tab_page(state: &State, mt: MainThread, window: &BrowserWindow
     );
     window.resize_from_top(content, extra_height, SCREEN_MARGIN);
     ipc::send_new_tab_page(window);
-    menus::update_front_menu(state, mt);
+    crate::features::commands::update_front_menu(state, mt);
     if !on_new_tab_page && let Some(tab) = browser.active_tab() {
         tabs::input::give_keyboard(state, tab);
     }

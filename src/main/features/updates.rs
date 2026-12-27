@@ -20,10 +20,10 @@ use wren::{MainThread, UpdateState, UpdateStatus};
 
 use crate::app::State;
 use crate::db::Settings;
+use crate::features::commands;
 use crate::features::popovers::toasts::{self, OwnToast};
 use crate::features::windows::{Kind, WindowId};
 use crate::ipc;
-use crate::menus;
 use crate::platform::{Updater, UpdaterOptions, UpdaterState};
 
 /// The version that runs: `Cargo.toml`'s, which a release sets along with the
@@ -130,7 +130,7 @@ pub fn start(state: &Rc<State>, mt: MainThread) {
     // (including any state set synchronously during start or a pending Ready
     // update on Windows).
     update(state, mt, &initial);
-    menus::update_main_menu(state, mt);
+    commands::update_main_menu(state, mt);
 }
 
 pub fn info(state: &State) -> UpdateInfo {

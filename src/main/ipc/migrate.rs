@@ -4,7 +4,7 @@
 // (`handle_migrate`), and onboarding's window, whose come as any web view's
 // (`handle_migrate_in`). Only where each page is, and how it starts a run,
 // differ. What they list is import/listing.rs's, and the run
-// import/run.rs's.
+// import/run/'s.
 
 use std::rc::Rc;
 

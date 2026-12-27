@@ -228,9 +228,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_window(page, |window| Ok(window.is_blocked()))
     });
 
-    on(web_view, window, |page, set: LockTabInput| {
+    on(web_view, window, move |page, set: LockTabInput| {
         with_window(page, |window| {
-            input::set_on_window(&*page.state()?, window, set.lock, set.held);
+            input::set_on_window(&*page.state()?, mt, window, set.lock, set.held);
             Ok(())
         })
     });

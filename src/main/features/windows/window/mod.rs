@@ -133,6 +133,8 @@ pub struct BrowserWindow {
     framed: Cell<bool>,
     // The user closed the window: it goes once its Browsers have.
     closing: Cell<bool>,
+    // Closing because its profile was deleted: never quits the app on remove.
+    gone_profile: Cell<bool>,
     // Whether the window went full screen for a page, and comes back once
     // the page is done; not so for full screen the user chose.
     full_screen_for_page: Cell<bool>,
@@ -182,6 +184,7 @@ impl BrowserWindow {
             front: RefCell::new(place.map_or(Front::Waiting, Front::Place)),
             framed: Cell::new(framed),
             closing: Cell::default(),
+            gone_profile: Cell::default(),
             full_screen_for_page: Cell::default(),
             frame_after_full_screen: Cell::default(),
             minimized_when_shown: Cell::default(),
@@ -440,6 +443,23 @@ impl BrowserWindow {
     /// Whether the user closed the window, which waits for its Browsers.
     pub fn is_closing(&self) -> bool {
         self.closing.get()
+    }
+
+    /// Marks the window as closing for paths without open Browsers to close;
+    /// returns `true` only on the first transition to closing.
+    pub fn mark_closing(&self) -> bool {
+        !self.closing.replace(true)
+    }
+
+    /// Notes that the window is closing because its profile was deleted, so
+    /// removing it never quits the app on Windows.
+    pub fn mark_gone_profile(&self) {
+        self.gone_profile.set(true);
+    }
+
+    /// Whether the window is closing because its profile was deleted.
+    pub fn is_gone_profile(&self) -> bool {
+        self.gone_profile.get()
     }
 
     /// Whether `browser` is the one in front.

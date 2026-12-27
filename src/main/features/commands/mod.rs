@@ -327,6 +327,21 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
         return;
     };
 
+    // Even when another window (such as Settings or Mini Wren) is key, a
+    // dialog-blocked tabbed window must not be brought forward or mutated by
+    // commands blocked behind its modal dialog.
+    if window.has_dialog()
+        && !front::is_allowed(
+            &command,
+            front::Front {
+                blocked: true,
+                ..front::compute(state)
+            },
+        )
+    {
+        return;
+    }
+
     // Must run before MoveTabUp/MoveTabDown and SelectNext/PreviousTab so
     // Stack layout navigates rows and widths on its canvas instead.
     if windows::layout(state).rows

@@ -10,10 +10,10 @@ use wren::{Error, MainThread, Profile};
 use crate::app::State;
 use crate::db::{Db, NewSpace, SpaceChange, SpaceId, SpaceRow};
 use crate::features::analytics::{self, Event, SpaceField};
+use crate::features::commands;
 use crate::features::profiles;
 use crate::features::windows::{self, Place};
 use crate::ipc;
-use crate::menus;
 
 /// The profile's most recently used space, if it has one. A profile
 /// Chromium has just made is not in the database yet: it is added, with
@@ -186,7 +186,7 @@ fn left_in(db: &Db, profile: Option<&str>) -> Result<SpaceId, String> {
 /// its space.
 pub fn changed(state: &State) {
     if let Some(mt) = MainThread::get() {
-        menus::update_main_menu(state, mt);
+        commands::update_main_menu(state, mt);
     }
     ipc::broadcast_spaces(state);
     for window in state.windows.all() {

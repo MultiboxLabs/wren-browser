@@ -281,9 +281,8 @@ pub fn add_address(
 // an ordinary tab, from any space of any profile. The database refuses a
 // folder in the favourites. A tab pin dropped on half of a tab of the list
 // goes to the list too, in a split with that tab, and one dropped on half
-// of another tab pin's row goes into that pin, as its split's other side. A
-// pin of another space comes to this one's pins first, for the list
-// (pins/). One that goes to another profile brings the window to the space
+// of another tab pin's row goes into that pin, as its split's other side.
+// One that goes to another profile brings the window to the space
 // it went to, as tabs do.
 fn move_pin(
     state: &Rc<State>,

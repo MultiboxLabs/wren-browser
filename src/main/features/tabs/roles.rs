@@ -41,7 +41,7 @@ pub enum Role {
     },
     /// Closing for a pin that has gone from its Browser, and drawn nowhere
     /// until it has closed. A close that a page refuses ends it
-    /// (`let_go` in pins/mod.rs), so it never lasts.
+    /// (`let_go` in pins/closing.rs), so it never lasts.
     Leaving,
 }
 
@@ -231,7 +231,7 @@ pub fn release(state: &State, tab: BrowserTab) {
 
 /// Makes a pin's tab one that is leaving: it gives up its claim, and stays
 /// pinned until it has closed. Whoever closes it releases it if it stays
-/// open (`let_go` in pins/mod.rs).
+/// open (`let_go` in pins/closing.rs).
 pub fn leave(state: &State, tab: BrowserTab) {
     set(state, tab, Role::Leaving, String::new());
 }
