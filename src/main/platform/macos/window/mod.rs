@@ -324,7 +324,7 @@ impl PageWindow {
         bring_in_front(&self.window);
     }
 
-    pub fn set_active(&self, active: bool) {
+    pub fn macos_set_active(&self, active: bool) {
         self.backdrop.setState(if active {
             NSVisualEffectState::Active
         } else {

@@ -144,18 +144,43 @@ pub fn renew(state: &Rc<State>, mt: MainThread, tokens: Vec<String>) {
 
 /// Forgets the tokens of tabs and groups that have gone.
 pub fn forget_gone(state: &State) {
-    state
+    let items: Vec<_> = state
         .sidebar
         .carry
         .tokens
-        .borrow_mut()
-        .retain(|item, _| item.browser().is_some());
-    state
+        .borrow()
+        .keys()
+        .copied()
+        .collect();
+    let gone_items: Vec<_> = items
+        .into_iter()
+        .filter(|item| item.browser().is_none())
+        .collect();
+    if !gone_items.is_empty() {
+        let mut tokens = state.sidebar.carry.tokens.borrow_mut();
+        for item in gone_items {
+            tokens.remove(&item);
+        }
+    }
+    let named: Vec<_> = state
         .sidebar
         .carry
         .named
-        .borrow_mut()
-        .retain(|_, item| item.browser().is_some());
+        .borrow()
+        .iter()
+        .map(|(token, item)| (token.clone(), *item))
+        .collect();
+    let gone_named: Vec<String> = named
+        .into_iter()
+        .filter(|(_, item)| item.browser().is_none())
+        .map(|(token, _)| token)
+        .collect();
+    if !gone_named.is_empty() {
+        let mut map = state.sidebar.carry.named.borrow_mut();
+        for token in gone_named {
+            map.remove(&token);
+        }
+    }
 }
 
 // 128 random bits, as hexadecimal.

@@ -6,6 +6,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use rusqlite::{Connection, OpenFlags, Params, Row};
 
@@ -13,17 +14,21 @@ use super::source::{CookieCount, ReadError};
 use crate::platform;
 
 const TEMP_DIR_PREFIX: &str = "wren-import-";
+const STALE_TEMP_DIR_AGE: Duration = Duration::from_secs(60 * 60);
 
 /// Removes leftover temporary snapshot folders in the system temp directory
-/// from earlier runs that crashed before dropping their `Snapshot`.
+/// older than `STALE_TEMP_DIR_AGE` from earlier runs that crashed before
+/// dropping their `Snapshot`, leaving any active import from another Wren
+/// process untouched.
 pub fn sweep_stale_temp_dirs() {
-    sweep_stale_temp_dirs_in(&std::env::temp_dir());
+    sweep_stale_temp_dirs_in(&std::env::temp_dir(), STALE_TEMP_DIR_AGE);
 }
 
-fn sweep_stale_temp_dirs_in(base: &Path) {
+fn sweep_stale_temp_dirs_in(base: &Path, max_age: Duration) {
     let Ok(entries) = fs::read_dir(base) else {
         return;
     };
+    let now = SystemTime::now();
     for entry in entries.flatten() {
         let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
             continue;
@@ -31,8 +36,19 @@ fn sweep_stale_temp_dirs_in(base: &Path) {
         if !name.starts_with(TEMP_DIR_PREFIX) {
             continue;
         }
-        // Check `file_type()` (which does not follow symlinks) before removing.
-        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+        // Check `file_type()` (which does not follow symlinks) and age before
+        // removing so an active import in another process is never deleted.
+        if !entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            continue;
+        }
+        let is_stale = max_age.is_zero()
+            || entry
+                .metadata()
+                .and_then(|meta| meta.modified())
+                .ok()
+                .and_then(|modified| now.duration_since(modified).ok())
+                .is_some_and(|age| age >= max_age);
+        if is_stale {
             let _ = fs::remove_dir_all(entry.path());
         }
     }
@@ -286,7 +302,12 @@ mod tests {
         let matching_file = root.join("wren-import-not-a-dir");
         fs::write(&matching_file, b"keep").unwrap();
 
-        sweep_stale_temp_dirs_in(&root);
+        // A freshly created temp dir is left alone under a non-zero max_age so
+        // an active import in another process is never deleted.
+        sweep_stale_temp_dirs_in(&root, STALE_TEMP_DIR_AGE);
+        assert!(stale.is_dir());
+
+        sweep_stale_temp_dirs_in(&root, Duration::ZERO);
 
         assert!(!stale.exists());
         assert!(other_dir.is_dir());

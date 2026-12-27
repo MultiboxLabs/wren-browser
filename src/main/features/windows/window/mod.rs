@@ -51,12 +51,12 @@ const PAGE_INFO: &str = "page-info";
 pub struct WindowId(pub u64);
 
 /// Callback notified once an opening Browser finishes or fails.
-pub type BrowserWaiter = Box<dyn FnOnce(Result<Browser, String>)>;
+pub type BrowserWaiter<B = Browser> = Box<dyn FnOnce(Result<B, String>)>;
 
 /// Outcome of requesting to open a Browser for a place.
-pub enum OpenStart {
+pub enum OpenStart<B = Browser> {
     /// Already open; the caller gets the Browser immediately.
-    Open(Browser, BrowserWaiter),
+    Open(B, BrowserWaiter<B>),
     /// Already opening; the waiter was queued behind the in-flight open.
     Queued,
     /// The caller started opening this place and owns finishing or failing it.
@@ -64,9 +64,66 @@ pub enum OpenStart {
 }
 
 /// What a window has for a place: its Browser, or one on the way.
-enum Slot {
-    Opening(Vec<BrowserWaiter>),
-    Open(Browser),
+enum Slot<B = Browser> {
+    Opening(Vec<BrowserWaiter<B>>),
+    Open(B),
+}
+
+fn begin_opening_in<B: Clone>(
+    places: &mut HashMap<Place, Slot<B>>,
+    place: &Place,
+    waiter: BrowserWaiter<B>,
+) -> OpenStart<B> {
+    match places.get_mut(place) {
+        Some(Slot::Open(browser)) => OpenStart::Open(browser.clone(), waiter),
+        Some(Slot::Opening(waiters)) => {
+            waiters.push(waiter);
+            OpenStart::Queued
+        }
+        None => {
+            places.insert(place.clone(), Slot::Opening(vec![waiter]));
+            OpenStart::Started
+        }
+    }
+}
+
+fn take_waiters_in<B>(
+    places: &mut HashMap<Place, Slot<B>>,
+    place: &Place,
+) -> Vec<BrowserWaiter<B>> {
+    match places.get_mut(place) {
+        Some(Slot::Opening(waiters)) => std::mem::take(waiters),
+        _ => Vec::new(),
+    }
+}
+
+fn take_failed_opening<B>(
+    places: &mut HashMap<Place, Slot<B>>,
+    place: &Place,
+) -> Vec<BrowserWaiter<B>> {
+    if matches!(places.get(place), Some(Slot::Opening(_))) {
+        match places.remove(place) {
+            Some(Slot::Opening(waiters)) => waiters,
+            _ => Vec::new(),
+        }
+    } else {
+        Vec::new()
+    }
+}
+
+fn take_all_failed_opening<B>(places: &mut HashMap<Place, Slot<B>>) -> Vec<BrowserWaiter<B>> {
+    let opening_places: Vec<Place> = places
+        .iter()
+        .filter(|(_, slot)| matches!(slot, Slot::Opening(_)))
+        .map(|(place, _)| place.clone())
+        .collect();
+    let mut out = Vec::new();
+    for place in opening_places {
+        if let Some(Slot::Opening(list)) = places.remove(&place) {
+            out.extend(list);
+        }
+    }
+    out
 }
 
 /// What makes a window a Mini Wren, for a page's popup, an extension's
@@ -487,44 +544,19 @@ impl BrowserWindow {
     /// Starts opening a Browser for `place`, queues `waiter` behind one
     /// already on the way, or returns the already-open Browser.
     pub fn begin_opening(&self, place: &Place, waiter: BrowserWaiter) -> OpenStart {
-        let mut places = self.places.borrow_mut();
-        match places.get_mut(place) {
-            Some(Slot::Open(browser)) => OpenStart::Open(browser.clone(), waiter),
-            Some(Slot::Opening(waiters)) => {
-                waiters.push(waiter);
-                OpenStart::Queued
-            }
-            None => {
-                places.insert(place.clone(), Slot::Opening(vec![waiter]));
-                OpenStart::Started
-            }
-        }
+        begin_opening_in(&mut self.places.borrow_mut(), place, waiter)
     }
 
     /// Takes queued waiters for `place` before installing its Browser so
     /// `places` is never borrowed while waiters run or drop.
     pub fn take_waiters(&self, place: &Place) -> Vec<BrowserWaiter> {
-        let mut places = self.places.borrow_mut();
-        match places.get_mut(place) {
-            Some(Slot::Opening(waiters)) => std::mem::take(waiters),
-            _ => Vec::new(),
-        }
+        take_waiters_in(&mut self.places.borrow_mut(), place)
     }
 
     /// Clears an in-flight `Slot::Opening` for `place` and fails every
     /// queued waiter with `reason`. Leaves an already-open Browser intact.
     pub fn fail_opening(&self, place: &Place, reason: &str) {
-        let waiters = {
-            let mut places = self.places.borrow_mut();
-            if matches!(places.get(place), Some(Slot::Opening(_))) {
-                match places.remove(place) {
-                    Some(Slot::Opening(waiters)) => waiters,
-                    _ => Vec::new(),
-                }
-            } else {
-                Vec::new()
-            }
-        };
+        let waiters = take_failed_opening(&mut self.places.borrow_mut(), place);
         for waiter in waiters {
             waiter(Err(reason.to_owned()));
         }
@@ -533,21 +565,7 @@ impl BrowserWindow {
     /// Clears every in-flight `Slot::Opening` on this window and fails its
     /// waiters with `reason`, called when the window is removed.
     pub fn fail_all_opening(&self, reason: &str) {
-        let waiters = {
-            let mut places = self.places.borrow_mut();
-            let opening_places: Vec<Place> = places
-                .iter()
-                .filter(|(_, slot)| matches!(slot, Slot::Opening(_)))
-                .map(|(place, _)| place.clone())
-                .collect();
-            let mut out = Vec::new();
-            for place in opening_places {
-                if let Some(Slot::Opening(list)) = places.remove(&place) {
-                    out.extend(list);
-                }
-            }
-            out
-        };
+        let waiters = take_all_failed_opening(&mut self.places.borrow_mut());
         for waiter in waiters {
             waiter(Err(reason.to_owned()));
         }
@@ -755,4 +773,87 @@ pub fn marks(browser: &Browser) -> Vec<(BubbleAnchor, String)> {
             }),
     );
     marks
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn record(log: &Rc<RefCell<Vec<Result<u32, String>>>>) -> BrowserWaiter<u32> {
+        let log = log.clone();
+        Box::new(move |result| log.borrow_mut().push(result))
+    }
+
+    #[test]
+    fn opening_slots_queue_drain_and_return_open_browsers() {
+        let mut places: HashMap<Place, Slot<u32>> = HashMap::new();
+        let space = Place::Space(1);
+        let log = Rc::new(RefCell::new(Vec::new()));
+
+        assert!(matches!(
+            begin_opening_in(&mut places, &space, record(&log)),
+            OpenStart::Started
+        ));
+        assert!(matches!(
+            begin_opening_in(&mut places, &space, record(&log)),
+            OpenStart::Queued
+        ));
+
+        let waiters = take_waiters_in(&mut places, &space);
+        assert_eq!(waiters.len(), 2);
+        assert!(take_waiters_in(&mut places, &space).is_empty());
+
+        places.insert(space.clone(), Slot::Open(42));
+        for waiter in waiters {
+            waiter(Ok(42));
+        }
+        assert_eq!(*log.borrow(), vec![Ok(42), Ok(42)]);
+
+        match begin_opening_in(&mut places, &space, record(&log)) {
+            OpenStart::Open(browser, waiter) => {
+                assert_eq!(browser, 42);
+                waiter(Ok(browser));
+            }
+            _ => panic!("expected already-open slot"),
+        }
+        assert_eq!(*log.borrow(), vec![Ok(42), Ok(42), Ok(42)]);
+    }
+
+    #[test]
+    fn failing_opening_slots_answers_waiters_without_touching_open_browsers() {
+        let mut places: HashMap<Place, Slot<u32>> = HashMap::new();
+        let opening_a = Place::Space(1);
+        let opening_b = Place::Space(2);
+        let open = Place::Space(3);
+        let log = Rc::new(RefCell::new(Vec::new()));
+
+        places.insert(open.clone(), Slot::Open(99));
+        let _ = begin_opening_in(&mut places, &opening_a, record(&log));
+        let _ = begin_opening_in(&mut places, &opening_a, record(&log));
+        let _ = begin_opening_in(&mut places, &opening_b, record(&log));
+
+        // Failing an open slot leaves it intact and returns no waiters.
+        assert!(take_failed_opening(&mut places, &open).is_empty());
+        assert!(matches!(places.get(&open), Some(Slot::Open(99))));
+
+        for waiter in take_failed_opening(&mut places, &opening_a) {
+            waiter(Err("failed".into()));
+        }
+        assert!(!places.contains_key(&opening_a));
+        assert_eq!(log.borrow().len(), 2);
+
+        for waiter in take_all_failed_opening(&mut places) {
+            waiter(Err("closing".into()));
+        }
+        assert!(!places.contains_key(&opening_b));
+        assert!(matches!(places.get(&open), Some(Slot::Open(99))));
+        assert_eq!(
+            *log.borrow(),
+            vec![
+                Err("failed".into()),
+                Err("failed".into()),
+                Err("closing".into()),
+            ]
+        );
+    }
 }

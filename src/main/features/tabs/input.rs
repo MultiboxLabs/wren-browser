@@ -173,18 +173,28 @@ pub fn follow(state: &State, window: &BrowserWindow, browser: &Browser) {
 
 /// Forgets the locks of tabs that have closed.
 pub fn forget_closed(state: &State) {
-    state
-        .tabs
-        .input
-        .locks
-        .borrow_mut()
-        .retain(|tab, _| tab.browser().is_some());
-    state
-        .tabs
-        .input
-        .waiting
-        .borrow_mut()
-        .retain(|tab| tab.browser().is_some());
+    let locked: Vec<BrowserTab> = state.tabs.input.locks.borrow().keys().copied().collect();
+    let closed_locked: Vec<BrowserTab> = locked
+        .into_iter()
+        .filter(|tab| tab.browser().is_none())
+        .collect();
+    if !closed_locked.is_empty() {
+        let mut locks = state.tabs.input.locks.borrow_mut();
+        for tab in closed_locked {
+            locks.remove(&tab);
+        }
+    }
+    let waiting: Vec<BrowserTab> = state.tabs.input.waiting.borrow().iter().copied().collect();
+    let closed_waiting: Vec<BrowserTab> = waiting
+        .into_iter()
+        .filter(|tab| tab.browser().is_none())
+        .collect();
+    if !closed_waiting.is_empty() {
+        let mut map = state.tabs.input.waiting.borrow_mut();
+        for tab in closed_waiting {
+            map.remove(&tab);
+        }
+    }
 }
 
 fn is_locked(state: &State, tab: BrowserTab) -> bool {

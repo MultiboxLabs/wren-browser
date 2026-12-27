@@ -1,4 +1,4 @@
-// The run that brings the user's things over (src/main/import/run.rs), as it
+// The run that brings the user's things over (src/main/features/import/run/), as it
 // goes: each thing's progress, then what landed. Once it is done, Continue
 // goes on to the rest of onboarding. If it stopped before bringing anything,
 // as when the browser could not be read or a profile could not be made, the

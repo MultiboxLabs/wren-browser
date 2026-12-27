@@ -226,9 +226,17 @@ pub fn shown(state: &State, browser: &Browser) -> Vec<BrowserTab> {
 /// split partner, and if `active` is a peek, the tab behind it and its split
 /// partner.
 pub(crate) fn shown_with(state: &State, active: BrowserTab) -> Vec<BrowserTab> {
-    let mut tabs = with_split(active);
-    if let Some(behind) = roles::behind(state, active) {
-        for tab in with_split(behind) {
+    shown_tabs(active, with_split, |tab| roles::behind(state, tab))
+}
+
+fn shown_tabs<T: Copy + PartialEq>(
+    active: T,
+    split_of: impl Fn(T) -> Vec<T>,
+    behind: impl Fn(T) -> Option<T>,
+) -> Vec<T> {
+    let mut tabs = split_of(active);
+    if let Some(backing) = behind(active) {
+        for tab in split_of(backing) {
             if !tabs.contains(&tab) {
                 tabs.push(tab);
             }
@@ -623,6 +631,23 @@ mod tests {
         assert!(!opens_from_outside("data:text/html,hi"));
         assert!(!opens_from_outside("mailto:hello@example.com"));
         assert!(!opens_from_outside(""));
+    }
+
+    #[test]
+    fn shown_tabs_includes_split_partner_and_backing_tabs_behind_peek() {
+        let splits = |tab: i32| match tab {
+            2 | 3 => vec![2, 3],
+            other => vec![other],
+        };
+        let behind = |tab: i32| match tab {
+            10 => Some(1),
+            11 => Some(2),
+            _ => None,
+        };
+        assert_eq!(shown_tabs(1, splits, behind), vec![1]);
+        assert_eq!(shown_tabs(2, splits, behind), vec![2, 3]);
+        assert_eq!(shown_tabs(10, splits, behind), vec![10, 1]);
+        assert_eq!(shown_tabs(11, splits, behind), vec![11, 2, 3]);
     }
 
     #[test]

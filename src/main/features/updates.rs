@@ -106,17 +106,13 @@ pub fn start(state: &Rc<State>, mt: MainThread) {
     }
     let settings = state.db.settings().unwrap_or_default();
     let weak = Rc::downgrade(state);
-    // Gate synchronous `changed` callbacks during `Updater::start` so nothing
-    // broadcasts `status: null` before `updater` is stored on `state.updates`.
-    let started = Rc::new(Cell::new(false));
-    let ready = started.clone();
+    // `platform/updater.rs` defers every `changed` callback through `mt.later`,
+    // so `updater` is always stored on `state.updates` before any runs.
     let updater = Updater::start(
         mt,
         options(&settings),
         Box::new(move |updater_state| {
-            if ready.get() {
-                changed(&weak, mt, updater_state);
-            }
+            changed(&weak, mt, updater_state);
         }),
     );
     let Some(updater) = updater else {
@@ -125,10 +121,8 @@ pub fn start(state: &Rc<State>, mt: MainThread) {
     let updater = Rc::new(updater);
     let initial = updater.state();
     *state.updates.updater.borrow_mut() = Some(updater);
-    started.set(true);
-    // Apply and broadcast initial state now that `updater` is stored
-    // (including any state set synchronously during start or a pending Ready
-    // update on Windows).
+    // Apply and broadcast initial state (such as a pending Ready update on
+    // Windows).
     update(state, mt, &initial);
     commands::update_main_menu(state, mt);
 }

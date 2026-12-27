@@ -282,17 +282,23 @@ pub fn claimed_pins(state: &State) -> HashSet<PinId> {
 /// persistent ID, for when Reopen Closed Tab brings it back
 /// (`closed_pin`).
 pub fn forget_closed(state: &State) {
+    let tabs: Vec<BrowserTab> = state.tabs.roles.0.roles.borrow().keys().copied().collect();
+    let gone: Vec<BrowserTab> = tabs
+        .into_iter()
+        .filter(|tab| tab.browser().is_none())
+        .collect();
+    if gone.is_empty() {
+        return;
+    }
     let mut closed = state.tabs.roles.0.closed.borrow_mut();
-    state.tabs.roles.0.roles.borrow_mut().retain(|tab, held| {
-        if tab.browser().is_some() {
-            return true;
+    let mut roles = state.tabs.roles.0.roles.borrow_mut();
+    for tab in gone {
+        if let Some(held) = roles.remove(&tab)
+            && let Role::Pin(claim) = held.role
+        {
+            closed.insert(held.persistent, claim.pin);
         }
-        if let Role::Pin(claim) = held.role {
-            let persistent = std::mem::take(&mut held.persistent);
-            closed.insert(persistent, claim.pin);
-        }
-        false
-    });
+    }
 }
 
 /// The pin the tab with persistent ID `tab` was open for when it closed,

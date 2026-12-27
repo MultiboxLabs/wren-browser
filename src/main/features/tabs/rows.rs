@@ -122,18 +122,43 @@ pub fn place(state: &State, tab: BrowserTab, beside: Option<BrowserTab>) {
 
 /// Forgets closed tabs from `settled` and ephemeral off-the-record rows.
 pub fn forget_closed(state: &State) {
-    state
-        .tabs
-        .rows
-        .settled
-        .borrow_mut()
-        .retain(|tab| tab.browser().is_some());
-    state
+    let settled: Vec<BrowserTab> = state.tabs.rows.settled.borrow().iter().copied().collect();
+    let closed_settled: Vec<BrowserTab> = settled
+        .into_iter()
+        .filter(|tab| tab.browser().is_none())
+        .collect();
+    if !closed_settled.is_empty() {
+        let mut map = state.tabs.rows.settled.borrow_mut();
+        for tab in closed_settled {
+            map.remove(&tab);
+        }
+    }
+    let ephemeral: Vec<(String, BrowserTab)> = state
         .tabs
         .rows
         .ephemeral
-        .borrow_mut()
-        .retain(|_, (tab, _)| tab.browser().is_some());
+        .borrow()
+        .iter()
+        .map(|(id, (tab, _))| (id.clone(), *tab))
+        .collect();
+    let closed_ephemeral: Vec<String> = ephemeral
+        .into_iter()
+        .filter(|(_, tab)| tab.browser().is_none())
+        .map(|(id, _)| id)
+        .collect();
+    if !closed_ephemeral.is_empty() {
+        let mut map = state.tabs.rows.ephemeral.borrow_mut();
+        for id in closed_ephemeral {
+            map.remove(&id);
+        }
+    }
+}
+
+// Single write path for persisting a tab's row to SQLite.
+fn persist_row(state: &State, id: &str, kept: &TabRow) {
+    if let Err(error) = state.db.set_tab_row(id, kept) {
+        eprintln!("Wren could not keep a tab's row: {error}");
+    }
 }
 
 // Keeps the row and the width of `tab`, whose persistent ID is `id`. One of a
@@ -151,9 +176,7 @@ fn keep(state: &State, tab: BrowserTab, id: String, kept: TabRow) {
             .insert(id, (tab, kept));
         return;
     }
-    if let Err(error) = state.db.set_tab_row(&id, &kept) {
-        eprintln!("Wren could not keep a tab's row: {error}");
-    }
+    persist_row(state, &id, &kept);
     state.tabs.rows.kept.borrow_mut().insert(id, kept);
 }
 
@@ -295,25 +318,26 @@ pub fn move_to(
             )
         })
         .collect();
+    enum Previous {
+        Kept(Vec<(String, Option<TabRow>)>),
+        Ephemeral(Vec<(String, Option<(BrowserTab, TabRow)>)>),
+    }
     let previous = if on_disk {
         let mut kept = state.tabs.rows.kept.borrow_mut();
-        apply_entries(
+        Previous::Kept(apply_entries(
             &mut kept,
             updates
                 .iter()
                 .map(|(_, id, next)| (id.clone(), next.clone())),
-        )
+        ))
     } else {
         let mut ephemeral = state.tabs.rows.ephemeral.borrow_mut();
-        let prev = apply_entries(
+        Previous::Ephemeral(apply_entries(
             &mut ephemeral,
             updates
                 .iter()
                 .map(|(tab, id, next)| (id.clone(), (*tab, next.clone()))),
-        );
-        prev.into_iter()
-            .map(|(id, old)| (id, old.map(|(_, row)| row)))
-            .collect()
+        ))
     };
 
     let moved = match super::split_of(tab) {
@@ -324,9 +348,7 @@ pub fn move_to(
         Ok(()) => {
             if on_disk {
                 for (_, id, next) in &updates {
-                    if let Err(error) = state.db.set_tab_row(id, next) {
-                        eprintln!("Wren could not keep a tab's row: {error}");
-                    }
+                    persist_row(state, id, next);
                 }
             }
             if let Some(window) = state.windows.of(browser) {
@@ -335,19 +357,12 @@ pub fn move_to(
             Ok(())
         }
         Err(error) => {
-            if on_disk {
-                rollback_entries(&mut state.tabs.rows.kept.borrow_mut(), previous);
-            } else {
-                let mut ephemeral = state.tabs.rows.ephemeral.borrow_mut();
-                for ((tab, _, _), (id, old)) in updates.into_iter().zip(previous) {
-                    match old {
-                        Some(old) => {
-                            ephemeral.insert(id, (tab, old));
-                        }
-                        None => {
-                            ephemeral.remove(&id);
-                        }
-                    }
+            match previous {
+                Previous::Kept(entries) => {
+                    rollback_entries(&mut state.tabs.rows.kept.borrow_mut(), entries);
+                }
+                Previous::Ephemeral(entries) => {
+                    rollback_entries(&mut state.tabs.rows.ephemeral.borrow_mut(), entries);
                 }
             }
             if let Some(window) = state.windows.of(browser) {

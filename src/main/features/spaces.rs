@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use wren::{Error, MainThread, Profile};
+use wren::{Error, MainThread, Profile, ProfileListEntry};
 
 use crate::app::State;
 use crate::db::{Db, NewSpace, SpaceChange, SpaceId, SpaceRow};
@@ -144,13 +144,36 @@ pub fn delete(state: &Rc<State>, space: SpaceId, done: impl FnOnce(Result<(), St
     });
 }
 
-/// Deletes each space in `ids` that has no pins, then moves any window
-/// showing a deleted space to another of `profile`'s. Callers broadcast
-/// `spaces::changed` once their batch completes.
+/// Returns `profile`'s most recently used space, or creates its default space
+/// and broadcasts `spaces::changed` so windows and menus hear of it even if a
+/// subsequent import step fails.
+pub fn ensure_default(state: &State, profile: &ProfileListEntry) -> Result<SpaceId, String> {
+    match state.db.recent_space(&profile.id)? {
+        Some(space) => Ok(space.id),
+        None => {
+            let space = state
+                .db
+                .create_space(&profile.id, profiles::default_space(profile))?;
+            changed(state);
+            Ok(space.id)
+        }
+    }
+}
+
+/// Deletes each space in `ids` that has no pins and no open or opening
+/// Browser, then moves any window showing a deleted space to another of
+/// `profile`'s. Callers broadcast `spaces::changed` once their batch
+/// completes.
 pub fn prune_empty(state: &Rc<State>, profile: &str, ids: &[SpaceId]) -> Result<bool, String> {
     let mut deleted = false;
     for &id in ids {
-        if state.db.space_pins(id)?.is_empty() {
+        let place = Place::Space(id);
+        let in_use = state
+            .windows
+            .all()
+            .iter()
+            .any(|window| window.browser_of(&place).is_some() || window.is_opening(&place));
+        if !in_use && state.db.space_pins(id)?.is_empty() {
             state.db.delete_space(id)?;
             deleted = true;
         }

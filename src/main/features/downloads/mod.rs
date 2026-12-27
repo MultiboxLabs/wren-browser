@@ -53,14 +53,14 @@ pub fn is_listed_change(change: &Change, browser: &Browser) -> bool {
 /// The downloads the shelf of `browser`'s window lists, Chrome's bubble's
 /// (the last 24 hours, at most 30), each profile's in Chromium's order: in
 /// progress first, then paused, then the rest, newest first.
-pub fn list(state: &State, browser: &Browser, mt: Option<MainThread>) -> Vec<Item> {
-    items(state, browser, mt, Profile::downloads)
+pub fn list(state: &State, browser: &Browser) -> Vec<Item> {
+    items(state, browser, Profile::downloads)
 }
 
 /// The downloads the Library of `browser`'s window lists: each profile's
 /// whole history, as chrome://downloads has it, newest first.
-pub fn history(state: &State, browser: &Browser, mt: Option<MainThread>) -> Vec<Item> {
-    items(state, browser, mt, Profile::download_history)
+pub fn history(state: &State, browser: &Browser) -> Vec<Item> {
+    items(state, browser, Profile::download_history)
 }
 
 /// Of `changed`, each download with its own Profile, those `browser`'s
@@ -82,9 +82,9 @@ pub fn items_of<'a>(
 
 /// The download with the page's ID, among those `browser`'s window lists.
 /// The history has the bubble's too.
-pub fn find(browser: &Browser, mt: MainThread, id: &str) -> Result<Download, String> {
+pub fn find(browser: &Browser, id: &str) -> Result<Download, String> {
     let id: u64 = id.parse().map_err(|_| "That is no download's ID.")?;
-    listed(browser, Some(mt))
+    listed(browser)
         .iter()
         .flat_map(|profile| profile.download_history().unwrap_or_default())
         .find(|info| info.id.id() == id)
@@ -95,7 +95,7 @@ pub fn find(browser: &Browser, mt: MainThread, id: &str) -> Result<Download, Str
 /// Whether `browser`'s window lists the downloads of the profile with the ID
 /// `profile`, and so changes to them.
 pub fn lists(browser: &Browser, profile: &str) -> bool {
-    listed(browser, None).iter().any(|listed| {
+    listed(browser).iter().any(|listed| {
         // Off the record, its list has its original's too.
         listed.id() == profile || listed.original().id() == profile
     })
@@ -195,7 +195,7 @@ pub fn choose(info: &DownloadInfo, chosen: &str) -> Result<(), Error> {
 
 // The profiles whose downloads `browser`'s window lists: off the record, its
 // own; on it, every persistent profile that is open, its own first.
-fn listed(browser: &Browser, mt: Option<MainThread>) -> Vec<Profile> {
+fn listed(browser: &Browser) -> Vec<Profile> {
     let Some(own) = browser.profile() else {
         return Vec::new();
     };
@@ -203,8 +203,7 @@ fn listed(browser: &Browser, mt: Option<MainThread>) -> Vec<Profile> {
         return vec![own];
     }
     let mut listed = vec![own];
-    let open = mt
-        .or_else(MainThread::get)
+    let open = MainThread::get()
         .map(MainThread::browsers)
         .unwrap_or_default();
     for profile in open.iter().filter_map(Browser::profile) {
@@ -223,10 +222,9 @@ fn listed(browser: &Browser, mt: Option<MainThread>) -> Vec<Profile> {
 fn items(
     app: &State,
     browser: &Browser,
-    mt: Option<MainThread>,
     read: fn(&Profile) -> Result<Vec<DownloadInfo>, Error>,
 ) -> Vec<Item> {
-    listed(browser, mt)
+    listed(browser)
         .iter()
         .flat_map(|profile| {
             let id = profile.original().id();

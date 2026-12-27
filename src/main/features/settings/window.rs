@@ -80,13 +80,7 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
     // alike, over a backdrop clear enough that the desktop's colours show.
     page.set_backdrop(Backdrop::Sidebar);
     ipc::handle_settings_window(&page, state, mt);
-    let weak = Rc::downgrade(&page);
-    page.watch_active(mt, move |active| {
-        if let Some(page) = weak.upgrade() {
-            page.set_active(active);
-            ipc::show_active(&page, active);
-        }
-    });
+    ipc::watch_page_active(&page, mt);
     // Its switches and selection are in the accent colour, as the
     // platform's controls are.
     let weak = Rc::downgrade(&page);

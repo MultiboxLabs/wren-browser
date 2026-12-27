@@ -88,8 +88,8 @@ pub use toast::send_toast;
 pub use told::{Told, forget_changed, has_new_tab};
 pub use update::{broadcast_update, send_open_update};
 pub use window::{
-    check_top_bar_hover, send_accent_colour, send_blocked, send_choose_space, send_full_screen,
-    send_new_tab_page, show_active, watch_maximize,
+    check_top_bar_hover, send_accent_colour, send_active, send_blocked, send_choose_space,
+    send_full_screen, send_new_tab_page, watch_maximize, watch_page_active,
 };
 use window::{send_profile, send_space};
 
@@ -179,7 +179,11 @@ fn show_menu(
 ) -> Result<(), String> {
     let style = menus::style(state, windows::menu_look(window));
     let owner = window.page.web_view.view();
-    platform::show_context_menu(mt, owner, point, items, browser, style, done)
+    platform::show_context_menu(mt, owner, point, items, browser, style, done).inspect_err(
+        |error| {
+            eprintln!("Wren could not show a menu: {error}");
+        },
+    )
 }
 
 // Sends a message to every browser window's page.

@@ -7,6 +7,7 @@ use std::rc::{Rc, Weak};
 use wren::{Browser, MainThread};
 
 use crate::app::State;
+use crate::features::analytics;
 use crate::features::windows::{self, BrowserWindow, WindowId};
 use crate::platform::PageWindow;
 
@@ -71,7 +72,8 @@ pub trait PageRef: Clone + 'static {
     fn show(&self) -> Result<(), String> {
         let state = self.app()?;
         self.with_page(|page| {
-            windows::show_page_window(&state, page);
+            page.show();
+            analytics::window_shown(&state);
             Ok(())
         })
     }

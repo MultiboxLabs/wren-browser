@@ -446,9 +446,10 @@ impl PageWindow {
     }
 
     /// Draws what shows through the page as in use or not, as the page
-    /// draws itself.
-    pub fn set_active(&self, active: bool) {
-        self.native.set_active(active);
+    /// draws itself. macOS only; a no-op on Windows, where DWM tracks
+    /// activation via `WM_NCACTIVATE`.
+    pub fn macos_set_active(&self, active: bool) {
+        self.native.macos_set_active(active);
     }
 
     /// Dark or light, as the page's colours are: the blur behind the page

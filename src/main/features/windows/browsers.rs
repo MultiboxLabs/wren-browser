@@ -69,7 +69,7 @@ fn start_opening(state: &Rc<State>, mt: MainThread, id: WindowId, place: Place) 
                     return;
                 };
                 let waiters = window.take_waiters(&place);
-                host(&state, &window, place, &browser);
+                host(&state, mt, &window, place, &browser);
                 for waiter in waiters {
                     waiter(Ok(browser.clone()));
                 }
@@ -160,7 +160,7 @@ pub fn place_opened(state: &Rc<State>, mt: MainThread, browser: Browser, opener:
         host_opened(state, mt, &browser, Place::of_profile(&profile), None);
         return;
     }
-    if windows::place_tagged(state, &browser, &profile) {
+    if windows::place_tagged(state, mt, &browser, &profile) {
         return;
     }
     if windows::is_left_by_closed_window(state, &browser) {
@@ -195,20 +195,18 @@ fn host_opened(
         browser.close(|_| {});
         return false;
     };
-    host_as_requested(state, &window, place, browser);
+    host_as_requested(state, mt, &window, place, browser);
     true
 }
 
 /// Shows `browser` as `window`'s for `place`, in front if that is its
 /// current place, and keeps the window as it is now.
-fn host(state: &State, window: &BrowserWindow, place: Place, browser: &Browser) {
+fn host(state: &State, mt: MainThread, window: &BrowserWindow, place: Place, browser: &Browser) {
     window.add(state, place, browser.clone());
     if window.is_front(browser) {
         ipc::send_browser(state, window, browser);
         windows::update_title(state, window);
-        if let Some(mt) = MainThread::get() {
-            commands::update_front_menu(state, mt);
-        }
+        commands::update_front_menu(state, mt);
     } else {
         ipc::send_tabs(state, window, browser);
     }
@@ -219,10 +217,11 @@ fn host(state: &State, window: &BrowserWindow, place: Place, browser: &Browser) 
 // state Chromium wants its window in.
 pub(super) fn host_as_requested(
     state: &State,
+    mt: MainThread,
     window: &BrowserWindow,
     place: Place,
     browser: &Browser,
 ) {
-    host(state, window, place, browser);
+    host(state, mt, window, place, browser);
     windows::start_as_requested(window, browser);
 }

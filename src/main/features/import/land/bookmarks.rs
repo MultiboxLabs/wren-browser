@@ -11,9 +11,8 @@ use wren::ProfileListEntry;
 
 use super::imported;
 use crate::app::State;
-use crate::db::SpaceId;
 use crate::features::import::data::Bookmarks;
-use crate::features::profiles;
+use crate::features::spaces;
 use crate::ipc;
 
 /// Lands `bookmarks` in `profile`, the bar's in a folder if
@@ -24,26 +23,14 @@ pub fn land(
     bookmarks: Bookmarks,
     bar_in_folder: bool,
 ) -> Result<usize, String> {
-    let space = space_for_imports(state, profile)?;
+    let space = spaces::ensure_default(state, profile)?;
     let pins = bookmarks
         .into_pins(bar_in_folder)
         .into_iter()
         .map(imported)
         .collect();
     let added = state.db.add_pins(space, pins)?;
-    crate::features::spaces::changed(state);
+    spaces::changed(state);
     ipc::broadcast_pins(state);
     Ok(added)
-}
-
-// The space imported pins go into: the profile's most recently used space, or
-// a new default space if it has none.
-fn space_for_imports(state: &State, profile: &ProfileListEntry) -> Result<SpaceId, String> {
-    match state.db.recent_space(&profile.id)? {
-        Some(space) => Ok(space.id),
-        None => Ok(state
-            .db
-            .create_space(&profile.id, profiles::default_space(profile))?
-            .id),
-    }
 }

@@ -158,7 +158,7 @@ fn show(
             window.page.place_at_pointer(size, SCREEN_MARGIN);
         }
     }
-    windows::host_as_requested(state, &window, place, &browser);
+    windows::host_as_requested(state, mt, &window, place, &browser);
     Some(window.id)
 }
 

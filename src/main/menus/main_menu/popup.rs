@@ -8,13 +8,10 @@
 
 use std::collections::HashMap;
 
-use wren::{Browser, ChromiumCommand as Command, MainThread, MenuItem, MenuRole};
+use wren::{ChromiumCommand as Command, MenuItem, MenuRole};
 
-use super::main_menu;
-use crate::app::{State, strings};
-use crate::features::commands::{self, AppCommand, FixedCommand};
-use crate::features::settings;
-use crate::features::spaces;
+use crate::app::strings;
+use crate::features::commands::{AppCommand, FixedCommand};
 
 // A place in the popup, for an item of the main menu.
 enum Slot {
@@ -142,24 +139,16 @@ const DEVELOPER: &[Slot] = &[
     App(FixedCommand::ResetOnboarding),
 ];
 
-/// The main menu as it is now, arranged as a popup for platforms with no
-/// menu bar (`ipc/menu.rs`). A Chromium command is greyed out where `browser`
-/// would not run it.
-pub fn popup_items(state: &State, mt: MainThread, browser: Option<&Browser>) -> Vec<MenuItem> {
-    let front = commands::front::compute(state);
-    let menu = main_menu(
-        &spaces::ordered(state),
-        front,
-        state.updates.available(),
-        settings::default_browser(state),
-        None,
-    );
-    let runs = |command| {
-        !front.blocked
-            && browser.is_some_and(|browser| browser.is_chromium_command_enabled(command))
-    };
-    let label = |command| label_of(command, |command| mt.chromium_command_label(command));
-    lay_out(POPUP, &mut Found::of(menu), &runs, &label)
+/// Arranges `menu` (the main menu's items) as a popup for platforms with no
+/// menu bar (`commands::popup_menu`). A Chromium command `runs` refuses is
+/// greyed out, and one without a label of the main menu's uses `label`.
+pub fn popup_items(
+    menu: Vec<MenuItem>,
+    runs: &dyn Fn(Command) -> bool,
+    label: &dyn Fn(Command) -> String,
+) -> Vec<MenuItem> {
+    let label = |command| label_of(command, label);
+    lay_out(POPUP, &mut Found::of(menu), runs, &label)
 }
 
 // The main menu's items, by what they are.
@@ -280,6 +269,7 @@ fn own_label(command: Command) -> Option<&'static str> {
 mod tests {
     use wren::QuitWarningState;
 
+    use super::super::main_menu;
     use super::*;
     use crate::features::commands::front::tests::base_front;
 

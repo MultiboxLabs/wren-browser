@@ -6,7 +6,7 @@ Importing spaces, bookmarks, history, cookies and extensions from other browsers
 
 - Supported browser definitions (`sources.rs`, `browsers/`) and engine readers (`engines/{chromium,gecko,safari}/`).
 - Discovering installed sources and listing available profile surveys (`listing.rs`).
-- Running one migration at a time and landing data into Wren profiles (`run/`, `land/`).
+- Running one migration at a time, landing data into Wren profiles (`run/`, `land/`), and sweeping stale temporary snapshot folders at startup (`mod.rs::start`).
 
 ## Does not own
 

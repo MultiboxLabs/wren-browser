@@ -17,6 +17,7 @@ use std::rc::Rc;
 use wren::{Browser, ChromiumCommand, MainThread, ShortcutAction, ShortcutAnswer, ShortcutEvent};
 
 use crate::app::{State, with_ui_devtools_page};
+use crate::db::SpaceId;
 use crate::features::omnibox;
 use crate::features::onboarding;
 use crate::features::peeks;
@@ -66,6 +67,24 @@ pub fn update_front(state: &State) -> Option<Front> {
     (state.commands.front.replace(front) != front).then_some(front)
 }
 
+// Gathers the main menu's inputs in one place for both the menu bar and the
+// Windows popup menu.
+fn main_menu_tree(
+    state: &State,
+    front: Front,
+    warning: Option<wren::QuitWarningState>,
+) -> (Vec<(SpaceId, String)>, Vec<wren::MenuItem>) {
+    let spaces = spaces::ordered(state);
+    let menu = menus::main_menu::main_menu(
+        &spaces,
+        front,
+        state.updates.available(),
+        settings::default_browser(state),
+        warning,
+    );
+    (spaces, menu)
+}
+
 /// Sets the main menu and shortcut list for the current app state (or
 /// onboarding's reduced menu and empty shortcut list while onboarding is
 /// open), and keeps the app icon's menu in sync.
@@ -73,19 +92,30 @@ pub fn update_main_menu(state: &State, mt: MainThread) {
     let onboarding = onboarding::is_open(state);
     menus::set_icon_menu(mt, onboarding);
     let warning = quit_warning::setting(mt);
-    let default = settings::default_browser(state);
     if onboarding {
-        let menu = menus::main_menu::onboarding_menu(default, warning);
+        let menu = menus::main_menu::onboarding_menu(settings::default_browser(state), warning);
         menus::main_menu::apply(mt, &menu);
         shortcuts::clear_list(state, mt);
         return;
     }
     let front = refresh_front(state);
-    let spaces = spaces::ordered(state);
-    let updates = state.updates.available();
-    let menu = menus::main_menu::main_menu(&spaces, front, updates, default, warning);
+    let (spaces, menu) = main_menu_tree(state, front, warning);
     menus::main_menu::apply(mt, &menu);
     shortcuts::set_list(state, mt, &menu, &spaces);
+}
+
+/// Builds the main menu arranged as a popup for platforms with no menu bar
+/// (`ipc/menu.rs`), computing live enablement and Chromium command labels here
+/// while keeping `menus/main_menu/popup.rs` pure.
+pub fn popup_menu(state: &State, mt: MainThread, browser: Option<&Browser>) -> Vec<wren::MenuItem> {
+    let front = front::compute(state);
+    let (_, menu) = main_menu_tree(state, front, None);
+    let runs = |command| {
+        !front.blocked
+            && browser.is_some_and(|browser| browser.is_chromium_command_enabled(command))
+    };
+    let label = |command| mt.chromium_command_label(command);
+    menus::main_menu::popup_items(menu, &runs, &label)
 }
 
 /// Greys out the main menu's items the window in front does not allow, and
@@ -100,9 +130,9 @@ pub fn update_front_menu(state: &State, mt: MainThread) {
     }
 }
 
-/// Drops any cold-launch commands buffered before onboarding opened and
-/// allows onboarding's own menu commands through.
-pub(crate) fn clear_pending(state: &State) {
+/// Drops any cold-launch commands buffered before onboarding opened and marks
+/// command dispatch ready so onboarding's own menu commands run.
+pub(crate) fn ready_for_onboarding(state: &State) {
     state.commands.pending.borrow_mut().clear();
     state.commands.ready.set(true);
 }

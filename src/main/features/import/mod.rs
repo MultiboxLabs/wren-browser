@@ -33,19 +33,16 @@ use sources::SOURCES;
 /// What `import/` keeps between calls: the active or last migration run
 /// (run/) and the extension pins waiting for Chromium to expose their
 /// actions (land/extensions.rs).
+#[derive(Default)]
 pub struct Import {
     pub(crate) run: run::RunStore,
     pub(crate) extension_pins: land::extensions::Waiting,
 }
 
-impl Default for Import {
-    fn default() -> Self {
-        snapshot::sweep_stale_temp_dirs();
-        Self {
-            run: run::RunStore::default(),
-            extension_pins: land::extensions::Waiting::default(),
-        }
-    }
+/// Sweeps stale temporary import snapshot folders left behind by earlier runs
+/// that crashed before dropping their `Snapshot` (`app::State::start`).
+pub fn start() {
+    snapshot::sweep_stale_temp_dirs();
 }
 
 /// Runs `work` on a worker thread, catching panics so a broken reader cannot

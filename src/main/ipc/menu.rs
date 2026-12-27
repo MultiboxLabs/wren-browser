@@ -4,7 +4,6 @@ use super::contract::{contract, on_later_try, send};
 use super::{WindowRef, with_window};
 use crate::features::commands;
 use crate::features::windows::BrowserWindow;
-use crate::menus;
 
 contract! {
     /// The main menu's Toggle Sidebar (⌘S), which has the key while a tab has
@@ -21,7 +20,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_window(page, |window| {
             let state = page.state()?;
             let browser = window.browser();
-            let items = menus::main_menu::popup_items(&state, mt, browser.as_ref());
+            let items = commands::popup_menu(&state, mt, browser.as_ref());
             let state_done = state.clone();
             let chosen_browser = browser.clone();
             let done = move |chosen: Option<String>| {

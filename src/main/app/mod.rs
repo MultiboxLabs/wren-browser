@@ -151,7 +151,7 @@ impl State {
     // once they have. A performance run has none.
     pub(crate) fn start(self: &Rc<Self>, mt: MainThread) {
         if self.perf.is_none() && !self.db.fell_back() && !self.db.onboarded() {
-            commands::clear_pending(self);
+            commands::ready_for_onboarding(self);
             if !onboarding::open(self, mt) {
                 eprintln!("Wren could not open onboarding.");
                 mt.quit();
@@ -159,6 +159,7 @@ impl State {
             return;
         }
         commands::set_not_ready(self);
+        crate::features::import::start();
         // The database has each profile, and the app a space, before anything
         // shows them. The list is read again once the first profile is open,
         // in case it was not filled yet.

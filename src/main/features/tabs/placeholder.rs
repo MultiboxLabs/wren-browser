@@ -116,9 +116,16 @@ pub fn settle(state: &State, browser: &Browser) {
         return;
     }
     let tabs = super::all(browser);
+    let keys: Vec<BrowserTab> = state.tabs.placeholder.0.borrow().keys().copied().collect();
+    let gone: Vec<BrowserTab> = keys
+        .into_iter()
+        .filter(|tab| tab.browser().is_none())
+        .collect();
     let held: Vec<(BrowserTab, Vec<BrowserTab>)> = {
         let mut held = state.tabs.placeholder.0.borrow_mut();
-        held.retain(|tab, _| tab.browser().is_some());
+        for tab in gone {
+            held.remove(&tab);
+        }
         held.iter()
             .filter(|(tab, _)| tabs.contains(tab))
             .map(|(tab, closing)| (*tab, closing.clone()))

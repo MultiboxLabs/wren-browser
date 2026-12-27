@@ -651,7 +651,7 @@ impl PageWindow {
     }
 
     // macOS's alone: DWM tracks window activation itself (WM_NCACTIVATE).
-    pub fn set_active(&self, _active: bool) {}
+    pub fn macos_set_active(&self, _active: bool) {}
 
     pub fn set_dark(&self, dark: bool) {
         let Some(state) = state(self.hwnd) else {

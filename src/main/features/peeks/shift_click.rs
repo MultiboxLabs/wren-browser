@@ -54,10 +54,23 @@ fn is_shift_click(opened_as: TabOpenedAs, user_gesture: bool, from_context_menu:
 
 /// Forgets the Shift-clicks of tabs that have closed since.
 pub(super) fn forget_closed(peeks: &Peeks) {
-    peeks
+    let entries: Vec<(u64, BrowserTab)> = peeks
         .asked
-        .borrow_mut()
-        .retain(|_, behind| behind.browser().is_some());
+        .borrow()
+        .iter()
+        .map(|(&request, &behind)| (request, behind))
+        .collect();
+    let gone: Vec<u64> = entries
+        .into_iter()
+        .filter(|(_, behind)| behind.browser().is_none())
+        .map(|(request, _)| request)
+        .collect();
+    if !gone.is_empty() {
+        let mut asked = peeks.asked.borrow_mut();
+        for request in gone {
+            asked.remove(&request);
+        }
+    }
 }
 
 #[cfg(test)]

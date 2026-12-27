@@ -357,9 +357,21 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
 }
 
 /// Tells the page whether its window is active.
-pub fn show_active(window: &PageWindow, active: bool) {
+pub fn send_active(window: &PageWindow, active: bool) {
     // Fails only while the page is loading; it asks first once it is there.
     send::<Active>(&window.web_view, &active);
+}
+
+/// Watches activation for a standalone `PageWindow` (Settings, Onboarding),
+/// updating macOS's backdrop state and telling its page.
+pub fn watch_page_active(page: &Rc<PageWindow>, mt: MainThread) {
+    let weak = Rc::downgrade(page);
+    page.watch_active(mt, move |active| {
+        if let Some(page) = weak.upgrade() {
+            page.macos_set_active(active);
+            send_active(&page, active);
+        }
+    });
 }
 
 /// Checks whether the pointer is over the window's top bar, as it moves or

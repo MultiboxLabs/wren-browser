@@ -129,7 +129,12 @@ fn restore(state: &Rc<State>, mt: MainThread, profile: Profile, fills: bool) {
 /// False if the tag names no window open now, a space that is gone or
 /// another profile's, a profile the window does not show, or a place the
 /// window has a Browser for already.
-pub(super) fn place_tagged(state: &State, browser: &Browser, profile: &Profile) -> bool {
+pub(super) fn place_tagged(
+    state: &State,
+    mt: MainThread,
+    browser: &Browser,
+    profile: &Profile,
+) -> bool {
     let Some((key, place)) = Tag::of(browser).window else {
         return false;
     };
@@ -145,7 +150,7 @@ pub(super) fn place_tagged(state: &State, browser: &Browser, profile: &Profile) 
         return false;
     }
     placeholder::adopt(state, browser);
-    windows::host_as_requested(state, &window, place, browser);
+    windows::host_as_requested(state, mt, &window, place, browser);
     true
 }
 

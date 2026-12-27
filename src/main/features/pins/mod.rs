@@ -172,7 +172,9 @@ fn rollback_pin(state: &State, id: PinId) {
         roles::release(state, tab);
     }
     open::forget_unopened(state);
-    let _ = state.db.delete_pin(id);
+    if let Err(error) = state.db.delete_pin(id) {
+        eprintln!("Wren could not roll back a failed pin: {error}");
+    }
 }
 
 /// Makes an unopened pin of `place` on an address dropped on the sidebar,

@@ -134,6 +134,9 @@ pub(super) fn choose(
     };
     let reply = id.clone();
     items::menu::choose(state, mt, subject, &id, move |folder| {
+        if let Err(error) = &folder {
+            eprintln!("Wren did not do what was chosen from a menu: {error}");
+        }
         done(folder.map(|folder| MenuChoice {
             chosen: Some(reply),
             folder,

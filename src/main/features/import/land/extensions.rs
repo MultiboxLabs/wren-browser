@@ -15,7 +15,8 @@ use crate::app::State;
 
 /// How many retries an enabled extension gets to expose its action before Wren
 /// assumes it has none (for example, a theme or content-script-only extension)
-/// and moves on to the remaining pins.
+/// and moves on to the remaining pins. Proposed Wren Runtime API: expose
+/// `has_action: bool` on `WrenExtensionInfo` so Wren does not need to guess.
 const MAX_RETRIES: u8 = 5;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -30,8 +30,10 @@ use crate::features::windows::BrowserWindow;
 const COVERED: f64 = 0.65;
 const UNCOVERED: f64 = 0.45;
 
-/// How long an auto-PiP request has to take effect before it is assumed
-/// Chromium or the page refused it.
+/// How long an auto-PiP request has to take effect before Wren assumes
+/// Chromium or the page refused it. Proposed Wren Runtime API: report refusal
+/// directly via a callback or change record on `BrowserTab::request_auto_pip`
+/// so this timeout is not needed.
 const PENDING_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// The tabs out of sight that have a video, those whose video Wren put in

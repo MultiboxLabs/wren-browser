@@ -1,7 +1,7 @@
 // Landing what a source's reader read in Wren, on the main thread: into the
 // profile it goes to (profiles.rs), and as Wren's pins: bookmarks
 // (bookmarks.rs) and spaces (spaces.rs). History, cookies and extensions are
-// each one call of Wren's, which run.rs makes; the extensions' pins follow
+// each one call of Wren's, which run/ makes; the extensions' pins follow
 // (extensions.rs).
 
 pub mod bookmarks;
