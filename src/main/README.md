@@ -80,7 +80,7 @@ On a Mac, `bun run check` never compiles code that only Windows builds, and the 
 
 1. **A layer translates.** A handler in `ipc/` reads the call, finds the window and its Browser, calls one action of a part, and answers. A file in `menus/` lists a menu and hands what was chosen back to whoever asked for the menu. A layer holds no step that a part's action would also need. When a menu or a key needs what a page already does and has to copy it out of a handler, the handler holds a part's code. A handler may call Wren Runtime itself when that one call is the whole action, as `tabs.activate` calls `BrowserTab::activate`.
 2. **Chromium's own UI is a part too.** Where Wren's page draws something Chromium decides, such as the omnibox or the find bar, what Wren does about it is a part's, and `ipc/` only carries it. A Wren Runtime callback asks the part, never `ipc/`, so what it decides is where a menu or a key can reach it.
-3. **A layer's own files are few.** Beside the files that carry a part, `ipc/` has `mod.rs` and `told.rs`, and `menus/` has `mod.rs`. A file a layer needs beyond these is a sign that it holds a part's code.
+3. **A layer's own files are few.** Beside the files that carry a part, `ipc/` has `mod.rs`, `contract.rs`, `page.rs` and `told.rs`, and `menus/` has `mod.rs`. A file a layer needs beyond these is a sign that it holds a part's code.
 
 ## Rules for parts
 

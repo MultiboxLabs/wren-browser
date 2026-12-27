@@ -15,5 +15,5 @@ A layer. It is how the main process talks to Wren's own pages. [The main process
 ## Rules
 
 - **It carries, and decides nothing.** A handler reads the call, calls one action of a part, and answers. A function that sends turns what it is given into what the page reads. Anything more is code a menu, a key or Chromium can't reach.
-- **Each file pairs with one in `src/renderer/ipc/`.** They are one call, so change both in the same commit. A file is named as its pair is, in snake case, which is not always its part's name. `bun run check` fails on a file with no pair.
+- **Each file declares its calls and messages in one `contract!`,** and registers and sends them only through `contract.rs`. A name or a type written anywhere else can drift from the page's.
 - **Never count in a handler.** The action counts, so a menu that asks for the same thing is counted too.
