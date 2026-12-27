@@ -15,7 +15,8 @@ Pure persistence layer for state Wren stores on disk. See [src/main/README.md](.
 
 ## Invariants
 
-- **Migrations are append-only, and downgrades continue.** `migrations.rs::MIGRATIONS` tracks `PRAGMA user_version`; never edit a shipped migration. Stable and Beta share one data folder, so a higher `user_version` logs and continues, unless the database says it needs a step this build lacks (`migrations.rs::Schema::oldest`), when `open.rs` leaves it alone.
+- **Migrations are append-only, and downgrades continue.** `migrations.rs::MIGRATIONS` tracks `PRAGMA user_version`; never edit a shipped migration. Stable and Beta share one data folder, so an older build that opens a database with a higher `user_version` logs a warning and continues.
+- **Mark breaking migrations with `Schema::oldest`.** Keep migrations additive so older builds can still use the database. If a migration removes, renames or changes something older builds read or write, set `migrations.rs::Schema::oldest` to that migration's `user_version`. Older builds then refuse to open the database (`open.rs`) and prompt the user to update Wren instead of failing or corrupting the file.
 - **One process backs up and restores.** The app opens the database before Wren Runtime ends a second launch, so only the holder of `wren.lock` (`open.rs`) copies or replaces the file. A damaged file is moved to `wren-backups/`, never deleted.
 - **Row-count eviction and cascade indexes.** `rows.rs` evicts `tab_rows` by actual row count (not `max(rowid)`), and `pins_by_parent` / `pins_by_space` index `pins` foreign keys so cascading deletes stay fast.
 - **Main-thread only.** `Db` lives on `State` and is never shared across threads (`!Send` via `rusqlite::Connection`).
