@@ -644,7 +644,10 @@ fn handle_key_down(vk: u16) -> bool {
                 let ch = char::from(vk as u8);
                 select(next_matching_letter(&panel.entries, current, ch))
             }
-            _ => KeyAction::Unhandled,
+            // Swallow all other keys while a menu is open so editing keys and
+            // shortcuts (Backspace, Delete, Ctrl+V, Ctrl+W) do not leak to the
+            // page behind it.
+            _ => KeyAction::Handled,
         }
     });
 

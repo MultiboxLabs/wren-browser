@@ -3,6 +3,9 @@
 // nothing of its own: what it is doing is an `UpdaterState`, which the app
 // shows (updates.rs).
 
+use std::cell::Cell;
+use std::rc::{Rc, Weak};
+
 use serde::Serialize;
 use ts_rs::TS;
 use wren::MainThread;
@@ -96,5 +99,45 @@ impl Updater {
     /// the app's. Nothing if no update is ready.
     pub fn install_as_app_quits(&self, relaunch: bool) {
         self.0.install_as_app_quits(relaunch);
+    }
+}
+
+/// Coalesces state notifications onto a later turn of the main thread, so
+/// `changed` never runs inside an updater callback and bursts (such as
+/// download progress) notify once with the latest state.
+pub(super) struct Notifier {
+    mt: MainThread,
+    changed: Rc<dyn Fn(&UpdaterState)>,
+    pending: Rc<Cell<bool>>,
+}
+
+impl Notifier {
+    pub(super) fn new(mt: MainThread, changed: Box<dyn Fn(&UpdaterState)>) -> Self {
+        Self {
+            mt,
+            changed: Rc::from(changed),
+            pending: Rc::new(Cell::new(false)),
+        }
+    }
+
+    pub(super) fn schedule<T: 'static>(
+        &self,
+        owner: &Rc<T>,
+        current: impl Fn(&T) -> UpdaterState + 'static,
+    ) {
+        if self.pending.replace(true) {
+            return;
+        }
+        let owner = Rc::downgrade(owner);
+        let pending = self.pending.clone();
+        let changed = self.changed.clone();
+        self.mt.later(move |_| {
+            let Some(owner) = Weak::upgrade(&owner) else {
+                return;
+            };
+            pending.set(false);
+            let state = current(&owner);
+            changed(&state);
+        });
     }
 }

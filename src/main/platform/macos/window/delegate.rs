@@ -3,6 +3,7 @@
 // which only its delegate hears of.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol};
@@ -11,7 +12,7 @@ use objc2_app_kit::{NSWindow, NSWindowDelegate};
 
 pub(super) struct Delegated {
     should_close: Box<dyn Fn() -> bool>,
-    full_screen_failed: RefCell<Vec<Box<dyn Fn()>>>,
+    full_screen_failed: RefCell<Vec<Rc<dyn Fn()>>>,
 }
 
 define_class!(
@@ -57,11 +58,12 @@ impl WindowDelegate {
         self.ivars()
             .full_screen_failed
             .borrow_mut()
-            .push(Box::new(run));
+            .push(Rc::new(run));
     }
 
     fn full_screen_failed(&self) {
-        for run in self.ivars().full_screen_failed.borrow().iter() {
+        let callbacks = self.ivars().full_screen_failed.borrow().clone();
+        for run in callbacks {
             run();
         }
     }

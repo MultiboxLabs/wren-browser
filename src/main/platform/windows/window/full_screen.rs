@@ -9,12 +9,11 @@ use windows::Win32::Graphics::Dwm::{
     DWM_WINDOW_CORNER_PREFERENCE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DEFAULT,
     DWMWCP_DONOTROUND, DwmSetWindowAttribute,
 };
-use windows::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
-};
+use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use super::caption::arrange;
+use super::frame::monitor_info;
 use super::{PageWindow, is_zoomed, state};
 
 #[derive(Clone, Copy)]
@@ -75,12 +74,32 @@ impl PageWindow {
             return;
         }
         let hwnd = self.hwnd;
+        // Update `state.full_screen` before notifying watchers so
+        // `is_full_screen()` already reflects the target state inside
+        // `watch_full_screen` callbacks (matching macOS).
+        let restore = if full_screen {
+            let mut placement = WINDOWPLACEMENT {
+                length: size_of::<WINDOWPLACEMENT>() as u32,
+                ..Default::default()
+            };
+            let _ = unsafe { GetWindowPlacement(hwnd, &mut placement) };
+            let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) };
+            let ex_style = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) };
+            state.full_screen.set(Some(FullScreenRestore {
+                placement,
+                style,
+                ex_style,
+            }));
+            None
+        } else {
+            state.full_screen.take()
+        };
         let callbacks = state.on_full_screen.borrow().clone();
         for callback in callbacks {
             callback(full_screen);
         }
         unsafe {
-            if let Some(restore) = state.full_screen.take() {
+            if let Some(restore) = restore {
                 SetWindowLongW(hwnd, GWL_STYLE, restore.style);
                 SetWindowLongW(hwnd, GWL_EXSTYLE, restore.ex_style);
                 set_corner_preference(hwnd, DWMWCP_DEFAULT);
@@ -94,19 +113,7 @@ impl PageWindow {
                     0,
                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
                 );
-            } else {
-                let mut placement = WINDOWPLACEMENT {
-                    length: size_of::<WINDOWPLACEMENT>() as u32,
-                    ..Default::default()
-                };
-                let _ = GetWindowPlacement(hwnd, &mut placement);
-                let style = GetWindowLongW(hwnd, GWL_STYLE);
-                let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
-                state.full_screen.set(Some(FullScreenRestore {
-                    placement,
-                    style,
-                    ex_style,
-                }));
+            } else if let Some(saved) = state.full_screen.get() {
                 if is_zoomed(hwnd) {
                     SendMessageW(
                         hwnd,
@@ -118,12 +125,12 @@ impl PageWindow {
                 SetWindowLongW(
                     hwnd,
                     GWL_STYLE,
-                    style & !((WS_CAPTION | WS_THICKFRAME).0 as i32),
+                    saved.style & !((WS_CAPTION | WS_THICKFRAME).0 as i32),
                 );
                 SetWindowLongW(
                     hwnd,
                     GWL_EXSTYLE,
-                    ex_style
+                    saved.ex_style
                         & !((WS_EX_DLGMODALFRAME
                             | WS_EX_WINDOWEDGE
                             | WS_EX_CLIENTEDGE
@@ -131,15 +138,8 @@ impl PageWindow {
                             .0 as i32),
                 );
                 set_corner_preference(hwnd, DWMWCP_DONOTROUND);
-                let mut monitor = MONITORINFO {
-                    cbSize: size_of::<MONITORINFO>() as u32,
-                    ..Default::default()
-                };
-                let _ = GetMonitorInfoW(
-                    MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
-                    &mut monitor,
-                );
-                let display = monitor.rcMonitor;
+                let display =
+                    monitor_info(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)).rcMonitor;
                 let _ = SetWindowPos(
                     hwnd,
                     None,

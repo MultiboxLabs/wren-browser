@@ -257,10 +257,13 @@ pub enum Source {
     /// The renderer compiled into the executable, so it is covered by the
     /// app's code signature.
     Embedded,
-    /// Vite's dev server, at this address. Debug builds only: a release build
-    /// has no code to reach it.
+    /// Vite's dev server, at this address, with its fetcher pool. Debug builds
+    /// only: a release build has no code to reach it.
     #[cfg(debug_assertions)]
-    DevServer(String),
+    DevServer {
+        url: String,
+        server: Rc<dev_server::DevServer>,
+    },
 }
 
 impl Source {
@@ -269,7 +272,10 @@ impl Source {
     pub fn from_env() -> Source {
         #[cfg(debug_assertions)]
         if let Ok(url) = std::env::var("WREN_DEV_URL") {
-            return Source::DevServer(url.trim_end_matches('/').to_owned());
+            return Source::DevServer {
+                url: url.trim_end_matches('/').to_owned(),
+                server: Rc::new(dev_server::DevServer::start()),
+            };
         }
         Source::Embedded
     }
@@ -281,7 +287,7 @@ impl Source {
         match self {
             Source::Embedded => Vec::new(),
             #[cfg(debug_assertions)]
-            Source::DevServer(_) => vec![
+            Source::DevServer { .. } => vec![
                 "--disable-features=LocalNetworkAccessChecks".into(),
                 "--enable-logging=stderr".into(),
                 "--log-level=0".into(),
@@ -290,13 +296,12 @@ impl Source {
     }
 }
 
-/// The state for serving `wren://`: where files come from, the dev server
-/// fetcher pool in debug builds, and the cached icons and tab images.
+/// The state for serving `wren://`: where files come from, the precomputed
+/// Content-Security-Policy header, and the cached icons and tab images.
 #[derive(Clone)]
 pub struct Pages {
     source: Source,
-    #[cfg(debug_assertions)]
-    dev_server: Option<Rc<dev_server::DevServer>>,
+    policy: String,
     pub icons: icons::Icons,
     /// Pictures of the tabs' pages.
     pub previews: tab_images::TabImages,
@@ -306,15 +311,10 @@ pub struct Pages {
 
 impl Pages {
     pub fn new(source: Source) -> Pages {
-        #[cfg(debug_assertions)]
-        let dev_server = match &source {
-            Source::DevServer(_) => Some(Rc::new(dev_server::DevServer::start())),
-            Source::Embedded => None,
-        };
+        let policy = policy::of(&source);
         Pages {
             source,
-            #[cfg(debug_assertions)]
-            dev_server,
+            policy,
             icons: icons::Icons::default(),
             previews: tab_images::TabImages::previews(),
             artwork: tab_images::TabImages::artwork(),
@@ -359,38 +359,33 @@ impl Pages {
         };
         // The icons the app names to a page, and the images of the UI's tabs,
         // come from the app, whatever serves its files.
+        let asset = path.split('?').next().unwrap_or("");
         if page.icons
-            && let Some(name) = path.strip_prefix(icons::PATH)
+            && let Some(name) = asset.strip_prefix(icons::PATH)
         {
             let _ = request.respond(self.icons.serve(name));
             return;
         }
         if page.host == UI.host
-            && let Some(name) = path.strip_prefix(tab_images::PREVIEWS_PATH)
+            && let Some(name) = asset.strip_prefix(tab_images::PREVIEWS_PATH)
         {
             let _ = request.respond(self.previews.serve(name));
             return;
         }
         if page.host == UI.host
-            && let Some(name) = path.strip_prefix(tab_images::ARTWORK_PATH)
+            && let Some(name) = asset.strip_prefix(tab_images::ARTWORK_PATH)
         {
             let _ = request.respond(self.artwork.serve(name));
             return;
         }
         match &self.source {
             #[cfg(debug_assertions)]
-            Source::DevServer(server) => {
-                if let Some(dev_server) = &self.dev_server {
-                    dev_server.proxy(
-                        request,
-                        format!("{server}/{path}"),
-                        policy::of(&self.source),
-                    );
-                }
+            Source::DevServer { url, server } => {
+                server.proxy(request, format!("{url}/{path}"), self.policy.clone());
             }
             Source::Embedded => {
                 let mut response = embedded::file(path);
-                policy::apply(&mut response, &policy::of(&self.source));
+                policy::apply(&mut response, &self.policy);
                 let _ = request.respond(response);
             }
         }

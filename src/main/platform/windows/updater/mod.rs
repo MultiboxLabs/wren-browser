@@ -25,7 +25,7 @@ use wren::MainThread;
 
 use self::feed::Feed;
 use crate::app::main_thread::{MainHandle, MainOnce};
-use crate::platform::{UpdaterOptions, UpdaterState};
+use crate::platform::updater::{Notifier, UpdaterOptions, UpdaterState};
 
 pub use self::hooks::windows_installer_hooks;
 
@@ -93,9 +93,7 @@ struct Shared {
     /// an answer from the channel left is dropped.
     channel: Cell<u64>,
     phase: RefCell<Phase>,
-    changed: Box<dyn Fn(&UpdaterState)>,
-    /// A change is to be told.
-    telling: Cell<bool>,
+    notify: Notifier,
 }
 
 impl Shared {
@@ -104,19 +102,8 @@ impl Shared {
         if before == self.phase.borrow().shown() {
             return;
         }
-        // Told once the call the app is in is over, never inside it, and
-        // once for all that changed in between.
-        if !self.telling.replace(true) {
-            let shared = Rc::downgrade(self);
-            self.mt.later(move |_| {
-                let Some(shared) = Weak::upgrade(&shared) else {
-                    return;
-                };
-                shared.telling.set(false);
-                let state = shared.phase.borrow().shown();
-                (shared.changed)(&state);
-            });
-        }
+        self.notify
+            .schedule(self, |shared| shared.phase.borrow().shown());
     }
 
     /// Checks, unless a check or a download is under way, or an update waits.
@@ -247,8 +234,7 @@ impl Updater {
             manager: RefCell::new(manager),
             channel: Cell::new(0),
             phase: RefCell::new(phase),
-            changed,
-            telling: Cell::new(false),
+            notify: Notifier::new(mt, changed),
         });
         schedule(&shared, FIRST_CHECK);
         Some(Updater { shared })

@@ -13,12 +13,12 @@ use windows::Win32::UI::HiDpi::{
     AdjustWindowRectExForDpi, GetDpiForMonitor, GetDpiForSystem, GetDpiForWindow, MDT_EFFECTIVE_DPI,
 };
 use windows::Win32::UI::WindowsAndMessaging::*;
-use wren::{RequestedBounds, WindowState};
+use wren::RequestedBounds;
 
 use super::{PageWindow, State, client_rect, is_zoomed, scale_of, state, window_rect};
 use crate::platform::{PopupContent, SavedFrame, WindowSize};
 
-fn monitor_dpi(monitor: HMONITOR) -> u32 {
+pub(super) fn monitor_dpi(monitor: HMONITOR) -> u32 {
     let mut dpi_x = 0u32;
     let mut dpi_y = 0u32;
     if unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) }.is_ok()
@@ -29,7 +29,7 @@ fn monitor_dpi(monitor: HMONITOR) -> u32 {
     unsafe { GetDpiForSystem() }.max(96)
 }
 
-fn monitor_info(monitor: HMONITOR) -> MONITORINFO {
+pub(super) fn monitor_info(monitor: HMONITOR) -> MONITORINFO {
     let mut info = MONITORINFO {
         cbSize: size_of::<MONITORINFO>() as u32,
         ..Default::default()
@@ -38,7 +38,7 @@ fn monitor_info(monitor: HMONITOR) -> MONITORINFO {
     info
 }
 
-fn cursor_monitor() -> HMONITOR {
+pub(super) fn cursor_monitor() -> HMONITOR {
     let mut pt = POINT::default();
     let _ = unsafe { GetCursorPos(&mut pt) };
     unsafe { MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST) }
@@ -392,7 +392,7 @@ impl PageWindow {
 
     pub fn watch_resized(&self, resized: impl Fn() + 'static) {
         if let Some(state) = state(self.hwnd) {
-            *state.on_resized.borrow_mut() = Some(Rc::new(resized));
+            state.on_resized.borrow_mut().push(Rc::new(resized));
         }
     }
 
@@ -431,13 +431,6 @@ impl PageWindow {
             kept_inside(candidate, work, 0)
         };
         set_outer_rect(self.hwnd, rect);
-    }
-
-    pub fn restore_saved_frame(&self, saved: SavedFrame) {
-        self.restore_frame(saved.bounds);
-        if saved.maximized {
-            self.set_state(WindowState::Zoomed);
-        }
     }
 
     pub fn frame(&self) -> Option<SavedFrame> {

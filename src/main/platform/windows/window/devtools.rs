@@ -3,18 +3,16 @@
 
 use std::cell::Cell;
 use std::ffi::c_void;
+use std::rc::Rc;
 use std::sync::Once;
 
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
-};
-use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForSystem, MDT_EFFECTIVE_DPI};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, w};
 use wren::{Browser, NativeView};
 
 use super::focus::LastFocus;
+use super::frame::{cursor_monitor, monitor_dpi, monitor_info};
 use super::{children, client_rect, detach, executable_icon, fill, follow_size, instance};
 
 const DEVTOOLS_CLASS: PCWSTR = w!("WrenBrowserDevTools");
@@ -55,9 +53,20 @@ fn register_devtools_classes() {
     });
 }
 
-fn devtools_state(hwnd: HWND) -> Option<&'static DevToolsState> {
+// Clones the Rc stored in GWLP_USERDATA so DevToolsState stays alive across
+// message dispatch even if a handler synchronously destroys the HWND.
+fn devtools_state(hwnd: HWND) -> Option<Rc<DevToolsState>> {
+    if hwnd.is_invalid() || !unsafe { IsWindow(Some(hwnd)) }.as_bool() {
+        return None;
+    }
     let ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *const DevToolsState;
-    unsafe { ptr.as_ref() }
+    if ptr.is_null() {
+        return None;
+    }
+    unsafe {
+        Rc::increment_strong_count(ptr);
+        Some(Rc::from_raw(ptr))
+    }
 }
 
 unsafe extern "system" fn devtools_procedure(
@@ -103,11 +112,12 @@ unsafe extern "system" fn devtools_procedure(
         }
         WM_ERASEBKGND => return LRESULT(1),
         WM_NCDESTROY => {
-            unsafe {
-                SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
-                drop(Box::from_raw(
-                    state as *const DevToolsState as *mut DevToolsState,
-                ));
+            let ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *const DevToolsState;
+            if !ptr.is_null() {
+                unsafe {
+                    SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+                    drop(Rc::from_raw(ptr));
+                }
             }
             return unsafe { DefWindowProcW(hwnd, message, wparam, lparam) };
         }
@@ -143,20 +153,8 @@ pub struct DevToolsWindow {
 impl DevToolsWindow {
     pub fn new(browser: Browser) -> Self {
         register_devtools_classes();
-        let mut pt = POINT::default();
-        let _ = unsafe { GetCursorPos(&mut pt) };
-        let monitor = unsafe { MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST) };
-        let mut dpi_x = 0u32;
-        let mut dpi_y = 0u32;
-        let dpi = if unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) }
-            .is_ok()
-            && dpi_x > 0
-        {
-            dpi_x
-        } else {
-            unsafe { GetDpiForSystem() }.max(96)
-        };
-        let scale = f64::from(dpi) / 96.0;
+        let monitor = cursor_monitor();
+        let scale = f64::from(monitor_dpi(monitor)) / 96.0;
         let (width, height) = browser.requested_bounds().map_or(
             (
                 (800.0 * scale).round() as i32,
@@ -164,16 +162,11 @@ impl DevToolsWindow {
             ),
             |bounds| (bounds.width.round() as i32, bounds.height.round() as i32),
         );
-        let mut info = MONITORINFO {
-            cbSize: size_of::<MONITORINFO>() as u32,
-            ..Default::default()
-        };
-        let _ = unsafe { GetMonitorInfoW(monitor, &mut info) };
-        let work = info.rcWork;
+        let work = monitor_info(monitor).rcWork;
         let x = work.left + (work.right - work.left - width) / 2;
         let y = work.top + ((work.bottom - work.top - height) / 2).max(0);
 
-        let raw_state = Box::into_raw(Box::new(DevToolsState {
+        let raw_state = Rc::into_raw(Rc::new(DevToolsState {
             browser: browser.clone(),
             content: Cell::new(HWND::default()),
             focus: LastFocus::default(),

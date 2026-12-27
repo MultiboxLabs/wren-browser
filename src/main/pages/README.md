@@ -4,7 +4,7 @@ Scheme layer that serves `wren://` assets, icons, artwork and tab previews. See 
 
 ## Owns
 
-- `Page` definitions for every `wren://` entry point (`UI`, `SETTINGS`, `ONBOARDING`, `MIGRATE`) and serving them from embedded/bundled files or the Vite dev server (`dev_server.rs`).
+- `Page` definitions for every `wren://` entry point (`UI`, `ONBOARDING`, `SETTINGS`, `GAME`, `MIGRATE`, `DESIGN`) and serving them from embedded/bundled files or the Vite dev server (`dev_server.rs`).
 - Content-Security-Policy headers (`policy.rs`) restricting scripts to Wren's own assets.
 - In-memory image registries served by ID: favicons/thumbnails (`icons.rs`) and tab previews/media artwork (`tab_images.rs`).
 

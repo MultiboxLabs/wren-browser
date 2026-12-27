@@ -77,9 +77,9 @@ pub struct PageWindow {
     // A window holds its delegate weakly.
     delegate: Retained<WindowDelegate>,
     observers: RefCell<Vec<Observer>>,
-    // The app's monitor of the pointer, while the window watches it and is
-    // in use (pointer.rs).
-    pointer_monitor: Rc<RefCell<Option<Retained<AnyObject>>>>,
+    // The app's monitor of the pointer and its watcher, while the window
+    // watches it (pointer.rs).
+    pointer_watch: Rc<RefCell<pointer::PointerWatch>>,
     title_bar: Rc<TitleBar>,
     // The page's web view, held until the window has closed and left the
     // screen, as its closing animation shows the page (closing.rs).
@@ -220,7 +220,7 @@ impl PageWindow {
             backdrop,
             delegate,
             observers: RefCell::new(observers),
-            pointer_monitor: Rc::default(),
+            pointer_watch: Rc::default(),
             title_bar,
             page: RefCell::new(Some(web_view.clone())),
         }
@@ -490,7 +490,7 @@ impl Drop for PageWindow {
         for observer in self.observers.take() {
             unsafe { center.removeObserver(observer.as_ref()) };
         }
-        if let Some(monitor) = self.pointer_monitor.take() {
+        if let Some(monitor) = self.pointer_watch.borrow_mut().take_monitor() {
             pointer::remove_monitor(&monitor);
         }
         self.window.setDelegate(None);

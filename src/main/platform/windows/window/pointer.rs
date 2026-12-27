@@ -106,12 +106,6 @@ fn sync_timer(hwnd: HWND, state: &State) {
 }
 
 impl PageWindow {
-    pub fn pointer(&self) -> Option<(f64, f64)> {
-        let (x, y) = self.pointer_place()?;
-        let (w, h) = self.content_size();
-        ((0.0..=w).contains(&x) && (0.0..=h).contains(&y)).then_some((x, y))
-    }
-
     pub fn pointer_place(&self) -> Option<(f64, f64)> {
         let mut pt = cursor_pos()?;
         if !unsafe { ScreenToClient(self.hwnd, &mut pt) }.as_bool() {
@@ -150,6 +144,7 @@ impl PageWindow {
             return;
         };
         stop_timer(self.hwnd, &state);
+        let first = state.pointer_watch.borrow().is_none();
         *state.pointer_watch.borrow_mut() = Some(PointerWatch {
             moved: Rc::new(moved),
             last_cursor: cursor_pos(),
@@ -157,14 +152,16 @@ impl PageWindow {
             timer_active: false,
         });
         sync_timer(self.hwnd, &state);
-        let hwnd = self.hwnd;
-        state.on_active.borrow_mut().push((
-            mt,
-            Rc::new(move || {
-                if let Some(state) = super::state(hwnd) {
-                    sync_timer(hwnd, &state);
-                }
-            }),
-        ));
+        if first {
+            let hwnd = self.hwnd;
+            state.on_active.borrow_mut().push((
+                mt,
+                Rc::new(move || {
+                    if let Some(state) = super::state(hwnd) {
+                        sync_timer(hwnd, &state);
+                    }
+                }),
+            ));
+        }
     }
 }

@@ -2,7 +2,49 @@
 // (WM_NCCALCSIZE), sizing and its limits, activation, DPI changes, the
 // accent colour, painting the backdrop, and closing.
 
+use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
+use windows::Win32::UI::Shell::{
+    ABE_BOTTOM, ABE_LEFT, ABE_RIGHT, ABE_TOP, ABM_GETAUTOHIDEBAREX, APPBARDATA, SHAppBarMessage,
+};
+
 use super::*;
+
+// Leaves a thin edge on a maximised custom-frame window where an auto-hidden
+// taskbar sits so Windows still unhides the taskbar on pointer hover.
+const AUTO_HIDE_TASKBAR_INSET: i32 = 2;
+
+fn inset_auto_hide_taskbar(hwnd: HWND, rect: &mut RECT) {
+    let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+    let monitor_rect = frame::monitor_info(monitor).rcMonitor;
+    let has_auto_hide = |edge: u32| {
+        let mut data = APPBARDATA {
+            cbSize: size_of::<APPBARDATA>() as u32,
+            uEdge: edge,
+            rc: monitor_rect,
+            ..Default::default()
+        };
+        unsafe { SHAppBarMessage(ABM_GETAUTOHIDEBAREX, &mut data) != 0 }
+    };
+    if has_auto_hide(ABE_BOTTOM) {
+        rect.bottom -= AUTO_HIDE_TASKBAR_INSET;
+    }
+    if has_auto_hide(ABE_TOP) {
+        rect.top += AUTO_HIDE_TASKBAR_INSET;
+    }
+    if has_auto_hide(ABE_LEFT) {
+        rect.left += AUTO_HIDE_TASKBAR_INSET;
+    }
+    if has_auto_hide(ABE_RIGHT) {
+        rect.right -= AUTO_HIDE_TASKBAR_INSET;
+    }
+}
+
+fn notify_accent_colour(state: &State) {
+    let callbacks = state.on_accent_colour.borrow().clone();
+    for callback in callbacks {
+        callback();
+    }
+}
 
 fn is_immersive_color_set(lparam: LPARAM) -> bool {
     let ptr = lparam.0 as *const u16;
@@ -54,6 +96,7 @@ pub(super) unsafe extern "system" fn window_procedure(
                 rect.right -= bx;
                 rect.top += by;
                 rect.bottom -= by;
+                inset_auto_hide_taskbar(hwnd, rect);
             } else if matches!(state.size_kind, WindowSize::Fixed(_)) {
                 let bx = fixed_border_x(hwnd);
                 let by = fixed_border_y(hwnd);
@@ -99,10 +142,11 @@ pub(super) unsafe extern "system" fn window_procedure(
         WM_EXITSIZEMOVE => {
             if let Some((old_w, old_h)) = state.in_size_move.take() {
                 let rect = window_rect(hwnd);
-                if (rect.right - rect.left, rect.bottom - rect.top) != (old_w, old_h)
-                    && let Some(callback) = state.on_resized.borrow().clone()
-                {
-                    callback();
+                if (rect.right - rect.left, rect.bottom - rect.top) != (old_w, old_h) {
+                    let callbacks = state.on_resized.borrow().clone();
+                    for callback in callbacks {
+                        callback();
+                    }
                 }
             }
         }
@@ -140,14 +184,10 @@ pub(super) unsafe extern "system" fn window_procedure(
             return LRESULT(0);
         }
         WM_SETTINGCHANGE if is_immersive_color_set(lparam) => {
-            if let Some(callback) = state.on_accent_colour.borrow().clone() {
-                callback();
-            }
+            notify_accent_colour(&state);
         }
         WM_DWMCOLORIZATIONCOLORCHANGED => {
-            if let Some(callback) = state.on_accent_colour.borrow().clone() {
-                callback();
-            }
+            notify_accent_colour(&state);
         }
         WM_TIMER if wparam.0 == POINTER_TIMER_ID => {
             pointer::on_timer(hwnd, &state);

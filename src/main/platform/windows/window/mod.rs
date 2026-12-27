@@ -126,11 +126,10 @@ struct State {
     dark: Cell<bool>,
     backdrop: Cell<Backdrop>,
     dwm_backdrop: Cell<bool>,
-    active_paint: Cell<bool>,
     in_size_move: Cell<Option<(i32, i32)>>,
-    on_resized: RefCell<Option<UnitCallback>>,
+    on_resized: RefCell<Vec<UnitCallback>>,
     on_active: RefCell<Vec<ActiveListener>>,
-    on_accent_colour: RefCell<Option<UnitCallback>>,
+    on_accent_colour: RefCell<Vec<UnitCallback>>,
     on_full_screen: RefCell<Vec<BoolCallback>>,
     on_full_screen_finished: RefCell<Vec<BoolCallback>>,
     on_maximized: RefCell<Vec<BoolCallback>>,
@@ -395,11 +394,10 @@ impl PageWindow {
             dark: Cell::new(false),
             backdrop: Cell::new(Backdrop::Window),
             dwm_backdrop: Cell::new(false),
-            active_paint: Cell::new(true),
             in_size_move: Cell::new(None),
-            on_resized: RefCell::new(None),
+            on_resized: RefCell::new(Vec::new()),
             on_active: RefCell::new(Vec::new()),
-            on_accent_colour: RefCell::new(None),
+            on_accent_colour: RefCell::new(Vec::new()),
             on_full_screen: RefCell::new(Vec::new()),
             on_full_screen_finished: RefCell::new(Vec::new()),
             on_maximized: RefCell::new(Vec::new()),
@@ -628,7 +626,7 @@ impl PageWindow {
 
     pub fn watch_accent_colour(&self, changed: impl Fn() + 'static) {
         if let Some(state) = state(self.hwnd) {
-            *state.on_accent_colour.borrow_mut() = Some(Rc::new(changed));
+            state.on_accent_colour.borrow_mut().push(Rc::new(changed));
         }
     }
 
@@ -652,11 +650,8 @@ impl PageWindow {
         }
     }
 
-    pub fn set_active(&self, active: bool) {
-        if let Some(state) = state(self.hwnd) {
-            state.active_paint.set(active);
-        }
-    }
+    // macOS's alone: DWM tracks window activation itself (WM_NCACTIVATE).
+    pub fn set_active(&self, _active: bool) {}
 
     pub fn set_dark(&self, dark: bool) {
         let Some(state) = state(self.hwnd) else {

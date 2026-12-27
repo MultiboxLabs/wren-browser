@@ -41,11 +41,11 @@ pub struct GlobalShortcut {
 
 impl GlobalShortcut {
     pub fn new(
-        key: &str,
+        letter: char,
         modifiers: ShortcutModifiers,
         on_press: impl Fn() + 'static,
     ) -> Option<GlobalShortcut> {
-        let (letter, modifiers) = letter_and_modifiers(key, modifiers)?;
+        let modifiers = win32_modifiers(modifiers);
         let vk = virtual_key(letter);
         let hwnd = dispatcher_hwnd()?;
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
@@ -70,29 +70,20 @@ impl Drop for GlobalShortcut {
     }
 }
 
-// The letter of `key`, a to z, in lower case, and RegisterHotKey's modifiers
-// for it with `held`. An upper-case letter adds Shift, and on Windows both
-// PRIMARY and CONTROL map to MOD_CONTROL.
-fn letter_and_modifiers(key: &str, held: ShortcutModifiers) -> Option<(char, HOT_KEY_MODIFIERS)> {
-    let mut chars = key.chars();
-    let letter = chars.next().filter(char::is_ascii_alphabetic)?;
-    if chars.next().is_some() {
-        return None;
-    }
+// RegisterHotKey's modifiers for `held`. On Windows both PRIMARY and CONTROL
+// map to MOD_CONTROL.
+fn win32_modifiers(held: ShortcutModifiers) -> HOT_KEY_MODIFIERS {
     let mut modifiers = MOD_NOREPEAT;
     if held.contains(ShortcutModifiers::PRIMARY) || held.contains(ShortcutModifiers::CONTROL) {
         modifiers |= MOD_CONTROL;
     }
-    if held.contains(ShortcutModifiers::SHIFT) || letter.is_ascii_uppercase() {
+    if held.contains(ShortcutModifiers::SHIFT) {
         modifiers |= MOD_SHIFT;
     }
     if held.contains(ShortcutModifiers::ALT) {
         modifiers |= MOD_ALT;
     }
-    if modifiers == MOD_NOREPEAT {
-        return None;
-    }
-    Some((letter.to_ascii_lowercase(), modifiers))
+    modifiers
 }
 
 // The virtual key that types `letter` in the current keyboard layout, or
@@ -182,29 +173,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn maps_letter_and_modifiers() {
+    fn maps_modifiers() {
         assert_eq!(
-            letter_and_modifiers("n", ShortcutModifiers::ALT | ShortcutModifiers::SHIFT),
-            Some(('n', MOD_ALT | MOD_SHIFT | MOD_NOREPEAT))
+            win32_modifiers(ShortcutModifiers::ALT | ShortcutModifiers::SHIFT),
+            MOD_ALT | MOD_SHIFT | MOD_NOREPEAT
         );
         assert_eq!(
-            letter_and_modifiers("N", ShortcutModifiers::PRIMARY),
-            Some(('n', MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT))
+            win32_modifiers(ShortcutModifiers::PRIMARY | ShortcutModifiers::SHIFT),
+            MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT
         );
         assert_eq!(
-            letter_and_modifiers("k", ShortcutModifiers::CONTROL),
-            Some(('k', MOD_CONTROL | MOD_NOREPEAT))
+            win32_modifiers(ShortcutModifiers::CONTROL),
+            MOD_CONTROL | MOD_NOREPEAT
         );
-        assert_eq!(letter_and_modifiers("1", ShortcutModifiers::ALT), None);
-        assert_eq!(letter_and_modifiers("n", ShortcutModifiers::empty()), None);
-        assert_eq!(letter_and_modifiers("ab", ShortcutModifiers::ALT), None);
-        assert_eq!(letter_and_modifiers("", ShortcutModifiers::ALT), None);
     }
 
     #[test]
     fn registers_rejects_duplicate_and_unregisters_on_drop() {
         let mods = ShortcutModifiers::CONTROL | ShortcutModifiers::ALT | ShortcutModifiers::SHIFT;
-        let (letter, first) = ["q", "j", "z", "x"]
+        let (letter, first) = ['q', 'j', 'z', 'x']
             .into_iter()
             .find_map(|letter| GlobalShortcut::new(letter, mods, || {}).map(|hk| (letter, hk)))
             .expect("at least one rare chord is unclaimed on this machine");

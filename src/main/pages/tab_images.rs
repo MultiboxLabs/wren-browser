@@ -1,9 +1,9 @@
 // The images the UI page draws of its tabs, served to it on the app's scheme,
 // as icons.rs serves icons: a picture of each tab's page (tabs/previews.rs
-// takes them), and the artwork of what each plays (ipc/media.rs reads it). A
-// tab keeps its latest image of a kind, each under an ID of its own, so the
-// page never draws one it kept from before; the tab given one longest ago
-// loses it once as many tabs as the store has room for have one.
+// takes them), and the artwork of what each plays (features/tabs/media.rs
+// reads it). A tab keeps its latest image of a kind, each under an ID of its
+// own, so the page never draws one it kept from before; the tab given one
+// longest ago loses it once as many tabs as the store has room for have one.
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -112,6 +112,12 @@ impl TabImages {
         }
     }
 
+    /// Drops tab `tab`'s image, if one is kept (as when the tab closes).
+    #[cfg_attr(not(test), expect(dead_code, reason = "wired in Stage 4"))]
+    pub fn forget(&self, tab: i32) {
+        self.0.images.borrow_mut().retain(|image| image.tab != tab);
+    }
+
     /// The answer to a request for the image with ID `name`.
     pub fn serve(&self, name: &str) -> SchemeResponse {
         let data = self
@@ -151,5 +157,19 @@ mod tests {
         }
         assert_eq!(images.of(1), None);
         assert!(images.of(2).is_some() && images.of(3).is_some());
+    }
+
+    #[test]
+    fn forgetting_a_tab_drops_its_image() {
+        let images = TabImages::new("image/png", 2);
+        let id = images.keep(1, vec![1, 2]);
+        let other = images.keep(2, vec![3, 4]);
+        images.forget(1);
+        assert_eq!(images.of(1), None);
+        assert!(matches!(
+            images.serve(&id),
+            SchemeResponse::Failure(SchemeFailure::NotFound)
+        ));
+        assert_eq!(images.of(2), Some((other, true)));
     }
 }

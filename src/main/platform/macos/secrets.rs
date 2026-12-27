@@ -117,11 +117,17 @@ fn keychain_password(service: &str, account: &str) -> Result<Option<Vec<u8>>, St
     };
     match status {
         0 => {
-            let bytes = unsafe {
-                std::slice::from_raw_parts(password.cast::<u8>(), password_length as usize)
-            }
-            .to_vec();
-            unsafe { SecKeychainItemFreeContent(std::ptr::null(), password) };
+            // `slice::from_raw_parts` requires a non-null pointer even for length 0.
+            let bytes = if password.is_null() {
+                Vec::new()
+            } else {
+                let bytes = unsafe {
+                    std::slice::from_raw_parts(password.cast::<u8>(), password_length as usize)
+                }
+                .to_vec();
+                unsafe { SecKeychainItemFreeContent(std::ptr::null(), password) };
+                bytes
+            };
             Ok(Some(bytes))
         }
         ERR_SEC_ITEM_NOT_FOUND

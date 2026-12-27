@@ -22,7 +22,7 @@ pub fn of(source: &Source) -> String {
     let (scripts, connections) = match source {
         Source::Embedded => ("'self'".to_owned(), "'self'".to_owned()),
         #[cfg(debug_assertions)]
-        Source::DevServer(server) => {
+        Source::DevServer { url: server, .. } => {
             let socket = server.replacen("http", "ws", 1);
             (
                 "'self' 'unsafe-inline'".to_owned(),

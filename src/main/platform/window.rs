@@ -4,7 +4,9 @@
 // windows/'s.
 
 use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use wren::{Browser, MainThread, RequestedBounds, TabCrash, WebView, WindowState};
 
@@ -100,16 +102,45 @@ pub(super) struct WindowBounds {
     pub bottom: f64,
 }
 
-type Watch = Rc<RefCell<Option<Box<dyn Fn()>>>>;
+type WatchList = Rc<RefCell<Vec<Rc<dyn Fn()>>>>;
+
+/// Limits automatic reloads after a page crashes so a page that crashes on
+/// every load cannot spin in a tight reload loop.
+const CRASH_RELOAD_LIMIT: usize = 3;
+const CRASH_RELOAD_WINDOW: Duration = Duration::from_secs(30);
+
+#[derive(Default)]
+struct CrashReload {
+    recent: VecDeque<Instant>,
+}
+
+impl CrashReload {
+    /// Records a crash at `now` and returns whether the page should be
+    /// reloaded automatically.
+    fn should_reload(&mut self, now: Instant) -> bool {
+        while self
+            .recent
+            .front()
+            .is_some_and(|&at| now.saturating_duration_since(at) >= CRASH_RELOAD_WINDOW)
+        {
+            self.recent.pop_front();
+        }
+        if self.recent.len() >= CRASH_RELOAD_LIMIT {
+            return false;
+        }
+        self.recent.push_back(now);
+        true
+    }
+}
 
 /// A window showing one page. Dropping it closes it (`close`).
 pub struct PageWindow {
     pub web_view: Rc<WebView>,
     native: current::window::PageWindow,
     // What `watch_crash` was given.
-    crash_watch: Watch,
+    crash_watch: WatchList,
     // What `watch_page_gone` was given.
-    gone_watch: Watch,
+    gone_watch: WatchList,
 }
 
 impl PageWindow {
@@ -139,23 +170,30 @@ impl PageWindow {
         let reloaded = Rc::downgrade(&web_view);
         let crashed = Cell::new(false);
         let loading = Cell::new(false);
-        let crash_watch: Watch = Rc::default();
-        let gone_watch: Watch = Rc::default();
+        let crash_reload = RefCell::new(CrashReload::default());
+        let crash_watch: WatchList = Rc::default();
+        let gone_watch: WatchList = Rc::default();
         let (on_crash, on_gone) = (crash_watch.clone(), gone_watch.clone());
         web_view.set_changed(Some(Box::new(move |state| {
             let now_crashed = state.crash != TabCrash::None;
             let crash_started = !crashed.replace(now_crashed) && now_crashed;
             let load_started = !loading.replace(state.loading) && state.loading;
             if crash_started && let Some(web_view) = reloaded.upgrade() {
-                let _ = web_view.reload();
-                if let Some(watch) = &*on_crash.borrow() {
+                if crash_reload.borrow_mut().should_reload(Instant::now()) {
+                    let _ = web_view.reload();
+                } else {
+                    eprintln!("Wren stopped reloading a page after repeated crashes.");
+                }
+                let watchers = on_crash.borrow().clone();
+                for watch in watchers {
                     watch();
                 }
             }
-            if (crash_started || load_started)
-                && let Some(watch) = &*on_gone.borrow()
-            {
-                watch();
+            if crash_started || load_started {
+                let watchers = on_gone.borrow().clone();
+                for watch in watchers {
+                    watch();
+                }
             }
             if state.load_error != 0 || state.crash != TabCrash::None {
                 show();
@@ -252,7 +290,10 @@ impl PageWindow {
     /// Puts the window back at `saved`, restoring its normal bounds and
     /// maximised state if it was kept maximised.
     pub fn restore_saved_frame(&self, saved: SavedFrame) {
-        self.native.restore_saved_frame(saved);
+        self.restore_frame(saved.bounds);
+        if saved.maximized {
+            self.set_state(WindowState::Zoomed);
+        }
     }
 
     /// How large the window's content area is, in logical points/DIPs, as the
@@ -296,7 +337,9 @@ impl PageWindow {
     /// Where the pointer is over the page, in points from its top left;
     /// None while it is outside the window.
     pub fn pointer(&self) -> Option<(f64, f64)> {
-        self.native.pointer()
+        let (x, y) = self.pointer_place()?;
+        let (w, h) = self.content_size();
+        ((0.0..=w).contains(&x) && (0.0..=h).contains(&y)).then_some((x, y))
     }
 
     /// Where the pointer is, as `pointer` says, but beyond the page too: a
@@ -337,16 +380,16 @@ impl PageWindow {
         self.native.watch_accent_colour(changed);
     }
 
-    /// Calls `crashed` each time the page crashes, as it is reloaded.
+    /// Calls `crashed` each time the page crashes.
     pub fn watch_crash(&self, crashed: impl Fn() + 'static) {
-        *self.crash_watch.borrow_mut() = Some(Box::new(crashed));
+        self.crash_watch.borrow_mut().push(Rc::new(crashed));
     }
 
     /// Calls `gone` each time the page goes, with whatever it held: as it
     /// crashes, and as another load starts, such as a reload from DevTools
     /// or the dev server.
     pub fn watch_page_gone(&self, gone: impl Fn() + 'static) {
-        *self.gone_watch.borrow_mut() = Some(Box::new(gone));
+        self.gone_watch.borrow_mut().push(Rc::new(gone));
     }
 
     /// Brings the window to the front, and the app with it, as Chrome does
@@ -542,5 +585,17 @@ mod tests {
         let right_half = bounds(400.0, 50.0, 900.0, 850.0);
         assert_eq!(share_covered(WINDOW, &[left_half, left_quarter]), 0.5);
         assert_eq!(share_covered(WINDOW, &[left_half, right_half]), 1.0);
+    }
+
+    #[test]
+    fn rapid_crash_reloads_are_capped_and_recover_after_window() {
+        let mut limiter = CrashReload::default();
+        let start = Instant::now();
+        for i in 0..CRASH_RELOAD_LIMIT {
+            assert!(limiter.should_reload(start + Duration::from_secs(i as u64)));
+        }
+        assert!(!limiter.should_reload(start + Duration::from_secs(CRASH_RELOAD_LIMIT as u64)));
+        // Once the first crash ages past the window, automatic reload resumes.
+        assert!(limiter.should_reload(start + CRASH_RELOAD_WINDOW));
     }
 }

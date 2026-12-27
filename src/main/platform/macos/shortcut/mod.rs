@@ -113,11 +113,11 @@ struct HotKey {
 
 impl GlobalShortcut {
     pub fn new(
-        key: &str,
+        letter: char,
         modifiers: ShortcutModifiers,
         on_press: impl Fn() + 'static,
     ) -> Option<GlobalShortcut> {
-        let (letter, modifiers) = letter_and_modifiers(key, modifiers)?;
+        let modifiers = carbon_modifiers(modifiers);
         let id = EventHotKeyId {
             signature: SIGNATURE,
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
@@ -188,16 +188,9 @@ impl HotKey {
     }
 }
 
-// The letter of `key`, a to z, in lower case, and Carbon's modifiers for it
-// with `held`. An upper-case letter is the letter with Shift, as in the
-// shortcut list.
-fn letter_and_modifiers(key: &str, held: ShortcutModifiers) -> Option<(char, u32)> {
-    let mut chars = key.chars();
-    let letter = chars.next().filter(char::is_ascii_alphabetic)?;
-    if chars.next().is_some() {
-        return None;
-    }
-    let mut modifiers = [
+// Carbon's modifiers for `held`, as `RegisterEventHotKey` takes them.
+fn carbon_modifiers(held: ShortcutModifiers) -> u32 {
+    [
         (ShortcutModifiers::PRIMARY, COMMAND),
         (ShortcutModifiers::SHIFT, SHIFT),
         (ShortcutModifiers::ALT, OPTION),
@@ -205,11 +198,7 @@ fn letter_and_modifiers(key: &str, held: ShortcutModifiers) -> Option<(char, u32
     ]
     .into_iter()
     .filter(|(modifier, _)| held.contains(*modifier))
-    .fold(0, |flags, (_, flag)| flags | flag);
-    if letter.is_ascii_uppercase() {
-        modifiers |= SHIFT;
-    }
-    Some((letter.to_ascii_lowercase(), modifiers))
+    .fold(0, |flags, (_, flag)| flags | flag)
 }
 
 // Installs `pressed_event` on the app's events for `pressed`'s hot key.

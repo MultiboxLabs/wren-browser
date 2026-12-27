@@ -4,6 +4,7 @@
 // window in use has a part in the pointer, so the monitor is there only
 // while it is, and a window not in use costs nothing as the pointer moves.
 
+use std::cell::RefCell;
 use std::ptr::NonNull;
 use std::rc::Rc;
 
@@ -17,13 +18,36 @@ use wren::MainThread;
 
 use super::{PageWindow, is_active};
 
-impl PageWindow {
-    pub fn pointer(&self) -> Option<(f64, f64)> {
-        let (x, y) = self.pointer_place()?;
-        let size = self.window.contentView()?.bounds().size;
-        ((0.0..=size.width).contains(&x) && (0.0..=size.height).contains(&y)).then_some((x, y))
-    }
+#[derive(Default)]
+pub(super) struct PointerWatch {
+    monitor: Option<Retained<AnyObject>>,
+    moved: Option<Rc<dyn Fn()>>,
+}
 
+impl PointerWatch {
+    pub(super) fn take_monitor(&mut self) -> Option<Retained<AnyObject>> {
+        self.monitor.take()
+    }
+}
+
+fn sync(window: &Retained<NSWindow>, watch: &RefCell<PointerWatch>) {
+    let active = is_active(window);
+    let moved = {
+        let mut current = watch.borrow_mut();
+        let Some(moved) = current.moved.clone() else {
+            return;
+        };
+        if active && current.monitor.is_none() {
+            current.monitor = add_monitor(moved.clone());
+        } else if !active && let Some(stopped) = current.monitor.take() {
+            remove_monitor(&stopped);
+        }
+        moved
+    };
+    moved();
+}
+
+impl PageWindow {
     pub fn pointer_place(&self) -> Option<(f64, f64)> {
         let content = self.window.contentView()?;
         let at =
@@ -52,24 +76,24 @@ impl PageWindow {
 
     // The monitor comes and goes with the window's use, and `moved` runs
     // as it does: the pointer became the window's, or stopped being so,
-    // without moving.
+    // without moving. Calling again replaces the callback without leaking
+    // focus observers.
     pub fn watch_pointer(&self, mt: MainThread, moved: impl Fn() + 'static) {
         self.window.setAcceptsMouseMovedEvents(true);
-        let moved: Rc<dyn Fn()> = Rc::new(moved);
-        let (window, monitor) = (self.window.clone(), self.pointer_monitor.clone());
-        let follow = move || {
-            let active = is_active(&window);
-            let mut current = monitor.borrow_mut();
-            if active && current.is_none() {
-                *current = add_monitor(moved.clone());
-            } else if !active && let Some(stopped) = current.take() {
+        let first = {
+            let mut current = self.pointer_watch.borrow_mut();
+            if let Some(stopped) = current.monitor.take() {
                 remove_monitor(&stopped);
             }
-            drop(current);
-            moved();
+            let first = current.moved.is_none();
+            current.moved = Some(Rc::new(moved));
+            first
         };
-        follow();
-        self.after_focus_moves(mt, follow);
+        sync(&self.window, &self.pointer_watch);
+        if first {
+            let (window, watch) = (self.window.clone(), self.pointer_watch.clone());
+            self.after_focus_moves(mt, move || sync(&window, &watch));
+        }
     }
 }
 

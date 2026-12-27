@@ -7,7 +7,7 @@ use objc2_app_kit::{NSEvent, NSScreen, NSWindowDidEndLiveResizeNotification};
 use objc2_foundation::{
     NSIntersectionRect, NSIntersectsRect, NSPoint, NSPointInRect, NSRect, NSSize,
 };
-use wren::{RequestedBounds, WindowState};
+use wren::RequestedBounds;
 
 use super::{PageWindow, observe};
 use crate::platform::{PopupContent, SavedFrame};
@@ -151,13 +151,6 @@ impl PageWindow {
             .window
             .constrainFrameRect_toScreen(frame, screen.as_deref());
         self.window.setFrame_display(frame, false);
-    }
-
-    pub fn restore_saved_frame(&self, saved: SavedFrame) {
-        self.restore_frame(saved.bounds);
-        if saved.maximized {
-            self.set_state(WindowState::Zoomed);
-        }
     }
 
     pub fn frame(&self) -> Option<SavedFrame> {

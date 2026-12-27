@@ -15,7 +15,7 @@ mod delegate;
 mod driver;
 
 use std::cell::{Cell, RefCell};
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
 use block2::RcBlock;
 use objc2::rc::{Allocated, Retained};
@@ -26,7 +26,7 @@ use wren::MainThread;
 
 use self::delegate::Delegate;
 use self::driver::Driver;
-use crate::platform::updater::{UpdaterOptions, UpdaterState};
+use crate::platform::updater::{Notifier, UpdaterOptions, UpdaterState};
 
 // SPUUserUpdateChoice.
 const INSTALL: isize = 1;
@@ -43,7 +43,6 @@ type Reply = RcBlock<dyn Fn(isize)>;
 
 /// What the driver and the delegate share with `Updater`.
 struct Shared {
-    mt: MainThread,
     options: Cell<UpdaterOptions>,
     state: RefCell<UpdaterState>,
     /// The version of the update found.
@@ -56,9 +55,7 @@ struct Shared {
     /// The download's size, if known, and how much has come.
     expected: Cell<u64>,
     received: Cell<u64>,
-    changed: Box<dyn Fn(&UpdaterState)>,
-    /// A change is to be told.
-    telling: Cell<bool>,
+    notify: Notifier,
 }
 
 impl Shared {
@@ -67,20 +64,8 @@ impl Shared {
             return;
         }
         *self.state.borrow_mut() = state;
-        // Told once the call Sparkle is in is over, never inside it, and
-        // once for all that changed in between, as a download does with
-        // every piece that comes.
-        if !self.telling.replace(true) {
-            let shared = Rc::downgrade(self);
-            self.mt.later(move |_| {
-                let Some(shared) = Weak::upgrade(&shared) else {
-                    return;
-                };
-                shared.telling.set(false);
-                let state = shared.state.borrow().clone();
-                (shared.changed)(&state);
-            });
-        }
+        self.notify
+            .schedule(self, |shared| shared.state.borrow().clone());
     }
 
     /// An update is waiting for an answer: no check finds another meanwhile.
@@ -128,7 +113,6 @@ impl Updater {
         let class = load_sparkle(&bundle)?;
 
         let shared = Rc::new(Shared {
-            mt,
             options: Cell::new(options),
             state: RefCell::new(UpdaterState::Idle),
             version: RefCell::default(),
@@ -136,8 +120,7 @@ impl Updater {
             ready: RefCell::default(),
             expected: Cell::new(0),
             received: Cell::new(0),
-            changed,
-            telling: Cell::new(false),
+            notify: Notifier::new(mt, changed),
         });
         let driver = Driver::new(mtm, shared.clone());
         let delegate = Delegate::new(mtm, shared.clone());

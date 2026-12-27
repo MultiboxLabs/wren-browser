@@ -24,7 +24,7 @@ struct Fetch {
 }
 
 /// The pool of fetcher threads talking to Vite's dev server.
-pub(super) struct DevServer {
+pub struct DevServer {
     fetches: Sender<Fetch>,
 }
 
