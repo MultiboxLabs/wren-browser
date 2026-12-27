@@ -74,13 +74,25 @@ pub fn resolve(changes: &ShortcutChanges, platform: Platform) -> Vec<Row> {
     rows
 }
 
-/// The row in `rows` whose command has `keys` on `platform`, if one does.
+/// The row in `rows` whose command holds `keys` on `platform`, if one does,
+/// including an active `also` fallback key while its command keeps its default.
 pub fn holder<'a>(rows: &'a [Row], keys: &Keys, platform: Platform) -> Option<&'a Row> {
-    rows.iter().find(|row| {
-        row.keys
-            .as_ref()
-            .is_some_and(|its| keys::same(its, keys, platform))
-    })
+    rows.iter()
+        .find(|row| {
+            row.keys
+                .as_ref()
+                .is_some_and(|its| keys::same(its, keys, platform))
+        })
+        .or_else(|| {
+            rows.iter().find(|row| {
+                row.has_default_keys()
+                    && row
+                        .command
+                        .also
+                        .as_ref()
+                        .is_some_and(|also| keys::same(also, keys, platform))
+            })
+        })
 }
 
 // Whether a command may have `keys` on `platform` while the others have what
@@ -257,9 +269,12 @@ mod tests {
 
     #[test]
     fn a_key_wren_always_gets_has_no_preference() {
+        use super::super::commands::SwitcherStep;
+        use crate::features::commands::FixedCommand;
+
         for platform in Platform::ALL {
             let mut changes = ShortcutChanges::new();
-            for id in ["new-mini-wren", "tab-switcher-forward"] {
+            for id in [FixedCommand::NewMiniWren.id(), SwitcherStep::Forward.id()] {
                 changes.insert(
                     id.into(),
                     ShortcutChange {
@@ -274,6 +289,63 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn holder_reports_active_also_fallback_keys_only_while_at_default() {
+        for platform in Platform::ALL {
+            let defaults = defaults(platform);
+            assert_eq!(
+                holder(&defaults, &Keys::new("=").primary(), platform).map(|r| r.command.id),
+                Some("zoom-in"),
+                "{platform:?}"
+            );
+
+            // Rebinding Zoom In releases its `also` fallback key (`Primary+=`).
+            let mut changes = ShortcutChanges::new();
+            changes.insert("zoom-in".into(), change(ChosenKeys::None));
+            let rows = resolve(&changes, platform);
+            assert_eq!(
+                holder(&rows, &Keys::new("=").primary(), platform).map(|r| r.command.id),
+                None,
+                "{platform:?}"
+            );
+        }
+
+        // Windows F12 fallback for Developer Tools.
+        let win_defaults = defaults(Platform::Windows);
+        assert_eq!(
+            holder(&win_defaults, &Keys::new("F12"), Platform::Windows).map(|r| r.command.id),
+            Some("developer-tools")
+        );
+        let mut win_changes = ShortcutChanges::new();
+        win_changes.insert("developer-tools".into(), change(ChosenKeys::None));
+        let win_rows = resolve(&win_changes, Platform::Windows);
+        assert_eq!(
+            holder(&win_rows, &Keys::new("F12"), Platform::Windows).map(|r| r.command.id),
+            None
+        );
+
+        // macOS Cmd+Opt+= and Cmd+Opt+_ fallbacks for Widen / Narrow Page.
+        let mac_defaults = defaults(Platform::Mac);
+        assert_eq!(
+            holder(
+                &mac_defaults,
+                &Keys::new("=").alt().primary(),
+                Platform::Mac
+            )
+            .map(|r| r.command.id),
+            Some("widen-page")
+        );
+        assert_eq!(
+            holder(
+                &mac_defaults,
+                &Keys::new("_").alt().primary(),
+                Platform::Mac
+            )
+            .map(|r| r.command.id),
+            Some("narrow-page")
+        );
     }
 
     #[test]

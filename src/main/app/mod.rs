@@ -1,10 +1,9 @@
 // The core: the app's state (`State`) and startup, here; Wren Runtime's
-// callbacks (callbacks.rs); the main menu's commands (commands.rs); which
-// release channel this build is (channel.rs); carrying main-thread values
-// across worker threads (main_thread.rs); and the UI's text
-// (strings.rs, generated from src/strings/ by scripts/generate/strings.ts). A
-// callback or a command finds the part an event is for and calls it. What
-// happens then is the part's to decide.
+// callbacks (callbacks.rs); which release channel this build is (channel.rs);
+// carrying main-thread values across worker threads (main_thread.rs); and the
+// UI's text (strings.rs, generated from src/strings/ by
+// scripts/generate/strings.ts). A callback finds the part an event is for and
+// calls it. What happens then is the part's to decide.
 
 mod callbacks;
 pub mod channel;
@@ -41,7 +40,6 @@ use crate::features::tab_switcher::TabSwitcher;
 use crate::features::tabs::{self, Tabs};
 use crate::features::updates::{self, Updates};
 use crate::features::windows::{self, Windows};
-use crate::menus;
 use crate::pages::{Pages, Source};
 use crate::platform::PageWindow;
 use crate::testing::Perf;
@@ -187,7 +185,7 @@ impl State {
                 }
                 // A kept window on a profile deleted since goes.
                 windows::leave_gone_profiles(&state, mt);
-                menus::update_main_menu(&state, mt);
+                commands::update_main_menu(&state, mt);
                 windows::restore_sessions(&state, mt, profile);
                 windows::restore_finished(&state, mt);
                 // Replay any Jump List / Dock menu commands received during cold start.

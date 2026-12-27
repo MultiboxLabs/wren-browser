@@ -39,7 +39,7 @@ pub struct Wren {
 
 impl App for Wren {
     fn ready(&self, mt: MainThread) {
-        menus::update_main_menu(&self.state, mt);
+        commands::update_main_menu(&self.state, mt);
         settings::check_default_browser(&self.state, mt);
         components::ready(&self.state, mt);
         ipc::handle_migrate(mt, &self.state);
@@ -165,7 +165,7 @@ impl App for Wren {
                 ChangeKind::ModalDialog | ChangeKind::Active | ChangeKind::Tabs | ChangeKind::Tab
             )
         }) {
-            menus::update_front_menu(state, mt);
+            commands::update_front_menu(state, mt);
         }
     }
 

@@ -24,14 +24,11 @@ use wren::{
 pub use commands::{Fixed, SwitcherStep};
 pub use rows::Row;
 
-use commands::Command;
-
 use crate::app::State;
 use crate::db::{ChosenKeys, Keys, Preference, ShortcutChanges, SpaceId};
-use crate::features::commands::FixedCommand;
+use crate::features::commands::{self as app_commands, FixedCommand};
 use crate::features::windows::mini_wren;
 use crate::ipc;
-use crate::menus;
 
 /// Which platform's modifiers, reserved keys and default shortcuts apply.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -107,10 +104,21 @@ pub fn rows(state: &State) -> Vec<Row> {
 
 /// The key command `id` has now, if it has one.
 pub fn keys_of(state: &State, id: &str) -> Option<Keys> {
-    rows(state)
-        .into_iter()
+    keys_in(&rows(state), id)
+}
+
+fn keys_in(rows: &[Row], id: &str) -> Option<Keys> {
+    rows.iter()
         .find(|row| row.command.id == id)
-        .and_then(|row| row.keys)
+        .and_then(|row| row.keys.clone())
+}
+
+fn keys_changed(before: Option<&Keys>, after: Option<&Keys>, platform: Platform) -> bool {
+    match (before, after) {
+        (Some(before), Some(after)) => !keys::same(before, after, platform),
+        (None, None) => false,
+        _ => true,
+    }
 }
 
 /// Gives command `id` `keys`, or no key, unless another command has them or
@@ -140,7 +148,7 @@ pub fn record(
         Some(keys) => Some(ChosenKeys::Keys(keys)),
         None => Some(ChosenKeys::None),
     };
-    save(state, mt, command, changes)?;
+    save(state, mt, changes)?;
     Ok(Recorded::Set)
 }
 
@@ -190,15 +198,15 @@ pub fn prefer(
     let mut changes = state.db.shortcut_changes()?;
     changes.entry(id.to_owned()).or_default().preference =
         (preference != command.prefers).then_some(preference);
-    save(state, mt, command, changes)
+    save(state, mt, changes)
 }
 
 /// Takes command `id` back to its default key and preference.
 pub fn restore_default(state: &Rc<State>, mt: MainThread, id: &str) -> Result<(), String> {
-    let command = commands::command(id, Platform::CURRENT).ok_or("No command has this ID.")?;
+    let _ = commands::command(id, Platform::CURRENT).ok_or("No command has this ID.")?;
     let mut changes = state.db.shortcut_changes()?;
     changes.remove(id);
-    save(state, mt, command, changes)
+    save(state, mt, changes)
 }
 
 /// Starts or stops recording a key in the Settings window. While it
@@ -236,6 +244,16 @@ pub fn set_list(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(Spa
     };
     state.shortcuts.tab_only.replace(list.tab_only);
     state.shortcuts.active.replace(list.entries);
+}
+
+/// Clears Wren Runtime's shortcut list (used while onboarding is open so
+/// browser shortcuts are not registered before setup finishes).
+pub fn clear_list(state: &State, mt: MainThread) {
+    if let Err(error) = mt.set_shortcuts(&[]) {
+        eprintln!("Wren could not clear shortcuts: {error:?}");
+    }
+    state.shortcuts.tab_only.borrow_mut().clear();
+    state.shortcuts.active.borrow_mut().clear();
 }
 
 /// The tab switcher's step the key of `event` asks for, if it is one of its
@@ -285,22 +303,21 @@ pub fn passes_on(state: &State, event: &ShortcutEvent) -> bool {
 }
 
 // Keeps `changes`, leaving out a command with none left, and does what
-// follows from a change to `command`: the main menu sets the list again,
-// New Mini Wren's key in other apps follows its command, and every window
-// hears of it.
-fn save(
-    state: &Rc<State>,
-    mt: MainThread,
-    command: &Command,
-    mut changes: ShortcutChanges,
-) -> Result<(), String> {
+// follows: the main menu sets the list again, New Mini Wren's global hotkey
+// refreshes whenever its resolved key changed (even indirectly when another
+// command frees or claims it), and every window hears of it.
+fn save(state: &Rc<State>, mt: MainThread, mut changes: ShortcutChanges) -> Result<(), String> {
+    let platform = Platform::CURRENT;
+    let before = keys_of(state, FixedCommand::NewMiniWren.id());
     changes.retain(|_, change| change.keys.is_some() || change.preference.is_some());
     state.db.set_shortcut_changes(&changes)?;
-    menus::update_main_menu(state, mt);
-    if command.id == FixedCommand::NewMiniWren.id() && !state.shortcuts.recording.get() {
+    app_commands::update_main_menu(state, mt);
+    let updated = rows::resolve(&changes, platform);
+    let after = keys_in(&updated, FixedCommand::NewMiniWren.id());
+    if !state.shortcuts.recording.get() && keys_changed(before.as_ref(), after.as_ref(), platform) {
         mini_wren::take_key(state, mt);
     }
-    ipc::broadcast_shortcuts(state, rows(state));
+    ipc::broadcast_shortcuts(state, updated);
     Ok(())
 }
 
@@ -326,9 +343,14 @@ mod tests {
                 owner(Keys::new("f").primary()),
                 Owner::Command { id: "find" }
             ));
-            // Primary++ is Zoom In's, recorded as the key a US layout types it with.
+            // Primary++ is Zoom In's, recorded as the key a US layout types it with,
+            // and Primary+= is its active `also` fallback.
             assert!(matches!(
                 owner(Keys::new("=").shift().primary()),
+                Owner::Command { id: "zoom-in" }
+            ));
+            assert!(matches!(
+                owner(Keys::new("=").primary()),
                 Owner::Command { id: "zoom-in" }
             ));
             assert!(matches!(owner(Keys::new("c").primary()), Owner::Wren));
@@ -346,6 +368,15 @@ mod tests {
             mac(Keys::new("1").control()),
             Owner::Command { id: "space-1" }
         ));
+        assert!(matches!(
+            mac(Keys::new("=").alt().primary()),
+            Owner::Command { id: "widen-page" }
+        ));
+        assert!(matches!(
+            mac(Keys::new("_").alt().primary()),
+            Owner::Command { id: "narrow-page" }
+        ));
+        assert!(matches!(mac(Keys::new("F11")), Owner::Nobody));
 
         // Windows-specific ownership and modifier canonicalization.
         let win = |keys: Keys| owner_with(&changes, &keys, Platform::Windows);
@@ -367,8 +398,15 @@ mod tests {
             win(Keys::new("1").alt()),
             Owner::Command { id: "space-1" }
         ));
+        assert!(matches!(
+            win(Keys::new("F12")),
+            Owner::Command {
+                id: "developer-tools"
+            }
+        ));
         assert!(matches!(win(Keys::new("y").primary()), Owner::Wren));
         assert!(matches!(win(Keys::new("F4").alt()), Owner::Wren));
+        assert!(matches!(win(Keys::new("F11")), Owner::Wren));
         assert!(matches!(win(Keys::new("1").primary()), Owner::Wren));
         assert!(matches!(win(Keys::new("1").control()), Owner::Wren));
     }
@@ -399,6 +437,53 @@ mod tests {
                 },
             );
             assert!(refused(&changes, "print", Keys::new("f").primary()).is_none());
+        }
+    }
+
+    #[test]
+    fn new_mini_wren_key_change_is_detected_when_another_command_changes() {
+        for platform in Platform::ALL {
+            let mini_default = commands::command(FixedCommand::NewMiniWren.id(), platform)
+                .unwrap()
+                .keys
+                .clone();
+            // Suppose New Mini Wren had a custom key that collided with a newer
+            // default, and another command (`print`) took New Mini Wren's default
+            // key on disk, leaving New Mini Wren with no key.
+            let mut before_changes = ShortcutChanges::new();
+            before_changes.insert(
+                FixedCommand::NewMiniWren.id().into(),
+                ShortcutChange {
+                    keys: Some(ChosenKeys::Keys(Keys::new("f").primary())),
+                    preference: None,
+                },
+            );
+            before_changes.insert(
+                "print".into(),
+                ShortcutChange {
+                    keys: Some(ChosenKeys::Keys(mini_default.clone())),
+                    preference: None,
+                },
+            );
+            let before_rows = rows::resolve(&before_changes, platform);
+            let before = keys_in(&before_rows, FixedCommand::NewMiniWren.id());
+            assert_eq!(before, None, "{platform:?}");
+
+            // Restoring `print` to default frees New Mini Wren's default key
+            // even though `new-mini-wren` itself was not the edited command.
+            let mut after_changes = before_changes.clone();
+            after_changes.remove("print");
+            let after_rows = rows::resolve(&after_changes, platform);
+            let after = keys_in(&after_rows, FixedCommand::NewMiniWren.id());
+            assert_eq!(after.as_ref(), Some(&mini_default), "{platform:?}");
+            assert!(
+                keys_changed(before.as_ref(), after.as_ref(), platform),
+                "{platform:?}"
+            );
+            assert!(
+                !keys_changed(after.as_ref(), after.as_ref(), platform),
+                "{platform:?}"
+            );
         }
     }
 }

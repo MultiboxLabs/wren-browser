@@ -1,10 +1,10 @@
-// The main menu: the system's items, Chromium's commands, and the app's own,
-// which reach `commands::menu_command` by their IDs (commands/id.rs). It is
-// set again as what it lists changes, with its keys (shortcuts/list.rs), and
-// its items for the window in front are greyed out as `commands::Front` says.
+// The main menu: pure `Vec<MenuItem>` construction and native menu
+// application (`mt.set_main_menu` / `mt.update_main_menu_item`). Front-window
+// orchestration and shortcut registration live in `features/commands/`.
 // Its files:
 //
-// - mod.rs: the menu, and setting it;
+// - mod.rs: building the main, onboarding and front-update descriptors, and
+//   applying them;
 // - submenus.rs: the menus in it, from the app's menu (macOS's, named for
 //   the app) to Help;
 // - popup.rs: the main menu as a popup, where there is no menu bar.
@@ -17,49 +17,15 @@ use wren::{
     MenuRole, QuitWarningState,
 };
 
-use super::set_icon_menu;
-use crate::app::{State, strings};
+use crate::app::strings;
 use crate::db::SpaceId;
 use crate::features::commands::{self, FixedCommand, Front};
-use crate::features::onboarding;
-use crate::features::quit_warning;
-use crate::features::settings;
-use crate::features::shortcuts;
-use crate::features::spaces;
 use crate::platform;
 pub use popup::show_popup;
 use submenus::{
     app_menu, development_menu, edit_menu, file_menu, help_menu, history_menu, spaces_menu,
     tab_menu, view_menu, window_menu,
 };
-
-/// Sets the main menu again, for its Spaces menu to list the spaces as
-/// they are now; or onboarding's, while it is open. The app icon's menu
-/// follows onboarding too.
-pub fn update_main_menu(state: &State, mt: MainThread) {
-    let onboarding = onboarding::is_open(state);
-    set_icon_menu(mt, onboarding);
-    if onboarding {
-        return set_onboarding_menu(state, mt, settings::default_browser(state));
-    }
-    let front = commands::refresh_front(state);
-    let updates = state.updates.available();
-    let default = settings::default_browser(state);
-    set_main_menu(state, mt, &spaces::ordered(state), front, updates, default);
-}
-
-/// Greys out the main menu's items the window in front does not allow,
-/// and brings them back once one that does is in front, or it does
-/// again: switching spaces, which a window on a profile never does, and
-/// the items for its tabs and spaces, which a dialog over it blocks.
-pub fn update_front_menu(state: &State, mt: MainThread) {
-    if onboarding::is_open(state) {
-        return;
-    }
-    if let Some(front) = commands::update_front(state) {
-        enable_front(mt, &spaces::ordered(state), front);
-    }
-}
 
 // Greys out the items `front` does not allow.
 fn allow(items: &mut [MenuItem], front: Front) {
@@ -85,60 +51,41 @@ fn take_front_items(items: Vec<MenuItem>, taken: &mut Vec<MenuItem>) {
     }
 }
 
-// Applies the main menu on platforms with a native menu bar, and always
-// registers the shortcuts derived from it.
-fn apply_main_menu(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(SpaceId, String)]) {
+/// Installs `menu` as the native menu bar on platforms that have one.
+pub fn apply(mt: MainThread, menu: &[MenuItem]) {
     if platform::HAS_MAIN_MENU
         && let Err(error) = mt.set_main_menu(menu)
     {
         eprintln!("Wren took no main menu: {error:?}");
     }
-    shortcuts::set_list(state, mt, menu, spaces);
 }
 
-// Sets the main menu, whose Spaces menu lists `spaces`, each by its ID and
-// name, in the Library's order, with what `front` allows, Check for
-// Updates… if `updates`, and Set as Default Browser as `default` has it.
-// Set again as the spaces change, as Warn Before Quitting does, and once
-// the updater starts.
-fn set_main_menu(
-    state: &State,
-    mt: MainThread,
-    spaces: &[(SpaceId, String)],
-    front: Front,
-    updates: bool,
-    default: Option<DefaultBrowserState>,
-) {
-    let warning = quit_warning::setting(mt);
-    let menu = main_menu(spaces, front, updates, default, warning);
-    apply_main_menu(state, mt, &menu, spaces);
-}
-
-// Greys out the items the window in front does not allow, or brings them
-// back, in place, as it changes.
-fn enable_front(mt: MainThread, spaces: &[(SpaceId, String)], front: Front) {
+/// Updates every front-window menu item in place on platforms with a native
+/// menu bar.
+pub fn update_front(mt: MainThread, spaces: &[(SpaceId, String)], front: Front) {
     if !platform::HAS_MAIN_MENU {
         return;
     }
-    let mut items = Vec::new();
-    take_front_items(main_menu(spaces, front, true, None, None), &mut items);
-    for item in items {
+    for item in front_items(spaces, front) {
         if let Err(error) = mt.update_main_menu_item(&item) {
             eprintln!("Wren could not change a menu item: {error:?}");
         }
     }
 }
 
-// Sets the main menu onboarding has (onboarding.rs): the app's, editing
-// and the window's, and nothing of the browser's, which is not the user's
-// until they are through it.
-fn set_onboarding_menu(state: &State, mt: MainThread, default: Option<DefaultBrowserState>) {
-    let warning = quit_warning::setting(mt);
-    let menu = onboarding_menu(default, warning);
-    apply_main_menu(state, mt, &menu, &[]);
+// Builds only the front-acting descriptors from the browser submenus, without
+// touching the app menu's `updates`/`default`/`warning` items.
+fn front_items(spaces: &[(SpaceId, String)], front: Front) -> Vec<MenuItem> {
+    let mut submenus = browser_submenus(spaces, front);
+    allow(&mut submenus, front);
+    let mut items = Vec::new();
+    take_front_items(submenus, &mut items);
+    items
 }
 
-fn onboarding_menu(
+/// Builds onboarding's reduced main menu: the app's, editing and window menus,
+/// with no browser commands.
+pub fn onboarding_menu(
     default: Option<DefaultBrowserState>,
     warning: Option<QuitWarningState>,
 ) -> Vec<MenuItem> {
@@ -156,17 +103,10 @@ fn onboarding_menu(
     menu
 }
 
-// `updates`: the app has an updater (updates.rs); without one, Check for
-// Updates… is greyed out.
-fn main_menu(
-    spaces: &[(SpaceId, String)],
-    front: Front,
-    updates: bool,
-    default: Option<DefaultBrowserState>,
-    warning: Option<QuitWarningState>,
-) -> Vec<MenuItem> {
-    let mut menu = vec![
-        app_menu(updates, true, default, warning),
+// The submenus that hold browser commands (File through Window). None of them
+// depends on `updates`, `default` or `warning`.
+fn browser_submenus(spaces: &[(SpaceId, String)], front: Front) -> Vec<MenuItem> {
+    vec![
         file_menu(),
         edit_menu(
             // The active tab's address, with a toast saying so.
@@ -198,8 +138,22 @@ fn main_menu(
             MenuItem::chromium(Command::PasswordManager),
             MenuItem::chromium(Command::TaskManager),
         ]),
-        help_menu(),
-    ];
+    ]
+}
+
+/// Builds the full main menu: `spaces` in the Spaces menu, items enabled as
+/// `front` allows, Check for Updates… enabled if `updates`, Set as Default
+/// Browser per `default`, and Warn Before Quitting per `warning`.
+pub fn main_menu(
+    spaces: &[(SpaceId, String)],
+    front: Front,
+    updates: bool,
+    default: Option<DefaultBrowserState>,
+    warning: Option<QuitWarningState>,
+) -> Vec<MenuItem> {
+    let mut menu = vec![app_menu(updates, true, default, warning)];
+    menu.extend(browser_submenus(spaces, front));
+    menu.push(help_menu());
     if cfg!(debug_assertions) {
         menu.push(development_menu());
     }
@@ -330,5 +284,25 @@ mod tests {
             ),
             None
         );
+    }
+
+    #[test]
+    fn front_items_match_all_front_acting_items_of_main_menu() {
+        let spaces = [(1, "Work".to_owned()), (2, "Personal".to_owned())];
+        for front in [
+            base_front(),
+            Front {
+                blocked: true,
+                switching: false,
+                mini_wren: true,
+                peek: true,
+                back: true,
+                layout: Layout::of(LayoutMode::Stack),
+            },
+        ] {
+            let mut from_full = Vec::new();
+            take_front_items(main_menu(&spaces, front, false, None, None), &mut from_full);
+            assert_eq!(front_items(&spaces, front), from_full);
+        }
     }
 }

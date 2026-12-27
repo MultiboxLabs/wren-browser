@@ -11,6 +11,7 @@ use wren::{Browser, BrowserTab, MainThread};
 use crate::app::State;
 use crate::db::SpaceId;
 use crate::features::analytics::Event;
+use crate::features::commands;
 use crate::features::omnibox;
 use crate::features::spaces;
 use crate::features::tabs;
@@ -44,6 +45,9 @@ pub fn show_space(state: &State, id: WindowId, space: SpaceId) -> Result<(), Str
         None => ipc::send_no_browser(&window),
     }
     windows::update_title(state, &window);
+    if let Some(mt) = MainThread::get() {
+        commands::update_front_menu(state, mt);
+    }
     Ok(())
 }
 
@@ -59,6 +63,9 @@ pub fn new_space(state: &State, id: WindowId) -> Result<(), String> {
     windows::save(state, &window);
     ipc::send_no_browser(&window);
     windows::update_title(state, &window);
+    if let Some(mt) = MainThread::get() {
+        commands::update_front_menu(state, mt);
+    }
     Ok(())
 }
 

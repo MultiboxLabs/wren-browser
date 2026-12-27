@@ -5,8 +5,7 @@
 // popover's (site.rs) and a download's (download.rs). Each lists its menu,
 // which `platform::show_context_menu` shows, with the style and icons below.
 // What is chosen is done by the part the menu is about, by the page that asked
-// where it has the UI for it, or by app/ for the main menu and a page's
-// context menu.
+// where it has the UI for it, or by features/commands/ for the main menu.
 
 pub mod download;
 mod icon;
@@ -23,10 +22,11 @@ use crate::features::commands::FixedCommand;
 use crate::features::shortcuts;
 use crate::platform::{MenuIcon, MenuLook, MenuStyle};
 
+pub use crate::features::commands::{update_front_menu, update_main_menu};
 pub use download::download_menu_items;
 pub use icon::set_icon_menu;
 pub use item::item_menu;
-pub use main_menu::*;
+pub use main_menu::set_default_browser_item;
 pub use site::{permission_menu_items, site_menu_items};
 pub use space::{SpaceMenuChoice, space_menu_choice, space_menu_items};
 
@@ -80,4 +80,16 @@ fn enabled(mut item: MenuItem, on: bool) -> MenuItem {
         *enabled = on;
     }
     item
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn download_remove_does_not_collide_with_sidebar_item_remove_icon() {
+        assert_ne!(download::REMOVE, item::REMOVE);
+        assert_eq!(icon(download::REMOVE), Some(MenuIcon::Delete));
+        assert_eq!(icon(item::REMOVE), None);
+    }
 }

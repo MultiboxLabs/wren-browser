@@ -178,12 +178,12 @@ pub fn favorite_item(number: usize) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::collections::HashSet;
 
     use super::*;
 
-    const ALL_FIXED: [FixedCommand; 36] = [
+    pub(crate) const ALL_FIXED: [FixedCommand; 36] = [
         FixedCommand::NewWindow,
         FixedCommand::NewIncognitoWindow,
         FixedCommand::NewMiniWren,

@@ -14,7 +14,9 @@ use crate::features::windows::{self, Kind, Layout};
 pub struct Front {
     /// Whether the front tabbed window can switch spaces (false for a profile window).
     pub switching: bool,
-    /// Whether one of Chromium's modal dialogs blocks the front tabbed window.
+    /// Whether a Chromium modal dialog or Wren dialog scrim blocks the active
+    /// browser window (false when Settings, DevTools or no browser window is
+    /// key).
     pub blocked: bool,
     /// Whether the active window is a Mini Wren with a page that can open as a tab.
     pub mini_wren: bool,
@@ -41,89 +43,72 @@ impl Default for Front {
 
 /// Computes what the front window currently allows.
 pub fn compute(state: &State) -> Front {
-    let window = state.windows.last_used(Kind::Tabbed);
+    let tabbed = state.windows.last_used(Kind::Tabbed);
+    let key = state.windows.active(Kind::Any);
     Front {
-        switching: !window
+        switching: !tabbed
             .as_ref()
             .is_some_and(|window| window.is_profile_window()),
-        blocked: window.is_some_and(|window| window.is_blocked()),
-        mini_wren: state
-            .windows
-            .active(Kind::Any)
+        // Computed from the key browser window so a modal dialog in a
+        // background browser window never disables ⌘W in Settings/DevTools or
+        // blocks an active Mini Wren.
+        blocked: key.as_ref().is_some_and(|window| window.has_dialog()),
+        mini_wren: key
+            .as_ref()
             .is_some_and(|window| window.is_mini_wren() && !window.is_on_new_tab_page()),
-        peek: state
-            .windows
-            .active(Kind::Tabbed)
+        peek: key
+            .as_ref()
+            .filter(|window| !window.is_mini_wren())
             .and_then(|window| window.browser())
             .and_then(|browser| peeks::active(state, &browser))
             .is_some(),
         // Only the active window (including Mini Wren), never a window behind
         // Settings or another non-browser window.
-        back: state.windows.active(Kind::Any).is_some_and(|window| {
+        back: key.as_ref().is_some_and(|window| {
             window
                 .browser()
                 .and_then(|browser| browser.active_tab())
-                .is_some_and(|tab| tabs::back::can_go_back(&window, tab))
+                .is_some_and(|tab| tabs::back::can_go_back(window, tab))
         }),
         layout: windows::layout(state),
     }
 }
 
-/// Whether `command` depends on `Front` state for its enabled flag.
-pub fn acts_on_front(command: &AppCommand) -> bool {
-    match command {
-        AppCommand::Space(_) => true,
-        AppCommand::Favorite(_) => false,
-        AppCommand::Fixed(fixed) => matches!(
-            fixed,
-            FixedCommand::NewTab
-                | FixedCommand::OpenCommandBar
-                | FixedCommand::CloseTab
-                | FixedCommand::CloseWindow
-                | FixedCommand::DuplicateTab
-                | FixedCommand::MoveTabUp
-                | FixedCommand::MoveTabDown
-                | FixedCommand::SelectNextTab
-                | FixedCommand::SelectPreviousTab
-                | FixedCommand::MoveTabLeft
-                | FixedCommand::MoveTabRight
-                | FixedCommand::MoveTabToRowAbove
-                | FixedCommand::MoveTabToRowBelow
-                | FixedCommand::WidenPage
-                | FixedCommand::NarrowPage
-                | FixedCommand::ToggleSidebar
-                | FixedCommand::ToggleAddressBar
-                | FixedCommand::ShowDownloads
-                | FixedCommand::OpenAsTab
-                | FixedCommand::ClosePeek
-                | FixedCommand::Back
-        ),
+// Single source of truth for commands whose enabled state depends on `Front`.
+// `Window` gates on front/key window state; `Layout` gates on Layout Mode (and
+// modal blocking where applicable) and is also checked during menu dispatch.
+enum Gate {
+    Window(fn(Front) -> bool),
+    Layout(fn(Front) -> bool),
+}
+
+impl Gate {
+    fn allows(self, front: Front) -> bool {
+        match self {
+            Gate::Window(predicate) | Gate::Layout(predicate) => predicate(front),
+        }
     }
 }
 
-/// Whether menu item `id` depends on `Front` state.
-pub fn acts_on_front_id(id: &str) -> bool {
-    AppCommand::from_id(id).is_some_and(|command| acts_on_front(&command))
-}
-
-/// Whether `command` is enabled under `front`.
-pub fn is_allowed(command: &AppCommand, front: Front) -> bool {
+fn gate(command: &AppCommand) -> Option<Gate> {
     match command {
-        AppCommand::Space(_) => !front.blocked && front.switching,
-        AppCommand::Favorite(_) => true,
+        AppCommand::Space(_) => Some(Gate::Window(|front| !front.blocked && front.switching)),
+        AppCommand::Favorite(_) => None,
         AppCommand::Fixed(fixed) => match fixed {
-            FixedCommand::OpenAsTab => front.mini_wren || front.peek,
-            FixedCommand::ClosePeek => front.peek && !front.blocked,
-            FixedCommand::Back => front.back && !front.blocked,
+            FixedCommand::OpenAsTab => Some(Gate::Window(|front| front.mini_wren || front.peek)),
+            FixedCommand::ClosePeek => Some(Gate::Window(|front| front.peek && !front.blocked)),
+            FixedCommand::Back => Some(Gate::Window(|front| front.back && !front.blocked)),
             FixedCommand::MoveTabLeft
             | FixedCommand::MoveTabRight
             | FixedCommand::MoveTabToRowAbove
             | FixedCommand::MoveTabToRowBelow
             | FixedCommand::WidenPage
-            | FixedCommand::NarrowPage => front.layout.rows && !front.blocked,
+            | FixedCommand::NarrowPage => {
+                Some(Gate::Layout(|front| front.layout.rows && !front.blocked))
+            }
             FixedCommand::ToggleSidebar
             | FixedCommand::ToggleAddressBar
-            | FixedCommand::ShowDownloads => front.layout.sidebar,
+            | FixedCommand::ShowDownloads => Some(Gate::Layout(|front| front.layout.sidebar)),
             FixedCommand::NewTab
             | FixedCommand::OpenCommandBar
             | FixedCommand::CloseTab
@@ -132,7 +117,7 @@ pub fn is_allowed(command: &AppCommand, front: Front) -> bool {
             | FixedCommand::MoveTabUp
             | FixedCommand::MoveTabDown
             | FixedCommand::SelectNextTab
-            | FixedCommand::SelectPreviousTab => !front.blocked,
+            | FixedCommand::SelectPreviousTab => Some(Gate::Window(|front| !front.blocked)),
             FixedCommand::NewWindow
             | FixedCommand::NewIncognitoWindow
             | FixedCommand::NewMiniWren
@@ -147,9 +132,29 @@ pub fn is_allowed(command: &AppCommand, front: Front) -> bool {
             | FixedCommand::ToggleQuitWarning
             | FixedCommand::CheckForUpdates
             | FixedCommand::ResetOnboarding
-            | FixedCommand::OpenPeekTab => true,
+            | FixedCommand::OpenPeekTab => None,
         },
     }
+}
+
+/// Whether `command` depends on `Front` state for its enabled flag.
+pub fn acts_on_front(command: &AppCommand) -> bool {
+    gate(command).is_some()
+}
+
+/// Whether menu item `id` depends on `Front` state.
+pub fn acts_on_front_id(id: &str) -> bool {
+    AppCommand::from_id(id).is_some_and(|command| acts_on_front(&command))
+}
+
+/// Whether `command` is gated on the active Layout Mode.
+pub fn is_layout_gated(command: &AppCommand) -> bool {
+    matches!(gate(command), Some(Gate::Layout(_)))
+}
+
+/// Whether `command` is enabled under `front`.
+pub fn is_allowed(command: &AppCommand, front: Front) -> bool {
+    gate(command).is_none_or(|gate| gate.allows(front))
 }
 
 /// Whether menu item or shortcut `id` is enabled under `front`.
@@ -275,5 +280,65 @@ pub(crate) mod tests {
             );
         }
         assert!(is_id_allowed(FixedCommand::NewWindow.id(), blocked));
+    }
+
+    #[test]
+    fn acts_on_front_and_is_allowed_stay_in_sync_for_every_command() {
+        let mut fronts = Vec::new();
+        for switching in [false, true] {
+            for blocked in [false, true] {
+                for mini_wren in [false, true] {
+                    for peek in [false, true] {
+                        for back in [false, true] {
+                            for mode in [LayoutMode::Vertical, LayoutMode::Stack] {
+                                fronts.push(Front {
+                                    switching,
+                                    blocked,
+                                    mini_wren,
+                                    peek,
+                                    back,
+                                    layout: Layout::of(mode),
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let commands = super::super::id::tests::ALL_FIXED
+            .into_iter()
+            .map(AppCommand::Fixed)
+            .chain([AppCommand::Space(1), AppCommand::Favorite(1)]);
+        for command in commands {
+            let can_be_disabled = fronts.iter().any(|front| !is_allowed(&command, *front));
+            let can_be_enabled = fronts.iter().any(|front| is_allowed(&command, *front));
+            assert!(
+                can_be_enabled,
+                "{command:?} should be enabled in some Front"
+            );
+            assert_eq!(
+                acts_on_front(&command),
+                can_be_disabled,
+                "{command:?}: acts_on_front disagrees with is_allowed"
+            );
+        }
+    }
+
+    #[test]
+    fn layout_gated_commands_match_stack_and_sidebar_commands() {
+        for cmd in NEED_ROWS.into_iter().chain(NEED_SIDEBAR) {
+            assert!(
+                is_layout_gated(&AppCommand::Fixed(cmd)),
+                "{cmd:?} should be layout-gated"
+            );
+        }
+        for cmd in BLOCKED {
+            assert!(
+                !is_layout_gated(&AppCommand::Fixed(cmd)),
+                "{cmd:?} should not be layout-gated"
+            );
+        }
+        assert!(!is_layout_gated(&AppCommand::Space(1)));
+        assert!(!is_layout_gated(&AppCommand::Favorite(1)));
     }
 }

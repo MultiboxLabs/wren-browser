@@ -8,6 +8,7 @@ use wren::{Browser, MainThread, Profile, ProfileKind};
 
 use crate::app::State;
 use crate::db::SpaceId;
+use crate::features::commands;
 use crate::features::spaces;
 use crate::features::tabs::placeholder;
 use crate::features::windows::{self, BrowserWindow, Kind, OpenStart, Place, WindowId};
@@ -205,6 +206,9 @@ fn host(state: &State, window: &BrowserWindow, place: Place, browser: &Browser) 
     if window.is_front(browser) {
         ipc::send_browser(state, window, browser);
         windows::update_title(state, window);
+        if let Some(mt) = MainThread::get() {
+            commands::update_front_menu(state, mt);
+        }
     } else {
         ipc::send_tabs(state, window, browser);
     }

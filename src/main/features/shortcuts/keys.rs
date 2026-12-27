@@ -187,8 +187,9 @@ const WINDOWS_RESERVED: &[Keys] = &[
     Keys::new("v").primary(),
     Keys::new("v").shift().primary(),
     Keys::new("a").primary(),
-    // Close window.
+    // Close window, Enter Full Screen.
     Keys::new("F4").alt(),
+    Keys::new("F11"),
 ];
 
 /// Whether Wren keeps `keys` for itself on `platform`, so no command may
@@ -313,10 +314,11 @@ mod tests {
         assert!(is_reserved(&Keys::new("4").primary(), Platform::Mac));
         assert!(!is_reserved(&Keys::new("y").primary(), Platform::Mac));
         assert!(!is_reserved(&Keys::new("F4").alt(), Platform::Mac));
+        assert!(!is_reserved(&Keys::new("F11"), Platform::Mac));
         assert!(!is_reserved(&Keys::new("0").primary(), Platform::Mac));
 
-        // Windows keeps editing keys (including Ctrl+Y), Alt+F4 and favourites,
-        // without reserving Ctrl+Q, Ctrl+H, Ctrl+M or Ctrl+F.
+        // Windows keeps editing keys (including Ctrl+Y), Alt+F4, F11 and
+        // favourites, without reserving Ctrl+Q, Ctrl+H, Ctrl+M or Ctrl+F.
         assert!(is_reserved(&Keys::new("z").primary(), Platform::Windows));
         assert!(is_reserved(
             &Keys::new("z").shift().primary(),
@@ -332,6 +334,7 @@ mod tests {
         ));
         assert!(is_reserved(&Keys::new("a").primary(), Platform::Windows));
         assert!(is_reserved(&Keys::new("F4").alt(), Platform::Windows));
+        assert!(is_reserved(&Keys::new("F11"), Platform::Windows));
         assert!(is_reserved(&Keys::new("4").primary(), Platform::Windows));
         assert!(!is_reserved(&Keys::new("q").primary(), Platform::Windows));
         assert!(!is_reserved(&Keys::new("h").primary(), Platform::Windows));

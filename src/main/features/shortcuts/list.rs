@@ -3,7 +3,7 @@
 // It holds each command's key (rows.rs), Primary+1 to Primary+9 for the
 // favourites, and Chrome's keys for the other Chromium commands the menu shows. An item
 // shows the key of its action's first entry. A key runs its entry, which
-// `App::shortcut` hears (app/commands.rs), and a click on the item still
+// `App::shortcut` hears (features/commands/), and a click on the item still
 // reaches `App::menu_command`.
 
 use wren::{
@@ -162,7 +162,7 @@ pub fn build(
 // none for a space that isn't there.
 fn listed_action(action: Action, spaces: &[(SpaceId, String)]) -> Option<ShortcutAction> {
     Some(match action {
-        Action::Item(id) => ShortcutAction::App(id.into()),
+        Action::Item(command) => ShortcutAction::App(command.id().into()),
         Action::Chromium(command) => ShortcutAction::Chromium(command),
         Action::TabSwitcher(step) => ShortcutAction::App(step.id().into()),
         Action::Space(place) => ShortcutAction::App(commands::space_item(spaces.get(place - 1)?.0)),
@@ -240,7 +240,10 @@ mod tests {
         for platform in Platform::ALL {
             let list = build(&rows::defaults(platform), &[], &spaces(), vec![], platform);
             for entry in list.entries.iter().filter(|entry| match &entry.action {
-                ShortcutAction::App(id) => id.starts_with(commands::FAVORITE_PREFIX),
+                ShortcutAction::App(id) => {
+                    id.starts_with(commands::FAVORITE_PREFIX)
+                        || id == FixedCommand::ToggleFullScreen.id()
+                }
                 ShortcutAction::Chromium(_) => false,
             }) {
                 let keys = Keys {
@@ -381,7 +384,8 @@ mod tests {
                 && entry.action == ShortcutAction::Chromium(ChromiumCommand::DeveloperTools)
         }));
 
-        // If another command takes F12, Developer Tools does not emit a duplicate.
+        // While Developer Tools keeps its default, another command asking for
+        // F12 is refused and Developer Tools keeps F12 without duplicates.
         let mut changes = ShortcutChanges::new();
         changes.insert(
             "reload".into(),
@@ -400,5 +404,22 @@ mod tests {
                 .count(),
             1
         );
+
+        // Once Developer Tools gives up its default, another command may take F12.
+        changes.insert(
+            "developer-tools".into(),
+            ShortcutChange {
+                keys: Some(ChosenKeys::None),
+                preference: None,
+            },
+        );
+        let rows = rows::resolve(&changes, Platform::Windows);
+        let list = build(&rows, &[], &[], vec![], Platform::Windows);
+        assert_no_key_twice_at_one_moment(&list, Platform::Windows);
+        assert!(list.entries.iter().any(|entry| {
+            entry.key == "F12"
+                && entry.modifiers.is_empty()
+                && entry.action == ShortcutAction::Chromium(ChromiumCommand::Reload)
+        }));
     }
 }

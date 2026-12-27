@@ -24,14 +24,16 @@ use crate::features::pins;
 use crate::features::quit_warning;
 use crate::features::settings;
 use crate::features::shortcuts;
+use crate::features::spaces;
 use crate::features::tab_switcher;
 use crate::features::tabs;
 use crate::features::tabs::rows::{self, Toward};
 use crate::features::updates;
-use crate::features::windows::{self, Kind};
+use crate::features::windows::{self, BrowserWindow, Kind};
 use crate::ipc::{self, CanvasStep};
+use crate::menus;
 use crate::pages;
-use crate::platform::{PageWindow, close_other_key_window};
+use crate::platform::{self, PageWindow, close_other_key_window};
 
 // What Development's Open Peek Tab opens.
 const PEEK_TAB_URL: &str = "https://wrenbrowser.com";
@@ -62,6 +64,40 @@ pub fn refresh_front(state: &State) -> Front {
 pub fn update_front(state: &State) -> Option<Front> {
     let front = front::compute(state);
     (state.commands.front.replace(front) != front).then_some(front)
+}
+
+/// Sets the main menu and shortcut list for the current app state (or
+/// onboarding's reduced menu and empty shortcut list while onboarding is
+/// open), and keeps the app icon's menu in sync.
+pub fn update_main_menu(state: &State, mt: MainThread) {
+    let onboarding = onboarding::is_open(state);
+    menus::set_icon_menu(mt, onboarding);
+    let warning = quit_warning::setting(mt);
+    let default = settings::default_browser(state);
+    if onboarding {
+        let menu = menus::main_menu::onboarding_menu(default, warning);
+        menus::main_menu::apply(mt, &menu);
+        shortcuts::clear_list(state, mt);
+        return;
+    }
+    let front = refresh_front(state);
+    let spaces = spaces::ordered(state);
+    let updates = state.updates.available();
+    let menu = menus::main_menu::main_menu(&spaces, front, updates, default, warning);
+    menus::main_menu::apply(mt, &menu);
+    shortcuts::set_list(state, mt, &menu, &spaces);
+}
+
+/// Greys out the main menu's items the window in front does not allow, and
+/// brings them back in place as the front window, active space or dialog
+/// state changes.
+pub fn update_front_menu(state: &State, mt: MainThread) {
+    if onboarding::is_open(state) {
+        return;
+    }
+    if let Some(front) = update_front(state) {
+        menus::main_menu::update_front(mt, &spaces::ordered(state), front);
+    }
 }
 
 /// Drops any cold-launch commands buffered before onboarding opened and
@@ -119,7 +155,7 @@ pub(crate) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent)
     let ShortcutAction::App(id) = &event.action else {
         return ShortcutAnswer::Handled;
     };
-    if !is_id_allowed(id, state.commands.front.get()) {
+    if !is_id_allowed(id, front::compute(state)) {
         return ShortcutAnswer::Pass;
     }
     let (state, id, browser) = (state.clone(), id.clone(), event.browser.clone());
@@ -164,6 +200,12 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
         return;
     }
 
+    // Layout-gated commands (Stack row moves, sidebar actions) do nothing
+    // outside a layout that supports them, even if reached via a stale menu.
+    if front::is_layout_gated(&command) && !front::is_allowed(&command, front::compute(state)) {
+        return;
+    }
+
     // App-wide commands that do not depend on which window is key.
     match command {
         AppCommand::Fixed(FixedCommand::ShowSettings) => return settings::window::show(state, mt),
@@ -171,11 +213,23 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             if let Some(tabbed) = windows.last_used(Kind::Tabbed) {
                 tabbed.page.bring_forward();
                 updates::check(state, tabbed.id);
+            } else if !platform::QUITS_WITH_LAST_WINDOW {
+                windows::open_recent(state, mt);
+                if let Some(tabbed) = windows.last_used(Kind::Tabbed) {
+                    updates::check(state, tabbed.id);
+                }
             }
             return;
         }
         AppCommand::Fixed(FixedCommand::Import) => {
             return windows::show_page(state, mt, &pages::MIGRATE.url());
+        }
+        AppCommand::Fixed(FixedCommand::NewMiniWren) => {
+            return windows::mini_wren::open_empty(state, mt);
+        }
+        AppCommand::Fixed(FixedCommand::ToggleAddressBar) => {
+            let _ = settings::toggle_address_bar(state, mt);
+            return;
         }
         AppCommand::Fixed(FixedCommand::CloseTab | FixedCommand::CloseWindow)
             if close_other_key_window(windows.all().iter().map(|window| &window.page)) =>
@@ -189,47 +243,87 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
         .and_then(|browser| windows.of(&browser))
         .or_else(|| windows.active(Kind::Any));
 
-    match command {
-        AppCommand::Fixed(fixed @ (FixedCommand::ToggleUiDevtools | FixedCommand::ReloadUi)) => {
-            run_ui_devtools_command(state, key.as_deref(), fixed);
-            return;
-        }
-        AppCommand::Fixed(FixedCommand::ToggleAddressBar) => {
-            let _ = settings::toggle_address_bar(state, mt);
-            return;
-        }
-        _ => {}
-    }
-
-    if let Some(window) = key.as_ref().filter(|window| window.is_mini_wren()) {
-        return windows::mini_wren::command(state, mt, &command, window);
-    }
-
-    // Back acts only on the active browser window, never one behind Settings.
-    if command == AppCommand::Fixed(FixedCommand::Back) {
-        if let Some(window) = &key
-            && let Err(error) = tabs::back::go_back(state, window)
-        {
-            eprintln!("Wren could not go back: {error}");
-        }
+    if let AppCommand::Fixed(fixed @ (FixedCommand::ToggleUiDevtools | FixedCommand::ReloadUi)) =
+        command
+    {
+        run_ui_devtools_command(state, key.as_deref(), fixed);
         return;
     }
 
-    let window = key.or_else(|| windows.last_used(Kind::Tabbed));
+    // Shared window-local commands act identically on Mini Wren and tabbed windows.
+    let target = key.clone().or_else(|| windows.last_used(Kind::Tabbed));
     match command {
-        AppCommand::Fixed(FixedCommand::NewWindow) => {
-            return windows::new_window(state, mt, window.as_deref());
+        // Back acts only on the active browser window, never one behind Settings.
+        AppCommand::Fixed(FixedCommand::Back) => {
+            if let Some(window) = &key
+                && let Err(error) = tabs::back::go_back(state, window)
+            {
+                eprintln!("Wren could not go back: {error}");
+            }
+            return;
         }
-        AppCommand::Fixed(FixedCommand::NewIncognitoWindow) => {
-            return windows::new_incognito_window(state, mt, window.as_deref());
+        AppCommand::Fixed(FixedCommand::CloseWindow) => {
+            if let Some(window) = target {
+                windows::close(state, mt, window.id);
+            }
+            return;
         }
-        AppCommand::Fixed(FixedCommand::NewMiniWren) => {
-            return windows::mini_wren::open_empty(state, mt);
+        AppCommand::Fixed(FixedCommand::CopyUrl) => {
+            if let Some(browser) = target.and_then(|window| window.browser()) {
+                let _ = tabs::copy_url(&browser);
+            }
+            return;
+        }
+        AppCommand::Fixed(FixedCommand::ToggleFullScreen) => {
+            if let Some(window) = target {
+                window.page.set_full_screen(!window.page.is_full_screen());
+            }
+            return;
         }
         _ => {}
     }
 
-    let Some(window) = window else {
+    // Commands that target a tabbed window even when a Mini Wren is key.
+    let tabbed = key
+        .as_ref()
+        .filter(|window| !window.is_mini_wren())
+        .cloned()
+        .or_else(|| windows.last_used(Kind::Tabbed));
+    match command {
+        AppCommand::Fixed(FixedCommand::NewWindow) => {
+            return windows::new_window(state, mt, tabbed.as_deref());
+        }
+        AppCommand::Fixed(FixedCommand::NewIncognitoWindow) => {
+            return windows::new_incognito_window(state, mt, tabbed.as_deref());
+        }
+        AppCommand::Fixed(FixedCommand::ShowDownloads) => {
+            if let Some(window) = tabbed {
+                bring_forward_if_inactive(&window);
+                ipc::send_reveal(&window, None);
+            }
+            return;
+        }
+        _ => {}
+    }
+
+    // Mini Wren-specific overrides (`CloseTab`, `OpenAsTab`, and address-bar
+    // `NewTab`/`OpenCommandBar`); returns false only when an address-less Mini
+    // Wren forwards `NewTab` or `OpenCommandBar` to the last tabbed window.
+    if let Some(mini) = key.as_ref().filter(|window| window.is_mini_wren())
+        && windows::mini_wren::command(state, mt, &command, mini)
+    {
+        return;
+    }
+
+    let Some(window) = tabbed else {
+        if !platform::QUITS_WITH_LAST_WINDOW
+            && matches!(
+                command,
+                AppCommand::Fixed(FixedCommand::NewTab | FixedCommand::OpenCommandBar)
+            )
+        {
+            windows::open_recent(state, mt);
+        }
         return;
     };
 
@@ -244,21 +338,16 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
     match command {
         AppCommand::Space(space) => return ipc::send_choose_space(&window, space),
         AppCommand::Favorite(number) => {
+            bring_forward_if_inactive(&window);
             return pins::open_favorite(state, mt, &window, number.saturating_sub(1));
         }
-        AppCommand::Fixed(FixedCommand::CloseWindow) => {
-            return windows::close(state, mt, window.id);
-        }
-        AppCommand::Fixed(FixedCommand::ToggleFullScreen) => {
-            window.page.set_full_screen(!window.page.is_full_screen());
-            return;
-        }
         AppCommand::Fixed(FixedCommand::ToggleSidebar) => return ipc::send_toggle_sidebar(&window),
-        AppCommand::Fixed(FixedCommand::ShowDownloads) => return ipc::send_reveal(&window, None),
         AppCommand::Fixed(FixedCommand::NewTab) => {
+            bring_forward_if_inactive(&window);
             return omnibox::show(&window, omnibox::Target::NewTab, true);
         }
         AppCommand::Fixed(FixedCommand::OpenCommandBar) => {
+            bring_forward_if_inactive(&window);
             return omnibox::show(&window, omnibox::Target::Current, true);
         }
         AppCommand::Fixed(FixedCommand::CloseTab) => return windows::close_tab(state, mt, &window),
@@ -312,9 +401,6 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
                 eprintln!("Wren opened no peek: {error}");
             }
         }
-        AppCommand::Fixed(FixedCommand::CopyUrl) => {
-            let _ = tabs::copy_url(&browser);
-        }
         AppCommand::Fixed(FixedCommand::DuplicateTab) => {
             if let Some(tab) = browser.active_tab() {
                 let _ = tabs::duplicate(state, tab);
@@ -337,6 +423,7 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             | FixedCommand::OpenCommandBar
             | FixedCommand::CloseTab
             | FixedCommand::CloseWindow
+            | FixedCommand::CopyUrl
             | FixedCommand::WidenPage
             | FixedCommand::NarrowPage
             | FixedCommand::Back
@@ -354,6 +441,14 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             | FixedCommand::CheckForUpdates
             | FixedCommand::ResetOnboarding,
         ) => {}
+    }
+}
+
+// Brings a target tabbed window forward when it is behind Settings, behind a
+// Mini Wren, or minimised.
+fn bring_forward_if_inactive(window: &BrowserWindow) {
+    if !window.page.is_active() {
+        window.page.bring_forward();
     }
 }
 

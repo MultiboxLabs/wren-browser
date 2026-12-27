@@ -11,7 +11,7 @@ pub const OPEN: &str = "open";
 pub const SHOW: &str = "show";
 pub const COPY_LINK: &str = "copy-link";
 pub const OPEN_WHEN_DONE: &str = "open-when-done";
-pub const REMOVE: &str = "remove";
+pub const REMOVE: &str = "remove-download";
 
 /// Items for a download's context menu, as `state` has it.
 pub fn download_menu_items(state: &DownloadState) -> Vec<MenuItem> {
