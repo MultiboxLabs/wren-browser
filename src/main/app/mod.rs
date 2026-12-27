@@ -87,10 +87,10 @@ pub struct State {
     /// The tab switcher, while it is open, and what hears the keys that end it
     /// (tab_switcher.rs).
     pub tab_switcher: TabSwitcher,
-    /// Main menu commands that came before the startup profile opened, as
-    /// one from the Windows taskbar's Jump List on a cold launch can. The
-    /// `menu_command` callback holds them, `start` runs them once the profile
-    /// is open, and onboarding drops them.
+    /// Main menu commands that arrived before `ui_profile` loaded (such as
+    /// one from the Windows taskbar Jump List on a cold launch), plus any
+    /// non-Quit command arriving behind them before replay. `start` replays
+    /// them once the startup profile opens, and onboarding clears them.
     pub(crate) pending_menu_commands: RefCell<Vec<String>>,
     /// The onboarding window, while the user goes through it, before the
     /// app starts (onboarding.rs).

@@ -169,15 +169,16 @@ impl App for Wren {
 
     // A main menu command (commands.rs). On a cold launch from the Windows
     // taskbar Jump List, Wren Runtime can deliver a command right after
-    // `ready` before the async `ui_profile` finishes loading; buffer it until
-    // `State::start` finishes opening the startup profile.
+    // `ready` before `ui_profile` finishes loading; buffer it (except Quit)
+    // while `ui_profile` is unset or earlier commands are waiting to replay
+    // so a later command never overtakes an earlier one.
     fn menu_command(&self, mt: MainThread, id: &str, browser: Option<Browser>) {
-        if self.state.ui_profile.borrow().is_none() {
-            self.state
-                .pending_menu_commands
-                .borrow_mut()
-                .push(id.to_owned());
-            return;
+        if id != menus::QUIT {
+            let mut pending = self.state.pending_menu_commands.borrow_mut();
+            if self.state.ui_profile.borrow().is_none() || !pending.is_empty() {
+                pending.push(id.to_owned());
+                return;
+            }
         }
         commands::menu_command(&self.state, mt, id, browser);
     }

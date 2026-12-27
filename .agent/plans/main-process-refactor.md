@@ -3,8 +3,8 @@
 ## Progress and current state
 
 - **Status:** in progress (approved by user; revised after adversarial review by Claude Opus High in `thr_76yr8k46rx`).
-- **Starts from:** `26b8e459` on `main`.
-- **Next step:** Stage 1 (`fix:` commits for window removal / quit prompt and startup command ordering).
+- **Starts from:** `26b8e459` on `main`. Commits so far: `fa7748f3`.
+- **Next step:** Commit Stage 1 startup queue fix, then execute Stage 2.
 
 ## Goal and non-goals
 
