@@ -11,7 +11,7 @@
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-use wren::{BrowserTab, MainThread};
+use wren::{Browser, BrowserTab, MainThread};
 
 use super::{
     Destination, ItemRef, Listed, Moved, Target, listed, may_land, move_item, moving, place_of,
@@ -55,15 +55,15 @@ pub(super) fn move_together(
 ) {
     let checked = (|| {
         let place = place_of(state, window, to.space)?;
+        let found = state.windows.get(window).ok_or("The window is closing.")?;
+        let there = found.browser_of(&place);
         // All may go there, or none go.
-        let (tabs, kept) = movable(state, mt, &items, &to.target)?;
+        let (tabs, kept) = movable(state, mt, &place, there.as_ref(), &items, &to.target)?;
         let anchor = match &to.target {
             Target::Split { .. } => {
                 return Err("Only a tab alone makes a split with another.".into());
             }
             Target::Tabs { index, .. } => {
-                let found = state.windows.get(window).ok_or("The window is closing.")?;
-                let there = found.browser_of(&place);
                 let listed = there.map_or_else(Vec::new, |there| tabs::listed(state, &there));
                 let mut stay = listed.into_iter().filter(|tab| !tabs.contains(tab));
                 Anchor::Tab(stay.nth(*index))
@@ -99,6 +99,8 @@ pub(super) fn move_together(
 fn movable(
     state: &State,
     mt: MainThread,
+    place: &Place,
+    there: Option<&Browser>,
     items: &[ItemRef],
     target: &Target,
 ) -> Result<(Vec<BrowserTab>, Vec<PinId>), String> {
@@ -106,7 +108,7 @@ fn movable(
     for item in items {
         match item {
             ItemRef::Pin(id) => {
-                let (_, _, pin) = state.db.pin(*id)?.ok_or("That pin is gone.")?;
+                let (_, pin) = pins::find(state, *id)?;
                 if matches!(pin.kind, PinKind::Folder { .. }) {
                     return Err("A folder does not move with others.".into());
                 }
@@ -120,7 +122,7 @@ fn movable(
                     return Err("There is no such item.".into());
                 }
                 let row = moving(&source, Listed::Tab(tab))?;
-                may_land(Listed::Tab(tab), row.len(), target)?;
+                may_land(state, mt, place, there, Listed::Tab(tab), row.len(), target)?;
                 tabs.extend(row);
             }
         }

@@ -266,6 +266,12 @@ impl TabChanges {
         self.whole = true;
     }
 
+    /// Hears that tab roles settled during this batch (`tabs::changed`), so the
+    /// whole list is sent once with the rest of the batch.
+    pub fn hear_roles(&mut self) {
+        self.whole = true;
+    }
+
     /// Tells the page what the changes heard changed of `browser`'s tabs.
     /// The whole list goes when its structure changed, or its tabs or their
     /// order, or when the page has not been sent it yet, so has nothing to

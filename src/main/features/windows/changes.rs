@@ -17,25 +17,40 @@ use super::BrowserWindow;
 /// Tells `window`'s page of the changes to its Browser in front, and
 /// answers whether the window's title may have changed with them: the
 /// active tab's title, or which tab is active, or whether one is.
-pub fn tell_changes(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool {
+/// `roles_changed` lists any Browsers whose tab roles settled during this
+/// batch so their whole tab list is sent once in batch order.
+pub fn tell_changes(
+    state: &State,
+    window: &BrowserWindow,
+    changes: &[Change],
+    roles_changed: &[Browser],
+) -> bool {
     // A performance run counts the batches that send the page its tabs.
     let Some(counts) = &window.perf_counts else {
-        return tell_batch(state, window, changes);
+        return tell_batch(state, window, changes, roles_changed);
     };
     let before = counts.messages();
-    let title_changed = tell_batch(state, window, changes);
+    let title_changed = tell_batch(state, window, changes, roles_changed);
     counts.batch_done(before);
     title_changed
 }
 
-fn tell_batch(state: &State, window: &BrowserWindow, changes: &[Change]) -> bool {
+fn tell_batch(
+    state: &State,
+    window: &BrowserWindow,
+    changes: &[Change],
+    roles_changed: &[Browser],
+) -> bool {
     ipc::send_media_changes(state, window, changes);
-    let mut behind = collect_behind(state, window, changes);
+    let mut behind = collect_behind(state, window, changes, roles_changed);
     let Some(browser) = window.browser() else {
         send_tab_changes(state, window, behind);
         return false;
     };
     let mut tab_changes = ipc::TabChanges::default();
+    if roles_changed.contains(&browser) {
+        tab_changes.hear_roles();
+    }
     // The site is the active tab's, which a switch or a navigation
     // changes as well as Chromium's word on it.
     let mut site_changed = false;
@@ -125,6 +140,7 @@ fn collect_behind(
     state: &State,
     window: &BrowserWindow,
     changes: &[Change],
+    roles_changed: &[Browser],
 ) -> Vec<(Browser, ipc::TabChanges)> {
     let front = window.browser();
     let mut behind: Vec<(Browser, ipc::TabChanges)> = Vec::new();
@@ -135,16 +151,29 @@ fn collect_behind(
         if front.as_ref() == Some(browser) || !window.has_browser(browser) {
             continue;
         }
-        let at = match behind.iter().position(|(each, _)| each == browser) {
-            Some(at) => at,
-            None => {
-                behind.push((browser.clone(), ipc::TabChanges::default()));
-                behind.len() - 1
-            }
-        };
-        behind[at].1.hear(state, change);
+        behind_entry(&mut behind, browser).hear(state, change);
+    }
+    for browser in roles_changed {
+        if front.as_ref() == Some(browser) || !window.has_browser(browser) {
+            continue;
+        }
+        behind_entry(&mut behind, browser).hear_roles();
     }
     behind
+}
+
+fn behind_entry<'a>(
+    behind: &'a mut Vec<(Browser, ipc::TabChanges)>,
+    browser: &Browser,
+) -> &'a mut ipc::TabChanges {
+    let at = match behind.iter().position(|(each, _)| each == browser) {
+        Some(at) => at,
+        None => {
+            behind.push((browser.clone(), ipc::TabChanges::default()));
+            behind.len() - 1
+        }
+    };
+    &mut behind[at].1
 }
 
 // Sends each Browser's tab changes, those that gained a tab before those

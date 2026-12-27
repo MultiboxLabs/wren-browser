@@ -8,6 +8,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use wren::{Browser, BrowserTab, BrowserType, Error};
 
@@ -18,8 +19,8 @@ use crate::features::pins;
 
 /// Tabs asked to close by the user, and where from. One the user kept stays
 /// here until it closes, unless it goes with its Browser (`forget_gone`).
-#[derive(Default)]
-pub(crate) struct Closes(RefCell<HashMap<BrowserTab, TabFrom>>);
+#[derive(Clone, Default)]
+pub(crate) struct Closes(Rc<RefCell<HashMap<BrowserTab, TabFrom>>>);
 
 /// How a tab-close request runs before and during Chromium's close.
 #[derive(Clone, Copy, Debug)]
@@ -104,8 +105,8 @@ pub fn try_close(
 ///
 /// Handles peek expansion, Normal-Browser stand-in placeholders and pending
 /// analytics tracking in one place. Returns `Err` only if pre-close setup
-/// (such as opening a placeholder) or a `best_effort` `tab.close()` fails
-/// synchronously, in which case `done` is not called.
+/// (such as opening a placeholder) fails synchronously, in which case `done`
+/// is not called.
 pub fn try_close_then(
     state: &State,
     browser: &Browser,
@@ -135,20 +136,52 @@ pub fn try_close_then(
             asked.insert(*tab, from);
         }
     }
-    if options.force {
-        for tab in closing {
-            tab.close_without_asking()?;
+    if options.force || options.best_effort {
+        let (first_error, failed) = close_each(&closing, |tab| {
+            if options.force {
+                tab.close_without_asking()
+            } else {
+                tab.close()
+            }
+        });
+        if !failed.is_empty() {
+            let mut asked = state.tabs.closes.0.borrow_mut();
+            for tab in failed {
+                asked.remove(&tab);
+            }
         }
-        done(Ok(()));
-    } else if options.best_effort {
-        for tab in closing {
-            tab.close()?;
-        }
-        done(Ok(()));
+        done(first_error.map_or(Ok(()), Err));
     } else {
-        BrowserTab::close_all(&closing, done);
+        let tracked: Vec<BrowserTab> = options.count.map_or_else(Vec::new, |_| tabs.to_vec());
+        let closes = state.tabs.closes.clone();
+        BrowserTab::close_all(&closing, move |result| {
+            if result.is_err() && !tracked.is_empty() {
+                let mut asked = closes.0.borrow_mut();
+                for tab in tracked {
+                    asked.remove(&tab);
+                }
+            }
+            done(result);
+        });
     }
     Ok(())
+}
+
+// Closes every item in `items` without stopping on the first error, returning
+// the first error seen (if any) and every item whose close failed.
+fn close_each<T: Copy, E>(
+    items: &[T],
+    mut close: impl FnMut(T) -> Result<(), E>,
+) -> (Option<E>, Vec<T>) {
+    let mut first_error = None;
+    let mut failed = Vec::new();
+    for &item in items {
+        if let Err(error) = close(item) {
+            failed.push(item);
+            first_error.get_or_insert(error);
+        }
+    }
+    (first_error, failed)
 }
 
 /// Closes an active `tab` (such as from ⌘W) according to its role: peeks close
@@ -209,16 +242,57 @@ pub fn with_peeks(state: &State, tabs: &[BrowserTab]) -> Vec<BrowserTab> {
     tabs.iter().copied().chain(peeks).collect()
 }
 
-/// Clears the tab list: closes every listed tab except the active one, or the
-/// active one when it is the only listed tab. Pins and placeholders stay.
-pub fn clear(state: &State, browser: &Browser) -> Result<(), Error> {
-    let active = browser.active_tab();
-    let tabs = super::listed(state, browser);
-    let others: Vec<_> = tabs
+/// Listed tabs in `browser` outside `tab`'s row (the tab itself and its
+/// split partner, if any).
+pub fn others_for(state: &State, browser: &Browser, tab: BrowserTab) -> Vec<BrowserTab> {
+    let row = super::with_split(tab);
+    let listed = super::listed(state, browser);
+    others_in(&listed, &row)
+}
+
+/// Listed tabs in `browser` below `tab`'s row (after `tab` and its split
+/// partner, if any).
+pub fn below_for(state: &State, browser: &Browser, tab: BrowserTab) -> Vec<BrowserTab> {
+    let row = super::with_split(tab);
+    let listed = super::listed(state, browser);
+    below_in(&listed, &row)
+}
+
+/// Closes every listed tab in `browser` except `tab`'s row, best-effort.
+pub fn close_others(state: &State, browser: &Browser, tab: BrowserTab) -> Result<(), Error> {
+    let others = others_for(state, browser, tab);
+    try_close(state, browser, &others, CloseOptions::best_effort())
+}
+
+/// Closes every listed tab below `tab`'s row in `browser`, best-effort.
+pub fn close_below(state: &State, browser: &Browser, tab: BrowserTab) -> Result<(), Error> {
+    let below = below_for(state, browser, tab);
+    try_close(state, browser, &below, CloseOptions::best_effort())
+}
+
+fn others_in<T: Copy + PartialEq>(listed: &[T], row: &[T]) -> Vec<T> {
+    listed
         .iter()
         .copied()
-        .filter(|tab| Some(*tab) != active)
-        .collect();
+        .filter(|each| !row.contains(each))
+        .collect()
+}
+
+fn below_in<T: Copy + PartialEq>(listed: &[T], row: &[T]) -> Vec<T> {
+    listed
+        .iter()
+        .rposition(|each| row.contains(each))
+        .map_or_else(Vec::new, |last| listed[last + 1..].to_vec())
+}
+
+/// Clears the tab list: closes every listed tab except those currently shown
+/// (the active tab, its split partner, and any backing tabs behind an active
+/// peek), or those shown listed tabs when they are the only listed tabs. Pins
+/// and placeholders stay.
+pub fn clear(state: &State, browser: &Browser) -> Result<(), Error> {
+    let shown = super::shown(state, browser);
+    let tabs = super::listed(state, browser);
+    let others = others_in(&tabs, &shown);
     try_close(
         state,
         browser,
@@ -249,4 +323,34 @@ fn take_gone(state: &State) -> Vec<TabFrom> {
         open
     });
     gone
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn close_each_visits_remaining_tabs_after_error_and_reports_failures() {
+        let mut closed = Vec::new();
+        let (first_error, failed) = close_each(&[1, 2, 3, 4], |tab| match tab {
+            2 => Err("two"),
+            4 => Err("four"),
+            other => {
+                closed.push(other);
+                Ok(())
+            }
+        });
+        assert_eq!(closed, vec![1, 3]);
+        assert_eq!(first_error, Some("two"));
+        assert_eq!(failed, vec![2, 4]);
+    }
+
+    #[test]
+    fn others_and_below_treat_a_split_as_one_row() {
+        let listed = [1, 2, 3, 4, 5];
+        assert_eq!(others_in(&listed, &[2, 3]), vec![1, 4, 5]);
+        assert_eq!(below_in(&listed, &[2, 3]), vec![4, 5]);
+        assert_eq!(below_in(&listed, &[4, 5]), Vec::<i32>::new());
+        assert_eq!(below_in(&listed, &[99]), Vec::<i32>::new());
+    }
 }

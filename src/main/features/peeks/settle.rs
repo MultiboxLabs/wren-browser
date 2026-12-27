@@ -44,21 +44,34 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
 // for a peek a peek, in front of a tab of `browser` that has none, from
 // where the pointer is. Whether any became one.
 fn judge_new(state: &State, browser: &Browser, tabs: &[BrowserTab]) -> bool {
-    let mut judged = state.peeks.judged.borrow_mut();
-    judged.retain(|tab| tab.browser().is_some());
+    let seen: Vec<BrowserTab> = state.peeks.judged.borrow().iter().copied().collect();
+    let dead: Vec<BrowserTab> = seen
+        .into_iter()
+        .filter(|tab| tab.browser().is_none())
+        .collect();
+    let fresh: Vec<BrowserTab> = {
+        let mut judged = state.peeks.judged.borrow_mut();
+        for tab in dead {
+            judged.remove(&tab);
+        }
+        tabs.iter()
+            .copied()
+            .filter(|tab| judged.insert(*tab))
+            .collect()
+    };
     shift_click::forget_closed(&state.peeks);
     let mut changed = false;
-    for tab in tabs {
-        if !judged.insert(*tab) || !roles::is_listed(state, *tab) {
+    for tab in fresh {
+        if !roles::is_listed(state, tab) {
             continue;
         }
-        let Some(behind) = peek_behind(state, *tab)
+        let Some(behind) = peek_behind(state, tab)
             .filter(|behind| behind.browser().as_ref() == Some(browser))
             .filter(|behind| can_have_peek(state, *behind))
         else {
             continue;
         };
-        match roles::peek(state, *tab, behind, pointer_over(state, browser)) {
+        match roles::peek(state, tab, behind, pointer_over(state, browser)) {
             Ok(()) => changed = true,
             Err(error) => eprintln!("Wren could not make a peek: {error:?}"),
         }

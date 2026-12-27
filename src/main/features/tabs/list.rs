@@ -96,8 +96,9 @@ fn runs(
 }
 
 /// Moves `tab`, of the Browser for `place`, one place up (`by` -1) or down
-/// (1), as Move Tab Up and Move Tab Down do: a pin's moves its pin among the
-/// pins beside it (`pins::move_by`), and any other moves in the list.
+/// (1), as Move Tab Up and Move Tab Down do: a peek stands for the tab behind
+/// it, a pin's moves its pin among the pins beside it (`pins::move_by`), and
+/// any other listed tab moves in the list.
 pub fn move_by(
     state: &State,
     mt: MainThread,
@@ -106,9 +107,13 @@ pub fn move_by(
     tab: BrowserTab,
     by: isize,
 ) -> Result<(), String> {
-    match roles::pin_of(state, tab) {
-        Some(pin) => pins::move_by(state, place, pin, by),
-        None => move_in_list(state, mt, browser, tab, by).map_err(|error| error.to_string()),
+    let tab = roles::behind(state, tab).unwrap_or(tab);
+    match roles::of(state, tab) {
+        roles::Role::Pin(claim) => pins::move_by(state, place, claim.pin, by),
+        roles::Role::Listed => {
+            move_in_list(state, mt, browser, tab, by).map_err(|error| error.to_string())
+        }
+        roles::Role::Placeholder | roles::Role::Leaving | roles::Role::Peek { .. } => Ok(()),
     }
 }
 

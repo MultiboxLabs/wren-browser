@@ -41,22 +41,33 @@ pub(super) fn keep_in_front(state: &State, browser: &Browser) {
 /// the peek is active.
 pub(super) fn hold_behind(state: &State, browser: &Browser) {
     let active = browser.active_tab();
-    let mut holds = state.peeks.holds.borrow_mut();
-    for (tab, behind) in roles::peeks(state, browser) {
-        let locked = tabs::with_split(behind);
-        let hold = holds.entry(tab).or_insert_with(|| Hold {
-            behind,
-            locked: Vec::new(),
-            active: false,
-        });
-        for gone in hold.locked.iter().filter(|each| !locked.contains(each)) {
-            input::set_on_tab(state, *gone, InputLock::Peek, false);
+    let peeks: Vec<(BrowserTab, BrowserTab, Vec<BrowserTab>)> = roles::peeks(state, browser)
+        .into_iter()
+        .map(|(tab, behind)| (tab, behind, tabs::with_split(behind)))
+        .collect();
+    let mut unlock = Vec::new();
+    let mut lock = Vec::new();
+    {
+        let mut holds = state.peeks.holds.borrow_mut();
+        for (tab, behind, locked) in peeks {
+            let hold = holds.entry(tab).or_insert_with(|| Hold {
+                behind,
+                locked: Vec::new(),
+                active: false,
+            });
+            for gone in hold.locked.iter().filter(|each| !locked.contains(each)) {
+                unlock.push(*gone);
+            }
+            lock.extend(locked.iter().copied());
+            hold.locked = locked;
+            hold.active = active == Some(tab);
         }
-        for each in &locked {
-            input::set_on_tab(state, *each, InputLock::Peek, true);
-        }
-        hold.locked = locked;
-        hold.active = active == Some(tab);
+    }
+    for gone in unlock {
+        input::set_on_tab(state, gone, InputLock::Peek, false);
+    }
+    for each in lock {
+        input::set_on_tab(state, each, InputLock::Peek, true);
     }
 }
 
@@ -64,13 +75,10 @@ pub(super) fn hold_behind(state: &State, browser: &Browser) {
 /// in any Browser. The tab behind one that closed while it was active is
 /// made active.
 pub(super) fn end_released(state: &State) {
-    let ended: Vec<BrowserTab> = state
-        .peeks
-        .holds
-        .borrow()
-        .keys()
-        .filter(|tab| roles::behind(state, **tab).is_none() || tab.browser().is_none())
-        .copied()
+    let held: Vec<BrowserTab> = state.peeks.holds.borrow().keys().copied().collect();
+    let ended: Vec<BrowserTab> = held
+        .into_iter()
+        .filter(|tab| roles::behind(state, *tab).is_none() || tab.browser().is_none())
         .collect();
     for tab in ended {
         let closed = tab.browser().is_none();

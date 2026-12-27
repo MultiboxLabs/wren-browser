@@ -54,12 +54,52 @@ pub fn close_then(
     Ok(())
 }
 
+/// Closes the open tabs of every pin in `ids` in `browser`'s window, leaving
+/// each pin unopened.
+pub fn close_many(state: &State, browser: &Browser, ids: &[PinId]) -> Result<(), String> {
+    for &id in ids {
+        close(state, browser, id)?;
+    }
+    Ok(())
+}
+
 /// Deletes pin `id`, and what is in it, as the user asks, closing their
 /// tabs in every window.
 pub fn delete(state: &State, id: PinId) -> Result<(), String> {
     remove(state, id)?;
     state.analytics.record(Event::PinDeleted);
     Ok(())
+}
+
+/// Deletes every pin in `ids` (and what is in any folder), closing their tabs
+/// in every window and broadcasting pins once after all mutations.
+pub fn delete_many(state: &State, ids: &[PinId]) -> Result<(), String> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let mut deleted = Vec::new();
+    let mut count = 0;
+    let mut result = Ok(());
+    for &id in ids {
+        match state.db.delete_pin(id) {
+            Ok(gone) => {
+                deleted.extend(gone);
+                count += 1;
+            }
+            Err(error) => {
+                result = Err(error);
+                break;
+            }
+        }
+    }
+    if !deleted.is_empty() {
+        close_where(state, &deleted, |_, _| true);
+        crate::ipc::broadcast_pins(state);
+    }
+    for _ in 0..count {
+        state.analytics.record(Event::PinDeleted);
+    }
+    result
 }
 
 // Takes pin `id` away, and what is in it, closing their tabs in every

@@ -35,8 +35,11 @@ const WIDTHS: (f64, f64) = (0.25, 1.0);
 /// The tabs' rows and widths that are kept, and the tabs whose row is settled.
 #[derive(Default)]
 pub(crate) struct Rows {
-    // By the tab's persistent ID.
+    // Persistent rows for regular (non-off-the-record) tabs, by persistent ID.
     kept: RefCell<HashMap<String, TabRow>>,
+    // In-memory rows for off-the-record tabs, pruned as soon as they close so
+    // private tabs never leak into `kept` or SQLite.
+    ephemeral: RefCell<HashMap<String, (BrowserTab, TabRow)>>,
     // Those that have come, so that each is judged by what opened it once.
     settled: RefCell<HashSet<BrowserTab>>,
 }
@@ -49,6 +52,7 @@ impl Rows {
         });
         Rows {
             kept: RefCell::new(kept),
+            ephemeral: RefCell::default(),
             settled: RefCell::default(),
         }
     }
@@ -61,23 +65,40 @@ pub fn of(state: &State, persistent_id: &str, split: Option<TabSplit>) -> String
         .and_then(|split| super::in_split(split).ok())
         .and_then(|both| both.first().map(|tab| tab.persistent_id()));
     let id = first.as_deref().unwrap_or(persistent_id);
-    let kept = state.tabs.rows.kept.borrow();
-    kept.get(id).map_or(id, |kept| &kept.row).to_owned()
+    if let Some(kept) = state.tabs.rows.kept.borrow().get(id) {
+        return kept.row.clone();
+    }
+    if let Some((_, kept)) = state.tabs.rows.ephemeral.borrow().get(id) {
+        return kept.row.clone();
+    }
+    id.to_owned()
 }
 
 /// The width the user gave the page of the tab with this persistent ID, if any.
 pub fn width_of(state: &State, persistent_id: &str) -> Option<f64> {
-    state.tabs.rows.kept.borrow().get(persistent_id)?.width
+    state
+        .tabs
+        .rows
+        .kept
+        .borrow()
+        .get(persistent_id)
+        .and_then(|kept| kept.width)
+        .or_else(|| {
+            state
+                .tabs
+                .rows
+                .ephemeral
+                .borrow()
+                .get(persistent_id)
+                .and_then(|(_, kept)| kept.width)
+        })
 }
 
 /// Gives the page of `tab`, one of `browser`'s, `width`, a share of its row's
 /// room, and tells the page.
 pub fn set_width(state: &State, browser: &Browser, tab: BrowserTab, width: f64) {
     let id = tab.persistent_id();
-    let row = match state.tabs.rows.kept.borrow().get(&id) {
-        Some(kept) => kept.row.clone(),
-        None => id.clone(),
-    };
+    let row = of(state, &id, None);
     let (narrowest, widest) = WIDTHS;
     let width = Some(width.clamp(narrowest, widest));
     keep(state, tab, id, TabRow { row, width });
@@ -99,13 +120,38 @@ pub fn place(state: &State, tab: BrowserTab, beside: Option<BrowserTab>) {
     keep(state, tab, tab.persistent_id(), TabRow { row, width: None });
 }
 
+/// Forgets closed tabs from `settled` and ephemeral off-the-record rows.
+pub fn forget_closed(state: &State) {
+    state
+        .tabs
+        .rows
+        .settled
+        .borrow_mut()
+        .retain(|tab| tab.browser().is_some());
+    state
+        .tabs
+        .rows
+        .ephemeral
+        .borrow_mut()
+        .retain(|_, (tab, _)| tab.browser().is_some());
+}
+
 // Keeps the row and the width of `tab`, whose persistent ID is `id`. One of a
-// window off the record leaves nothing on disk.
+// window off the record stays out of `kept` and off disk.
 fn keep(state: &State, tab: BrowserTab, id: String, kept: TabRow) {
-    let on_disk = tab
-        .browser()
-        .is_some_and(|browser| !clipboard::is_off_the_record(&browser));
-    if on_disk && let Err(error) = state.db.set_tab_row(&id, &kept) {
+    let Some(browser) = tab.browser() else {
+        return;
+    };
+    if clipboard::is_off_the_record(&browser) {
+        state
+            .tabs
+            .rows
+            .ephemeral
+            .borrow_mut()
+            .insert(id, (tab, kept));
+        return;
+    }
+    if let Err(error) = state.db.set_tab_row(&id, &kept) {
         eprintln!("Wren could not keep a tab's row: {error}");
     }
     state.tabs.rows.kept.borrow_mut().insert(id, kept);
@@ -114,13 +160,11 @@ fn keep(state: &State, tab: BrowserTab, id: String, kept: TabRow) {
 /// Puts each tab that has come to `browser`, opened by the page of another there,
 /// in that one's row, while the windows are laid out as a stack.
 pub fn follow(state: &State, browser: &Browser) {
+    forget_closed(state);
+    let all = super::all(browser);
     let new: Vec<BrowserTab> = {
         let mut settled = state.tabs.rows.settled.borrow_mut();
-        settled.retain(|tab| tab.browser().is_some());
-        super::all(browser)
-            .into_iter()
-            .filter(|tab| settled.insert(*tab))
-            .collect()
+        all.into_iter().filter(|tab| settled.insert(*tab)).collect()
     };
     if !windows::layout(state).rows {
         return;
@@ -192,16 +236,27 @@ pub fn move_to(
     if !moving.iter().all(|tab| roles::is_listed(state, *tab)) {
         return Err("A pin's tab stays in its row.".into());
     }
+    let on_disk = !clipboard::is_off_the_record(browser);
     let ids: Vec<String> = moving.iter().map(|tab| tab.persistent_id()).collect();
     let (place, row) = match place {
         RowPlace::Beside { after, .. } => (
             RowPlace::Beside { tab: by, after },
             of(state, &by.persistent_id(), super::split_of(by)),
         ),
-        RowPlace::Alone { after, .. } => (
-            RowPlace::Alone { tab: by, after },
-            free_name(&state.tabs.rows.kept.borrow(), &ids),
-        ),
+        RowPlace::Alone { after, .. } => {
+            let name = if on_disk {
+                free_name_in(&state.tabs.rows.kept.borrow(), &ids)
+            } else {
+                let ephemeral = state.tabs.rows.ephemeral.borrow();
+                free_name(
+                    ephemeral
+                        .iter()
+                        .map(|(tab, (_, kept))| (tab.as_str(), kept.row.as_str())),
+                    &ids,
+                )
+            };
+            (RowPlace::Alone { tab: by, after }, name)
+        }
     };
     let mut rows = drawn(state, browser);
     for row in &mut rows {
@@ -222,20 +277,85 @@ pub fn move_to(
         _ => own.filter(|_| sides.contains(&own)),
     };
 
-    // Before the move, so that whatever tells the page of that has the row too.
-    for (tab, id) in moving.iter().zip(ids) {
-        let width = width_of(state, &id);
-        let row = row.clone();
-        keep(state, *tab, id, TabRow { row, width });
-    }
+    // Update in-memory rows before the Chromium move so listeners fired during
+    // the move see the new row; persist to SQLite only once Chromium confirms
+    // the move, and roll back in-memory state if the move fails.
+    let updates: Vec<(BrowserTab, String, TabRow)> = moving
+        .iter()
+        .zip(ids)
+        .map(|(&tab, id)| {
+            let width = width_of(state, &id);
+            (
+                tab,
+                id,
+                TabRow {
+                    row: row.clone(),
+                    width,
+                },
+            )
+        })
+        .collect();
+    let previous = if on_disk {
+        let mut kept = state.tabs.rows.kept.borrow_mut();
+        apply_entries(
+            &mut kept,
+            updates
+                .iter()
+                .map(|(_, id, next)| (id.clone(), next.clone())),
+        )
+    } else {
+        let mut ephemeral = state.tabs.rows.ephemeral.borrow_mut();
+        let prev = apply_entries(
+            &mut ephemeral,
+            updates
+                .iter()
+                .map(|(tab, id, next)| (id.clone(), (*tab, next.clone()))),
+        );
+        prev.into_iter()
+            .map(|(id, old)| (id, old.map(|(_, row)| row)))
+            .collect()
+    };
+
     let moved = match super::split_of(tab) {
         Some(split) => super::move_split(state, mt, browser, split, to, group),
         None => super::move_tab(state, mt, browser, tab, to, group),
     };
-    if let Some(window) = state.windows.of(browser) {
-        ipc::send_tabs(state, &window, browser);
+    match moved {
+        Ok(()) => {
+            if on_disk {
+                for (_, id, next) in &updates {
+                    if let Err(error) = state.db.set_tab_row(id, next) {
+                        eprintln!("Wren could not keep a tab's row: {error}");
+                    }
+                }
+            }
+            if let Some(window) = state.windows.of(browser) {
+                ipc::send_tabs(state, &window, browser);
+            }
+            Ok(())
+        }
+        Err(error) => {
+            if on_disk {
+                rollback_entries(&mut state.tabs.rows.kept.borrow_mut(), previous);
+            } else {
+                let mut ephemeral = state.tabs.rows.ephemeral.borrow_mut();
+                for ((tab, _, _), (id, old)) in updates.into_iter().zip(previous) {
+                    match old {
+                        Some(old) => {
+                            ephemeral.insert(id, (tab, old));
+                        }
+                        None => {
+                            ephemeral.remove(&id);
+                        }
+                    }
+                }
+            }
+            if let Some(window) = state.windows.of(browser) {
+                ipc::send_tabs(state, &window, browser);
+            }
+            Err(format!("{error:?}"))
+        }
     }
-    moved.map_err(|error| format!("{error:?}"))
 }
 
 // The first tab of `tab`'s split, by which the rows here have it, or itself.
@@ -335,17 +455,53 @@ fn index_at<T: Copy + PartialEq>(rows: &[Vec<T>], rest: &[T], place: RowPlace<T>
     }
 }
 
+// Inserts `updates` into `map`, returning each key's previous value for rollback.
+fn apply_entries<V>(
+    map: &mut HashMap<String, V>,
+    updates: impl IntoIterator<Item = (String, V)>,
+) -> Vec<(String, Option<V>)> {
+    updates
+        .into_iter()
+        .map(|(id, next)| {
+            let old = map.insert(id.clone(), next);
+            (id, old)
+        })
+        .collect()
+}
+
+// Restores `previous` values into `map` after a failed move.
+fn rollback_entries<V>(map: &mut HashMap<String, V>, previous: Vec<(String, Option<V>)>) {
+    for (id, old) in previous {
+        match old {
+            Some(old) => {
+                map.insert(id, old);
+            }
+            None => {
+                map.remove(&id);
+            }
+        }
+    }
+}
+
+fn free_name_in(kept: &HashMap<String, TabRow>, moving: &[String]) -> String {
+    free_name(
+        kept.iter()
+            .map(|(tab, kept)| (tab.as_str(), kept.row.as_str())),
+        moving,
+    )
+}
+
 // A name for a row of the tabs with these IDs alone: the first's, or while others
 // are still in the row it started, one of its own after that.
-fn free_name(kept: &HashMap<String, TabRow>, moving: &[String]) -> String {
-    let taken = |name: &str| {
-        kept.iter()
-            .any(|(tab, kept)| kept.row == name && !moving.contains(tab))
-    };
+fn free_name<'a>(existing: impl Iterator<Item = (&'a str, &'a str)>, moving: &[String]) -> String {
+    let taken: HashSet<&str> = existing
+        .filter(|(tab, _)| !moving.iter().any(|each| each == tab))
+        .map(|(_, row)| row)
+        .collect();
     let first = moving.first().cloned().unwrap_or_default();
     let mut name = first.clone();
     let mut number = 2;
-    while taken(&name) {
+    while taken.contains(name.as_str()) {
         name = format!("{first}/{number}");
         number += 1;
     }
@@ -418,10 +574,33 @@ mod tests {
             width: None,
         };
         let mut kept = HashMap::from([("b".to_string(), in_row("a"))]);
-        assert_eq!(free_name(&kept, &["c".into()]), "c");
-        assert_eq!(free_name(&kept, &["a".into()]), "a/2");
+        assert_eq!(free_name_in(&kept, &["c".into()]), "c");
+        assert_eq!(free_name_in(&kept, &["a".into()]), "a/2");
         kept.insert("c".into(), in_row("a/2"));
-        assert_eq!(free_name(&kept, &["a".into()]), "a/3");
-        assert_eq!(free_name(&kept, &["a".into(), "b".into()]), "a");
+        assert_eq!(free_name_in(&kept, &["a".into()]), "a/3");
+        assert_eq!(free_name_in(&kept, &["a".into(), "b".into()]), "a");
+    }
+
+    #[test]
+    fn failed_move_rolls_back_both_new_and_updated_entries() {
+        let row = |name: &str, width| TabRow {
+            row: name.into(),
+            width,
+        };
+        let mut kept = HashMap::from([("existing".to_string(), row("r1", Some(0.4)))]);
+        let previous = apply_entries(
+            &mut kept,
+            [
+                ("existing".to_string(), row("r2", Some(0.4))),
+                ("new".to_string(), row("r2", None)),
+            ],
+        );
+        assert_eq!(kept.get("existing").unwrap().row, "r2");
+        assert_eq!(kept.get("new").unwrap().row, "r2");
+
+        rollback_entries(&mut kept, previous);
+        assert_eq!(kept.get("existing").unwrap().row, "r1");
+        assert_eq!(kept.get("existing").unwrap().width, Some(0.4));
+        assert!(!kept.contains_key("new"));
     }
 }

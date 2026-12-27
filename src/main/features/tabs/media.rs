@@ -146,6 +146,9 @@ pub fn changes(state: &State, window: &BrowserWindow, batch: &[Change]) -> Optio
                 changed |= if fields.contains(TabFields::MEDIA) {
                     let had = media.remove(&tab);
                     let has = has_media(tab) && media.insert(tab);
+                    if had && !has {
+                        state.pages.artwork.forget(tab.id());
+                    }
                     had || has
                 } else {
                     // An alert says that its video is in Picture in Picture.

@@ -18,6 +18,7 @@ use crate::features::extensions::{self, components};
 use crate::features::omnibox;
 use crate::features::onboarding;
 use crate::features::peeks;
+use crate::features::pins;
 use crate::features::popovers;
 use crate::features::profiles::{self, filling};
 use crate::features::quit_warning;
@@ -108,6 +109,7 @@ impl App for Wren {
         for window in state.windows.all() {
             ipc::forget_changed(&window, changes);
         }
+        let mut roles_changed: Vec<Browser> = Vec::new();
         for change in changes {
             if change.kind == ChangeKind::ContextMenu
                 && let Some(menu) = change.context_menu
@@ -137,14 +139,16 @@ impl App for Wren {
                 ChangeKind::ForegroundRequest => windows::foreground_requested(state, browser),
                 // Undocked DevTools shows its active tab.
                 ChangeKind::Tabs | ChangeKind::Tab | ChangeKind::Split => {
-                    tabs::changed(state, browser, change);
+                    if tabs::changed(state, browser, change) && !roles_changed.contains(browser) {
+                        roles_changed.push(browser.clone());
+                    }
                     state.windows.devtools.tabs_changed(browser);
                 }
                 _ => {}
             }
         }
         for window in self.state.windows.all() {
-            if windows::tell_changes(state, &window, changes) {
+            if windows::tell_changes(state, &window, changes, &roles_changed) {
                 windows::update_title(state, &window);
             }
             // A Mini Wren's page may have gone to the New Tab page, or left
@@ -291,10 +295,9 @@ impl App for Wren {
     // DevTools or the app's own, does what it does as one goes
     // (windows/close.rs).
     fn browser_closed(&self, mt: MainThread, browser: Browser) {
-        tabs::roles::forget_closed(&self.state);
+        tabs::browser_closed(&self.state, &browser);
+        pins::browser_closed(&self.state);
         items::carry::forget_gone(&self.state);
-        tabs::closes::forget_gone(&self.state);
-        tabs::previews::forget(&self.state, &browser);
         if self.state.windows.devtools.closed(&browser) {
             return;
         }

@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use wren::{Browser, BrowserTab, CaptureOptions, ImageFormat, TabCrash};
 
-use super::{placeholder, roles, split_of};
+use super::placeholder;
 use crate::app::State;
 
 /// The largest a picture is, in pixels, wide or high: for a card of 160
@@ -52,7 +52,7 @@ pub fn follow_active(state: &State, browser: &Browser) {
     let Some(before) = before.filter(|before| *before != now) else {
         return;
     };
-    for tab in shown_with(state, before) {
+    for tab in super::shown_with(state, before) {
         if !is_shown(state, tab) && tab.browser().as_ref() == Some(browser) {
             take(state, tab, Box::new(drop));
         }
@@ -82,9 +82,16 @@ pub fn request(
     kept.map(|(name, _)| name)
 }
 
-/// Forgets a Browser's active tab, as it closes.
+/// Forgets a Browser's active tab and any cached images for it, as it closes.
 pub fn forget(state: &State, browser: &Browser) {
-    state.tabs.previews.0.active.borrow_mut().remove(browser);
+    if let Some(tab) = state.tabs.previews.0.active.borrow_mut().remove(browser) {
+        state.pages.previews.forget(tab.id());
+        state.pages.artwork.forget(tab.id());
+    }
+    for tab in super::all(browser) {
+        state.pages.previews.forget(tab.id());
+        state.pages.artwork.forget(tab.id());
+    }
 }
 
 // Whether a picture of the tab may be taken: it has a page, not discarded,
@@ -97,23 +104,10 @@ fn can_take(state: &State, tab: BrowserTab) -> bool {
             .is_ok_and(|state| !state.discarded && !state.unloaded && state.crash == TabCrash::None)
 }
 
-// Whether the tab is on show in its Browser (`shown_with` its active tab).
+// Whether the tab is on show in its Browser (`tabs::shown`).
 fn is_shown(state: &State, tab: BrowserTab) -> bool {
     tab.browser()
-        .and_then(|browser| browser.active_tab())
-        .is_some_and(|active| shown_with(state, active).contains(&tab))
-}
-
-// The tabs on show while `active` is its Browser's active tab: it, the
-// halves of its split, and the tab behind it if it is a peek, darkened
-// round it.
-fn shown_with(state: &State, active: BrowserTab) -> Vec<BrowserTab> {
-    let mut shown = vec![active];
-    if let Some(split) = split_of(active).and_then(|split| split.state().ok()) {
-        shown.extend([split.first, split.second].into_iter().flatten());
-    }
-    shown.extend(roles::behind(state, active));
-    shown
+        .is_some_and(|browser| super::shown(state, &browser).contains(&tab))
 }
 
 // Takes a picture of the tab's page, no more than `SIZE` pixels wide or

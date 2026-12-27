@@ -6,7 +6,8 @@ use serde::Serialize;
 use ts_rs::TS;
 use wren::{Browser, BrowserTab, Error, MainThread, TabGroup, TabGroupColor};
 
-use crate::app::strings;
+use crate::app::{State, strings};
+use crate::features::analytics::{Event, TabFrom};
 
 /// Gives a group the colour at `at` in `COLORS`, which the Colour menu names
 /// it by; any other text changes nothing.
@@ -128,14 +129,43 @@ pub fn new_group(
     Ok(group)
 }
 
-/// Opens a new blank tab at the end of `group`, keeping it in `group`.
-pub fn new_tab(browser: &Browser, group: TabGroup, members: &[BrowserTab]) -> Result<(), Error> {
-    let after = members
+/// All tab groups in `browser`, in their order.
+#[expect(dead_code, reason = "wired by menus/item.rs in Stage 8")]
+pub fn all(browser: &Browser) -> Vec<TabGroup> {
+    browser
+        .tabs()
+        .map(|tabs| tabs.groups.into_iter().map(|group| group.id).collect())
+        .unwrap_or_default()
+}
+
+/// Adds `tabs` to `group`.
+pub fn add(group: TabGroup, tabs: &[BrowserTab]) -> Result<(), Error> {
+    group.add(tabs)
+}
+
+/// Opens a new blank tab at the end of `group`, keeping it in `group` and
+/// placing it in a row of its own.
+pub fn new_tab(
+    state: &State,
+    mt: MainThread,
+    browser: &Browser,
+    group: TabGroup,
+    from: TabFrom,
+) -> Result<(), Error> {
+    let listed = super::listed(state, browser);
+    let members = in_group(browser, group);
+    let index = members
         .last()
-        .and_then(|tab| tab.index())
-        .map(|index| index + 1);
-    let tab = browser.add_tab("", after, true)?;
-    group.add(&[tab])
+        .and_then(|last| listed.iter().position(|tab| tab == last))
+        .map_or(0, |at| at + 1);
+    let place = super::NewPlace {
+        index,
+        group: Some(group),
+        beside: None,
+    };
+    super::open_new(state, mt, browser, "", place, true)?;
+    state.analytics.record(Event::TabOpened { from });
+    Ok(())
 }
 
 /// Removes `tabs` from whatever tab group they belong to.

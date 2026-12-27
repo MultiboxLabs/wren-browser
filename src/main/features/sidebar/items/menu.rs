@@ -11,9 +11,8 @@ use wren::{Browser, BrowserTab, MainThread, SplitLayout, TabGroup};
 
 use super::{Destination, ItemRef, Target, move_items, tab_of};
 use crate::app::State;
-use crate::db::{PinId, PinKind, PinPage, PinPlace, PinRow, SpaceId};
+use crate::db::{PinId, PinKind, PinRow};
 use crate::features::analytics::TabFrom;
-use crate::features::clipboard;
 use crate::features::pins;
 use crate::features::tabs;
 use crate::features::windows::{Place, WindowId};
@@ -102,12 +101,11 @@ impl Subject {
                 let pins: Vec<PinId> = marked
                     .iter()
                     .map(|marked| match marked {
-                        ItemRef::Pin(id) => pinned_tab(state, space, *id),
+                        ItemRef::Pin(id) => pins::check_space_tab(state, space, *id),
                         _ => Err("Only pinned tabs are marked with one.".into()),
                     })
                     .collect::<Result<_, _>>()?;
-                let mut folders = Vec::new();
-                folders_in(state.db.space_pins(space)?, &mut folders);
+                let folders = pins::folders_in_space(state, space)?;
                 What::MarkedPins {
                     pins,
                     browser,
@@ -125,7 +123,7 @@ impl Subject {
                 What::Group { browser, group }
             }
             ItemRef::Pin(id) => {
-                let (_, space, pin) = state.db.pin(*id)?.ok_or("That pin is gone.")?;
+                let (space, pin) = pins::find(state, *id)?;
                 if matches!(pin.kind, PinKind::Folder { .. }) {
                     What::Folder(pin)
                 } else {
@@ -299,7 +297,7 @@ fn keeping(state: &State, what: &What, chosen: &str) -> Result<Option<Keeping>, 
         }
         (What::MarkedPins { pins, .. }, command::NEW_FOLDER) => {
             let first = pins.first().ok_or("No pinned tab is marked.")?;
-            let folder = new_folder_at(state, *first, 0)?;
+            let folder = pins::new_folder_beside(state, *first, 0)?;
             (pins_of(pins), last_in(folder), Some(folder))
         }
         (What::MarkedPins { pins, .. }, _) => {
@@ -318,41 +316,13 @@ fn keeping(state: &State, what: &What, chosen: &str) -> Result<Option<Keeping>, 
     }))
 }
 
-// A pin of `space` that is a pinned tab, or a split of two: not a folder,
-// and not a favourite.
-fn pinned_tab(state: &State, space: SpaceId, id: PinId) -> Result<PinId, String> {
-    let (_, of, pin) = state.db.pin(id)?.ok_or("That pin is gone.")?;
-    if of != Some(space) || matches!(pin.kind, PinKind::Folder { .. }) {
-        return Err("Only pinned tabs of the space are marked together.".into());
-    }
-    Ok(id)
-}
-
-// The folders among `rows` and in them, each by its ID and its name.
-fn folders_in(rows: Vec<PinRow>, folders: &mut Vec<(PinId, String)>) {
-    for row in rows {
-        if let PinKind::Folder { items, .. } = row.kind {
-            folders.push((row.id, row.name.unwrap_or_default()));
-            folders_in(items, folders);
-        }
-    }
-}
-
 // Whether `chosen` was one of these, done.
 fn on_tab(tab: BrowserTab, chosen: &str) -> Result<bool, String> {
-    let split = tabs::split_of(tab);
     let done = match chosen {
-        command::RELOAD => tab.reload(),
-        command::MUTE => tab.state().and_then(|state| tab.set_muted(!state.muted)),
-        command::SWAP => split.map_or(Ok(()), |split| split.swap_tabs()),
-        command::LAYOUT => split.map_or(Ok(()), |split| {
-            let stacked = split.state()?.layout == SplitLayout::Stacked;
-            split.set_layout(if stacked {
-                SplitLayout::SideBySide
-            } else {
-                SplitLayout::Stacked
-            })
-        }),
+        command::RELOAD => tabs::reload(tab),
+        command::MUTE => tabs::toggle_muted(tab),
+        command::SWAP => tabs::splits::swap(tab),
+        command::LAYOUT => tabs::splits::toggle_layout(tab),
         _ => return Ok(false),
     };
     done.map(|()| true).map_err(|error| error.to_string())
@@ -373,7 +343,7 @@ fn on_listed(
         command::DUPLICATE => tabs::duplicate(state, tab),
         command::NEW_GROUP => tabs::new_group(mt, browser, &row).map(drop),
         command::LEAVE_GROUP => tabs::groups::ungroup(mt, &row),
-        command::SPLIT => tabs::split_with_active(browser, tab, SplitLayout::SideBySide),
+        command::SPLIT => tabs::split_with_active(state, browser, tab, SplitLayout::SideBySide),
         command::UNSPLIT => tabs::unsplit(tab),
         command::CLOSE => tabs::closes::try_close(
             state,
@@ -381,29 +351,11 @@ fn on_listed(
             &[tab],
             tabs::closes::CloseOptions::counted(TabFrom::Sidebar),
         ),
-        command::CLOSE_OTHERS => {
-            let mut others = tabs::listed(state, browser);
-            others.retain(|each| !row.contains(each));
-            tabs::closes::try_close(
-                state,
-                browser,
-                &others,
-                tabs::closes::CloseOptions::best_effort(),
-            )
-        }
-        command::CLOSE_BELOW => {
-            let all = tabs::listed(state, browser);
-            let last = all.iter().rposition(|each| row.contains(each));
-            tabs::closes::try_close(
-                state,
-                browser,
-                last.map_or(&[][..], |last| &all[last + 1..]),
-                tabs::closes::CloseOptions::best_effort(),
-            )
-        }
+        command::CLOSE_OTHERS => tabs::closes::close_others(state, browser, tab),
+        command::CLOSE_BELOW => tabs::closes::close_below(state, browser, tab),
         _ => match chosen.strip_prefix(command::JOIN_GROUP) {
             Some(id) => match tabs::group(mt, browser, id) {
-                Some(group) => group.add(&row),
+                Some(group) => tabs::groups::add(group, &row),
                 None => Ok(()),
             },
             None => Ok(()),
@@ -420,17 +372,8 @@ fn on_kept(
     chosen: &str,
 ) -> Result<Option<PinId>, String> {
     match chosen {
-        command::COPY_LINK => {
-            let page = page_of(pin, side).ok_or("The pin has no such side.")?;
-            let off_the_record = subject.place.is_off_the_record();
-            clipboard::copy_link(&page.url, Some(page.title.clone()), off_the_record)
-                .map_err(|error| error.to_string())?;
-        }
-        command::GO_BACK => {
-            for side in subject.away() {
-                pins::back(state, subject.browser()?, pin.id, *side)?;
-            }
-        }
+        command::COPY_LINK => pins::copy_link(state, &subject.place, pin.id, side)?,
+        command::GO_BACK => pins::back_all(state, subject.browser()?, pin.id)?,
         command::UPDATE_URL => pins::update_url(state, subject.browser()?, pin.id)?,
         command::CLOSE => pins::close(state, subject.browser()?, pin.id)?,
         command::REMOVE => pins::delete(state, pin.id)?,
@@ -446,29 +389,10 @@ fn on_pin(state: &State, pin: &PinRow, chosen: &str) -> Result<Option<PinId>, St
         return Ok(None);
     }
     let made = match pin.kind {
-        PinKind::Folder { .. } => {
-            let (space, _, _) = spot(state, pin.id)?;
-            pins::new_folder(state, space, Some(pin.id), None)?
-        }
-        _ => new_folder_at(state, pin.id, 1)?,
+        PinKind::Folder { .. } => pins::new_folder_in(state, pin.id)?,
+        _ => pins::new_folder_beside(state, pin.id, 1)?,
     };
     Ok(Some(made))
-}
-
-// Makes a folder beside pin `id`, among a space's pins or in the folder it
-// is in: in its place, or `after` it by one.
-fn new_folder_at(state: &State, id: PinId, after: usize) -> Result<PinId, String> {
-    let (space, parent, index) = spot(state, id)?;
-    pins::new_folder(state, space, parent, Some(index + after))
-}
-
-// Where pin `id` is among a space's pins: the space, the folder it is in,
-// and its index there.
-fn spot(state: &State, id: PinId) -> Result<(SpaceId, Option<PinId>, usize), String> {
-    match state.db.pin_place(id)?.ok_or("That pin is gone.")? {
-        (PinPlace::Space { space, parent }, index) => Ok((space, parent, index)),
-        _ => Err("A folder can only be among a space's pins.".into()),
-    }
 }
 
 fn on_group(
@@ -480,7 +404,9 @@ fn on_group(
 ) -> Result<(), String> {
     let members = tabs::in_group(browser, group);
     let done = match chosen {
-        command::NEW_TAB_IN_GROUP => tabs::groups::new_tab(browser, group, &members),
+        command::NEW_TAB_IN_GROUP => {
+            tabs::groups::new_tab(state, mt, browser, group, TabFrom::Sidebar)
+        }
         command::UNGROUP => tabs::groups::ungroup(mt, &members),
         command::CLOSE_GROUP => tabs::closes::try_close(
             state,
@@ -517,7 +443,7 @@ fn on_marked(
         ),
         _ => match chosen.strip_prefix(command::JOIN_GROUP) {
             Some(id) => match tabs::group(mt, browser, id) {
-                Some(group) => group.add(&all),
+                Some(group) => tabs::groups::add(group, &all),
                 None => Ok(()),
             },
             None => Ok(()),
@@ -534,22 +460,9 @@ fn on_marked_pins(
     pins: &[PinId],
     chosen: &str,
 ) -> Result<(), String> {
-    for pin in pins {
-        match (chosen, browser) {
-            (command::CLOSE, Some(browser)) => pins::close(state, browser, *pin)?,
-            (command::REMOVE, _) => pins::delete(state, *pin)?,
-            _ => {}
-        }
-    }
-    Ok(())
-}
-
-// A kept tab's page on a side: its one, or a split's first or second.
-fn page_of(pin: &PinRow, side: usize) -> Option<&PinPage> {
-    match (&pin.kind, side) {
-        (PinKind::Tab(page), _) => Some(page),
-        (PinKind::Split { first, .. }, 0) => Some(first),
-        (PinKind::Split { second, .. }, 1) => Some(second),
-        _ => None,
+    match (chosen, browser) {
+        (command::CLOSE, Some(browser)) => pins::close_many(state, browser, pins),
+        (command::REMOVE, _) => pins::delete_many(state, pins),
+        _ => Ok(()),
     }
 }

@@ -70,14 +70,3 @@ pub fn goes_to_another_profile(state: &State, place: &Place, id: PinId) -> Resul
     let (profile, _, _) = state.db.pin(id)?.ok_or("That pin is gone.")?;
     Ok(profile_of(state, place)?.as_deref() != Some(profile.as_str()))
 }
-
-// Brings pin `id` to the top of the pins of `place`'s space if the window
-// doesn't show it, from another space of any profile, so that it lands in
-// the list there as one of the space's own.
-pub(super) fn come_here(state: &State, place: &Place, id: PinId) -> Result<(), String> {
-    let (profile, space, _) = state.db.pin(id)?.ok_or("That pin is gone.")?;
-    if shows(state, place, &profile, space)? {
-        return Ok(());
-    }
-    move_pin(state, place, id, PinTarget::Space { parent: None }, Some(0))
-}

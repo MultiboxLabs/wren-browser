@@ -62,70 +62,66 @@ pub fn archive_due(state: &State) {
     }
 }
 
-// The Browser's tabs to archive.
+// The Browser's tabs to archive, decided per row: a listed tab, its split
+// partner, and any peeks in front of them are archived only when all of them
+// are hidden, idle past `after`, and not in use.
 fn due(state: &State, browser: &Browser, now: SystemTime, after: Duration) -> Vec<BrowserTab> {
-    let shown = shown(browser);
-    super::all(browser)
-        .into_iter()
-        .filter(|&tab| should_archive(state, tab, &shown, now, after))
-        .collect()
-}
-
-// What the Browser's window shows as its space comes to the front: its
-// active tab, and the other of the active tab's split. Chromium keeps the
-// active tab's last use current itself, but not the other of its split's.
-fn shown(browser: &Browser) -> Vec<BrowserTab> {
-    let Some(active) = browser.active_tab() else {
-        return Vec::new();
-    };
-    match super::split_of(active).and_then(|split| split.state().ok()) {
-        Some(split) => [split.first, split.second].into_iter().flatten().collect(),
-        None => vec![active],
+    let shown = super::shown(state, browser);
+    let mut seen = Vec::new();
+    let mut result = Vec::new();
+    for tab in super::listed(state, browser) {
+        if seen.contains(&tab) {
+            continue;
+        }
+        let row = super::with_split(tab);
+        seen.extend(row.iter().copied());
+        let row_all_listed = row.iter().all(|each| roles::is_listed(state, *each));
+        let covered = super::with_peeks(state, &row);
+        let members: Option<Vec<_>> = covered
+            .iter()
+            .map(|each| {
+                let tab_state = each.state().ok()?;
+                Some((
+                    shown.contains(each),
+                    in_use(&tab_state),
+                    super::last_active_in(&tab_state),
+                ))
+            })
+            .collect();
+        if let Some(members) = members
+            && row_is_due(row_all_listed, &members, now, after)
+        {
+            result.extend(row);
+        }
     }
+    result
 }
 
-// Whether `tab` has gone unused for `after`, and nothing keeps it: it is a
-// tab of the list, so no pin's and not a placeholder, and is not `shown` or
-// in use.
-fn should_archive(
-    app: &State,
-    tab: BrowserTab,
-    shown: &[BrowserTab],
-    now: SystemTime,
-    after: Duration,
-) -> bool {
-    let is_shown = shown.contains(&tab);
-    let listed = roles::is_listed(app, tab);
-    if is_shown || !listed {
-        return false;
-    }
-    let Ok(state) = tab.state() else {
-        return false;
-    };
-    is_due(
-        is_shown,
-        listed,
-        in_use(&state),
-        super::last_active_in(&state),
-        now,
-        after,
-    )
-}
-
-fn is_due(
+fn is_tab_idle(
     shown: bool,
-    listed: bool,
     in_use: bool,
     last_active: SystemTime,
     now: SystemTime,
     after: Duration,
 ) -> bool {
     !shown
-        && listed
         && !in_use
         && now
             .duration_since(last_active)
             .is_ok_and(|unused| unused >= after)
+}
+
+fn row_is_due(
+    row_all_listed: bool,
+    members: &[(bool, bool, SystemTime)],
+    now: SystemTime,
+    after: Duration,
+) -> bool {
+    row_all_listed
+        && !members.is_empty()
+        && members.iter().all(|&(shown, in_use, last_active)| {
+            is_tab_idle(shown, in_use, last_active, now, after)
+        })
 }
 
 // Whether the tab is in use without being shown, as Chrome's tab alerts say:
@@ -168,18 +164,67 @@ mod tests {
     }
 
     #[test]
-    fn is_due_requires_listed_hidden_idle_tab_past_threshold() {
+    fn row_is_due_requires_every_member_and_peek_to_be_hidden_idle_and_unused() {
         let now = UNIX_EPOCH + Duration::from_secs(10_000);
         let after = Duration::from_secs(3_600);
         let old = now - after;
         let fresh = now - Duration::from_secs(3_599);
         let future = now + Duration::from_secs(10);
 
-        assert!(is_due(false, true, false, old, now, after));
-        assert!(!is_due(false, true, false, fresh, now, after));
-        assert!(!is_due(false, true, false, future, now, after));
-        assert!(!is_due(true, true, false, old, now, after));
-        assert!(!is_due(false, false, false, old, now, after));
-        assert!(!is_due(false, true, true, old, now, after));
+        // Single listed tab.
+        assert!(row_is_due(true, &[(false, false, old)], now, after));
+        assert!(!row_is_due(true, &[(false, false, fresh)], now, after));
+        assert!(!row_is_due(true, &[(false, false, future)], now, after));
+        assert!(!row_is_due(true, &[(true, false, old)], now, after));
+        assert!(!row_is_due(true, &[(false, true, old)], now, after));
+        assert!(!row_is_due(false, &[(false, false, old)], now, after));
+        assert!(!row_is_due(true, &[], now, after));
+
+        // Split row (two halves) or row with a peek: archived only if all are due.
+        assert!(row_is_due(
+            true,
+            &[(false, false, old), (false, false, old)],
+            now,
+            after
+        ));
+        assert!(!row_is_due(
+            true,
+            &[(false, false, old), (false, false, fresh)],
+            now,
+            after
+        ));
+        assert!(!row_is_due(
+            true,
+            &[(false, false, old), (false, true, old)],
+            now,
+            after
+        ));
+        assert!(!row_is_due(
+            true,
+            &[(false, false, old), (true, false, old)],
+            now,
+            after
+        ));
+        // Split with a peek covering one half: active peek blocks the whole row.
+        assert!(!row_is_due(
+            true,
+            &[
+                (false, false, old),
+                (false, false, old),
+                (false, false, fresh)
+            ],
+            now,
+            after
+        ));
+        assert!(row_is_due(
+            true,
+            &[
+                (false, false, old),
+                (false, false, old),
+                (false, false, old)
+            ],
+            now,
+            after
+        ));
     }
 }

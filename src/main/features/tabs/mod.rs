@@ -47,14 +47,13 @@ use wren::{
 
 use crate::app::State;
 use crate::db::Db;
-use crate::features::analytics::{Crash, Event, TabFrom};
+use crate::features::analytics::{Crash, Event, SplitFrom, TabFrom};
 use crate::features::clipboard;
 use crate::features::peeks;
 use crate::features::pins;
 use crate::features::popovers::toasts::{self, OwnToast};
 use crate::features::sidebar::items;
 use crate::features::windows;
-use crate::ipc;
 
 /// What `tabs/` keeps between calls: tab roles, placeholder tabs, divider drag
 /// state, preview capture tracking, input locks, pending close counts and the
@@ -85,17 +84,17 @@ impl Tabs {
 /// that a page opened joins that page's row (rows.rs). A placeholder goes, or
 /// stays, as the tabs change, and the pins' links follow them, then the peeks
 /// in front of the pins' tabs. A tab left for another has its picture taken,
-/// and one whose page changes has it go stale. The page is told of the tabs
-/// when a pin or a peek settled. Tabs that come to a Browser take on its
-/// window's locks on their input.
-pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) {
+/// and one whose page changes has it go stale. Answers whether any tab's role
+/// changed so the batch sender sends the whole tab list once. Tabs that come
+/// to a Browser take on its window's locks on their input.
+pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) -> bool {
     // A step of a divider's drag changes nothing but its ratio.
     if change.kind == ChangeKind::Split
         && change
             .split
             .is_some_and(|split| divider::is_dragged(state, split))
     {
-        return;
+        return false;
     }
     // Only a change to the list closes a tab. One tab's change comes often,
     // as a page loads or the pointer goes over its links, and each of these
@@ -122,16 +121,23 @@ pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) {
     // settle first.
     let pins_changed = pins::settle(state, browser, change);
     let peeks_changed = peeks::settle(state, browser, change);
-    if (pins_changed || peeks_changed)
-        && let Some(window) = state.windows.of(browser)
-    {
-        ipc::send_tabs(state, &window, browser);
-    }
     if change.kind == ChangeKind::Tabs
         && let Some(window) = state.windows.of(browser)
     {
         input::follow(state, &window, browser);
     }
+    pins_changed || peeks_changed
+}
+
+/// A Browser closed: forget all per-tab runtime state held for tabs that went
+/// with it.
+pub fn browser_closed(state: &State, browser: &Browser) {
+    roles::forget_closed(state);
+    closes::forget_gone(state);
+    previews::forget(state, browser);
+    input::forget_closed(state);
+    auto_pip::forget_closed(state);
+    rows::forget_closed(state);
 }
 
 /// Counts a tab whose page has just crashed, if `change` says one did.
@@ -177,6 +183,45 @@ pub fn all(browser: &Browser) -> Vec<BrowserTab> {
         .collect()
 }
 
+/// The tab with `id`, if it belongs to `browser`.
+pub fn find_in_browser(mt: MainThread, browser: &Browser, id: i32) -> Option<BrowserTab> {
+    BrowserTab::from_id(mt, id).filter(|tab| tab.browser().as_ref() == Some(browser))
+}
+
+/// The split with `id`, if its tabs belong to `browser`.
+#[expect(dead_code, reason = "wired by ipc/splits.rs in Stage 8")]
+pub fn split_in_browser(mt: MainThread, browser: &Browser, id: &str) -> Option<TabSplit> {
+    TabSplit::parse(mt, id).filter(|split| {
+        let first = split.state().ok().and_then(|state| state.first);
+        first.and_then(BrowserTab::browser).as_ref() == Some(browser)
+    })
+}
+
+/// The tabs on show in `browser`: its active tab, the other of its split if it
+/// is in one, and if the active tab is a peek, the tab behind it and its split
+/// partner.
+pub fn shown(state: &State, browser: &Browser) -> Vec<BrowserTab> {
+    browser
+        .active_tab()
+        .map(|active| shown_with(state, active))
+        .unwrap_or_default()
+}
+
+/// The tabs on show while `active` is its Browser's active tab: `active`, its
+/// split partner, and if `active` is a peek, the tab behind it and its split
+/// partner.
+pub(crate) fn shown_with(state: &State, active: BrowserTab) -> Vec<BrowserTab> {
+    let mut tabs = with_split(active);
+    if let Some(behind) = roles::behind(state, active) {
+        for tab in with_split(behind) {
+            if !tabs.contains(&tab) {
+                tabs.push(tab);
+            }
+        }
+    }
+    tabs
+}
+
 /// The tab of `browser` used last before `tab`, of those the window shows as
 /// tabs (of the list or a pin's, not a peek or the placeholder): what a
 /// drag of `tab` over the page goes back to, to split with (split-drop.tsx
@@ -213,9 +258,9 @@ pub fn open(
 /// and the tab whose row it joins (None: a row of its own, rows.rs).
 #[derive(Clone, Copy)]
 pub struct NewPlace {
-    index: usize,
-    group: Option<TabGroup>,
-    beside: Option<BrowserTab>,
+    pub(super) index: usize,
+    pub(super) group: Option<TabGroup>,
+    pub(super) beside: Option<BrowserTab>,
 }
 
 impl NewPlace {
@@ -325,7 +370,11 @@ pub fn duplicate(state: &State, tab: BrowserTab) -> Result<(), Error> {
         Ok(copy)
     };
     let Some(split) = split_of(tab) else {
-        return copy_of(tab).map(drop);
+        let copy = copy_of(tab)?;
+        if !roles::is_listed(state, tab) {
+            roles::release(state, copy);
+        }
+        return Ok(());
     };
     let halves = split.state()?;
     let (Some(first), Some(second)) = (halves.first, halves.second) else {
@@ -339,7 +388,12 @@ pub fn duplicate(state: &State, tab: BrowserTab) -> Result<(), Error> {
     split.swap_tabs()?;
     let first_copy = copy_of(first);
     split.swap_tabs()?;
-    let copy = first_copy?.split_with(second_copy, halves.layout)?;
+    let first_copy = first_copy?;
+    // Duplicating a pinned tab yields a Chromium-pinned copy; release both
+    // copies before joining them so settling roles never breaks the new split.
+    roles::release(state, second_copy);
+    roles::release(state, first_copy);
+    let copy = first_copy.split_with(second_copy, halves.layout)?;
     copy.set_ratio(halves.ratio, false)
 }
 
@@ -418,9 +472,19 @@ pub fn activate(state: &State, tab: BrowserTab) -> Result<(), Error> {
     target.activate()
 }
 
+/// Reloads `tab`.
+pub fn reload(tab: BrowserTab) -> Result<(), Error> {
+    tab.reload()
+}
+
 /// Sets whether `tab`'s audio is muted.
 pub fn set_muted(tab: BrowserTab, muted: bool) -> Result<(), Error> {
     tab.set_muted(muted)
+}
+
+/// Mutes `tab` if it is unmuted, or unmutes it if it is muted.
+pub fn toggle_muted(tab: BrowserTab) -> Result<(), Error> {
+    tab.state().and_then(|state| tab.set_muted(!state.muted))
 }
 
 /// Shows `first` and `second` in a split of their own, side by side or
@@ -430,21 +494,71 @@ pub fn split(first: BrowserTab, second: BrowserTab, layout: SplitLayout) -> Resu
     first.split_with(second, layout).map(drop)
 }
 
-/// Splits `browser`'s active tab with `tab`, if the Browser has an active tab.
+/// Whether `tab` can be joined into a split with `browser`'s active tab: both
+/// must be distinct, unsplit listed tabs in `browser` so a listed tab never
+/// splits with a pin, peek, or placeholder.
+pub fn can_split_with_active(state: &State, browser: &Browser, tab: BrowserTab) -> bool {
+    if !roles::is_listed(state, tab)
+        || tab.browser().as_ref() != Some(browser)
+        || split_of(tab).is_some()
+    {
+        return false;
+    }
+    browser.active_tab().is_some_and(|active| {
+        active != tab && roles::is_listed(state, active) && split_of(active).is_none()
+    })
+}
+
+/// Splits `browser`'s active tab with `tab`, if both are distinct unsplit
+/// listed tabs, and records `Event::SplitOpened`.
 pub fn split_with_active(
+    state: &State,
     browser: &Browser,
     tab: BrowserTab,
     layout: SplitLayout,
 ) -> Result<(), Error> {
-    match browser.active_tab() {
-        Some(active) => split(active, tab, layout),
-        None => Ok(()),
+    if !can_split_with_active(state, browser, tab) {
+        return Err(Error::NotAllowed);
     }
+    let Some(active) = browser.active_tab() else {
+        return Err(Error::TabUnavailable);
+    };
+    split(active, tab, layout)?;
+    state.analytics.record(Event::SplitOpened {
+        from: SplitFrom::Tabs,
+    });
+    Ok(())
 }
 
 /// Unsplits `tab`'s split, if it is in one.
 pub fn unsplit(tab: BrowserTab) -> Result<(), Error> {
     split_of(tab).map_or(Ok(()), |split| split.unsplit())
+}
+
+/// Actions on a tab's split view.
+pub mod splits {
+    use wren::{BrowserTab, Error, SplitLayout};
+
+    use super::split_of;
+
+    /// Swaps the two tabs of `tab`'s split, if `tab` is in one.
+    pub fn swap(tab: BrowserTab) -> Result<(), Error> {
+        split_of(tab).map_or(Ok(()), |split| split.swap_tabs())
+    }
+
+    /// Switches `tab`'s split between side-by-side and stacked, if `tab` is in
+    /// one.
+    pub fn toggle_layout(tab: BrowserTab) -> Result<(), Error> {
+        let Some(split) = split_of(tab) else {
+            return Ok(());
+        };
+        let stacked = split.state()?.layout == SplitLayout::Stacked;
+        split.set_layout(if stacked {
+            SplitLayout::SideBySide
+        } else {
+            SplitLayout::Stacked
+        })
+    }
 }
 
 /// Puts the active tab's address on the clipboard, and says so in a toast.

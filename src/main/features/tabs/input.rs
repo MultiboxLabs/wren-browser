@@ -148,7 +148,7 @@ pub fn page_gone(state: &State, window: &BrowserWindow) {
 /// of any window's before, as it comes to the window and as tabs come to
 /// it. A tab's own locks stay.
 pub fn follow(state: &State, window: &BrowserWindow, browser: &Browser) {
-    let of_window = window.input_locks.0.borrow();
+    let of_window: Vec<InputLock> = window.input_locks.0.borrow().iter().copied().collect();
     for tab in super::all(browser) {
         change(state, tab, |on_tab| {
             on_tab.retain(|lock| !lock.is_window_wide());

@@ -160,7 +160,9 @@ pub fn opening_near(state: &State, browser: &Browser, pin: PinId) -> Option<(Bro
     roles::claims_of(state, pin)
         .into_iter()
         .filter_map(|(tab, _)| tab.browser())
-        .find(|other| window.has_browser(other))
+        .find(|other| {
+            window.has_browser(other) && !crate::features::tabs::crosses_profile(other, browser)
+        })
         .and_then(|other| {
             let found = opening(state, &other, pin).filter(|opening| !opening.closing)?;
             Some((other, found))

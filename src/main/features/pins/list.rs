@@ -4,11 +4,12 @@
 use super::*;
 
 /// Makes pin `id` an ordinary tab at `index` of the list, in `group`,
-/// removes the pin, and returns its tabs in the list, in order. A pin the
-/// window doesn't show comes to the top of its space's pins first
-/// (`come_here`). Its tab in `browser`'s window, moved here from another
-/// space if it is in one, stays, unpinned (a split's two still a split),
-/// or, unopened, opens here. Its tabs in other windows close with it.
+/// removes the pin, and returns its tabs in the list, in order. Works in any
+/// window (including profile and off-the-record windows) without moving the
+/// pin into the destination's pins first: if the pin is open in `browser`'s
+/// window in the same profile, its tab moves directly into `browser` and is
+/// unpinned (a split's two still a split); otherwise it opens directly at
+/// `(index, group)`. Its tabs in other windows close when the pin is removed.
 pub fn to_list(
     state: &State,
     mt: MainThread,
@@ -19,12 +20,12 @@ pub fn to_list(
     group: Option<TabGroup>,
 ) -> Result<Vec<BrowserTab>, String> {
     let pin = pin_row(state, id)?;
-    // A folder stays where it is, rather than come here and then fail.
     if matches!(pin.kind, PinKind::Folder { .. }) {
         return Err(FOLDER_IS_NO_TAB.into());
     }
-    come_here(state, place, id)?;
-    bring(state, browser, id, false)?;
+    if !goes_to_another_profile(state, place, id)? {
+        bring(state, browser, id, false)?;
+    }
     let open = open::opening(state, browser, id).map_or_else(Vec::new, |opening| opening.tabs());
     let listed = match (pin.kind, open.as_slice()) {
         (PinKind::Tab(_), [tab]) => {
@@ -131,7 +132,7 @@ pub fn split_pins(
         return Err("Only a tab pin makes a split.".into());
     }
     let own = tab_pin_to_list(state, mt, browser, place, id, 0, None)?;
-    split_with(state, browser, place, target, own, half)
+    split_with(state, browser, place, target, own, half, &HashMap::new())
 }
 
 // Makes tab pin `id` an ordinary tab at `index` of the list, in `group`, as

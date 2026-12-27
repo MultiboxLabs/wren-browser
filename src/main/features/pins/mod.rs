@@ -21,13 +21,13 @@ mod moving;
 mod open;
 mod settle;
 
-pub use closing::{close, close_then, delete};
+pub use closing::{close, close_many, close_then, delete, delete_many};
 use closing::{close_where, remove};
 pub use list::{split_in_list, split_pins, to_list};
-use moving::come_here;
 pub use moving::{goes_to_another_profile, move_by, move_pin};
 pub use settle::settle;
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use wren::{Browser, BrowserTab, Error, MainThread, SplitLayout, SplitState, TabGroup};
@@ -35,6 +35,7 @@ use wren::{Browser, BrowserTab, Error, MainThread, SplitLayout, SplitState, TabG
 use crate::app::{State, strings};
 use crate::db::{Db, NewPin, PinId, PinKind, PinLayout, PinPage, PinPlace, PinRow, SpaceId};
 use crate::features::analytics::{self, Event};
+use crate::features::clipboard;
 use crate::features::tabs;
 use crate::features::tabs::roles;
 use crate::features::windows::{self, BrowserWindow, Place};
@@ -43,6 +44,12 @@ use crate::features::windows::{self, BrowserWindow, Place};
 #[derive(Default)]
 pub struct Pins {
     pub(crate) open: open::Open,
+}
+
+/// A Browser closed: forget cached metadata for pins that no longer have any
+/// open tab.
+pub fn browser_closed(state: &State) {
+    open::forget_unopened(state);
 }
 
 const FOLDER_IS_NO_TAB: &str = "A folder can't be a tab.";
@@ -89,7 +96,8 @@ impl PinTarget {
 
 /// Makes `tab` a pin of `place`, at `index` (None: last), which it claims:
 /// the tab leaves the list and is drawn as the pin. A tab in a split goes with
-/// the other, as one split pin. Answers the pin's ID.
+/// the other, as one split pin. `captured` supplies pre-recreation title and
+/// favicon for tabs brought from another profile. Answers the pin's ID.
 pub fn pin_tab(
     state: &State,
     browser: &Browser,
@@ -97,10 +105,25 @@ pub fn pin_tab(
     tab: BrowserTab,
     target: PinTarget,
     index: Option<usize>,
+    captured: &HashMap<BrowserTab, PinPage>,
+) -> Result<PinId, String> {
+    let id = pin_tab_quiet(state, browser, place, tab, target, index, captured)?;
+    crate::ipc::broadcast_pins(state);
+    Ok(id)
+}
+
+fn pin_tab_quiet(
+    state: &State,
+    browser: &Browser,
+    place: &Place,
+    tab: BrowserTab,
+    target: PinTarget,
+    index: Option<usize>,
+    captured: &HashMap<BrowserTab, PinPage>,
 ) -> Result<PinId, String> {
     let to = target.resolve(state, place)?;
     let split = tabs::split_of(tab).and_then(|split| Some((split, split.state().ok()?)));
-    let id = match split {
+    match split {
         Some((
             split,
             SplitState {
@@ -110,28 +133,29 @@ pub fn pin_tab(
                 ratio,
             },
         )) => {
+            let first_page = page_for(first, captured);
+            let second_page = page_for(second, captured);
             let pin = NewPin::Split {
-                first: page_of(first),
-                second: page_of(second),
+                first: first_page.clone(),
+                second: second_page.clone(),
                 layout: pin_layout(layout),
                 ratio,
             };
             let id = state.db.create_pin(&to, index, pin)?;
             split.unsplit().map_err(|error| error.to_string())?;
-            let sides = vec![(first, page_of(first)), (second, page_of(second))];
+            let sides = vec![(first, first_page), (second, second_page)];
             open::link(state, browser, id, sides, Some((layout, ratio)))
                 .map_err(|error| error.to_string())?;
-            id
+            Ok(id)
         }
         _ => {
-            let id = state.db.create_pin(&to, index, NewPin::Tab(page_of(tab)))?;
-            open::link(state, browser, id, vec![(tab, page_of(tab))], None)
+            let page = page_for(tab, captured);
+            let id = state.db.create_pin(&to, index, NewPin::Tab(page.clone()))?;
+            open::link(state, browser, id, vec![(tab, page)], None)
                 .map_err(|error| error.to_string())?;
-            id
+            Ok(id)
         }
-    };
-    crate::ipc::broadcast_pins(state);
-    Ok(id)
+    }
 }
 
 /// Makes an unopened pin of `place` on an address dropped on the sidebar,
@@ -177,6 +201,80 @@ pub fn new_folder(
     Ok(id)
 }
 
+/// Makes a folder named "New Folder" beside pin `id` among its space's pins
+/// (or in its folder), at `id`'s index plus `after`.
+pub fn new_folder_beside(state: &State, id: PinId, after: usize) -> Result<PinId, String> {
+    let (space, parent, index) = space_spot(state, id)?;
+    new_folder(state, space, parent, Some(index + after))
+}
+
+/// Makes a folder named "New Folder" inside folder `folder`, at the end.
+pub fn new_folder_in(state: &State, folder: PinId) -> Result<PinId, String> {
+    let (space, _, _) = space_spot(state, folder)?;
+    new_folder(state, space, Some(folder), None)
+}
+
+fn space_spot(state: &State, id: PinId) -> Result<(SpaceId, Option<PinId>, usize), String> {
+    match state.db.pin_place(id)?.ok_or("That pin is gone.")? {
+        (PinPlace::Space { space, parent }, index) => Ok((space, parent, index)),
+        _ => Err("A folder can only be among a space's pins.".into()),
+    }
+}
+
+/// Pin `id` and its space (None for a favourite).
+pub fn find(state: &State, id: PinId) -> Result<(Option<SpaceId>, PinRow), String> {
+    let (_, space, pin) = state.db.pin(id)?.ok_or("That pin is gone.")?;
+    Ok((space, pin))
+}
+
+/// Verifies pin `id` is a pinned tab or split in `space` (not a folder or
+/// favourite) and returns it.
+pub fn check_space_tab(state: &State, space: SpaceId, id: PinId) -> Result<PinId, String> {
+    let (of, pin) = find(state, id)?;
+    if of != Some(space) || matches!(pin.kind, PinKind::Folder { .. }) {
+        return Err("Only pinned tabs of the space are marked together.".into());
+    }
+    Ok(id)
+}
+
+/// Every folder in `space`, in tree order, each by its ID and name.
+pub fn folders_in_space(state: &State, space: SpaceId) -> Result<Vec<(PinId, String)>, String> {
+    folders_in_db(&state.db, space)
+}
+
+fn folders_in_db(db: &Db, space: SpaceId) -> Result<Vec<(PinId, String)>, String> {
+    let mut folders = Vec::new();
+    collect_folders(db.space_pins(space)?, &mut folders);
+    Ok(folders)
+}
+
+fn collect_folders(rows: Vec<PinRow>, folders: &mut Vec<(PinId, String)>) {
+    for row in rows {
+        if let PinKind::Folder { items, .. } = row.kind {
+            folders.push((row.id, row.name.unwrap_or_default()));
+            collect_folders(items, folders);
+        }
+    }
+}
+
+/// Copies the saved address and title of pin `id`'s `side` to the clipboard.
+pub fn copy_link(state: &State, place: &Place, id: PinId, side: usize) -> Result<(), String> {
+    let pin = pin_row(state, id)?;
+    let page = match (&pin.kind, side) {
+        (PinKind::Tab(page), _) => Some(page),
+        (PinKind::Split { first, .. }, 0) => Some(first),
+        (PinKind::Split { second, .. }, 1) => Some(second),
+        _ => None,
+    }
+    .ok_or("The pin has no such side.")?;
+    clipboard::copy_link(
+        &page.url,
+        Some(page.title.clone()),
+        place.is_off_the_record(),
+    )
+    .map_err(|error| error.to_string())
+}
+
 /// Names pin `id`; with none, or nothing but spaces, its page's title names
 /// it again.
 pub fn rename(state: &State, id: PinId, name: Option<&str>) -> Result<(), String> {
@@ -198,6 +296,7 @@ pub fn set_folder_open(state: &State, id: PinId, open: bool) -> Result<(), Strin
 /// one, and the group's tabs are pinned into it in their order, a split as
 /// one split pin. The group ends as its last tab is pinned, and its colour
 /// with it, as a folder has none. A folded group makes a folded folder.
+/// Broadcasts pins once after all mutations.
 pub fn keep_group(
     state: &State,
     browser: &Browser,
@@ -205,6 +304,7 @@ pub fn keep_group(
     group: TabGroup,
     parent: Option<PinId>,
     index: Option<usize>,
+    captured: &HashMap<BrowserTab, PinPage>,
 ) -> Result<PinId, String> {
     let to = PinTarget::Space { parent }.resolve(state, place)?;
     let grouped = tabs::in_group(browser, group);
@@ -218,17 +318,20 @@ pub fn keep_group(
     let inside = PinTarget::Space {
         parent: Some(folder),
     };
-    for tab in grouped {
-        // A split's second tab was pinned with its first.
-        if roles::pin_of(state, tab).is_none() {
-            pin_tab(state, browser, place, tab, inside, None)?;
+    let result = (|| {
+        for tab in grouped {
+            // A split's second tab was pinned with its first.
+            if roles::pin_of(state, tab).is_none() {
+                pin_tab_quiet(state, browser, place, tab, inside, None, captured)?;
+            }
         }
-    }
-    if folded {
-        state.db.set_folder_open(folder, false)?;
-    }
+        if folded {
+            state.db.set_folder_open(folder, false)?;
+        }
+        Ok(folder)
+    })();
     crate::ipc::broadcast_pins(state);
-    Ok(folder)
+    result
 }
 
 /// The pins of `place`, in order: a profile's favourites, or those at the
@@ -302,6 +405,15 @@ pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Resul
     Ok(())
 }
 
+/// Whether pin `id` in `place` may become a split with another tab: it must be
+/// shown in `place` and be a single tab pin (not a split or folder).
+pub fn may_split_with(state: &State, place: &Place, id: PinId) -> Result<(), String> {
+    if !matches!(pin_for(state, place, id)?.kind, PinKind::Tab(_)) {
+        return Err("Only a tab pin makes a split with a tab.".into());
+    }
+    Ok(())
+}
+
 /// Makes tab pin `id` a split of its page and `tab`'s, `tab` in `half` of
 /// it, as a tab of the list dropped on half of the pin's row, or on an edge
 /// of its page, does: `tab` leaves the list, and the two open as the pin's
@@ -315,10 +427,9 @@ pub fn split_with(
     id: PinId,
     tab: BrowserTab,
     half: tabs::SplitHalf,
+    captured: &HashMap<BrowserTab, PinPage>,
 ) -> Result<(), String> {
-    if !matches!(pin_for(state, place, id)?.kind, PinKind::Tab(_)) {
-        return Err("Only a tab pin makes a split with a tab.".into());
-    }
+    may_split_with(state, place, id)?;
     if roles::pin_of(state, tab).is_some() {
         return Err("That tab is a pin's.".into());
     }
@@ -328,7 +439,7 @@ pub fn split_with(
         .ok_or("The pin did not open.")?;
     let kept = open::kept(state, id).and_then(|kept| kept.pages.first().cloned());
     let own_page = kept.ok_or("The pin did not open.")?;
-    let page = page_of(tab);
+    let page = page_for(tab, captured);
     if tab.state().is_ok_and(|state| state.split.is_some()) {
         unsplit(tab)?;
     }
@@ -442,6 +553,18 @@ pub fn back(state: &State, browser: &Browser, id: PinId, side: usize) -> Result<
     let page = kept.pages.get(side).ok_or("The pin has no such side.")?;
     tab.navigate(&page.url).map_err(|error| error.to_string())?;
     tabs::activate(state, tab).map_err(|error| error.to_string())
+}
+
+/// Takes every side of open pin `id` in `browser`'s window that is away from
+/// its saved page back to that page.
+pub fn back_all(state: &State, browser: &Browser, id: PinId) -> Result<(), String> {
+    let open = open_pin(state, browser, id).ok_or("That pin is not open.")?;
+    for (side, away) in open.away.iter().enumerate() {
+        if *away {
+            back(state, browser, id, side)?;
+        }
+    }
+    Ok(())
 }
 
 /// A pin open in a Browser: its tabs, in its order, and whether each is
@@ -610,12 +733,37 @@ fn split_layout(layout: PinLayout) -> SplitLayout {
     }
 }
 
-// `tab`'s page, as it is now.
-fn page_of(tab: BrowserTab) -> PinPage {
+/// `tab`'s page, as it is now.
+pub fn page_of(tab: BrowserTab) -> PinPage {
     PinPage {
         url: tab.url(),
         title: tab.title(),
         favicon: tab.favicon_png(),
+    }
+}
+
+fn page_for(tab: BrowserTab, captured: &HashMap<BrowserTab, PinPage>) -> PinPage {
+    merge_page(page_of(tab), captured.get(&tab))
+}
+
+// Preserves the source tab's captured title and favicon when a cross-profile
+// drop recreated `tab` before the new page finished loading.
+fn merge_page(live: PinPage, captured: Option<&PinPage>) -> PinPage {
+    let Some(captured) = captured else {
+        return live;
+    };
+    PinPage {
+        url: if live.url.is_empty() {
+            captured.url.clone()
+        } else {
+            live.url
+        },
+        title: if !captured.title.is_empty() {
+            captured.title.clone()
+        } else {
+            live.title
+        },
+        favicon: live.favicon.or_else(|| captured.favicon.clone()),
     }
 }
 #[cfg(test)]

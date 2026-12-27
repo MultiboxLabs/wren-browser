@@ -183,3 +183,91 @@ fn in_folder_finds_direct_and_nested_folders() {
     assert!(in_folder(rows.clone(), 1).is_none());
     assert!(in_folder(rows, 999).is_none());
 }
+
+#[test]
+fn folders_in_db_lists_nested_folders_in_tree_order() {
+    let db = test_db();
+    let space = add_space(&db, "work", "Work");
+    let top = PinPlace::Space {
+        space,
+        parent: None,
+    };
+    let outer = db
+        .create_pin(
+            &top,
+            None,
+            NewPin::Folder {
+                name: "Outer".into(),
+            },
+        )
+        .unwrap();
+    let inner = db
+        .create_pin(
+            &PinPlace::Space {
+                space,
+                parent: Some(outer),
+            },
+            None,
+            NewPin::Folder {
+                name: "Inner".into(),
+            },
+        )
+        .unwrap();
+    db.create_pin(
+        &top,
+        None,
+        NewPin::Tab(PinPage {
+            url: "https://example.com".into(),
+            title: "Example".into(),
+            favicon: None,
+        }),
+    )
+    .unwrap();
+    let sibling = db
+        .create_pin(
+            &top,
+            None,
+            NewPin::Folder {
+                name: "Sibling".into(),
+            },
+        )
+        .unwrap();
+
+    assert_eq!(
+        folders_in_db(&db, space).unwrap(),
+        vec![
+            (outer, "Outer".into()),
+            (inner, "Inner".into()),
+            (sibling, "Sibling".into()),
+        ]
+    );
+}
+
+#[test]
+fn merge_page_preserves_captured_title_and_favicon_for_unloaded_recreated_tabs() {
+    let captured = PinPage {
+        url: "https://example.com/page".into(),
+        title: "Real Page Title".into(),
+        favicon: Some(vec![1, 2, 3]),
+    };
+    let unloaded = PinPage {
+        url: "https://example.com/page".into(),
+        title: "example.com".into(),
+        favicon: None,
+    };
+    let merged = merge_page(unloaded.clone(), Some(&captured));
+    assert_eq!(merged.url, "https://example.com/page");
+    assert_eq!(merged.title, "Real Page Title");
+    assert_eq!(merged.favicon, Some(vec![1, 2, 3]));
+
+    // Without captured fallback, the live page is kept as-is.
+    assert_eq!(merge_page(unloaded.clone(), None), unloaded);
+
+    // If the live tab already fetched a favicon, keep the live favicon.
+    let loaded = PinPage {
+        url: "https://example.com/page".into(),
+        title: "Live".into(),
+        favicon: Some(vec![9]),
+    };
+    assert_eq!(merge_page(loaded, Some(&captured)).favicon, Some(vec![9]));
+}

@@ -15,6 +15,7 @@
 use std::cell::{RefCell, RefMut};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -28,6 +29,10 @@ use crate::features::windows::BrowserWindow;
 /// in and out.
 const COVERED: f64 = 0.65;
 const UNCOVERED: f64 = 0.45;
+
+/// How long an auto-PiP request has to take effect before it is assumed
+/// Chromium or the page refused it.
+const PENDING_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// The tabs out of sight that have a video, those whose video Wren put in
 /// Picture in Picture, and the Wren Components ports watching each tab.
@@ -49,13 +54,33 @@ pub struct Report {
 }
 
 // Chromium enters after the call that asks it to, and says so by the tab's
-// alert.
+// alert. Pending entries carry when Wren asked so a refused request expires
+// and never later claims or exits a video the person put in PiP.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Entry {
-    Asked,
+    Asked(Instant),
     Playing,
     // Seen again before its video was in Picture in Picture.
-    SeenTooSoon,
+    SeenTooSoon(Instant),
+}
+
+impl Entry {
+    fn is_expired(self, now: Instant) -> bool {
+        match self {
+            Entry::Asked(since) | Entry::SeenTooSoon(since) => {
+                now.saturating_duration_since(since) >= PENDING_TIMEOUT
+            }
+            Entry::Playing => false,
+        }
+    }
+
+    fn is_wren_owned(self, now: Instant) -> bool {
+        match self {
+            Entry::Playing => true,
+            Entry::Asked(since) => now.saturating_duration_since(since) < PENDING_TIMEOUT,
+            Entry::SeenTooSoon(_) => false,
+        }
+    }
 }
 
 /// Accepts a Wren Components native port whose handshake names a tab with a
@@ -116,8 +141,11 @@ pub fn close_port(state: &State, mt: MainThread, port: NativePort) {
 /// A page of `tab` with a video being watched is heard from now on. It is told
 /// whether its window is in use, to go on saying how it is while it isn't.
 fn opened(state: &State, tab: BrowserTab) {
+    let now = Instant::now();
     // Its last video never entered, and this one is not to leave for it.
-    entries(state).retain(|each, entry| *each != tab || *entry != Entry::SeenTooSoon);
+    entries(state).retain(|each, entry| {
+        !entry.is_expired(now) && (*each != tab || !matches!(entry, Entry::SeenTooSoon(_)))
+    });
     let in_use = window_of(state, tab).is_some_and(|window| window.page.is_active());
     tell_window_in_use(state, tab, in_use);
 }
@@ -134,13 +162,16 @@ pub fn window_use_changed(state: &State, mt: MainThread, window: &BrowserWindow)
 }
 
 fn watched_tabs(state: &State, mt: MainThread) -> HashSet<BrowserTab> {
-    state
+    let ids: Vec<i32> = state
         .tabs
         .auto_pip
         .ports
         .borrow()
         .values()
-        .filter_map(|extension_tab| BrowserTab::from_extension_tab_id(mt, *extension_tab))
+        .copied()
+        .collect();
+    ids.into_iter()
+        .filter_map(|extension_tab| BrowserTab::from_extension_tab_id(mt, extension_tab))
         .collect()
 }
 
@@ -169,6 +200,7 @@ fn tell_window_in_use(state: &State, tab: BrowserTab, in_use: bool) {
 /// back. Only going counts, not being so: a video the person takes out of
 /// Picture in Picture meanwhile stays out.
 fn reported(state: &State, tab: BrowserTab, report: Report) {
+    prune_expired(state, Instant::now());
     let was_out = out_of_sight(state).contains(&tab);
     let is_out = report.hidden || is_out_of_sight(was_out, covered(state, tab));
     if is_out == was_out {
@@ -187,14 +219,34 @@ fn reported(state: &State, tab: BrowserTab, report: Report) {
 /// `tab` is seen again, or has no page with a video any more: a video Wren put
 /// in Picture in Picture goes back in the page.
 pub fn seen(state: &State, tab: BrowserTab) {
+    let now = Instant::now();
     out_of_sight(state).remove(&tab);
-    let entry = entries(state).remove(&tab);
-    match entry {
-        Some(Entry::Playing) => exit(tab),
-        Some(_) => {
-            entries(state).insert(tab, Entry::SeenTooSoon);
+    let Some(entry) = entries(state).remove(&tab) else {
+        return;
+    };
+    match on_seen(entry, now) {
+        Seen::Exit => exit(tab),
+        Seen::Keep(entry) => {
+            entries(state).insert(tab, entry);
         }
-        None => {}
+        Seen::Forget => {}
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Seen {
+    Exit,
+    Keep(Entry),
+    Forget,
+}
+
+fn on_seen(entry: Entry, now: Instant) -> Seen {
+    match entry {
+        Entry::Playing => Seen::Exit,
+        Entry::Asked(since) | Entry::SeenTooSoon(since) if !entry.is_expired(now) => {
+            Seen::Keep(Entry::SeenTooSoon(since))
+        }
+        Entry::Asked(_) | Entry::SeenTooSoon(_) => Seen::Forget,
     }
 }
 
@@ -214,6 +266,7 @@ fn covered(state: &State, tab: BrowserTab) -> f64 {
 // The video goes in Picture in Picture, if the setting is on and Chromium
 // offers it.
 fn put_in(state: &State, tab: BrowserTab) {
+    prune_expired(state, Instant::now());
     let on = state
         .db
         .settings()
@@ -225,7 +278,7 @@ fn put_in(state: &State, tab: BrowserTab) {
         .control_media(MediaActions::ENTER_PICTURE_IN_PICTURE)
         .is_ok()
     {
-        entries(state).insert(tab, Entry::Asked);
+        entries(state).insert(tab, Entry::Asked(Instant::now()));
     }
 }
 
@@ -247,7 +300,7 @@ pub fn follow(state: &State, change: &Change) {
     let Some(entry) = entries(state).remove(&tab) else {
         return;
     };
-    match next(entry, is_playing(tab)) {
+    match next(entry, is_playing(tab), Instant::now()) {
         Next::Keep(entry) => {
             entries(state).insert(tab, entry);
         }
@@ -263,14 +316,21 @@ enum Next {
     Forget,
 }
 
-fn next(entry: Entry, playing: bool) -> Next {
+fn next(entry: Entry, playing: bool, now: Instant) -> Next {
+    if entry.is_expired(now) {
+        return Next::Forget;
+    }
     match (entry, playing) {
-        (Entry::Asked | Entry::Playing, true) => Next::Keep(Entry::Playing),
-        (Entry::SeenTooSoon, true) => Next::Exit,
+        (Entry::Asked(_) | Entry::Playing, true) => Next::Keep(Entry::Playing),
+        (Entry::SeenTooSoon(_), true) => Next::Exit,
         (Entry::Playing, false) => Next::Forget,
         // Another of its alerts changed first.
-        (Entry::Asked | Entry::SeenTooSoon, false) => Next::Keep(entry),
+        (Entry::Asked(_) | Entry::SeenTooSoon(_), false) => Next::Keep(entry),
     }
+}
+
+fn prune_expired(state: &State, now: Instant) {
+    entries(state).retain(|_, entry| !entry.is_expired(now));
 }
 
 fn window_of(state: &State, tab: BrowserTab) -> Option<Rc<BrowserWindow>> {
@@ -299,14 +359,23 @@ fn is_playing(tab: BrowserTab) -> bool {
 // Whether a video is in Picture in Picture that Wren did not put there.
 // Chromium has one such window, so another tab's would take its place.
 fn person_has_one(state: &State) -> bool {
-    let entries = entries(state);
+    let now = Instant::now();
+    let wren_owned: HashSet<BrowserTab> = state
+        .tabs
+        .auto_pip
+        .entries
+        .borrow()
+        .iter()
+        .filter(|(_, entry)| entry.is_wren_owned(now))
+        .map(|(tab, _)| *tab)
+        .collect();
     state
         .windows
         .all()
         .iter()
         .flat_map(|window| window.browsers())
         .flat_map(|browser| super::all(&browser))
-        .any(|tab| !entries.contains_key(&tab) && is_playing(tab))
+        .any(|tab| !wren_owned.contains(&tab) && is_playing(tab))
 }
 
 #[cfg(test)]
@@ -323,20 +392,55 @@ mod tests {
 
     #[test]
     fn a_video_seen_before_it_entered_goes_back_as_it_enters() {
-        assert_eq!(next(Entry::Asked, true), Next::Keep(Entry::Playing));
-        assert_eq!(next(Entry::SeenTooSoon, true), Next::Exit);
+        let now = Instant::now();
+        assert_eq!(
+            next(Entry::Asked(now), true, now),
+            Next::Keep(Entry::Playing)
+        );
+        assert_eq!(next(Entry::SeenTooSoon(now), true, now), Next::Exit);
     }
 
     #[test]
     fn a_video_the_person_took_out_is_forgotten() {
-        assert_eq!(next(Entry::Playing, false), Next::Forget);
+        let now = Instant::now();
+        assert_eq!(next(Entry::Playing, false, now), Next::Forget);
     }
 
     #[test]
     fn another_alert_before_it_enters_changes_nothing() {
-        for entry in [Entry::Asked, Entry::SeenTooSoon] {
-            assert_eq!(next(entry, false), Next::Keep(entry));
+        let now = Instant::now();
+        for entry in [Entry::Asked(now), Entry::SeenTooSoon(now)] {
+            assert_eq!(next(entry, false, now), Next::Keep(entry));
         }
-        assert_eq!(next(Entry::Playing, true), Next::Keep(Entry::Playing));
+        assert_eq!(next(Entry::Playing, true, now), Next::Keep(Entry::Playing));
+    }
+
+    #[test]
+    fn expired_pending_entries_never_claim_or_exit_user_pip() {
+        let asked = Instant::now();
+        let later = asked + PENDING_TIMEOUT;
+        // Expired Asked does not treat later user-initiated PiP as Wren's.
+        assert_eq!(next(Entry::Asked(asked), true, later), Next::Forget);
+        assert_eq!(next(Entry::Asked(asked), false, later), Next::Forget);
+        // Expired SeenTooSoon never kills later user-initiated PiP.
+        assert_eq!(next(Entry::SeenTooSoon(asked), true, later), Next::Forget);
+        assert_eq!(next(Entry::SeenTooSoon(asked), false, later), Next::Forget);
+        // Seeing a tab after an Asked entry expired forgets it instead of arming SeenTooSoon.
+        assert_eq!(
+            on_seen(Entry::Asked(asked), asked),
+            Seen::Keep(Entry::SeenTooSoon(asked))
+        );
+        assert_eq!(on_seen(Entry::Asked(asked), later), Seen::Forget);
+        assert_eq!(on_seen(Entry::Playing, later), Seen::Exit);
+    }
+
+    #[test]
+    fn only_playing_and_recent_asked_count_as_wren_owned() {
+        let asked = Instant::now();
+        let later = asked + PENDING_TIMEOUT;
+        assert!(Entry::Playing.is_wren_owned(later));
+        assert!(Entry::Asked(asked).is_wren_owned(asked));
+        assert!(!Entry::Asked(asked).is_wren_owned(later));
+        assert!(!Entry::SeenTooSoon(asked).is_wren_owned(asked));
     }
 }

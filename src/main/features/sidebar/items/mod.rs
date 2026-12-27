@@ -28,6 +28,7 @@ pub use crossing::{
     Crossing, answer_crossing, ask_before_crossing, forget_crossing, page_crossing,
 };
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use serde::Deserialize;
@@ -35,7 +36,7 @@ use ts_rs::TS;
 use wren::{Browser, BrowserTab, MainThread, SplitLayout, TabGroup};
 
 use crate::app::State;
-use crate::db::{PinId, SpaceId};
+use crate::db::{PinId, PinPage, SpaceId};
 use crate::features::analytics::{self, Event, SplitFrom, TabFrom};
 use crate::features::pins::{self, PinTarget};
 use crate::features::tabs::{self, SplitHalf};
@@ -365,15 +366,38 @@ fn move_listed(
             return Err("There is no such item.".to_owned());
         }
         let moving = moving(&source, listed)?;
-        may_land(listed, moving.len(), &target)?;
-        Ok((listed, source, moving, found.browser_of(&place)))
+        let there = found.browser_of(&place);
+        may_land(
+            state,
+            mt,
+            &place,
+            there.as_ref(),
+            listed,
+            moving.len(),
+            &target,
+        )?;
+        let captured =
+            if there.as_ref() != Some(&source) && windows::remakes_for(state, &source, &place)? {
+                moving.iter().map(|tab| pins::page_of(*tab)).collect()
+            } else {
+                Vec::new()
+            };
+        Ok((listed, source, moving, there, captured))
     })();
-    let (listed, source, moving, there) = match found {
+    let (listed, source, moving, there, captured_pages) = match found {
         Ok(found) => found,
         Err(error) => return done(Err(error)),
     };
     if there.as_ref() == Some(&source) {
-        return done(land(state, mt, &source, &place, listed, target));
+        return done(land(
+            state,
+            mt,
+            &source,
+            &place,
+            listed,
+            target,
+            &HashMap::new(),
+        ));
     }
     // Where it is dropped in the list, or beside the tab it splits with;
     // what is pinned goes to the top first.
@@ -401,8 +425,10 @@ fn move_listed(
         index,
         move |moved| {
             done(moved.and_then(|(browser, brought)| {
+                let captured: HashMap<BrowserTab, PinPage> =
+                    brought.iter().copied().zip(captured_pages).collect();
                 let listed = brought_as(listed, &carried, &brought)?;
-                land(&inner, mt, &browser, &place, listed, target)
+                land(&inner, mt, &browser, &place, listed, target, &captured)
             }));
         },
     );
@@ -469,17 +495,71 @@ fn moving(source: &Browser, item: Listed) -> Result<Vec<BrowserTab>, String> {
     }
 }
 
-// Whether `item`, of `count` tabs, may go to `target` at all: a group to
-// the list or the pins, and only a lone tab makes a split.
-fn may_land(item: Listed, count: usize, target: &Target) -> Result<(), String> {
+// Validates the full destination before any cross-space or cross-profile move
+// mutates or recreates tabs: item shape, pin target resolution, folder/group
+// existence, and split target kind and availability.
+fn may_land(
+    state: &State,
+    mt: MainThread,
+    place: &Place,
+    there: Option<&Browser>,
+    item: Listed,
+    count: usize,
+    target: &Target,
+) -> Result<(), String> {
     match (item, target) {
-        (Listed::Group(_), Target::Tabs { .. } | Target::Pinned { .. }) => Ok(()),
-        (Listed::Group(_), _) => Err(NO_PLACE_FOR_GROUP.into()),
+        (Listed::Group(_), Target::Tabs { .. } | Target::Pinned { .. }) => {}
+        (Listed::Group(_), _) => return Err(NO_PLACE_FOR_GROUP.into()),
         (_, Target::Split { .. }) if count != 1 => {
-            Err("Only a tab alone makes a split with another.".into())
+            return Err("Only a tab alone makes a split with another.".into());
         }
-        _ => Ok(()),
+        _ => {}
     }
+    match target {
+        Target::Favorites { .. } => {
+            PinTarget::Favorites.resolve(state, place)?;
+        }
+        Target::Pinned { folder, .. } => {
+            let resolved = PinTarget::Space { parent: *folder }.resolve(state, place)?;
+            if folder.is_some() {
+                pins::siblings(state, &resolved)?;
+            }
+        }
+        Target::Tabs { group, .. } => {
+            windows::profile_shown(state, place)?;
+            if let Some(group) = group.as_deref() {
+                let browser = there.ok_or("There is no such group.")?;
+                group_of(mt, browser, Some(group))?;
+            }
+        }
+        Target::Split {
+            with: ItemRef::Tab(with),
+            ..
+        } => {
+            let browser = there.ok_or("There is no such tab.")?;
+            let target_tab = tab_of(mt, browser, *with)?;
+            if matches!(item, Listed::Tab(tab) if tab == target_tab) {
+                return Err("A tab makes no split with itself.".into());
+            }
+            if !tabs::roles::is_listed(state, target_tab) {
+                return Err("That tab is not in the list.".into());
+            }
+            if tabs::split_of(target_tab).is_some() {
+                return Err("Only a tab alone makes a split with another.".into());
+            }
+        }
+        Target::Split {
+            with: ItemRef::Pin(with),
+            ..
+        } => {
+            pins::may_split_with(state, place, *with)?;
+        }
+        Target::Split {
+            with: ItemRef::Group(_),
+            ..
+        } => return Err("A tab makes no split with a group.".into()),
+    }
+    Ok(())
 }
 
 // Puts `item`, of `browser` (the Browser of `place`), at `target`: a group,
@@ -492,14 +572,16 @@ fn land(
     place: &Place,
     item: Listed,
     target: Target,
+    captured: &HashMap<BrowserTab, PinPage>,
 ) -> Result<Moved, String> {
     let tab = match item {
         Listed::Tab(tab) => tab,
-        Listed::Group(group) => return land_group(state, browser, place, group, target),
+        Listed::Group(group) => return land_group(state, browser, place, group, target, captured),
     };
     let now = tab.state().map_err(|error| error.to_string())?;
     let pin = |target, index| {
-        pins::pin_tab(state, browser, place, tab, target, index).map(|_| Moved::Pinned(target))
+        pins::pin_tab(state, browser, place, tab, target, index, captured)
+            .map(|_| Moved::Pinned(target))
     };
     match target {
         Target::Tabs { group, index } => {
@@ -526,7 +608,7 @@ fn land(
             with: ItemRef::Pin(with),
             side,
         } => {
-            pins::split_with(state, browser, place, with, tab, side.half())?;
+            pins::split_with(state, browser, place, with, tab, side.half(), captured)?;
             Ok(Moved::Split { pin: true })
         }
         Target::Split {
@@ -544,6 +626,7 @@ fn land_group(
     place: &Place,
     group: TabGroup,
     target: Target,
+    captured: &HashMap<BrowserTab, PinPage>,
 ) -> Result<Moved, String> {
     if group.browser().as_ref() != Some(browser) {
         return Err("The group did not come to the space.".into());
@@ -554,7 +637,7 @@ fn land_group(
             Ok(Moved::Placed)
         }
         Target::Pinned { folder, index } => {
-            pins::keep_group(state, browser, place, group, folder, index)?;
+            pins::keep_group(state, browser, place, group, folder, index, captured)?;
             Ok(Moved::Folder)
         }
         _ => Err(NO_PLACE_FOR_GROUP.into()),
@@ -576,9 +659,7 @@ fn place_of(state: &State, window: WindowId, space: Option<SpaceId>) -> Result<P
 
 // The tab an ID from the page names, if it is `browser`'s.
 fn tab_of(mt: MainThread, browser: &Browser, id: i32) -> Result<BrowserTab, String> {
-    BrowserTab::from_id(mt, id)
-        .filter(|tab| tab.browser().as_ref() == Some(browser))
-        .ok_or_else(|| "There is no such tab.".into())
+    tabs::find_in_browser(mt, browser, id).ok_or_else(|| "There is no such tab.".into())
 }
 
 // The group the page names, if it names one: the group an item is to be in.

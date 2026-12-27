@@ -113,7 +113,6 @@ impl TabImages {
     }
 
     /// Drops tab `tab`'s image, if one is kept (as when the tab closes).
-    #[cfg_attr(not(test), expect(dead_code, reason = "wired in Stage 4"))]
     pub fn forget(&self, tab: i32) {
         self.0.images.borrow_mut().retain(|image| image.tab != tab);
     }
