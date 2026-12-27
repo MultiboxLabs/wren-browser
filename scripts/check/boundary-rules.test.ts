@@ -3,18 +3,7 @@
 // so a form with no fixture here is a form it may miss.
 import { describe, expect, test } from "bun:test";
 
-import {
-  declaresIpc,
-  codeOnly,
-  crateModules,
-  ipcIssues,
-  pairingIssues,
-  platformCrates,
-  rendererIpc,
-  rendererIssues,
-  rustIpc,
-  rustIssues
-} from "./boundary-rules";
+import { codeOnly, crateModules, ipcIssues, platformCrates, rendererIssues, rustIssues } from "./boundary-rules";
 
 const crates = platformCrates(`
 [dependencies]
@@ -240,58 +229,60 @@ describe("the renderer's imports", () => {
   });
 });
 
-describe("IPC names", () => {
-  const rustSide = rustIpc(
-    "src/main/ipc/tabs.rs",
-    'web_view.handle("tabs.open", open);\nweb_view.send("tabs.changed", &tabs);'
-  );
-  const tsSide = (source: string) => rendererIpc("src/renderer/ipc/tabs.ts", source);
+describe("calls and messages", () => {
+  const messages = (file: string, source: string) =>
+    ipcIssues(file, source).map(({ line, message }) => (line ? `${line}: ${message}` : message));
+  const contract = `contract! {
+    /// Closes a tab.
+    call Close = "tabs.close" { id: i32 } -> ();
+    event Closed = "tabs.closed" (i32);
+}
+`;
+  const handled = `on(web_view, window, |page, of: Close| Ok(()));\nsend::<Closed>(&window.page.web_view, &id);`;
 
-  test("a name only one side holds fails, on that side", () => {
-    const issues = ipcIssues(
-      [rustSide],
-      [tsSide('wren.invoke<null>("tabs.open", url);\nwren.invoke<null>("tabs.close", id);')]
-    );
-    expect(issues.map((issue) => `${issue.file}:${issue.line}: ${issue.message}`)).toEqual([
-      'src/renderer/ipc/tabs.ts:2: IPC message "tabs.close" has no matching string in src/main/',
-      'src/main/ipc/tabs.rs:2: IPC message "tabs.changed" has no matching string in src/renderer/ipc/'
+  test("one registered or sent outside contract.rs fails, however it is wrapped", () => {
+    const wanted = "declare it in a contract!, and register or send it through src/main/ipc/contract.rs";
+    for (const source of [
+      'let _ = web_view.handle("tabs.close", close);',
+      'let _ = web_view.handle_call("tabs.close", close);',
+      'let _ = window\n    .page\n    .web_view\n    .send("tabs.closed", &id);',
+      'let _ = window.page.web_view.send_json("tabs.closed", None);',
+      'bridge::send(state, page, "tabs.closed", &id);',
+      'bridge::handle_call(state, page, "tabs.close", close);'
+    ]) {
+      expect(ipcIssues("src/main/tabs/mod.rs", source).map((issue) => issue.message)).toEqual([wanted]);
+      expect(ipcIssues("src/main/ipc/contract.rs", source)).toEqual([]);
+    }
+    expect(messages("src/main/analytics/sender.rs", "let _ = self.messages.send(Message::Clear);")).toEqual([]);
+  });
+
+  test("a declared call with no handler fails, and a message never sent", () => {
+    expect(messages("src/main/ipc/tabs.rs", contract + handled)).toEqual([]);
+    expect(messages("src/main/ipc/tabs.rs", contract)).toEqual([
+      "3: call Close has no handler",
+      "4: event Closed is never sent"
     ]);
+    // What a test reads is no handler, nor is a comment.
+    const read = "// on(|page, of: Close| ())\nlet close: Close = serde_json::from_value(value).unwrap();\n";
+    expect(messages("src/main/ipc/tabs.rs", contract + read)).toHaveLength(2);
   });
 
-  test("names both sides hold pass, wherever in src/main the Rust side sends one", () => {
-    const sentElsewhere = rustIpc("src/main/onboarding.rs", 'page.web_view.send("migrate.progress", run);');
-    const issues = ipcIssues(
-      [rustSide, sentElsewhere],
-      [
-        tsSide(
-          'wren.invoke<null>("tabs.open", url);\nwren.on("tabs.changed", f);\nwren.on<Run>("migrate.progress", g);'
-        )
-      ]
-    );
-    expect(issues).toEqual([]);
-  });
-});
-
-describe("IPC files pair", () => {
-  const rendererFiles = ["src/renderer/ipc/tab-switcher.ts", "src/renderer/ipc/index.ts"];
-
-  test("a file of src/main/ipc with no renderer pair fails, and so does a folder", () => {
-    expect(pairingIssues(["src/main/ipc/context_menu.rs"], rendererFiles).map((issue) => issue.message)).toEqual([
-      "pairs with no src/renderer/ipc/context-menu.ts; src/main/ipc/ holds only a page's calls"
-    ]);
-    expect(pairingIssues(["src/main/ipc/tab_switcher/mod.rs"], rendererFiles)).toHaveLength(1);
+  test("a file of src/main/ipc with no contract! fails, but for the layer's own", () => {
+    const wanted = ["has no contract!; src/main/ipc/ holds only a page's calls and messages"];
+    expect(messages("src/main/ipc/tabs.rs", "// contract! {\nfn handle() {}")).toEqual(wanted);
+    expect(messages("src/main/ipc/tabs/mod.rs", "fn handle() {}")).toEqual(wanted);
+    expect(messages("src/main/ipc/told.rs", "pub struct Told;")).toEqual([]);
   });
 
-  test("a file that declares its calls needs no pair", () => {
-    const file = "src/main/ipc/context_menu.rs";
-    expect(declaresIpc('contract! {\n    call Open = "menu.open" {} -> ();\n}')).toBe(true);
-    expect(declaresIpc("// contract! {\nfn handle() {}")).toBe(false);
-    expect(pairingIssues([file], rendererFiles, new Set([file]))).toEqual([]);
+  test("a field of State from ipc fails", () => {
+    const wanted = ["State keeps nothing of src/main/ipc/"];
+    expect(ipcIssues("src/main/app/mod.rs", "use crate::ipc::Told;").map((issue) => issue.message)).toEqual(wanted);
+    expect(messages("src/main/app/callbacks.rs", "ipc::send_quit_warning(state, mt);")).toEqual([]);
   });
 
-  test("a paired file passes, as do the layer's own", () => {
-    expect(
-      pairingIssues(["src/main/ipc/tab_switcher.rs", "src/main/ipc/mod.rs", "src/main/ipc/told.rs"], rendererFiles)
-    ).toEqual([]);
+  test("wren itself fails outside src/renderer/ipc", () => {
+    const source = 'wren.invoke<null>("tabs.close", { id });\nwren.on<number>("tabs.closed", heard);';
+    expect(renderer("src/renderer/state/tabs.ts", source)).toHaveLength(2);
+    expect(renderer("src/renderer/ipc/client.ts", source)).toEqual([]);
   });
 });

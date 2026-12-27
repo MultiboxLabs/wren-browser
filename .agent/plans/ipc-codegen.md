@@ -2,7 +2,7 @@
 
 ## Progress and current state
 
-- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stages 1 to 5 are done, but for the Windows laptop's check of stages 1 and 5, and so is stage 6. The next step is stage 7. Not yet tried in a running app: everything stages 3 and 4 moved ("The user tries", below), and stage 5's ad blocker, find bar and import. `bun run test:perf` was not run before stage 5, so its baseline is `b509ab3b`.
+- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stages 1 to 5 are done, but for the Windows laptop's check of stages 1 and 5, and so are stages 6 and 7. The next step is a structure review, if the user wants one. Not yet tried in a running app: everything stages 3 and 4 moved ("The user tries", below), and stage 5's ad blocker, find bar and import. `bun run test:perf` was not run before stage 5, so its baseline is `b509ab3b`.
 - **Starts from:** `b1f34ab8` on `main`.
 - **Tried in a scratch crate, not in Wren:** the `contract!` form below, and `ts-rs` 12.0.1 on copies of Wren's hardest payloads (`Destination`, `Moving`, a recursive `Pin`, `UpdaterState`, a partial change). Each came out as the TypeScript written by hand today.
 - **Measured on this Mac in a scratch clone:** `cargo test --no-run` took 23 s after a cold `cargo clippy`, and about 2 s after a touch of `src/main/ipc/mod.rs`.

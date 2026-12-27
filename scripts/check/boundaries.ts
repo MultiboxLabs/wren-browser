@@ -4,17 +4,7 @@ import { readdirSync, readFileSync } from "fs";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
 
-import {
-  declaresIpc,
-  type Issue,
-  ipcIssues,
-  pairingIssues,
-  platformCrates,
-  rendererIpc,
-  rendererIssues,
-  rustIpc,
-  rustIssues
-} from "./boundary-rules";
+import { declaredIn, type Issue, ipcIssues, platformCrates, rendererIssues, rustIssues } from "./boundary-rules";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const read = (file: string) => readFileSync(join(root, file), "utf8");
@@ -45,26 +35,19 @@ for (const [platform, names] of Object.entries(crates)) {
   if (!names.length) issues.push({ file: "Cargo.toml", message: `names no crates for ${platform} alone` });
 }
 
-const declared = new Set<string>();
-const rustSides = rustFiles.map((file) => {
+let declared = 0;
+for (const file of rustFiles) {
   const source = read(file);
-  issues.push(...rustIssues(file, source, crates));
-  if (declaresIpc(source)) declared.add(file);
-  return rustIpc(file, source);
-});
-const rendererSides = rendererFiles.flatMap((file) => {
-  const source = read(file);
-  issues.push(...rendererIssues(file, source));
-  return file.startsWith("src/renderer/ipc/") ? [rendererIpc(file, source)] : [];
-});
-issues.push(...ipcIssues(rustSides, rendererSides), ...pairingIssues(rustFiles, rendererFiles, declared));
+  issues.push(...rustIssues(file, source, crates), ...ipcIssues(file, source));
+  declared += declaredIn(source)?.length ?? 0;
+}
+for (const file of rendererFiles) issues.push(...rendererIssues(file, read(file)));
 
 if (issues.length) {
   console.error(`boundaries: found ${issues.length} violation(s):`);
   for (const { file, line, message } of issues) console.error(`  ${file}${line ? `:${line}` : ""}: ${message}`);
   process.exit(1);
 }
-const messages = new Set(rendererSides.flatMap((side) => side.strings));
 console.log(
-  `boundaries: checked ${rustFiles.length} Rust files, ${rendererFiles.length} renderer files, and ${messages.size} IPC messages.`
+  `boundaries: checked ${rustFiles.length} Rust files, ${rendererFiles.length} renderer files, and ${declared} calls and messages.`
 );

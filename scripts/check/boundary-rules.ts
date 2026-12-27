@@ -14,11 +14,12 @@
 //   platform `cfg` elsewhere but the crate's entry points;
 // - `radix-ui` stays in `src/renderer/components/ui/`;
 // - `src/renderer/` imports across folders with `@/`, never `../`;
-// - every IPC call/event name in `src/renderer/ipc/` is a string on the Rust
-//   side, and every handler/send name in `src/main/ipc/` is one in
-//   `src/renderer/ipc/`;
-// - every file in `src/main/ipc/` but the layer's own pairs with one in
-//   `src/renderer/ipc/`, named in kebab case.
+// - a web view's calls and messages, and Wren Components', are registered and
+//   sent in `src/main/ipc/contract.rs` alone, and `src/renderer/ipc/` alone
+//   touches `wren.invoke` and `wren.on`;
+// - every file in `src/main/ipc/` but the layer's own declares its calls and
+//   messages in a `contract!`, handles each call and sends each message;
+// - `State` keeps nothing of `src/main/ipc/`'s.
 //
 // They read text, not syntax, so a rule catches only the forms its fixture
 // shows it catching. Add the fixture before trusting a new form.
@@ -265,6 +266,55 @@ export function rustIssues(file: string, source: string, crates: PlatformCrates)
   return issues;
 }
 
+// Beside the files that carry a page's calls, `ipc/` has these of its own
+// (src/main/ipc/README.md).
+const IPC_OWN_FILES = new Set(["contract", "mod", "page", "told"].map((name) => `src/main/ipc/${name}.rs`));
+
+/** A call or a message a file declares: the type its handler or sender names it by. */
+type Declared = { kind: "call" | "event"; marker: string; index: number };
+
+/** What a file's `contract!` declares, or null if it has none. */
+export function declaredIn(source: string): Declared[] | null {
+  const code = codeOnly(source);
+  const block = /^contract! \{$[^]*?^\}$/m.exec(code);
+  if (!block) return null;
+  return [...block[0].matchAll(/^\s*(call|event)\s+(\w+)\s*=/gm)].map((match) => ({
+    kind: match[1] as Declared["kind"],
+    marker: match[2],
+    index: block.index + match[0].length - match[0].trimStart().length + match.index
+  }));
+}
+
+/** What a file of `src/main/` breaks of how pages are talked to. */
+export function ipcIssues(file: string, source: string): Issue[] {
+  const issues: Issue[] = [];
+  const code = codeOnly(source);
+  const at = (index: number, message: string) => issues.push({ file, line: lineOf(code, index), message });
+  if (file === "src/main/app/mod.rs") {
+    for (const match of code.matchAll(/\bipc::/g)) at(match.index, "State keeps nothing of src/main/ipc/");
+  }
+  if (file !== "src/main/ipc/contract.rs") {
+    const direct =
+      /\bweb_view\s*(?:\(\)\s*)?\.\s*(?:handle|handle_call|send|send_json)\(|\bbridge::(?:handle_call|send)\(/g;
+    for (const match of code.matchAll(direct)) {
+      at(match.index, "declare it in a contract!, and register or send it through src/main/ipc/contract.rs");
+    }
+  }
+  if (!file.startsWith("src/main/ipc/") || IPC_OWN_FILES.has(file)) return issues;
+  const declared = declaredIn(source);
+  if (!declared) {
+    issues.push({ file, message: "has no contract!; src/main/ipc/ holds only a page's calls and messages" });
+    return issues;
+  }
+  for (const { kind, marker, index } of declared) {
+    // A handler's closure takes the call by its type, and a sender names the message's.
+    const used = kind === "call" ? new RegExp(`:\\s*${marker}\\s*[|,]`) : new RegExp(`::<${marker}>\\(`);
+    if (!used.test(code))
+      at(index, kind === "call" ? `call ${marker} has no handler` : `event ${marker} is never sent`);
+  }
+  return issues;
+}
+
 /** What a file of `src/renderer/` breaks. */
 export function rendererIssues(file: string, source: string): Issue[] {
   const issues: Issue[] = [];
@@ -278,83 +328,9 @@ export function rendererIssues(file: string, source: string): Issue[] {
   for (const match of code.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["']\.\.\//g)) {
     at(match.index, "use @/ instead of ../ across src/renderer/ folders");
   }
-  return issues;
-}
-
-/** One side's IPC names: every dotted string a file holds, and the names it
- * registers or sends, with their lines. */
-export type IpcNames = { strings: string[]; names: { name: string; file: string; line: number }[] };
-
-const DOTTED = /"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g;
-
-/** A Rust file's. Any file of `src/main/` may hold a name as a string, but
- * only one of `src/main/ipc/` registers or sends it. */
-export function rustIpc(file: string, source: string): IpcNames {
-  const code = stripComments(source);
-  const found: IpcNames = { strings: [...code.matchAll(DOTTED)].map((match) => match[1]), names: [] };
-  if (!file.startsWith("src/main/ipc/")) return found;
-  const patterns = [
-    /\.(?:handle|handle_call|send)\(\s*"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g,
-    /(?:bridge::send|broadcast_with_settings_window)\(\s*[^,\n]+,\s*"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g
-  ];
-  for (const pattern of patterns) {
-    for (const match of code.matchAll(pattern)) {
-      found.names.push({ name: match[1], file, line: lineOf(code, match.index) });
-    }
-  }
-  return found;
-}
-
-/** A file of `src/renderer/ipc/`'s. */
-export function rendererIpc(file: string, source: string): IpcNames {
-  const code = stripComments(source);
-  const found: IpcNames = { strings: [...code.matchAll(DOTTED)].map((match) => match[1]), names: [] };
-  for (const match of code.matchAll(/\.(?:invoke|on)(?:<[^(\n]*>)?\(\s*"([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)"/g)) {
-    found.names.push({ name: match[1], file, line: lineOf(code, match.index) });
-  }
-  return found;
-}
-
-/** The names one side uses that the other side holds nowhere. */
-export function ipcIssues(rust: IpcNames[], renderer: IpcNames[]): Issue[] {
-  const issues: Issue[] = [];
-  const rustStrings = new Set(rust.flatMap((side) => side.strings));
-  const rendererStrings = new Set(renderer.flatMap((side) => side.strings));
-  for (const { name, file, line } of renderer.flatMap((side) => side.names)) {
-    if (!rustStrings.has(name)) {
-      issues.push({ file, line, message: `IPC message "${name}" has no matching string in src/main/` });
-    }
-  }
-  for (const { name, file, line } of rust.flatMap((side) => side.names)) {
-    if (!rendererStrings.has(name)) {
-      issues.push({ file, line, message: `IPC message "${name}" has no matching string in src/renderer/ipc/` });
-    }
-  }
-  return issues;
-}
-
-// Beside the files that carry a page's calls, `ipc/` has these of its own
-// (src/main/ipc/README.md).
-const IPC_OWN_FILES = new Set(["contract", "mod", "page", "told"]);
-
-/** Whether a file of `src/main/ipc/` declares its calls, so its pages' side is generated (`codegen:ipc`). */
-export const declaresIpc = (source: string) => /^contract! \{$/m.test(source);
-
-/** The files of `src/main/ipc/` with neither a `contract!`, as the `declared` have, nor a pair in `src/renderer/ipc/`. */
-export function pairingIssues(rustFiles: string[], rendererFiles: string[], declared = new Set<string>()): Issue[] {
-  const issues: Issue[] = [];
-  const pairs = new Set(
-    rendererFiles
-      .filter((file) => file.startsWith("src/renderer/ipc/"))
-      .map((file) => file.slice("src/renderer/ipc/".length))
-  );
-  for (const file of rustFiles) {
-    if (!file.startsWith("src/main/ipc/")) continue;
-    const name = file.slice("src/main/ipc/".length).replace(/\.rs$/, "");
-    if (IPC_OWN_FILES.has(name) || declared.has(file)) continue;
-    const pair = `${name.replaceAll("_", "-")}.ts`;
-    if (name.includes("/") || !pairs.has(pair)) {
-      issues.push({ file, message: `pairs with no src/renderer/ipc/${pair}; src/main/ipc/ holds only a page's calls` });
+  if (!file.startsWith("src/renderer/ipc/")) {
+    for (const match of code.matchAll(/\bwren\s*\.\s*(?:invoke|on)\b/g)) {
+      at(match.index, "call the app through src/renderer/ipc/, not wren itself");
     }
   }
   return issues;
