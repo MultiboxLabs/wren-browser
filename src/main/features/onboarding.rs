@@ -96,6 +96,13 @@ pub(crate) fn open(state: &Rc<State>, mt: MainThread) -> bool {
         },
     ));
     ipc::handle_onboarding(&page, state, mt);
+    let weak = Rc::downgrade(&page);
+    page.watch_active(mt, move |active| {
+        if let Some(page) = weak.upgrade() {
+            page.set_active(active);
+            ipc::show_active(&page, active);
+        }
+    });
     analytics::watch_page_crashes(state, &page);
     *state.onboarding.window.borrow_mut() = Some(page);
     menus::update_main_menu(state, mt);

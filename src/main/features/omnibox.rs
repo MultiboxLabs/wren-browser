@@ -10,7 +10,9 @@ use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-use wren::{Browser, MainThread, OmniboxFlags, OmniboxResult, OpenDisposition};
+use wren::{
+    Browser, MainThread, OmniboxFlags, OmniboxResult, OpenDisposition, Suggestion, SuggestionKind,
+};
 
 use crate::app::State;
 use crate::features::analytics::{Event, OmniboxPick, OpensIn};
@@ -171,6 +173,80 @@ pub fn shown(state: &State, window: &BrowserWindow, target: Option<Target>) {
     window.omnibox.set_new_tab(new_tab);
     if target.is_some() {
         state.analytics.record(Event::OmniboxOpened { new_tab });
+    }
+}
+
+/// A snapshot of Chromium's omnibox suggestions with page favicons already
+/// resolved to icon IDs (excluding search-engine pictures).
+pub struct SuggestionSnapshot {
+    pub result: OmniboxResult,
+    pub suggestions: Vec<SuggestionItem>,
+}
+
+/// One suggestion from `SuggestionSnapshot` together with its favicon icon ID.
+pub struct SuggestionItem {
+    pub suggestion: Suggestion,
+    pub favicon: Option<String>,
+}
+
+/// The active tab's editable address, or "" on a page whose URL is hidden
+/// (such as the New Tab page).
+pub fn location(browser: &Browser) -> String {
+    match browser.location() {
+        Ok(location) if location.show_url => location.edit,
+        _ => String::new(),
+    }
+}
+
+/// Reads Chromium's current omnibox suggestions for `browser`, attaching page
+/// favicons (never search-engine pictures) as icon IDs.
+pub fn suggestions(state: &State, browser: &Browser) -> Option<SuggestionSnapshot> {
+    let omnibox = browser.omnibox().ok()?;
+    let suggestions = omnibox
+        .suggestions
+        .into_iter()
+        .enumerate()
+        .map(|(index, suggestion)| {
+            let favicon = has_favicon(suggestion.kind)
+                .then(|| browser.suggestion_icon_png(index))
+                .flatten()
+                .map(|png| state.pages.icons.id(png));
+            SuggestionItem {
+                suggestion,
+                favicon,
+            }
+        })
+        .collect();
+    Some(SuggestionSnapshot {
+        result: omnibox.result,
+        suggestions,
+    })
+}
+
+/// Removes the suggestion at `index` of set `result` from history or a search
+/// engine's record.
+pub fn delete(browser: &Browser, result: OmniboxResult, index: usize) -> Result<(), String> {
+    browser
+        .delete_suggestion(result, index)
+        .map_err(|error| error.to_string())
+}
+
+// Whether a suggestion's icon is its page's favicon. Wren Runtime gives a
+// search's by the same call, but that is a picture the search engine sent, of a
+// plant or a town, which in a list of favicons reads as a site's.
+fn has_favicon(kind: SuggestionKind) -> bool {
+    match kind {
+        SuggestionKind::Url
+        | SuggestionKind::History
+        | SuggestionKind::Bookmark
+        | SuggestionKind::OpenTab => true,
+        SuggestionKind::Search
+        | SuggestionKind::SearchHistory
+        | SuggestionKind::Calculator
+        | SuggestionKind::Clipboard
+        | SuggestionKind::Pedal
+        | SuggestionKind::AppPedal
+        | SuggestionKind::Other => false,
     }
 }
 
@@ -374,4 +450,32 @@ fn stop_query(window: &BrowserWindow, browser: &Browser) -> Result<(), wren::Err
         let _ = previous.stop_omnibox();
     }
     browser.stop_omnibox()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_page_has_a_favicon() {
+        for page in [
+            SuggestionKind::Url,
+            SuggestionKind::History,
+            SuggestionKind::Bookmark,
+            SuggestionKind::OpenTab,
+        ] {
+            assert!(has_favicon(page));
+        }
+        for other in [
+            SuggestionKind::Search,
+            SuggestionKind::SearchHistory,
+            SuggestionKind::Calculator,
+            SuggestionKind::Clipboard,
+            SuggestionKind::Pedal,
+            SuggestionKind::AppPedal,
+            SuggestionKind::Other,
+        ] {
+            assert!(!has_favicon(other));
+        }
+    }
 }

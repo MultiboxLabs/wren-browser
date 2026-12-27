@@ -4,9 +4,9 @@ Native menu layer for the main menu bar, Windows popup menu, Dock/app icon menu,
 
 ## Owns
 
-- Pure `Vec<MenuItem>` descriptor construction and native menu bar application (`main_menu/mod.rs::{main_menu, onboarding_menu, apply, update_front, set_default_browser_item}`, `main_menu/submenus.rs`, `main_menu/popup.rs`), plus `icon.rs`, `page.rs`, `item.rs`, `space.rs`, `site.rs` and `download.rs`.
+- Pure `Vec<MenuItem>` descriptor construction and native menu bar application (`main_menu/mod.rs::{main_menu, onboarding_menu, apply, update_front, set_default_browser_item}`, `main_menu/submenus.rs`, `main_menu/popup.rs::popup_items`), plus `icon.rs`, `page.rs`, `item.rs`, `space.rs`, `site.rs` and `download.rs`.
 - Mapping menu item IDs to platform menu icons (`mod.rs::style`, `mod.rs::icon`).
-- Returning chosen item IDs to callers, or handing main-menu popup selections to `features::commands::menu_command`.
+- Returning chosen item IDs to callers; callers display context/popup menus and dispatch commands.
 
 ## Does not own
 

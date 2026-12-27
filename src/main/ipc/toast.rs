@@ -4,7 +4,7 @@
 use serde::Serialize;
 use ts_rs::TS;
 use wren::unstable_ui::UIText;
-use wren::{Browser, Popover, WebView};
+use wren::{Browser, WebView};
 
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
@@ -17,9 +17,9 @@ contract! {
     call GetState = "toast.state" {} -> Option<Toast>;
     event StateChanged = "toast.state" (Option<Toast>);
     /// Its button, as Chrome's: it does what it says, and the toast goes.
-    call Press = "toast.press" { id: u64 } -> ();
+    call Press = "toast.press" { id: String } -> ();
     /// Closes it before Chromium's time for it is up; `onState` follows.
-    call Close = "toast.close" { id: u64 } -> ();
+    call Close = "toast.close" { id: String } -> ();
 }
 
 /// The toast showing, Chromium's or the app's own, which the page draws in
@@ -27,9 +27,9 @@ contract! {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Toast {
-    /// The request's, which `toast.press` and `toast.close` name. A toast
-    /// shown again is a new one.
-    id: u64,
+    /// The request's, which `toast.press` and `toast.close` name; as text, a
+    /// u64 a JS number cannot hold. A toast shown again is a new one.
+    id: String,
     /// Chromium's name for it ("LinkCopied", "AddedToReadingList"), or the
     /// app's for one of its own ("UrlCopied", "Zoom").
     name: String,
@@ -50,7 +50,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, of: Press| {
         with_browser(page, |_, browser| {
-            named(browser, of.id)?
+            toasts::named(browser, &of.id)?
                 .press_toast_button()
                 .map_err(|error| error.to_string())
         })
@@ -58,18 +58,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, of: Close| {
         with_browser(page, |_, browser| {
-            named(browser, of.id)?
+            toasts::named(browser, &of.id)?
                 .close()
                 .map_err(|error| error.to_string())
         })
     });
-}
-
-// The toast the page names, if it is still the one showing.
-fn named(browser: &Browser, id: u64) -> Result<Popover, String> {
-    toasts::showing(browser)
-        .filter(|popover| popover.id() == id)
-        .ok_or_else(|| "The toast has gone.".into())
 }
 
 /// Tells the page a toast came or went.
@@ -87,7 +80,7 @@ fn toast(app: &State, browser: &Browser) -> Option<Toast> {
     let info = popover.toast().ok()?;
     let text = popover.ui_text(UIText::Title);
     Some(Toast {
-        id: popover.id(),
+        id: popover.id().to_string(),
         name: info.name,
         button: info
             .has_button
@@ -109,7 +102,7 @@ mod tests {
     #[test]
     fn toast_json_shape() {
         let toast = Toast {
-            id: 9,
+            id: "9".into(),
             name: "UrlCopied".into(),
             text: "Link copied".into(),
             button: Some("Undo".into()),
@@ -119,7 +112,7 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&toast).unwrap(),
             json!({
-                "id": 9,
+                "id": "9",
                 "name": "UrlCopied",
                 "text": "Link copied",
                 "button": "Undo",

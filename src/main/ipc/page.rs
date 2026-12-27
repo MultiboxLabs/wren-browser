@@ -69,8 +69,9 @@ pub trait PageRef: Clone + 'static {
 
     /// Shows the window, once its page has drawn what it shows.
     fn show(&self) -> Result<(), String> {
+        let state = self.app()?;
         self.with_page(|page| {
-            page.show();
+            windows::show_page_window(&state, page);
             Ok(())
         })
     }
@@ -98,8 +99,9 @@ impl PageRef for WindowRef {
 
     // A browser window minimises, if it was asked to, once shown.
     fn show(&self) -> Result<(), String> {
+        let state = self.state()?;
         with_window(self, |window| {
-            window.show();
+            window.show(&state);
             Ok(())
         })
     }

@@ -38,6 +38,11 @@ impl Profiles {
     }
 }
 
+/// Looks up the profile with `id` in Chromium's profile list.
+pub fn entry(mt: MainThread, id: &str) -> Option<ProfileListEntry> {
+    mt.profile_list().into_iter().find(|entry| entry.id == id)
+}
+
 /// Chromium keeps no colour for a profile, so its ID chooses one: the same
 /// each time, and not shared by every profile. The hash is the page's old one,
 /// over UTF-16 code units, so avatars keep the colour they had.

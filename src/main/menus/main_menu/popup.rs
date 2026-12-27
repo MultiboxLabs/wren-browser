@@ -7,17 +7,14 @@
 // in it runs through `commands::menu_command` as the menu bar's do.
 
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use wren::{Browser, ChromiumCommand as Command, MainThread, MenuItem, MenuRole};
 
 use super::main_menu;
 use crate::app::{State, strings};
-use crate::features::commands::{self, FixedCommand, SPACE_PREFIX};
+use crate::features::commands::{self, AppCommand, FixedCommand};
 use crate::features::settings;
 use crate::features::spaces;
-use crate::features::windows::{self, BrowserWindow};
-use crate::platform;
 
 // A place in the popup, for an item of the main menu.
 enum Slot {
@@ -145,33 +142,10 @@ const DEVELOPER: &[Slot] = &[
     App(FixedCommand::ResetOnboarding),
 ];
 
-/// Shows the main menu's popup at `point` in `window`'s page, and runs the
-/// command chosen, as the menu bar would. `closed` runs as the menu closes,
-/// before the command.
-pub fn show_popup(
-    state: &Rc<State>,
-    mt: MainThread,
-    window: &BrowserWindow,
-    point: (f64, f64),
-    closed: impl FnOnce() + 'static,
-) -> Result<(), String> {
-    let browser = window.browser();
-    let items = popup(state, mt, browser.as_ref());
-    let style = crate::menus::style(state, windows::menu_look(window));
-    let owner = window.page.web_view.view();
-    let state = state.clone();
-    let chosen_browser = browser.clone();
-    platform::show_context_menu(mt, owner, point, &items, browser, style, move |chosen| {
-        closed();
-        if let Some(id) = chosen {
-            commands::menu_command(&state, mt, &id, chosen_browser);
-        }
-    })
-}
-
-// The main menu as it is now, arranged as the popup. A Chromium command is
-// greyed out where `browser` would not run it.
-fn popup(state: &State, mt: MainThread, browser: Option<&Browser>) -> Vec<MenuItem> {
+/// The main menu as it is now, arranged as a popup for platforms with no
+/// menu bar (`ipc/menu.rs`). A Chromium command is greyed out where `browser`
+/// would not run it.
+pub fn popup_items(state: &State, mt: MainThread, browser: Option<&Browser>) -> Vec<MenuItem> {
     let front = commands::front::compute(state);
     let menu = main_menu(
         &spaces::ordered(state),
@@ -208,7 +182,9 @@ impl Found {
         for item in items {
             match item {
                 MenuItem::Submenu { items, .. } => self.read(items),
-                MenuItem::Item { ref id, .. } if id.starts_with(SPACE_PREFIX) => {
+                MenuItem::Item { ref id, .. }
+                    if matches!(AppCommand::from_id(id), Some(AppCommand::Space(_))) =>
+                {
                     self.spaces.push(item)
                 }
                 MenuItem::Item { ref id, .. } => {
@@ -226,8 +202,9 @@ impl Found {
 
 // The items `slots` place, taken from `found`. A slot for an item the main
 // menu lacks now, such as the development menu's outside a development
-// build, is left out. A command `runs` refuses is greyed out, and one without
-// a label of the main menu's takes `label_for`'s.
+// build, is left out; leading, consecutive and trailing separators and empty
+// submenus are omitted too. A command `runs` refuses is greyed out, and one
+// without a label of the main menu's takes `label_for`'s.
 fn lay_out(
     slots: &[Slot],
     found: &mut Found,
@@ -235,7 +212,12 @@ fn lay_out(
     label_for: &dyn Fn(Command) -> Option<String>,
 ) -> Vec<MenuItem> {
     let mut items = Vec::with_capacity(slots.len());
+    let mut pending_separator = false;
     for slot in slots {
+        if matches!(slot, Separator) {
+            pending_separator = !items.is_empty();
+            continue;
+        }
         let item = match slot {
             App(command) => found.items.remove(command.id()),
             Chromium(command) => match found.commands.remove(command) {
@@ -250,19 +232,25 @@ fn lay_out(
                 .roles
                 .contains(role)
                 .then(|| MenuItem::item(command.id(), *label)),
-            Separator => Some(MenuItem::Separator),
+            Separator => unreachable!(),
             Spaces => (!found.spaces.is_empty()).then(|| {
                 MenuItem::submenu(
                     strings::menus::spaces::TITLE,
                     std::mem::take(&mut found.spaces),
                 )
             }),
-            Submenu(label, slots) => Some(MenuItem::submenu(
-                *label,
-                lay_out(slots, found, runs, label_for),
-            )),
+            Submenu(label, slots) => {
+                let sub = lay_out(slots, found, runs, label_for);
+                (!sub.is_empty()).then(|| MenuItem::submenu(*label, sub))
+            }
         };
-        items.extend(item);
+        if let Some(item) = item {
+            if pending_separator {
+                items.push(MenuItem::Separator);
+                pending_separator = false;
+            }
+            items.push(item);
+        }
     }
     items
 }
@@ -412,6 +400,97 @@ mod tests {
                 _ => {}
             }
         }
+    }
+
+    fn assert_clean_separators(items: &[MenuItem]) {
+        assert!(
+            !matches!(items.first(), Some(MenuItem::Separator)),
+            "leading separator in menu"
+        );
+        assert!(
+            !matches!(items.last(), Some(MenuItem::Separator)),
+            "trailing separator in menu"
+        );
+        for pair in items.windows(2) {
+            assert!(
+                !matches!(pair, [MenuItem::Separator, MenuItem::Separator]),
+                "consecutive separators in menu"
+            );
+        }
+        for item in items {
+            if let MenuItem::Submenu { items, .. } = item {
+                assert!(!items.is_empty(), "empty submenu emitted");
+                assert_clean_separators(items);
+            }
+        }
+    }
+
+    #[test]
+    fn release_popup_strips_trailing_and_empty_separators() {
+        let mut found = whole_main_menu();
+        // Simulate a release build where debug-only development items are absent.
+        for debug_item in [
+            FixedCommand::ToggleUiDevtools,
+            FixedCommand::ReloadUi,
+            FixedCommand::OpenPeekTab,
+            FixedCommand::ResetOnboarding,
+        ] {
+            found.items.remove(debug_item.id());
+        }
+        let menu = lay_out(POPUP, &mut found, &|_| true, &|_| None);
+        assert_clean_separators(&menu);
+
+        // Developer submenu ends with ViewSource and has no trailing separator.
+        let developer = menu
+            .iter()
+            .find_map(|item| match item {
+                MenuItem::Submenu { label, items, .. }
+                    if label.as_deref() == Some(strings::menus::popup::DEVELOPER) =>
+                {
+                    Some(items)
+                }
+                _ => None,
+            })
+            .expect("developer submenu present");
+        assert!(matches!(
+            developer.last(),
+            Some(MenuItem::Chromium {
+                command: Command::ViewSource,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn lay_out_drops_leading_consecutive_trailing_separators_and_empty_submenus() {
+        const SLOTS: &[Slot] = &[
+            Separator,
+            App(FixedCommand::NewTab),
+            Separator,
+            Submenu("Empty", &[App(FixedCommand::ResetOnboarding)]),
+            Separator,
+            App(FixedCommand::CloseWindow),
+            Separator,
+        ];
+        let mut found = Found::default();
+        found.items.insert(
+            FixedCommand::NewTab.id().into(),
+            MenuItem::item(FixedCommand::NewTab.id(), "New Tab"),
+        );
+        found.items.insert(
+            FixedCommand::CloseWindow.id().into(),
+            MenuItem::item(FixedCommand::CloseWindow.id(), "Close Window"),
+        );
+        let menu = lay_out(SLOTS, &mut found, &|_| true, &|_| None);
+        assert_clean_separators(&menu);
+        assert_eq!(menu.len(), 3);
+        assert!(
+            matches!(menu[0], MenuItem::Item { ref id, .. } if id == FixedCommand::NewTab.id())
+        );
+        assert!(matches!(menu[1], MenuItem::Separator));
+        assert!(
+            matches!(menu[2], MenuItem::Item { ref id, .. } if id == FixedCommand::CloseWindow.id())
+        );
     }
 
     fn all(items: &[MenuItem]) -> Vec<&MenuItem> {

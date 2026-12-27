@@ -12,6 +12,9 @@
 // - `transport: relay(&crate::pages::SOME_PAGE);` (relayed tab page only)
 // - `transport: webview + relay(&crate::pages::MIGRATE);` (both transports)
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use wren::WebView;
@@ -202,21 +205,57 @@ pub fn on_later<C: WebViewCall, P: Clone + 'static>(
     page: &P,
     handler: impl Fn(&P, C, Answer<C>) + 'static,
 ) {
+    on_later_try(web_view, page, move |page, call, answer| {
+        handler(page, call, answer);
+        Ok(())
+    });
+}
+
+/// `on_later`, where the setup before handing `answer` to a callback may fail
+/// synchronously: returning `Err(error)` fails the call with `error` unless
+/// `answer` already replied (first reply wins).
+pub fn on_later_try<C: WebViewCall, P: Clone + 'static>(
+    web_view: &WebView,
+    page: &P,
+    handler: impl Fn(&P, C, Answer<C>) -> Result<(), String> + 'static,
+) {
     let page = page.clone();
     let _ = web_view.handle_call(C::NAME, move |call| {
         let asked = call.value::<C>();
         // A page that went before its answer is no error.
-        let answer = Answer(Box::new(move |result: Result<C::Answer, String>| {
+        let reply = move |result: Result<C::Answer, String>| {
             let _ = match result {
                 Ok(value) => call.answer(&value),
                 Err(error) => call.fail(&error),
             };
-        }));
+        };
         match asked {
-            Ok(asked) => handler(&page, asked, answer),
-            Err(error) => answer.give(Err(not_taken(&error.to_string()))),
+            Ok(asked) => {
+                run_later_try(reply, |answer| handler(&page, asked, Answer(answer)));
+            }
+            Err(error) => reply(Err(not_taken(&error.to_string()))),
         }
     });
+}
+
+fn run_later_try<A, R>(
+    reply: R,
+    handler: impl FnOnce(Box<dyn FnOnce(Result<A, String>)>) -> Result<(), String>,
+) where
+    R: FnOnce(Result<A, String>) + 'static,
+{
+    let slot = Rc::new(Cell::new(Some(reply)));
+    let answer_slot = slot.clone();
+    let answer = Box::new(move |result: Result<A, String>| {
+        if let Some(reply) = answer_slot.take() {
+            reply(result);
+        }
+    });
+    if let Err(error) = handler(answer)
+        && let Some(reply) = slot.take()
+    {
+        reply(Err(error));
+    }
 }
 
 /// Registers a relayed call for `page` in a tab, carried by Wren Components
@@ -386,6 +425,60 @@ pub mod tests {
             let (initial, rest) = word.split_at(1);
             name + &initial.to_uppercase() + rest
         })
+    }
+
+    #[test]
+    fn on_later_try_slot_sends_sync_error_and_first_reply_wins() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        type ReplyFn = Box<dyn FnOnce(Result<i32, String>)>;
+        type SavedReply = Rc<RefCell<Option<ReplyFn>>>;
+
+        // 1. Synchronous Err before callback runs fails the call, and any late
+        //    callback invocation is ignored.
+        let replies: Rc<RefCell<Vec<Result<i32, String>>>> = Rc::default();
+        let saved: SavedReply = Rc::default();
+        let r = replies.clone();
+        let s = saved.clone();
+        super::run_later_try(
+            move |result| r.borrow_mut().push(result),
+            move |answer| {
+                *s.borrow_mut() = Some(answer);
+                Err("menu failed".into())
+            },
+        );
+        assert_eq!(*replies.borrow(), vec![Err("menu failed".into())]);
+        (saved.borrow_mut().take().unwrap())(Ok(99));
+        assert_eq!(*replies.borrow(), vec![Err("menu failed".into())]);
+
+        // 2. If callback replies synchronously before Err returns, first reply wins.
+        let replies: Rc<RefCell<Vec<Result<i32, String>>>> = Rc::default();
+        let r = replies.clone();
+        super::run_later_try(
+            move |result| r.borrow_mut().push(result),
+            move |answer| {
+                answer(Ok(42));
+                Err("ignored late error".into())
+            },
+        );
+        assert_eq!(*replies.borrow(), vec![Ok(42)]);
+
+        // 3. Normal async path: handler returns Ok(()) and callback replies later.
+        let replies: Rc<RefCell<Vec<Result<i32, String>>>> = Rc::default();
+        let saved: SavedReply = Rc::default();
+        let r = replies.clone();
+        let s = saved.clone();
+        super::run_later_try(
+            move |result| r.borrow_mut().push(result),
+            move |answer| {
+                *s.borrow_mut() = Some(answer);
+                Ok(())
+            },
+        );
+        assert!(replies.borrow().is_empty());
+        (saved.borrow_mut().take().unwrap())(Ok(7));
+        assert_eq!(*replies.borrow(), vec![Ok(7)]);
     }
 
     #[test]

@@ -9,7 +9,7 @@ mod id;
 pub use front::{Front, acts_on_front_id, is_id_allowed};
 #[cfg(test)]
 pub use id::FAVORITE_PREFIX;
-pub use id::{AppCommand, FixedCommand, SPACE_PREFIX, favorite_item, space_item};
+pub use id::{AppCommand, FixedCommand, favorite_item, space_item};
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

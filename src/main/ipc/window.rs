@@ -185,9 +185,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     // windows/window/hover.rs follows the pointer.
     on(web_view, window, |page, set: SetTopBarRegions| {
-        with_window(page, |window| {
-            Ok(window.top_bar_hover.follow(&window.page, set.regions))
-        })
+        with_window(page, |window| Ok(window.follow_top_bar_hover(set.regions)))
     });
 
     on(web_view, window, |page, _: TakeKeyboard| {
@@ -256,7 +254,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     });
 }
 
-/// Registers a page window's calls and tells its page when it becomes active.
+/// Registers a page window's calls and maximisation watchers.
 pub(super) fn handle_page_window(
     window: &Rc<PageWindow>,
     state: &Rc<State>,
@@ -264,12 +262,6 @@ pub(super) fn handle_page_window(
 ) -> PageWindowRef {
     let page = PageWindowRef::new(state, window);
     handle_page(&window.web_view, &page, mt);
-    let weak = page.window.clone();
-    window.watch_active(mt, move |active| {
-        if let Some(window) = weak.upgrade() {
-            show_active(&window, active);
-        }
-    });
     let weak = page.window.clone();
     watch_maximize(window, move |send| {
         if let Some(window) = weak.upgrade() {
@@ -295,12 +287,7 @@ pub fn watch_maximize(window: &PageWindow, page: impl Fn(&dyn Fn(&PageWindow)) +
 
 /// The calls any page's window answers, of the window alone.
 fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
-    // The first of the app's to show says how long it took to open.
-    on(web_view, page, |page, _: Show| {
-        page.show()?;
-        page.app()?.analytics.window_shown();
-        Ok(())
-    });
+    on(web_view, page, |page, _: Show| page.show());
 
     on(web_view, page, move |page, _: Close| page.close(mt));
 
@@ -313,12 +300,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
 
     on(web_view, page, |page, _: Maximize| {
         page.with_page(|page| {
-            let next = if page.is_maximized() {
-                WindowState::Normal
-            } else {
-                WindowState::Zoomed
-            };
-            page.set_state(next);
+            page.toggle_maximize();
             Ok(())
         })
     });
@@ -374,9 +356,8 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     });
 }
 
-/// The window became active or inactive: it and its page are drawn so.
+/// Tells the page whether its window is active.
 pub fn show_active(window: &PageWindow, active: bool) {
-    window.set_active(active);
     // Fails only while the page is loading; it asks first once it is there.
     send::<Active>(&window.web_view, &active);
 }
@@ -385,7 +366,7 @@ pub fn show_active(window: &PageWindow, active: bool) {
 /// the window comes into use or goes out of it, and tells the page if that
 /// changed.
 pub fn check_top_bar_hover(window: &BrowserWindow) {
-    if let Some(over) = window.top_bar_hover.check(&window.page) {
+    if let Some(over) = window.check_top_bar_hover() {
         send::<TopBarHovered>(&window.page.web_view, &over);
     }
 }

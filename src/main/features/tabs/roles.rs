@@ -124,6 +124,22 @@ pub fn is_listed(state: &State, tab: BrowserTab) -> bool {
     of(state, tab) == Role::Listed
 }
 
+/// Whether a tab with `role` should be pinned in Chromium (kept out of the
+/// sidebar list's order and session).
+pub fn expects_pinned(role: Role) -> bool {
+    matches!(role, Role::Pin(_) | Role::Peek { .. } | Role::Leaving)
+}
+
+/// The URLs of every `Role::Leaving` tab across `browsers`.
+pub fn leaving_urls(state: &State, browsers: &[Browser]) -> Vec<String> {
+    browsers
+        .iter()
+        .flat_map(super::all)
+        .filter(|tab| of(state, *tab) == Role::Leaving)
+        .map(BrowserTab::url)
+        .collect()
+}
+
 /// The pin `tab` is open for, if it is a pin's.
 pub fn pin_of(state: &State, tab: BrowserTab) -> Option<PinId> {
     match of(state, tab) {
@@ -299,4 +315,21 @@ fn set(state: &State, tab: BrowserTab, role: Role, persistent: String) {
 fn set_pinned(tab: BrowserTab, pinned: bool) -> Result<(), Error> {
     tab.set_pinned(pinned)?;
     tab.set_session_excluded(pinned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn expects_pinned_matches_only_non_list_non_placeholder_roles() {
+        assert!(!expects_pinned(Role::Listed));
+        assert!(!expects_pinned(Role::Placeholder));
+        assert!(expects_pinned(Role::Pin(Claim {
+            pin: 1,
+            side: 0,
+            closing: false,
+        })));
+        assert!(expects_pinned(Role::Leaving));
+    }
 }

@@ -107,9 +107,9 @@ pub enum PageRole {
     Hidden,
 }
 
-impl PageRole {
-    fn of(state: &State, tab: BrowserTab) -> PageRole {
-        match roles::of(state, tab) {
+impl From<Role> for PageRole {
+    fn from(role: Role) -> PageRole {
+        match role {
             Role::Listed => PageRole::Listed,
             Role::Pin(_) => PageRole::Pin,
             Role::Peek { .. } => PageRole::Peek,
@@ -318,7 +318,9 @@ impl TabChanges {
 /// Tells the page the tabs changed: which there are, their order, a tab's
 /// title, address, or state, or which is active.
 pub fn send_tabs(state: &State, window: &BrowserWindow, browser: &Browser) {
-    send_counted::<TabsListed>(window, &tab_list(state, window, browser));
+    if let Some(tabs) = tab_list(state, window, browser) {
+        send_counted::<TabsListed>(window, &tabs);
+    }
 }
 
 /// Tells the page there are no tabs: its space has no Browser.
@@ -364,7 +366,7 @@ fn every_tab_list(state: &State, window: &BrowserWindow) -> Vec<Tabs> {
     let mut every: Vec<Tabs> = window
         .browsers()
         .iter()
-        .map(|browser| tab_list(state, window, browser))
+        .filter_map(|browser| tab_list(state, window, browser))
         .collect();
     if let Some(place) = window.place()
         && window.browser().is_none()
@@ -376,18 +378,18 @@ fn every_tab_list(state: &State, window: &BrowserWindow) -> Vec<Tabs> {
 }
 
 // The Browser's tabs, whole, which the page is sent: their IDs are kept as
-// the order the page has (`PageTabs::listed`).
-fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Tabs {
-    let (active_tab, tab_infos, group_infos, split_infos) = match browser.tabs() {
-        Ok(snapshot) => (
-            snapshot.active_tab,
-            snapshot.tabs,
-            snapshot.groups,
-            snapshot.splits,
-        ),
-        Err(_) => (None, Vec::new(), Vec::new(), Vec::new()),
+// the order the page has (`PageTabs::listed`). Returns None on error without
+// overwriting `window.told.tabs` or sending an empty list.
+fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Option<Tabs> {
+    let snapshot = match browser.tabs() {
+        Ok(snapshot) => snapshot,
+        Err(error) => {
+            eprintln!("Wren could not read a Browser's tabs: {error:?}");
+            return None;
+        }
     };
-    let tabs: Vec<Tab> = tab_infos
+    let tabs: Vec<Tab> = snapshot
+        .tabs
         .into_iter()
         .map(|info| tab_of(state, window, info))
         .collect();
@@ -395,18 +397,20 @@ fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Tabs {
         .told
         .tabs
         .listed(browser, tabs.iter().map(|tab| tab.id).collect());
-    Tabs {
+    Some(Tabs {
         browser: Some(browser.id()),
         space: page_space(window.place_of(browser)),
         front: window.is_front(browser),
         tabs,
-        active: active_tab.map(BrowserTab::id),
+        active: snapshot.active_tab.map(BrowserTab::id),
         full_screen: browser.fullscreen_tab().map(BrowserTab::id),
-        groups: group_infos
+        groups: snapshot
+            .groups
             .into_iter()
             .map(|group| Group::from_info(state, group))
             .collect(),
-        splits: split_infos
+        splits: snapshot
+            .splits
             .into_iter()
             .filter_map(Split::from_info)
             .collect(),
@@ -419,7 +423,7 @@ fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Tabs {
                 from: roles::peek_from(state, tab),
             })
             .collect(),
-    }
+    })
 }
 
 // A tab as the list draws it, from a snapshot read once by the caller.
@@ -458,19 +462,15 @@ fn tab_of(app: &State, window: &BrowserWindow, info: TabInfo) -> Tab {
 // each change (`pins::settle`): one that lasts is a mistake in
 // what gives the roles.
 fn role_for_page(app: &State, tab: BrowserTab, state: &TabState) -> PageRole {
-    let role = PageRole::of(app, tab);
-    let pinned = matches!(
-        roles::of(app, tab),
-        Role::Pin(_) | Role::Peek { .. } | Role::Leaving
-    );
+    let role = roles::of(app, tab);
+    let pinned = roles::expects_pinned(role);
     if cfg!(debug_assertions) && state.pinned != pinned {
         eprintln!(
-            "Wren has a tab whose role and pinning disagree: {:?}, pinned {}.",
-            roles::of(app, tab),
-            !pinned
+            "Wren has a tab whose role and pinning disagree: {role:?}, pinned {}.",
+            state.pinned
         );
     }
-    role
+    PageRole::from(role)
 }
 
 // The pins open in the Browser, by their tabs' IDs of this launch.

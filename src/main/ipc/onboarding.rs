@@ -30,7 +30,7 @@ pub fn handle_onboarding(window: &Rc<PageWindow>, state: &Rc<State>, mt: MainThr
     // that brings them, as on wren://migrate.
     handle_migrate_in(web_view, state, mt);
 
-    default_browser::handle(web_view, mt);
+    default_browser::handle(web_view, &page, mt);
 
     on(web_view, &page, move |page, finish: Finish| {
         onboarding::finish(&page.app()?, mt, finish.choices);

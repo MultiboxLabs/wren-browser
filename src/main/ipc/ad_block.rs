@@ -5,9 +5,10 @@
 
 use serde::Serialize;
 use ts_rs::TS;
-use wren::{MainThread, Profile, ProfileKind, WebView};
+use wren::{MainThread, WebView};
 
-use super::contract::{contract, on_later, send};
+use super::broadcast;
+use super::contract::{contract, on_later};
 use crate::app::State;
 use crate::features::extensions::ad_block::{self, AdBlock};
 
@@ -46,17 +47,11 @@ pub fn handle(web_view: &WebView, mt: MainThread) {
     });
 }
 
-/// Tells every window's page the profile's ad blocker, as its extensions
-/// changed: maybe not the ad blocker, which the page passes by.
-pub fn broadcast_ad_block(state: &State, profile: &Profile) {
-    if profile.kind() != ProfileKind::Persistent {
-        return;
-    }
+/// Tells every window's page a profile's ad blocker state.
+pub fn broadcast_ad_block(state: &State, profile_id: String, ad_block: Option<AdBlock>) {
     let change = AdBlockChange {
-        profile_id: profile.id(),
-        ad_block: ad_block::state(profile),
+        profile_id,
+        ad_block,
     };
-    for window in state.windows.all() {
-        send::<AdBlockChanged>(&window.page.web_view, &change);
-    }
+    broadcast::<AdBlockChanged>(state, &change);
 }

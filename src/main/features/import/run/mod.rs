@@ -27,6 +27,7 @@ use super::land::profiles::{self, Landing};
 use super::source::{ReadError, Source, SourceProfile, SpaceSurvey, Survey};
 use super::spawn_worker;
 use crate::app::{State, strings};
+use crate::features::extensions::bridge::Here;
 use crate::ipc;
 
 /// A source's profile, with what it has, and the Wren profile it lands in.
@@ -294,6 +295,16 @@ fn tell(state: &State, id: u64) {
     if let Some(watch) = watch {
         watch(&view);
     }
+}
+
+/// Starts a migration run requested by a `wren://migrate` tab, rejecting
+/// incognito tabs and missing profiles before calling `start`.
+pub fn start_from_tab(app: &Rc<State>, here: Here, plan: Plan) -> Result<RunState, String> {
+    if here.incognito {
+        return Err(strings::import::errors::INCOGNITO.into());
+    }
+    let this = here.profile.ok_or(strings::import::errors::PROFILE_GONE)?;
+    start(app, Some(this), plan, None)
 }
 
 /// Starts bringing `plan` over, `Landing::This` into `this` (the page's

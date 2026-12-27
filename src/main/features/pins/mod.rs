@@ -230,6 +230,46 @@ fn space_spot(state: &State, id: PinId) -> Result<(SpaceId, Option<PinId>, usize
     }
 }
 
+/// The favourites and space pins shown for a place.
+pub struct ListedPins {
+    pub favorites: Vec<PinRow>,
+    pub pinned: Vec<PinRow>,
+}
+
+/// Lists the favourites and pins visible for `place`: a space shows its
+/// profile's favourites and its own pins; a persistent profile window shows
+/// its favourites and no pins; an off-the-record or absent place shows neither.
+pub fn list(state: &State, place: Option<Place>) -> Result<ListedPins, String> {
+    list_in(&state.db, place)
+}
+
+fn list_in(db: &Db, place: Option<Place>) -> Result<ListedPins, String> {
+    match place {
+        Some(Place::Space(space)) => {
+            let profile = db.space(space)?.ok_or("That space is gone.")?.profile;
+            Ok(ListedPins {
+                favorites: db.favorites(&profile)?,
+                pinned: db.space_pins(space)?,
+            })
+        }
+        Some(Place::Profile {
+            id,
+            off_the_record: false,
+        }) => Ok(ListedPins {
+            favorites: db.favorites(&id)?,
+            pinned: Vec::new(),
+        }),
+        Some(Place::Profile {
+            off_the_record: true,
+            ..
+        })
+        | None => Ok(ListedPins {
+            favorites: Vec::new(),
+            pinned: Vec::new(),
+        }),
+    }
+}
+
 /// Pin `id` and its space (None for a favourite).
 pub fn find(state: &State, id: PinId) -> Result<(Option<SpaceId>, PinRow), String> {
     let (_, space, pin) = state.db.pin(id)?.ok_or("That pin is gone.")?;

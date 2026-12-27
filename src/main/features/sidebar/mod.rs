@@ -16,7 +16,7 @@ use crate::features::analytics::Event;
 /// cross-window drag tokens (items/carry.rs), and the moves to another profile
 /// that wait for the user (items/crossing.rs).
 pub struct Sidebar {
-    pub store: SidebarStore,
+    store: SidebarStore,
     pub(crate) carry: items::carry::Carry,
     pub(crate) asking: items::Asking,
 }
@@ -29,6 +29,11 @@ impl Sidebar {
             asking: items::Asking::default(),
         }
     }
+}
+
+/// Returns the sidebar state last saved on disk, if any.
+pub fn load_state(state: &State) -> Option<SidebarState> {
+    state.sidebar.store.load()
 }
 
 /// Saves the sidebar's state as the page has it, and counts a change of

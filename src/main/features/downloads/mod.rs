@@ -25,6 +25,7 @@ use wren::{
 
 use crate::app::State;
 use crate::features::clipboard;
+use crate::features::windows::BrowserWindow;
 use crate::menus::download as menu;
 use crate::platform;
 
@@ -121,6 +122,25 @@ pub fn indicator(browser: &Browser) -> Option<Indicator> {
         percent_known: state.percent_known,
         scanning,
     })
+}
+
+/// Whether `window` has a Library to receive download history updates.
+pub fn shows_history(window: &BrowserWindow) -> bool {
+    !window.is_mini_wren()
+}
+
+/// Pairs each newly started download ID with `window`'s pointer position when
+/// `window` should show start animations (an active tabbed window with a
+/// Library button). Returns empty for Mini Wrens or inactive windows.
+pub fn started_notifications(
+    window: &BrowserWindow,
+    started: Vec<String>,
+) -> Vec<(String, Option<(f64, f64)>)> {
+    if window.is_mini_wren() || !window.page.is_active() {
+        return Vec::new();
+    }
+    let at = window.page.pointer();
+    started.into_iter().map(|id| (id, at)).collect()
 }
 
 /// The IDs of the downloads in `now` that have started since `before`: in

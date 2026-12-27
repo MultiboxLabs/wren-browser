@@ -19,9 +19,9 @@ contract! {
     event StateChanged = "permission.state" (Option<PermissionPrompt>);
     /// Answers the request, which closes; `onState` follows. An Allow too soon
     /// after it opened fails, and it stays, as Chrome ignores such a click.
-    call AnswerRequest = "permission.answer" { id: u64, answer: Answer } -> ();
+    call AnswerRequest = "permission.answer" { id: String, answer: Answer } -> ();
     /// A quiet request's full prompt, which comes as a new request.
-    call ShowFull = "permission.showFull" { id: u64 } -> ();
+    call ShowFull = "permission.showFull" { id: String } -> ();
 }
 
 /// A page's request for permissions, which the page draws as a prompt off page
@@ -29,9 +29,9 @@ contract! {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct PermissionPrompt {
-    /// The request's, which `permission.answer` names. A request made again
-    /// is a new one.
-    id: u64,
+    /// The request's, which `permission.answer` names; as text, a u64 a JS
+    /// number cannot hold. A request made again is a new one.
+    id: String,
     /// Chrome's title: "example.com wants to".
     title: String,
     permissions: Vec<Requested>,
@@ -79,7 +79,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
                 Answer::Block => PermissionAnswer::Block,
                 Answer::Dismiss => PermissionAnswer::Dismiss,
             };
-            permission_prompt::named(browser, given.id)?
+            permission_prompt::named(browser, &given.id)?
                 .answer_permission_prompt(chosen)
                 .map_err(|error| error.to_string())
         })
@@ -87,7 +87,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, of: ShowFull| {
         with_browser(page, |_, browser| {
-            permission_prompt::named(browser, of.id)?
+            permission_prompt::named(browser, &of.id)?
                 .show_full_permission_prompt()
                 .map_err(|error| error.to_string())
         })
@@ -108,7 +108,7 @@ fn prompt(browser: &Browser) -> Option<PermissionPrompt> {
     let popover = permission_prompt::open(browser)?;
     let prompt = popover.permission_prompt().ok()?;
     Some(PermissionPrompt {
-        id: popover.id(),
+        id: popover.id().to_string(),
         title: popover.ui_text(UIText::Title),
         permissions: prompt
             .permission_ids

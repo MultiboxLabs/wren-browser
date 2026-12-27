@@ -79,6 +79,14 @@ use wren::{Browser, MainThread};
 use crate::app::{State, strings};
 use crate::features::analytics::Event;
 use crate::features::onboarding;
+use crate::platform::PageWindow;
+
+/// Shows a non-browser `PageWindow` (Settings, Onboarding) once its page has
+/// drawn, and notes startup time in analytics.
+pub fn show_page_window(state: &State, page: &PageWindow) {
+    page.show();
+    state.analytics.window_shown();
+}
 
 /// Names `window` for its active tab, or with none, for the space it
 /// shows, or the profile, as the page names it; or for the space the

@@ -98,6 +98,15 @@ impl Icons {
         self.0.borrow().by_name.contains_key(id)
     }
 
+    #[cfg(test)]
+    pub(crate) fn with_capacity(capacity: usize) -> Icons {
+        Icons(Rc::new(RefCell::new(Store {
+            capacity,
+            by_name: HashMap::new(),
+            order: VecDeque::new(),
+        })))
+    }
+
     /// The answer to a request for the icon with ID `name`.
     pub fn serve(&self, name: &str) -> SchemeResponse {
         let mut icons = self.0.borrow_mut();

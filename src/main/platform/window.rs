@@ -435,6 +435,16 @@ impl PageWindow {
         self.native.set_state(state);
     }
 
+    /// Maximises the window, or restores it if already maximised.
+    pub fn toggle_maximize(&self) {
+        let next = if self.is_maximized() {
+            WindowState::Normal
+        } else {
+            WindowState::Zoomed
+        };
+        self.set_state(next);
+    }
+
     /// Draws what shows through the page as in use or not, as the page
     /// draws itself.
     pub fn set_active(&self, active: bool) {

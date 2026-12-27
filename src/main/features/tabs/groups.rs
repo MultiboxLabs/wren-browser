@@ -130,7 +130,6 @@ pub fn new_group(
 }
 
 /// All tab groups in `browser`, in their order.
-#[expect(dead_code, reason = "wired by menus/item.rs in Stage 8")]
 pub fn all(browser: &Browser) -> Vec<TabGroup> {
     browser
         .tabs()

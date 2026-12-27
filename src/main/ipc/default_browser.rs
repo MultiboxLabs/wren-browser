@@ -10,8 +10,10 @@ use ts_rs::TS;
 use wren::{DefaultBrowserState, MainThread, WebView};
 
 use super::broadcast_with_settings_window;
-use super::contract::{contract, on_later};
+use super::contract::{contract, on_later_try};
+use super::page::PageRef;
 use crate::app::State;
+use crate::features::settings;
 
 contract! {
     /// Whether Wren is the default browser now.
@@ -46,25 +48,21 @@ impl DefaultBrowser {
     }
 }
 
-pub fn handle(web_view: &WebView, mt: MainThread) {
-    on_later(web_view, &(), move |(), _: Get, answer| {
-        mt.default_browser_state(move |state| {
-            answer.give(
-                state
-                    .map(DefaultBrowser::of)
-                    .map_err(|error| error.to_string()),
-            );
+pub fn handle(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
+    on_later_try(web_view, page, move |page, _: Get, answer| {
+        let state = page.app()?;
+        settings::default_browser_state(&state, mt, move |result| {
+            answer.give(result.map(DefaultBrowser::of));
         });
+        Ok(())
     });
 
-    on_later(web_view, &(), move |(), _: Set, answer| {
-        mt.set_default_browser(move |state| {
-            answer.give(
-                state
-                    .map(DefaultBrowser::of)
-                    .map_err(|error| error.to_string()),
-            );
+    on_later_try(web_view, page, move |page, _: Set, answer| {
+        let state = page.app()?;
+        settings::set_default_browser(&state, mt, move |result| {
+            answer.give(result.map(DefaultBrowser::of));
         });
+        Ok(())
     });
 }
 

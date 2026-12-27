@@ -7,7 +7,7 @@
 use crate::db::SpaceId;
 
 /// Prefix for a space-switching command (`space:<id>`).
-pub const SPACE_PREFIX: &str = "space:";
+const SPACE_PREFIX: &str = "space:";
 /// Prefix for a favourite-opening command (`favorite:<1..=9>`).
 pub const FAVORITE_PREFIX: &str = "favorite:";
 

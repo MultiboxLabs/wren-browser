@@ -5,7 +5,7 @@ Transport layer between the Rust main process and Wren's `wren://` pages. See [s
 ## Owns
 
 - One contract file per JS namespace (`<namespace>.rs`) declaring calls and events in `contract!`, thin handlers and message senders.
-- `contract.rs`: the `contract!` macro, `WebViewCall`/`WebViewEvent` and `RelayedCall`/`RelayedEvent` transport traits, sole registration/send entry points and codegen export test (`the_contract_is_whole`).
+- `contract.rs`: the `contract!` macro, `WebViewCall`/`WebViewEvent` and `RelayedCall`/`RelayedEvent` transport traits, sole registration/send entry points (`on`, `on_later`, `on_later_try` with first-reply-wins error handling) and codegen export test (`the_contract_is_whole`).
 - `page.rs`: `WindowRef`, `PageRef` and `PageWindowRef` helpers.
 - `told.rs`: per-window delivery cache (`Told`, held on `BrowserWindow`) and encapsulation helpers (`forget_changed`, `has_new_tab`).
 

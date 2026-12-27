@@ -96,6 +96,14 @@ pub fn showing(browser: &Browser) -> Option<Popover> {
     browser.open_popover(PopoverKind::Toast)
 }
 
+/// The toast showing in `browser`, if it is still the one with `id`.
+pub fn named(browser: &Browser, id: &str) -> Result<Popover, String> {
+    let id: u64 = id.parse().map_err(|_| "The toast has gone.")?;
+    showing(browser)
+        .filter(|popover| popover.id() == id)
+        .ok_or_else(|| "The toast has gone.".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

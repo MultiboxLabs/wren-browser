@@ -270,6 +270,18 @@ pub fn close_below(state: &State, browser: &Browser, tab: BrowserTab) -> Result<
     try_close(state, browser, &below, CloseOptions::best_effort())
 }
 
+/// Closes `tab` and the other tab of its split, if it is in one: its row,
+/// closing whole or not at all.
+pub fn close_row(
+    state: &State,
+    browser: &Browser,
+    tab: BrowserTab,
+    from: TabFrom,
+) -> Result<(), Error> {
+    let row = super::with_split(tab);
+    try_close(state, browser, &row, CloseOptions::counted(from))
+}
+
 fn others_in<T: Copy + PartialEq>(listed: &[T], row: &[T]) -> Vec<T> {
     listed
         .iter()

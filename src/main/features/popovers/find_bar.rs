@@ -7,8 +7,8 @@
 use std::rc::Rc;
 
 use wren::{
-    Browser, Find, MainThread, PageToken, Popover, PopoverAnswer, PopoverKind, PopoverRequest,
-    PopoverTrigger,
+    Browser, ChromiumCommand, Find, MainThread, PageToken, Popover, PopoverAnswer, PopoverKind,
+    PopoverRequest, PopoverTrigger,
 };
 
 use crate::app::State;
@@ -41,6 +41,14 @@ pub fn show(state: &Rc<State>, mt: MainThread, request: &PopoverRequest) -> Popo
         },
     );
     PopoverAnswer::App
+}
+
+/// Opens Chromium's find bar on `browser`'s active tab, as Edit ▸ Find (⌘F)
+/// does.
+pub fn open(browser: &Browser) -> Result<(), String> {
+    browser
+        .run_chromium_command(ChromiumCommand::Find)
+        .map_err(|error| error.to_string())
 }
 
 /// Sets the active find bar's search string.

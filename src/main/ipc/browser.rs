@@ -6,9 +6,9 @@
 
 use serde::Serialize;
 use ts_rs::TS;
-use wren::{Browser, BrowserTab, Error, MainThread, TabStatus, WebView};
+use wren::{Browser, BrowserTab, Error, MainThread, WebView};
 
-use super::contract::{contract, on, on_later, send};
+use super::contract::{contract, on, on_later_try, send};
 use super::{WindowRef, with_browser, with_window};
 use crate::features::analytics::TabFrom;
 use crate::features::tabs;
@@ -103,7 +103,9 @@ pub struct HistoryPage {
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, move |page, of: GetStatus| {
-        with_browser(page, |_, browser| Ok(link(tab(mt, browser, of.id)?)))
+        with_browser(page, |_, browser| {
+            Ok(tabs::status_link(tab(mt, browser, of.id)?))
+        })
     });
 
     on(web_view, window, |page, open: Open| {
@@ -114,10 +116,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     });
 
     on(web_view, window, |page, _: CopyLink| {
-        with_browser(page, |_, browser| {
-            let tab = browser.active_tab().ok_or("There is no tab.")?;
-            tabs::copy_link(browser, tab).map_err(|error| error.to_string())
-        })
+        with_browser(page, |_, browser| tabs::copy_active_link(browser))
     });
 
     // tabs/previews.rs takes them.
@@ -200,14 +199,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on(web_view, window, move |page, of: CloseRow| {
         with_browser(page, |_, browser| {
-            let row = tabs::with_split(tab(mt, browser, of.id)?);
-            tabs::closes::try_close(
-                &*page.state()?,
-                browser,
-                &row,
-                tabs::closes::CloseOptions::counted(TabFrom::Sidebar),
-            )
-            .map_err(|error| error.to_string())
+            let tab = tab(mt, browser, of.id)?;
+            tabs::close_row(&*page.state()?, browser, tab, TabFrom::Sidebar)
+                .map_err(|error| error.to_string())
         })
     });
 
@@ -221,11 +215,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_window(page, |window| tabs::back::go_back(&page.state()?, window))
     });
 
-    on_later(web_view, window, move |page, of: History, answer| {
-        let icons = match page.state() {
-            Ok(state) => state.pages.icons.clone(),
-            Err(error) => return answer.give(Err(error.into())),
-        };
+    on_later_try(web_view, window, move |page, of: History, answer| {
+        let icons = page.state()?.pages.icons.clone();
         let pages = move |pages: Vec<history::Page>| {
             answer.give(Ok(pages
                 .into_iter()
@@ -237,14 +228,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 })
                 .collect()));
         };
-        // A history that is not read drops `pages`, and with it the answer,
-        // which fails the call.
-        let read = with_browser(page, |window, browser| {
+        with_browser(page, |window, browser| {
             history::pages(window, tab(mt, browser, of.id)?, of.way, pages)
-        });
-        if let Err(error) = read {
-            eprintln!("Wren read no tab's history: {error}");
-        }
+        })
     });
 
     on(web_view, window, move |page, to: GoTo| {
@@ -279,25 +265,14 @@ fn in_active_tab(
 pub fn send_status(window: &BrowserWindow, tab: BrowserTab) {
     let status = Status {
         tab: tab.id(),
-        link: link(tab),
+        link: tabs::status_link(tab),
     };
     send::<StatusChanged>(&window.page.web_view, &status);
 }
 
-// The address of the link Chrome's status bubble shows for a tab, if it
-// shows one; not its loading line.
-fn link(tab: BrowserTab) -> Option<String> {
-    tab.state()
-        .is_ok_and(|state| state.status == TabStatus::Link)
-        .then(|| tab.status_text())
-        .filter(|text| !text.is_empty())
-}
-
 // The tab an ID from the page names, if it is the Browser's.
 pub(super) fn tab(mt: MainThread, browser: &Browser, id: i32) -> Result<BrowserTab, String> {
-    BrowserTab::from_id(mt, id)
-        .filter(|tab| tab.browser().as_ref() == Some(browser))
-        .ok_or_else(|| "There is no such tab.".into())
+    tabs::find_in_browser(mt, browser, id).ok_or_else(|| "There is no such tab.".into())
 }
 
 // The tab an ID from the page names, in any of the window's Browsers: for what

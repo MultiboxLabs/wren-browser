@@ -6,20 +6,21 @@ use std::rc::Rc;
 
 use serde::Deserialize;
 use ts_rs::TS;
-use wren::{BrowserTab, ChromiumCommand, MainThread, RequestedBounds, ShortcutModifiers, WebView};
+use wren::{MainThread, RequestedBounds, ShortcutModifiers, WebView};
 
 use super::browser::tab;
-use super::contract::{contract, on, on_later, send};
+use super::contract::{contract, on, on_later_try, send};
 use super::items::{MenuChoice, MenuOf, choose, menu_of};
 use super::page::PageRef;
 use super::sidebar::Hovered;
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
 use crate::features::peeks;
+use crate::features::popovers::find_bar;
 use crate::features::shortcuts::SwitcherStep;
 use crate::features::tab_switcher;
 use crate::features::tabs;
-use crate::features::tabs::roles::{self, Role};
+use crate::features::tabs::roles;
 use crate::testing::{self as perf, Counts, PageCounts, RunData};
 
 contract! {
@@ -131,7 +132,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             let grouped: Vec<_> = group
                 .tabs
                 .iter()
-                .filter_map(|id| BrowserTab::from_id(mt, *id))
+                .filter_map(|id| tabs::find_in_browser(mt, browser, *id))
                 .collect();
             tabs::new_group(mt, browser, &grouped)
                 .map(drop)
@@ -143,11 +144,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // with it.
     on(web_view, window, |page, _: ReopenClosedTab| {
         run(page)?;
-        with_browser(page, |_, browser| {
-            browser
-                .reopen_closed_tab()
-                .map_err(|error| error.to_string())
-        })
+        with_browser(page, |_, browser| tabs::reopen_closed(browser))
     });
 
     on(web_view, window, move |page, moved: MoveTab| {
@@ -164,13 +161,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, |page, _: GetLeaving| {
         let state = run(page)?;
         with_window(page, |window| {
-            Ok(window
-                .browsers()
-                .iter()
-                .flat_map(tabs::all)
-                .filter(|tab| roles::of(&state, *tab) == Role::Leaving)
-                .map(BrowserTab::url)
-                .collect())
+            Ok(roles::leaving_urls(&state, &window.browsers()))
         })
     });
 
@@ -179,21 +170,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         Ok(perf::menu_text(&items))
     });
 
-    on_later(web_view, window, move |page, chosen: ChooseItem, answer| {
-        let found = run(page).and_then(|state| {
-            let (subject, items) = menu_of(&state, mt, page.id, &chosen.of)?;
-            let id =
-                perf::item_labelled(&items, &chosen.label).ok_or("The menu has no such item.")?;
-            Ok((state, subject, id))
-        });
-        match found {
-            Ok((state, subject, id)) => {
-                choose(&state, mt, subject, Some(id), |choice| {
-                    answer.give(Ok(choice))
-                });
-            }
-            Err(error) => answer.give(Err(error)),
-        }
+    on_later_try(web_view, window, move |page, chosen: ChooseItem, answer| {
+        let state = run(page)?;
+        let (subject, items) = menu_of(&state, mt, page.id, &chosen.of)?;
+        let id = perf::item_labelled(&items, &chosen.label).ok_or("The menu has no such item.")?;
+        choose(&state, mt, subject, Some(id), |choice| answer.give(choice));
+        Ok(())
     });
 
     // As `check_sidebar_hover` does. The performance run brings the floating
@@ -208,11 +190,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on(web_view, window, |page, _: OpenFind| {
         run(page)?;
-        with_browser(page, |_, browser| {
-            browser
-                .run_chromium_command(ChromiumCommand::Find)
-                .map_err(|error| error.to_string())
-        })
+        with_browser(page, |_, browser| find_bar::open(browser))
     });
 
     on(web_view, window, move |page, open: OpenPeek| {

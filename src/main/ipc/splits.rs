@@ -1,10 +1,10 @@
 use serde::Serialize;
 use ts_rs::TS;
-use wren::{BrowserTab, MainThread, SplitLayout, TabSplit, TabSplitInfo, WebView};
+use wren::{MainThread, SplitLayout, TabSplitInfo, WebView};
 
 use super::contract::{contract, on};
 use super::{WindowRef, with_browser};
-use crate::features::tabs::divider;
+use crate::features::tabs::{self, divider};
 
 contract! {
     /// The first tab's share, as the divider is dragged and once it is let go.
@@ -41,12 +41,8 @@ impl Split {
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, move |window, to: SetRatio| {
         with_browser(window, |_, browser| {
-            let split = TabSplit::parse(mt, &to.id)
-                .filter(|split| {
-                    let first = split.state().ok().and_then(|state| state.first);
-                    first.and_then(BrowserTab::browser).as_ref() == Some(browser)
-                })
-                .ok_or("There is no such split.")?;
+            let split =
+                tabs::split_in_browser(mt, browser, &to.id).ok_or("There is no such split.")?;
             let state = window.state()?;
             divider::set_ratio(&state, split, to.ratio, to.dragging)
                 .map_err(|error| error.to_string())

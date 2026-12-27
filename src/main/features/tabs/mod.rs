@@ -30,7 +30,7 @@ pub mod roles;
 pub mod rows;
 pub mod top_colour;
 
-pub use closes::{clear, may_ask_before_close, with_peeks};
+pub use closes::{clear, close_row, may_ask_before_close, with_peeks};
 pub use groups::{group, in_group, new_group};
 use list::at_list;
 pub use list::{
@@ -42,7 +42,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use wren::{
     Browser, BrowserTab, Change, ChangeKind, Error, MainThread, SplitLayout, TabFields, TabGroup,
-    TabSplit, TabState,
+    TabSplit, TabState, TabStatus,
 };
 
 use crate::app::State;
@@ -189,12 +189,27 @@ pub fn find_in_browser(mt: MainThread, browser: &Browser, id: i32) -> Option<Bro
 }
 
 /// The split with `id`, if its tabs belong to `browser`.
-#[expect(dead_code, reason = "wired by ipc/splits.rs in Stage 8")]
 pub fn split_in_browser(mt: MainThread, browser: &Browser, id: &str) -> Option<TabSplit> {
     TabSplit::parse(mt, id).filter(|split| {
         let first = split.state().ok().and_then(|state| state.first);
         first.and_then(BrowserTab::browser).as_ref() == Some(browser)
     })
+}
+
+/// The address of the link Chrome's status bubble shows for `tab`, if it
+/// shows one (not its loading line).
+pub fn status_link(tab: BrowserTab) -> Option<String> {
+    tab.state()
+        .is_ok_and(|state| state.status == TabStatus::Link)
+        .then(|| tab.status_text())
+        .filter(|text| !text.is_empty())
+}
+
+/// Reopens the tab last closed in `browser`.
+pub fn reopen_closed(browser: &Browser) -> Result<(), String> {
+    browser
+        .reopen_closed_tab()
+        .map_err(|error| error.to_string())
 }
 
 /// The tabs on show in `browser`: its active tab, the other of its split if it
@@ -574,6 +589,13 @@ pub fn copy_url(browser: &Browser) -> Result<(), Error> {
     }
     copy_link(browser, tab)?;
     toasts::show(browser, OwnToast::UrlCopied)
+}
+
+/// Puts the active tab's address and title on the clipboard without showing a
+/// toast.
+pub fn copy_active_link(browser: &Browser) -> Result<(), String> {
+    let tab = browser.active_tab().ok_or("There is no tab.")?;
+    copy_link(browser, tab).map_err(|error| error.to_string())
 }
 
 /// Puts the address of `tab`, one of `browser`'s, on the clipboard, with

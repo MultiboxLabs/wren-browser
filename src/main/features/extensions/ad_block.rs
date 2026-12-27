@@ -7,10 +7,12 @@
 use serde::Serialize;
 use ts_rs::TS;
 use wren::{
-    AppExtension, Error, MainThread, ManifestV2, Profile, ProfileExtensionsRequest, Startup,
+    AppExtension, Error, MainThread, ManifestV2, Profile, ProfileExtensionsRequest, ProfileKind,
+    Startup,
 };
 
 use crate::app::State;
+use crate::ipc;
 use crate::platform;
 
 /// The ID of Wren's package of uBlock Origin, which Wren's key gives it
@@ -97,6 +99,16 @@ pub fn set_in_every_profile(mt: MainThread, enabled: bool) {
             }
         });
     }
+}
+
+/// Tells every window's page about `profile`'s ad blocker state when `profile`
+/// is persistent (off-the-record and ephemeral profiles have no toggle of
+/// their own).
+pub fn changed(state: &State, profile: &Profile) {
+    if profile.kind() != ProfileKind::Persistent {
+        return;
+    }
+    ipc::broadcast_ad_block(state, profile.id(), self::state(profile));
 }
 
 /// The ad blocker in the profile; None while it has none, as Chromium

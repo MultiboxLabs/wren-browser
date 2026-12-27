@@ -4,8 +4,8 @@
 
 use wren::{MainThread, WebView};
 
-use super::contract::{contract, on, on_later};
-use super::{WindowRef, broadcast, log_unshown, with_window};
+use super::contract::{contract, on, on_later_try};
+use super::{WindowRef, broadcast, with_window};
 use crate::app::State;
 use crate::db::{NewSpace, SpaceChange, SpaceId, SpaceRow};
 use crate::features::spaces;
@@ -49,17 +49,15 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     // Its Browsers close with their tabs first; then the windows on it move to
     // another of the profile's, or with none left, to the space used last.
-    on_later(web_view, window, |page, of: Delete, answer| {
-        match page.state() {
-            Ok(state) => spaces::delete(&state, of.id, move |deleted| answer.give(deleted)),
-            Err(error) => answer.give(Err(error.into())),
-        }
+    on_later_try(web_view, window, |page, of: Delete, answer| {
+        let state = page.state()?;
+        spaces::delete(&state, of.id, move |deleted| answer.give(deleted));
+        Ok(())
     });
 
-    // It needs no Browser, as a space may have none. A menu that is not shown
-    // drops the answer, which fails the call.
-    on_later(web_view, window, move |page, at: Menu, answer| {
-        let shown = with_window(page, |window| {
+    // It needs no Browser, as a space may have none.
+    on_later_try(web_view, window, move |page, at: Menu, answer| {
+        with_window(page, |window| {
             let items = menus::space_menu_items();
             let done = move |chosen: Option<String>| {
                 answer.give(Ok(chosen.as_deref().and_then(menus::space_menu_choice)));
@@ -73,8 +71,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 None,
                 done,
             )
-        });
-        log_unshown(shown);
+        })
     });
 }
 

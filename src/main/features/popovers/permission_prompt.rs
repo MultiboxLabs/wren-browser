@@ -40,7 +40,8 @@ pub fn open(browser: &Browser) -> Option<Popover> {
 }
 
 /// The open request, if it is still the one of `id`, which the page names.
-pub fn named(browser: &Browser, id: u64) -> Result<Popover, String> {
+pub fn named(browser: &Browser, id: &str) -> Result<Popover, String> {
+    let id: u64 = id.parse().map_err(|_| "The request has gone.")?;
     open(browser)
         .filter(|popover| popover.id() == id)
         .ok_or_else(|| "The request has gone.".into())

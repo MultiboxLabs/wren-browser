@@ -108,12 +108,12 @@ pub struct BrowserWindow {
     /// not.
     pub key: String,
     pub page: PageWindow,
-    /// Whether the pointer is over the floating sidebar, or at the edge
-    /// that brings it out.
-    pub sidebar_hover: EdgeHover,
-    /// Whether the pointer is over the top bar that hides by itself, or at
-    /// the edge that brings it out.
-    pub top_bar_hover: EdgeHover,
+    // Whether the pointer is over the floating sidebar, or at the edge
+    // that brings it out.
+    sidebar_hover: EdgeHover,
+    // Whether the pointer is over the top bar that hides by itself, or at
+    // the edge that brings it out.
+    top_bar_hover: EdgeHover,
     /// What its page has been told, of its tabs and its downloads
     /// (ipc/told.rs).
     pub told: Told,
@@ -392,14 +392,39 @@ impl BrowserWindow {
         }
     }
 
+    /// Sets the regions that reveal or keep the floating sidebar open, and
+    /// answers whether the pointer is over them now.
+    pub fn follow_sidebar_hover(&self, regions: HoverRegions) -> bool {
+        self.sidebar_hover.follow(&self.page, regions)
+    }
+
+    /// Re-checks whether the pointer is over the floating sidebar; returns
+    /// `Some(over)` only when the state changed.
+    pub fn check_sidebar_hover(&self) -> Option<bool> {
+        self.sidebar_hover.check(&self.page)
+    }
+
+    /// Sets the regions that reveal or keep the auto-hiding top bar open, and
+    /// answers whether the pointer is over them now.
+    pub fn follow_top_bar_hover(&self, regions: HoverRegions) -> bool {
+        self.top_bar_hover.follow(&self.page, regions)
+    }
+
+    /// Re-checks whether the pointer is over the auto-hiding top bar; returns
+    /// `Some(over)` only when the state changed.
+    pub fn check_top_bar_hover(&self) -> Option<bool> {
+        self.top_bar_hover.check(&self.page)
+    }
+
     /// Shows the window as the page has drawn it, the first time: minimised
-    /// if Chromium wants it so.
-    pub fn show(&self) {
+    /// if Chromium wants it so, and notes startup time in analytics.
+    pub fn show(&self, state: &crate::app::State) {
         self.page.show();
         self.shown.set(true);
         if self.minimized_when_shown.take() {
             self.page.set_state(WindowState::Minimized);
         }
+        state.analytics.window_shown();
     }
 
     /// Minimises the window as Chromium wants for a Browser it opened or

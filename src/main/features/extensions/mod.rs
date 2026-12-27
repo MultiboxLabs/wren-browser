@@ -14,7 +14,6 @@ use wren::{Browser, Profile, ProfileExtensionsRequest, ProfileKind};
 use crate::app::State;
 use crate::features::analytics::Event;
 use crate::features::import;
-use crate::ipc;
 
 /// What `extensions/` keeps between calls: where the ad blocker was shipped
 /// in `Startup::extensions`, Wren Components' native-port router, and active
@@ -58,7 +57,7 @@ pub fn for_profile(state: &State, request: &mut ProfileExtensionsRequest) {
 /// Reacts to `ChangeKind::Extensions` for `profile`: updates pages on its ad
 /// blocker state and retries pinning any extensions brought over by migration.
 pub fn changed(state: &State, profile: &Profile) {
-    ipc::broadcast_ad_block(state, profile);
+    ad_block::changed(state, profile);
     import::pin_waiting_extensions(state, profile);
 }
 

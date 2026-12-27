@@ -1,7 +1,8 @@
 use wren::{MainThread, WebView};
 
-use super::contract::{contract, on_later, send};
-use super::{WindowRef, log_unshown, with_window};
+use super::contract::{contract, on_later_try, send};
+use super::{WindowRef, with_window};
+use crate::features::commands;
 use crate::features::windows::BrowserWindow;
 use crate::menus;
 
@@ -15,13 +16,22 @@ contract! {
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // menus/main_menu/popup.rs shows it.
-    on_later(web_view, window, move |page, at: ShowMainMenu, answer| {
-        log_unshown(with_window(page, |window| {
-            menus::main_menu::show_popup(&page.state()?, mt, window, (at.x, at.y), move || {
+    // menus/main_menu/popup.rs lists its items.
+    on_later_try(web_view, window, move |page, at: ShowMainMenu, answer| {
+        with_window(page, |window| {
+            let state = page.state()?;
+            let browser = window.browser();
+            let items = menus::main_menu::popup_items(&state, mt, browser.as_ref());
+            let state_done = state.clone();
+            let chosen_browser = browser.clone();
+            let done = move |chosen: Option<String>| {
                 answer.give(Ok(()));
-            })
-        }));
+                if let Some(id) = chosen {
+                    commands::menu_command(&state_done, mt, &id, chosen_browser);
+                }
+            };
+            super::show_menu(&state, mt, window, (at.x, at.y), &items, browser, done)
+        })
     });
 }
 

@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use wren::{MainThread, MenuItem, WebView};
 
-use super::contract::{contract, on, on_later};
-use super::{WindowRef, log_unshown};
+use super::WindowRef;
+use super::contract::{contract, on, on_later_try};
 use crate::app::State;
 use crate::db::PinId;
 use crate::features::sidebar::items::carry::{self, Moving};
@@ -69,52 +69,39 @@ pub struct MenuChoice {
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     // Answered once it is there: a space without a Browser gets one first.
-    on_later(
-        web_view,
-        window,
-        move |page, moving: Move, answer| match page.state() {
-            Ok(state) => {
-                items::ask_and_move(&state, mt, page.id, moving.items, moving.to, |moved| {
-                    answer.give(moved)
-                })
-            }
-            Err(error) => answer.give(Err(error.into())),
-        },
-    );
+    on_later_try(web_view, window, move |page, moving: Move, answer| {
+        let state = page.state()?;
+        items::ask_and_move(&state, mt, page.id, moving.items, moving.to, |moved| {
+            answer.give(moved);
+        });
+        Ok(())
+    });
 
     on(web_view, window, move |page, ended: DragEnded| {
         carry::renew(&page.state()?, mt, ended.tokens);
         Ok(())
     });
 
-    // A menu that is not shown drops the answer, which fails the call.
-    on_later(web_view, window, move |page, at: Menu, answer| {
-        let shown = page.state().map_err(String::from).and_then(|state| {
-            let (subject, items) = menu_of(&state, mt, page.id, &at.of)?;
-            let window = state.windows.get(page.id).ok_or("The window is closing.")?;
-            let state_done = state.clone();
-            let done = move |chosen| {
-                choose(&state_done, mt, subject, chosen, move |choice| {
-                    answer.give(Ok(choice));
-                });
-            };
-            super::show_menu(&state, mt, &window, (at.x, at.y), &items, None, done)
-        });
-        log_unshown(shown);
+    on_later_try(web_view, window, move |page, at: Menu, answer| {
+        let state = page.state()?;
+        let (subject, items) = menu_of(&state, mt, page.id, &at.of)?;
+        let window = state.windows.get(page.id).ok_or("The window is closing.")?;
+        let state_done = state.clone();
+        let done = move |chosen| {
+            choose(&state_done, mt, subject, chosen, move |choice| {
+                answer.give(choice);
+            });
+        };
+        super::show_menu(&state, mt, &window, (at.x, at.y), &items, None, done)
     });
 
-    on_later(
-        web_view,
-        window,
-        move |page, adding: Add, answer| match page.state() {
-            Ok(state) => {
-                items::add_address(&state, mt, page.id, adding.url, adding.to, move |added| {
-                    answer.give(added);
-                });
-            }
-            Err(error) => answer.give(Err(error.into())),
-        },
-    );
+    on_later_try(web_view, window, move |page, adding: Add, answer| {
+        let state = page.state()?;
+        items::add_address(&state, mt, page.id, adding.url, adding.to, move |added| {
+            answer.give(added);
+        });
+        Ok(())
+    });
 }
 
 /// The item the page names in window `window`, or the rows marked with it,
@@ -126,38 +113,31 @@ pub(super) fn menu_of(
     of: &MenuOf,
 ) -> Result<(Subject, Vec<MenuItem>), String> {
     let subject = Subject::find(state, mt, window, &of.item, of.side, &of.marked)?;
-    let items = menus::item_menu(state, &subject)?;
+    let items = menus::item_menu(&subject);
     Ok((subject, items))
 }
 
 /// Does what was chosen from `subject`'s menu, and calls `done` with what
-/// to answer the page. What fails is logged: the page hears what
-/// was chosen all the same, as the menu has closed.
+/// to answer the page.
 pub(super) fn choose(
     state: &Rc<State>,
     mt: MainThread,
     subject: Subject,
     chosen: Option<String>,
-    done: impl FnOnce(MenuChoice) + 'static,
+    done: impl FnOnce(Result<MenuChoice, String>) + 'static,
 ) {
     let Some(id) = chosen else {
-        return done(MenuChoice {
+        return done(Ok(MenuChoice {
             chosen: None,
             folder: None,
-        });
+        }));
     };
-    items::menu::choose(state, mt, subject, &id.clone(), move |folder| {
-        let folder = match folder {
-            Ok(folder) => folder,
-            Err(error) => {
-                eprintln!("Wren did not do what was chosen from a menu: {error}");
-                None
-            }
-        };
-        done(MenuChoice {
-            chosen: Some(id),
+    let reply = id.clone();
+    items::menu::choose(state, mt, subject, &id, move |folder| {
+        done(folder.map(|folder| MenuChoice {
+            chosen: Some(reply),
             folder,
-        });
+        }));
     });
 }
 

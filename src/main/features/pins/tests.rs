@@ -271,3 +271,83 @@ fn merge_page_preserves_captured_title_and_favicon_for_unloaded_recreated_tabs()
     };
     assert_eq!(merge_page(loaded, Some(&captured)).favicon, Some(vec![9]));
 }
+
+#[test]
+fn list_in_respects_space_profile_and_off_the_record_visibility() {
+    let db = test_db();
+    let space = add_space(&db, "work", "Work");
+    let fav = db
+        .create_pin(
+            &PinPlace::Favorites {
+                profile: "work".into(),
+            },
+            None,
+            NewPin::Tab(PinPage {
+                url: "https://fav.test".into(),
+                title: "Fav".into(),
+                favicon: None,
+            }),
+        )
+        .unwrap();
+    let pinned = db
+        .create_pin(
+            &PinPlace::Space {
+                space,
+                parent: None,
+            },
+            None,
+            NewPin::Tab(PinPage {
+                url: "https://pin.test".into(),
+                title: "Pin".into(),
+                favicon: None,
+            }),
+        )
+        .unwrap();
+
+    // Space shows both its profile's favourites and its own pins.
+    let for_space = list_in(&db, Some(Place::Space(space))).unwrap();
+    assert_eq!(
+        for_space.favorites.iter().map(|p| p.id).collect::<Vec<_>>(),
+        vec![fav]
+    );
+    assert_eq!(
+        for_space.pinned.iter().map(|p| p.id).collect::<Vec<_>>(),
+        vec![pinned]
+    );
+
+    // Persistent profile window shows favourites only, no pins.
+    let for_profile = list_in(
+        &db,
+        Some(Place::Profile {
+            id: "work".into(),
+            off_the_record: false,
+        }),
+    )
+    .unwrap();
+    assert_eq!(
+        for_profile
+            .favorites
+            .iter()
+            .map(|p| p.id)
+            .collect::<Vec<_>>(),
+        vec![fav]
+    );
+    assert!(for_profile.pinned.is_empty());
+
+    // Off-the-record window and absent place show neither.
+    let for_otr = list_in(
+        &db,
+        Some(Place::Profile {
+            id: "work".into(),
+            off_the_record: true,
+        }),
+    )
+    .unwrap();
+    assert!(for_otr.favorites.is_empty() && for_otr.pinned.is_empty());
+
+    let for_none = list_in(&db, None).unwrap();
+    assert!(for_none.favorites.is_empty() && for_none.pinned.is_empty());
+
+    // Missing space returns an error.
+    assert!(list_in(&db, Some(Place::Space(999))).is_err());
+}

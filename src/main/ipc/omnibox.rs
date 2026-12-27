@@ -5,7 +5,7 @@ use serde::Serialize;
 use ts_rs::TS;
 use wren::{Browser, MainThread, OmniboxResult, SuggestionKind, WebView};
 
-use super::contract::{contract, on, on_later, send};
+use super::contract::{contract, on, on_later_try, send};
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
 use crate::features::omnibox::{self, BangDisposition, Disposition, Query, Target};
@@ -112,14 +112,11 @@ pub enum Kind {
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    on_later(
-        web_view,
-        window,
-        move |page, _: Prepare, answer| match page.state() {
-            Ok(state) => omnibox::prepare(&state, mt, page.id, |prepared| answer.give(prepared)),
-            Err(error) => answer.give(Err(error.into())),
-        },
-    );
+    on_later_try(web_view, window, move |page, _: Prepare, answer| {
+        let state = page.state()?;
+        omnibox::prepare(&state, mt, page.id, |prepared| answer.give(prepared));
+        Ok(())
+    });
 
     on(web_view, window, |page, now: Shown| {
         with_window(page, |window| {
@@ -129,12 +126,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     });
 
     on(web_view, window, |page, _: GetLocation| {
-        with_browser(page, |_, browser| {
-            Ok(match browser.location() {
-                Ok(location) if location.show_url => location.edit,
-                _ => String::new(),
-            })
-        })
+        with_browser(page, |_, browser| Ok(omnibox::location(browser)))
     });
 
     on(web_view, window, |page, ask: Ask| {
@@ -173,9 +165,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on(web_view, window, |page, chosen: Delete| {
         with_browser(page, |_, browser| {
-            browser
-                .delete_suggestion(set_of(&chosen.result)?, chosen.index)
-                .map_err(|error| error.to_string())
+            omnibox::delete(browser, set_of(&chosen.result)?, chosen.index)
         })
     });
 
@@ -212,52 +202,32 @@ pub fn send_close_omnibox(window: &BrowserWindow) {
 }
 
 fn suggestions(app: &State, browser: &Browser) -> Option<Suggestions> {
-    let omnibox = browser.omnibox().ok()?;
-    let suggestions = omnibox
+    let snapshot = omnibox::suggestions(app, browser)?;
+    let suggestions = snapshot
         .suggestions
         .into_iter()
-        .enumerate()
-        .map(|(index, suggestion)| Suggestion {
-            kind: kind(suggestion.kind),
-            is_default: suggestion.is_default,
-            deletable: suggestion.deletable,
-            has_tab: suggestion.has_tab,
-            swap: suggestion.swap_contents_and_description,
-            contents: suggestion.contents,
-            description: suggestion.description,
-            fill: suggestion.fill,
-            inline: suggestion.inline_completion,
-            keyword: suggestion.keyword,
-            keyword_name: suggestion.keyword_name,
-            icon: has_favicon(suggestion.kind)
-                .then(|| browser.suggestion_icon_png(index))
-                .flatten()
-                .map(|png| app.pages.icons.id(png)),
+        .map(|item| {
+            let suggestion = item.suggestion;
+            Suggestion {
+                kind: kind(suggestion.kind),
+                is_default: suggestion.is_default,
+                deletable: suggestion.deletable,
+                has_tab: suggestion.has_tab,
+                swap: suggestion.swap_contents_and_description,
+                contents: suggestion.contents,
+                description: suggestion.description,
+                fill: suggestion.fill,
+                inline: suggestion.inline_completion,
+                keyword: suggestion.keyword,
+                keyword_name: suggestion.keyword_name,
+                icon: item.favicon,
+            }
         })
         .collect();
     Some(Suggestions {
-        result: omnibox.result.to_string(),
+        result: snapshot.result.to_string(),
         suggestions,
     })
-}
-
-// Whether a suggestion's icon is its page's favicon. Wren Runtime gives a
-// search's by the same call, but that is a picture the search engine sent, of a
-// plant or a town, which in a list of favicons reads as a site's.
-fn has_favicon(kind: SuggestionKind) -> bool {
-    match kind {
-        SuggestionKind::Url
-        | SuggestionKind::History
-        | SuggestionKind::Bookmark
-        | SuggestionKind::OpenTab => true,
-        SuggestionKind::Search
-        | SuggestionKind::SearchHistory
-        | SuggestionKind::Calculator
-        | SuggestionKind::Clipboard
-        | SuggestionKind::Pedal
-        | SuggestionKind::AppPedal
-        | SuggestionKind::Other => false,
-    }
 }
 
 fn kind(kind: SuggestionKind) -> Kind {
@@ -312,27 +282,6 @@ mod tests {
         }))
         .unwrap();
         assert!(matches!(nav.disposition, BangDisposition::NewTab));
-    }
-
-    #[test]
-    fn only_a_page_has_a_favicon() {
-        for page in [
-            SuggestionKind::Url,
-            SuggestionKind::History,
-            SuggestionKind::Bookmark,
-            SuggestionKind::OpenTab,
-        ] {
-            assert!(has_favicon(page));
-        }
-        for other in [
-            SuggestionKind::Search,
-            SuggestionKind::SearchHistory,
-            SuggestionKind::Calculator,
-            SuggestionKind::Clipboard,
-            SuggestionKind::Other,
-        ] {
-            assert!(!has_favicon(other));
-        }
     }
 
     #[test]

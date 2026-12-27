@@ -6,7 +6,7 @@ use serde::Serialize;
 use ts_rs::TS;
 use wren::{MainThread, WebView};
 
-use super::contract::{contract, on, on_later};
+use super::contract::{contract, on, on_later_try};
 use super::{WindowRef, broadcast, with_browser, with_window};
 use crate::app::State;
 use crate::db::{PinId, PinKind, PinLayout, PinPage, PinRow, SpaceId};
@@ -117,10 +117,14 @@ pub struct Used {
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, |page, of: List| {
         let state = page.state()?;
-        match of.space {
-            Some(space) => space_pins(&state, space),
-            None => with_window(page, |window| profile_pins(&state, window.place())),
-        }
+        let listed = match of.space {
+            Some(space) => pins::list(&state, Some(Place::Space(space)))?,
+            None => with_window(page, |window| pins::list(&state, window.place()))?,
+        };
+        Ok(Pins {
+            favorites: pins(&state.pages.icons, listed.favorites),
+            pinned: pins(&state.pages.icons, listed.pinned),
+        })
     });
 
     on(web_view, window, |page, new: NewFolder| {
@@ -139,17 +143,13 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         pins::delete(&*page.state()?, of.id)
     });
 
-    // A place without a Browser gets one first. A window that has gone drops
-    // the answer, which fails the call.
-    on_later(web_view, window, move |page, of: Open, answer| {
-        let opened = with_window(page, |window| {
+    // A place without a Browser gets one first.
+    on_later_try(web_view, window, move |page, of: Open, answer| {
+        with_window(page, |window| {
             let state = page.state()?;
             pins::open_in(&state, mt, window, of.id, move |opened| answer.give(opened));
             Ok(())
-        });
-        if let Err(error) = opened {
-            eprintln!("Wren opened no pin: {error}");
-        }
+        })
     });
 
     on(web_view, window, |page, of: Back| {
@@ -178,30 +178,6 @@ pub fn broadcast_pin_used(state: &State, pin: PinId, at: i64) {
         last_active: millis(at),
     };
     broadcast::<LastUsed>(state, &used);
-}
-
-fn space_pins(state: &State, space: SpaceId) -> Result<Pins, String> {
-    let profile = state.db.space(space)?.ok_or("That space is gone.")?.profile;
-    Ok(Pins {
-        favorites: pins(&state.pages.icons, state.db.favorites(&profile)?),
-        pinned: pins(&state.pages.icons, state.db.space_pins(space)?),
-    })
-}
-
-// A window on a profile shows its favourites, and has no pins; an
-// off-the-record one has neither.
-fn profile_pins(state: &State, place: Option<Place>) -> Result<Pins, String> {
-    let favorites = match place {
-        Some(Place::Profile {
-            id,
-            off_the_record: false,
-        }) => pins(&state.pages.icons, state.db.favorites(&id)?),
-        _ => Vec::new(),
-    };
-    Ok(Pins {
-        favorites,
-        pinned: Vec::new(),
-    })
 }
 
 fn pins(icons: &Icons, rows: Vec<PinRow>) -> Vec<Pin> {

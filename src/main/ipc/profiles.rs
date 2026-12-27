@@ -3,10 +3,10 @@
 
 use serde::Serialize;
 use ts_rs::TS;
-use wren::{MainThread, WebView};
+use wren::{MainThread, ProfileListEntry, WebView};
 
 use super::WindowRef;
-use super::contract::{contract, on, on_later};
+use super::contract::{contract, on, on_later, on_later_try};
 use crate::features::profiles;
 use crate::features::windows;
 
@@ -37,22 +37,29 @@ pub struct Entry {
     color: &'static str,
 }
 
+impl From<ProfileListEntry> for Entry {
+    fn from(entry: ProfileListEntry) -> Entry {
+        Entry {
+            color: profiles::avatar(&entry.id),
+            id: entry.id,
+            name: entry.name,
+        }
+    }
+}
+
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, move |_, _: List| Ok(list(mt)));
 
-    on_later(web_view, window, move |page, create: Create, answer| {
-        let state = match page.state() {
-            Ok(state) => state,
-            Err(error) => return answer.give(Err(error.into())),
-        };
+    on_later_try(web_view, window, move |page, create: Create, answer| {
+        let state = page.state()?;
         profiles::create(&state, mt, &create.name, move |made| {
             answer.give(made.and_then(|id| {
-                list(mt)
-                    .into_iter()
-                    .find(|entry| entry.id == id)
+                profiles::entry(mt, &id)
+                    .map(Entry::from)
                     .ok_or_else(|| "The new profile is not in the list.".into())
             }));
         });
+        Ok(())
     });
 
     on(web_view, window, move |page, of: OpenWindow| {
@@ -65,23 +72,13 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         });
     });
 
-    on_later(
-        web_view,
-        window,
-        move |page, of: Delete, answer| match page.state() {
-            Ok(state) => profiles::delete(&state, mt, &of.id, move |deleted| answer.give(deleted)),
-            Err(error) => answer.give(Err(error.into())),
-        },
-    );
+    on_later_try(web_view, window, move |page, of: Delete, answer| {
+        let state = page.state()?;
+        profiles::delete(&state, mt, &of.id, move |deleted| answer.give(deleted));
+        Ok(())
+    });
 }
 
 fn list(mt: MainThread) -> Vec<Entry> {
-    mt.profile_list()
-        .into_iter()
-        .map(|entry| Entry {
-            color: profiles::avatar(&entry.id),
-            id: entry.id,
-            name: entry.name,
-        })
-        .collect()
+    mt.profile_list().into_iter().map(Entry::from).collect()
 }

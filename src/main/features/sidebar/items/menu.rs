@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use wren::{Browser, BrowserTab, MainThread, SplitLayout, TabGroup};
+use wren::{Browser, BrowserTab, MainThread, SplitLayout, TabGroup, TabGroupColor};
 
 use super::{Destination, ItemRef, Target, move_items, tab_of};
 use crate::app::State;
@@ -31,6 +31,13 @@ pub enum What {
     Listed {
         browser: Browser,
         tab: BrowserTab,
+        muted: bool,
+        in_group: bool,
+        other_groups: Vec<(String, String)>,
+        split_layout: Option<SplitLayout>,
+        can_split: bool,
+        can_close_others: bool,
+        can_close_below: bool,
     },
     /// A pinned tab or a favourite: its tabs in the window's Browser, in its
     /// pages' order, none if it is not open there; which of them are away
@@ -42,17 +49,21 @@ pub enum What {
         tabs: Vec<BrowserTab>,
         away: Vec<usize>,
         side: usize,
+        muted: Option<bool>,
+        split_layout: Option<SplitLayout>,
     },
     Folder(PinRow),
     Group {
         browser: Browser,
         group: TabGroup,
+        current_color: TabGroupColor,
     },
     /// Several rows of the list, marked together: one tab of each, which
     /// stands for its split, in the list's order.
     Marked {
         browser: Browser,
         tabs: Vec<BrowserTab>,
+        other_groups: Vec<(String, String)>,
     },
     /// Several pinned tabs of the window's space, marked together, in the
     /// pins' order, and the space's folders, each by its ID and its name.
@@ -60,6 +71,7 @@ pub enum What {
         pins: Vec<PinId>,
         browser: Option<Browser>,
         folders: Vec<(PinId, String)>,
+        has_open_pins: bool,
     },
 }
 
@@ -92,7 +104,12 @@ impl Subject {
                 if tabs.iter().any(|tab| !tabs::roles::is_listed(state, *tab)) {
                     return Err("Only tabs of the list are marked with one.".into());
                 }
-                What::Marked { browser, tabs }
+                let other_groups = other_groups(&browser, None);
+                What::Marked {
+                    browser,
+                    tabs,
+                    other_groups,
+                }
             }
             ItemRef::Pin(_) if marked.len() > 1 => {
                 let Place::Space(space) = place else {
@@ -106,21 +123,50 @@ impl Subject {
                     })
                     .collect::<Result<_, _>>()?;
                 let folders = pins::folders_in_space(state, space)?;
+                let has_open_pins = browser.as_ref().is_some_and(|browser| {
+                    pins::open_pins(state, browser)
+                        .iter()
+                        .any(|open| pins.contains(&open.pin))
+                });
                 What::MarkedPins {
                     pins,
                     browser,
                     folders,
+                    has_open_pins,
                 }
             }
             ItemRef::Tab(id) => {
                 let browser = shown()?;
                 let tab = tab_of(mt, &browser, *id)?;
-                What::Listed { browser, tab }
+                let tab_state = tab.state().ok();
+                let own = tab_state.as_ref().and_then(|state| state.group);
+                let muted = tab_state.as_ref().is_some_and(|state| state.muted);
+                let other_groups = other_groups(&browser, own);
+                let split_layout = split_layout_of(tab);
+                let can_split = tabs::can_split_with_active(state, &browser, tab);
+                let can_close_others = !tabs::closes::others_for(state, &browser, tab).is_empty();
+                let can_close_below = !tabs::closes::below_for(state, &browser, tab).is_empty();
+                What::Listed {
+                    browser,
+                    tab,
+                    muted,
+                    in_group: own.is_some(),
+                    other_groups,
+                    split_layout,
+                    can_split,
+                    can_close_others,
+                    can_close_below,
+                }
             }
             ItemRef::Group(id) => {
                 let browser = shown()?;
                 let group = tabs::group(mt, &browser, id).ok_or("There is no such group.")?;
-                What::Group { browser, group }
+                let current_color = group.info().map_err(|error| error.to_string())?.color;
+                What::Group {
+                    browser,
+                    group,
+                    current_color,
+                }
             }
             ItemRef::Pin(id) => {
                 let (space, pin) = pins::find(state, *id)?;
@@ -135,6 +181,9 @@ impl Subject {
                         let away = (0..open.away.len()).filter(|side| open.away[*side]);
                         (open.tabs, away.collect())
                     });
+                    let pressed = tabs.get(side).or(tabs.first()).copied();
+                    let muted = pressed.map(|tab| tab.state().is_ok_and(|state| state.muted));
+                    let split_layout = pressed.and_then(split_layout_of);
                     What::Kept {
                         pin,
                         favorite: space.is_none(),
@@ -142,6 +191,8 @@ impl Subject {
                         tabs,
                         away,
                         side,
+                        muted,
+                        split_layout,
                     }
                 }
             }
@@ -242,11 +293,11 @@ fn act(
         return Ok(None);
     }
     match &subject.what {
-        What::Listed { browser, tab } => on_listed(state, mt, browser, *tab, chosen)?,
+        What::Listed { browser, tab, .. } => on_listed(state, mt, browser, *tab, chosen)?,
         What::Kept { pin, side, .. } => return on_kept(state, subject, pin, *side, chosen),
         What::Folder(pin) => return on_pin(state, pin, chosen),
-        What::Group { browser, group } => on_group(state, mt, browser, *group, chosen)?,
-        What::Marked { browser, tabs } => on_marked(state, mt, browser, tabs, chosen)?,
+        What::Group { browser, group, .. } => on_group(state, mt, browser, *group, chosen)?,
+        What::Marked { browser, tabs, .. } => on_marked(state, mt, browser, tabs, chosen)?,
         What::MarkedPins { pins, browser, .. } => {
             on_marked_pins(state, browser.as_ref(), pins, chosen)?;
         }
@@ -450,6 +501,19 @@ fn on_marked(
         },
     };
     done.map_err(|error| error.to_string())
+}
+
+// The Browser's groups other than `own`, as `(id, label)` pairs for the menu.
+fn other_groups(browser: &Browser, own: Option<TabGroup>) -> Vec<(String, String)> {
+    tabs::groups::all(browser)
+        .into_iter()
+        .filter(|group| Some(*group) != own)
+        .map(|group| (group.to_string(), tabs::groups::name(group)))
+        .collect()
+}
+
+fn split_layout_of(tab: BrowserTab) -> Option<SplitLayout> {
+    tabs::split_of(tab).and_then(|split| split.state().ok().map(|state| state.layout))
 }
 
 // What is done to marked pinned tabs at once: their tabs closed, which

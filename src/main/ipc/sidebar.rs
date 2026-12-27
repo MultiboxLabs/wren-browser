@@ -21,7 +21,7 @@ contract! {
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
     on(web_view, window, |page, _: GetState| {
-        Ok(page.state()?.sidebar.store.load())
+        Ok(sidebar::load_state(&*page.state()?))
     });
 
     on(web_view, window, |page, save: Save| {
@@ -30,9 +30,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     // windows/window/hover.rs follows the pointer.
     on(web_view, window, |page, set: SetHoverRegions| {
-        with_window(page, |window| {
-            Ok(window.sidebar_hover.follow(&window.page, set.regions))
-        })
+        with_window(page, |window| Ok(window.follow_sidebar_hover(set.regions)))
     });
 }
 
@@ -40,7 +38,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 /// the window comes into use or goes out of it, and tells the page if that
 /// changed.
 pub fn check_sidebar_hover(window: &BrowserWindow) {
-    if let Some(over) = window.sidebar_hover.check(&window.page) {
+    if let Some(over) = window.check_sidebar_hover() {
         send::<Hovered>(&window.page.web_view, &over);
     }
 }

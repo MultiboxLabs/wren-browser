@@ -21,7 +21,7 @@ use crate::app::strings;
 use crate::db::SpaceId;
 use crate::features::commands::{self, FixedCommand, Front};
 use crate::platform;
-pub use popup::show_popup;
+pub use popup::popup_items;
 use submenus::{
     app_menu, development_menu, edit_menu, file_menu, help_menu, history_menu, spaces_menu,
     tab_menu, view_menu, window_menu,

@@ -634,10 +634,10 @@ export type PermissionAnswer = "allow" | "allow-once" | "block" | "dismiss";
  */
 export type PermissionPrompt = {
   /**
-   * The request's, which `permission.answer` names. A request made again
-   * is a new one.
+   * The request's, which `permission.answer` names; as text, a u64 a JS
+   * number cannot hold. A request made again is a new one.
    */
-  id: number;
+  id: string;
   /** Chrome's title: "example.com wants to". */
   title: string;
   permissions: Array<RequestedPermission>;
@@ -1233,10 +1233,10 @@ export type ThingProgress = {
  */
 export type Toast = {
   /**
-   * The request's, which `toast.press` and `toast.close` name. A toast
-   * shown again is a new one.
+   * The request's, which `toast.press` and `toast.close` name; as text, a
+   * u64 a JS number cannot hold. A toast shown again is a new one.
    */
-  id: number;
+  id: string;
   /**
    * Chromium's name for it ("LinkCopied", "AddedToReadingList"), or the
    * app's for one of its own ("UrlCopied", "Zoom").
@@ -1960,9 +1960,9 @@ export const permission = {
    * Answers the request, which closes; `onState` follows. An Allow too soon
    * after it opened fails, and it stays, as Chrome ignores such a click.
    */
-  answer: (id: number, answer: PermissionAnswer) => appLink.invoke<null>("permission.answer", { id, answer }),
+  answer: (id: string, answer: PermissionAnswer) => appLink.invoke<null>("permission.answer", { id, answer }),
   /** A quiet request's full prompt, which comes as a new request. */
-  showFull: (id: number) => appLink.invoke<null>("permission.showFull", { id })
+  showFull: (id: string) => appLink.invoke<null>("permission.showFull", { id })
 };
 
 export const pins = {
@@ -2213,9 +2213,9 @@ export const toast = {
   state: () => appLink.invoke<Toast | null>("toast.state", {}),
   onState: (listener: (value: Toast | null) => void) => appLink.on<Toast | null>("toast.state", listener),
   /** Its button, as Chrome's: it does what it says, and the toast goes. */
-  press: (id: number) => appLink.invoke<null>("toast.press", { id }),
+  press: (id: string) => appLink.invoke<null>("toast.press", { id }),
   /** Closes it before Chromium's time for it is up; `onState` follows. */
-  close: (id: number) => appLink.invoke<null>("toast.close", { id })
+  close: (id: string) => appLink.invoke<null>("toast.close", { id })
 };
 
 export const updates = {

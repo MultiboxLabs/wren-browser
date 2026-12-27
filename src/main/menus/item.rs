@@ -9,14 +9,13 @@
 // What is chosen is done by sidebar/items/menu.rs, which also finds the item
 // (`Subject`).
 
-use wren::{BrowserTab, MenuItem, SplitLayout, TabGroup};
+use wren::{MenuItem, SplitLayout, TabGroupColor};
 
 use super::enabled;
-use crate::app::{State, strings};
+use crate::app::strings;
 use crate::db::PinId;
-use crate::features::pins;
 use crate::features::sidebar::items::menu::{Subject, What};
-use crate::features::tabs::{self, groups};
+use crate::features::tabs::groups;
 use crate::features::windows::Place;
 
 pub const OPEN: &str = "open";
@@ -57,62 +56,74 @@ pub const COLOR: &str = "color:";
 pub const UNGROUP: &str = "ungroup";
 pub const CLOSE_GROUP: &str = "close-group";
 
-/// The items of `subject`'s menu.
-pub fn item_menu(state: &State, subject: &Subject) -> Result<Vec<MenuItem>, String> {
+/// The items of `subject`'s menu, built purely from the capabilities
+/// precomputed on `subject`.
+pub fn item_menu(subject: &Subject) -> Vec<MenuItem> {
     let sections = match &subject.what {
-        What::Listed { tab, .. } => {
+        What::Listed {
+            muted,
+            in_group,
+            other_groups,
+            split_layout,
+            can_split,
+            can_close_others,
+            can_close_below,
+            ..
+        } => {
             // What a tab is shown with, in one section: its group, then
             // its split.
-            let own = tab.state().ok().and_then(|state| state.group);
-            let mut with = joins(subject, own, false);
-            if own.is_some() {
+            let mut with = joins(other_groups, false);
+            if *in_group {
                 with.push(MenuItem::item(
                     LEAVE_GROUP,
                     strings::menus::item::REMOVE_FROM_GROUP,
                 ));
             }
-            with.extend(split(subject, *tab, true));
+            with.extend(split(*split_layout, *can_split, true));
             vec![
-                duplicates(page(Some(*tab))),
+                page(Some(*muted), true),
                 with,
-                closes_tab(state, subject, *tab)?,
+                closes_tab(*can_close_others, *can_close_below),
                 keeps_tab(&subject.place, false),
             ]
         }
-        What::Marked { .. } => vec![
-            joins(subject, None, true),
+        What::Marked { other_groups, .. } => vec![
+            joins(other_groups, true),
             vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TABS)],
             keeps_tab(&subject.place, true),
         ],
         What::MarkedPins {
-            pins,
-            browser,
             folders,
+            has_open_pins,
+            ..
+        } => vec![
+            joins_folder(folders),
+            if *has_open_pins {
+                vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TABS)]
+            } else {
+                Vec::new()
+            },
+            keeps_pin(false, &subject.place),
+        ],
+        What::Kept {
+            favorite,
+            muted,
+            split_layout,
+            ..
         } => {
-            let open = browser.as_ref().is_some_and(|browser| {
-                let open = pins::open_pins(state, browser);
-                open.iter().any(|open| pins.contains(&open.pin))
-            });
+            let is_open = muted.is_some();
+            let away = !subject.away().is_empty();
             vec![
-                joins_folder(folders),
-                if open {
-                    vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TABS)]
+                opens(is_open),
+                page(*muted, false),
+                goes_back(away),
+                if is_open {
+                    split(*split_layout, false, false)
                 } else {
                     Vec::new()
                 },
-                keeps_pin(false, &subject.place),
-            ]
-        }
-        What::Kept { favorite, .. } => {
-            let tab = subject.tab();
-            let away = !subject.away().is_empty();
-            vec![
-                opens(tab),
-                page(tab),
-                goes_back(away),
-                tab.map_or_else(Vec::new, |tab| split(subject, tab, false)),
                 names(!*favorite),
-                closes_pin(tab),
+                closes_pin(is_open),
                 keeps_pin(*favorite, &subject.place),
             ]
         }
@@ -123,11 +134,14 @@ pub fn item_menu(state: &State, subject: &Subject) -> Result<Vec<MenuItem>, Stri
                 strings::menus::item::DELETE_FOLDER,
             )],
         ],
-        What::Group { group, .. } => vec![
+        What::Group { current_color, .. } => vec![
             vec![
                 MenuItem::item(NEW_TAB_IN_GROUP, strings::menus::item::NEW_TAB_IN_GROUP),
                 MenuItem::item(RENAME, strings::menus::item::RENAME_GROUP),
-                MenuItem::submenu(strings::menus::item::COLOUR, color_items(*group, COLOR)?),
+                MenuItem::submenu(
+                    strings::menus::item::COLOUR,
+                    color_items(*current_color, COLOR),
+                ),
             ],
             vec![
                 MenuItem::item(UNGROUP, strings::menus::item::UNGROUP),
@@ -135,7 +149,7 @@ pub fn item_menu(state: &State, subject: &Subject) -> Result<Vec<MenuItem>, Stri
             ],
         ],
     };
-    Ok(joined(sections))
+    joined(sections)
 }
 
 // The sections that have items, with a line between each two.
@@ -151,23 +165,27 @@ fn joined(sections: Vec<Vec<MenuItem>>) -> Vec<MenuItem> {
 }
 
 // A kept tab that is not open, which the menu opens.
-fn opens(tab: Option<BrowserTab>) -> Vec<MenuItem> {
-    match tab {
-        Some(_) => Vec::new(),
-        None => vec![MenuItem::item(OPEN, strings::menus::item::OPEN)],
+fn opens(is_open: bool) -> Vec<MenuItem> {
+    if is_open {
+        Vec::new()
+    } else {
+        vec![MenuItem::item(OPEN, strings::menus::item::OPEN)]
     }
 }
 
-// What acts on the item's page: on its Chromium tab if it has one, and its
-// link, which a kept tab has open or not.
-fn page(tab: Option<BrowserTab>) -> Vec<MenuItem> {
+// What acts on the item's page: on its Chromium tab if it has one (`muted` is
+// `Some`), and its link, which a kept tab has open or not. `include_duplicate`
+// places Duplicate after Reload for listed tabs, copying a split whole.
+fn page(muted: Option<bool>, include_duplicate: bool) -> Vec<MenuItem> {
     let mut items = Vec::new();
-    if tab.is_some() {
+    if muted.is_some() {
         items.push(MenuItem::item(RELOAD, strings::menus::item::RELOAD));
     }
+    if include_duplicate {
+        items.push(MenuItem::item(DUPLICATE, strings::menus::item::DUPLICATE));
+    }
     items.push(MenuItem::item(COPY_LINK, strings::menus::item::COPY_LINK));
-    if let Some(tab) = tab {
-        let muted = tab.state().is_ok_and(|state| state.muted);
+    if let Some(muted) = muted {
         items.push(MenuItem::item(
             MUTE,
             if muted {
@@ -177,16 +195,6 @@ fn page(tab: Option<BrowserTab>) -> Vec<MenuItem> {
             },
         ));
     }
-    items
-}
-
-// A tab of the list's page section, with Duplicate after Reload, which
-// copies a split whole (`tabs::duplicate`).
-fn duplicates(mut items: Vec<MenuItem>) -> Vec<MenuItem> {
-    items.insert(
-        1,
-        MenuItem::item(DUPLICATE, strings::menus::item::DUPLICATE),
-    );
     items
 }
 
@@ -240,9 +248,8 @@ fn keeps_pin(favorite: bool, place: &Place) -> Vec<MenuItem> {
     }
 }
 
-// The groups a tab of the list can join, but its `own`, or `several` tabs
-// marked together, which may each be in any.
-fn joins(subject: &Subject, own: Option<TabGroup>, several: bool) -> Vec<MenuItem> {
+// The groups a tab of the list can join, or `several` tabs marked together.
+fn joins(other_groups: &[(String, String)], several: bool) -> Vec<MenuItem> {
     let (new, join) = if several {
         (
             strings::menus::item::ADD_TABS_TO_NEW_GROUP,
@@ -254,12 +261,9 @@ fn joins(subject: &Subject, own: Option<TabGroup>, several: bool) -> Vec<MenuIte
             strings::menus::item::ADD_TAB_TO_GROUP,
         )
     };
-    let others: Vec<MenuItem> = subject
-        .browser()
-        .map_or_else(|_| Vec::new(), groups)
-        .into_iter()
-        .filter(|group| Some(*group) != own)
-        .map(|group| MenuItem::item(format!("{JOIN_GROUP}{group}"), groups::name(group)))
+    let others: Vec<MenuItem> = other_groups
+        .iter()
+        .map(|(id, name)| MenuItem::item(format!("{JOIN_GROUP}{id}"), name.as_str()))
         .collect();
     let mut items = vec![MenuItem::item(NEW_GROUP, new)];
     if !others.is_empty() {
@@ -271,28 +275,17 @@ fn joins(subject: &Subject, own: Option<TabGroup>, several: bool) -> Vec<MenuIte
 // A tab's split: its sides and its layout, and for a tab of the list
 // (`leaves`), leaving it, or joining the active tab in one. A split pin
 // stays a split until one side closes.
-fn split(subject: &Subject, tab: BrowserTab, leaves: bool) -> Vec<MenuItem> {
-    let Some(split) = tabs::split_of(tab) else {
+fn split(layout: Option<SplitLayout>, can_split: bool, leaves: bool) -> Vec<MenuItem> {
+    let Some(layout) = layout else {
         if !leaves {
             return Vec::new();
         }
-        // Beside the active tab, unless it is that tab or in a split of
-        // its own.
-        let active = subject
-            .browser()
-            .ok()
-            .and_then(|browser| browser.active_tab());
-        let free = active.is_some_and(|active| {
-            active != tab && active.state().is_ok_and(|state| state.split.is_none())
-        });
         return vec![enabled(
             MenuItem::item(SPLIT, strings::menus::item::OPEN_IN_SPLIT_VIEW),
-            free,
+            can_split,
         )];
     };
-    let stacked = split
-        .state()
-        .is_ok_and(|state| state.layout == SplitLayout::Stacked);
+    let stacked = layout == SplitLayout::Stacked;
     let mut items = vec![
         MenuItem::item(SWAP, strings::menus::item::SWAP_SIDES),
         MenuItem::item(
@@ -345,44 +338,33 @@ fn names(folders: bool) -> Vec<MenuItem> {
 
 // Closing a tab of the list, and the list's other tabs, or those below it:
 // those of other rows, as a split's two are one row.
-fn closes_tab(state: &State, subject: &Subject, tab: BrowserTab) -> Result<Vec<MenuItem>, String> {
-    let all = tabs::listed(state, subject.browser()?);
-    let row = tabs::with_split(tab);
-    let last = all.iter().rposition(|each| row.contains(each));
-    Ok(vec![
+fn closes_tab(can_close_others: bool, can_close_below: bool) -> Vec<MenuItem> {
+    vec![
         MenuItem::item(CLOSE, strings::menus::item::CLOSE_TAB),
         enabled(
             MenuItem::item(CLOSE_OTHERS, strings::menus::item::CLOSE_OTHER_TABS),
-            all.len() > row.len(),
+            can_close_others,
         ),
         enabled(
             MenuItem::item(CLOSE_BELOW, strings::menus::item::CLOSE_TABS_BELOW),
-            last.is_some_and(|last| last + 1 < all.len()),
+            can_close_below,
         ),
-    ])
+    ]
 }
 
 // Closing an open kept tab's tabs, which leaves it unopened.
-fn closes_pin(tab: Option<BrowserTab>) -> Vec<MenuItem> {
-    match tab {
-        Some(_) => vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TAB)],
-        None => Vec::new(),
+fn closes_pin(is_open: bool) -> Vec<MenuItem> {
+    if is_open {
+        vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TAB)]
+    } else {
+        Vec::new()
     }
-}
-
-// The Browser's groups, in their order.
-fn groups(browser: &wren::Browser) -> Vec<TabGroup> {
-    browser
-        .tabs()
-        .map(|tabs| tabs.groups.into_iter().map(|group| group.id).collect())
-        .unwrap_or_default()
 }
 
 // The items of a group's Colour menu, its own checked: each one's ID is
 // `prefix` and the colour's place in `COLORS` (`groups::set_color`).
-fn color_items(group: TabGroup, prefix: &str) -> Result<Vec<MenuItem>, String> {
-    let current = group.info().map_err(|error| format!("{error:?}"))?.color;
-    Ok(groups::COLORS
+fn color_items(current: TabGroupColor, prefix: &str) -> Vec<MenuItem> {
+    groups::COLORS
         .iter()
         .enumerate()
         .map(|(at, &color)| MenuItem::Item {
@@ -391,5 +373,46 @@ fn color_items(group: TabGroup, prefix: &str) -> Result<Vec<MenuItem>, String> {
             enabled: true,
             checked: color == current,
         })
-        .collect())
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ids(items: &[MenuItem]) -> Vec<&str> {
+        items
+            .iter()
+            .filter_map(|item| match item {
+                MenuItem::Item { id, .. } => Some(id.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn page_section_orders_duplicate_explicitly_without_positional_insert() {
+        assert_eq!(
+            ids(&page(Some(false), true)),
+            vec![RELOAD, DUPLICATE, COPY_LINK, MUTE]
+        );
+        assert_eq!(ids(&page(Some(true), false)), vec![RELOAD, COPY_LINK, MUTE]);
+        assert_eq!(ids(&page(None, false)), vec![COPY_LINK]);
+    }
+
+    #[test]
+    fn color_items_checks_only_current_color() {
+        let items = color_items(TabGroupColor::Green, COLOR);
+        assert_eq!(items.len(), groups::COLORS.len());
+        let checked: Vec<_> = items
+            .iter()
+            .filter_map(|item| match item {
+                MenuItem::Item {
+                    id, checked: true, ..
+                } => Some(id.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(checked, vec!["color:4"]);
+    }
 }

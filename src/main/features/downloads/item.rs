@@ -9,7 +9,7 @@ use wren::{DownloadActions, DownloadFailure, DownloadInfo, DownloadStatus, Downl
 use crate::app::State;
 
 /// A download, as the page draws it.
-#[derive(Serialize, Clone, PartialEq, TS)]
+#[derive(Debug, Serialize, Clone, PartialEq, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "Download")]
 pub struct Item {
@@ -50,6 +50,29 @@ impl Item {
     pub fn id(&self) -> &str {
         &self.id
     }
+
+    #[cfg(test)]
+    pub(crate) fn test_item(id: &str, received: i64) -> Item {
+        Item {
+            id: id.into(),
+            profile: "Default".into(),
+            name: format!("{id}.bin"),
+            kind: "Binary".into(),
+            url: format!("https://example.test/{id}"),
+            status: Status::InProgress,
+            paused: false,
+            received,
+            total: 100,
+            seconds_left: Some(10),
+            started: 1_700_000_000_000,
+            ended: None,
+            warning: Warning::None,
+            warning_text: String::new(),
+            failure: Failure::None,
+            file_removed: false,
+            actions: Vec::new(),
+        }
+    }
 }
 
 /// The Library button's indicator: Chromium's download button, as its
@@ -68,7 +91,7 @@ pub struct Indicator {
 }
 
 /// How far a download has come.
-#[derive(Serialize, Clone, Copy, PartialEq, TS)]
+#[derive(Debug, Serialize, Clone, Copy, PartialEq, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "DownloadStatus")]
 pub enum Status {
@@ -79,7 +102,7 @@ pub enum Status {
 }
 
 /// What Chromium warns of a download.
-#[derive(Serialize, Clone, Copy, PartialEq, TS)]
+#[derive(Debug, Serialize, Clone, Copy, PartialEq, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "DownloadWarning")]
 pub enum Warning {
@@ -89,7 +112,7 @@ pub enum Warning {
 }
 
 /// Why a download failed.
-#[derive(Serialize, Clone, Copy, PartialEq, TS)]
+#[derive(Debug, Serialize, Clone, Copy, PartialEq, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "DownloadFailure")]
 pub enum Failure {
@@ -102,7 +125,7 @@ pub enum Failure {
 }
 
 /// What may be done to a download, as Chrome's bubble offers it.
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "DownloadAction")]
 pub enum Action {

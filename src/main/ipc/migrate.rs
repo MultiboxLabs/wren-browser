@@ -78,12 +78,8 @@ pub fn handle_migrate(mt: MainThread, state: &Rc<State>) {
         state,
         mt,
         move |here, plan| {
-            if here.incognito {
-                return Err(strings::import::errors::INCOGNITO.into());
-            }
             let state = weak.upgrade().ok_or(strings::import::errors::CLOSING)?;
-            let this = here.profile.ok_or(strings::import::errors::PROFILE_GONE)?;
-            run::start(&state, Some(this), plan, None)
+            run::start_from_tab(&state, here, plan)
         },
     );
 }

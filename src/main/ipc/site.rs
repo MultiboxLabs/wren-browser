@@ -6,8 +6,8 @@ use ts_rs::TS;
 use wren::unstable_ui::UIText;
 use wren::{Browser, MainThread, PermissionSetting, SiteAction, SiteSecurity, WebView};
 
-use super::contract::{contract, on, on_later, send};
-use super::{WindowRef, log_unshown, with_browser};
+use super::contract::{contract, on, on_later_try, send};
+use super::{WindowRef, with_browser};
 use crate::features::page_info;
 use crate::features::windows::BrowserWindow;
 use crate::menus;
@@ -78,8 +78,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_browser(page, |_, browser| Ok(site(browser)))
     });
 
-    on_later(web_view, window, move |page, at: PermissionMenu, answer| {
-        log_unshown(with_browser(page, |window, browser| {
+    on_later_try(web_view, window, move |page, at: PermissionMenu, answer| {
+        with_browser(page, |window, browser| {
             let (site_page, permission) = page_info::permission(browser, &at.id)?;
             let items = menus::permission_menu_items(&permission);
             let browser = browser.clone();
@@ -98,11 +98,11 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 None,
                 done,
             )
-        }));
+        })
     });
 
-    on_later(web_view, window, move |page, at: Menu, answer| {
-        log_unshown(with_browser(page, |window, browser| {
+    on_later_try(web_view, window, move |page, at: Menu, answer| {
+        with_browser(page, |window, browser| {
             let (site_page, web) = page_info::menu_target(browser);
             let items = menus::site_menu_items(web);
             let browser = browser.clone();
@@ -121,7 +121,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 None,
                 done,
             )
-        }));
+        })
     });
 
     on(web_view, window, |page, _: Certificate| {

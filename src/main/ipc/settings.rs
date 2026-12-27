@@ -96,7 +96,7 @@ pub fn handle_settings_window(window: &Rc<PageWindow>, state: &Rc<State>, mt: Ma
     super::shortcuts::handle_settings(web_view, &page, mt);
     super::perf::handle_page(web_view, &page);
 
-    default_browser::handle(web_view, mt);
+    default_browser::handle(web_view, &page, mt);
 
     on(web_view, &page, |_, _: GetVersions| {
         let info = wren::version_info();

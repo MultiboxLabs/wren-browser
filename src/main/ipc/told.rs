@@ -21,6 +21,11 @@ use crate::features::downloads;
 use crate::features::windows::BrowserWindow;
 use crate::pages::icons::Icons;
 
+struct HistoryCache {
+    items: Vec<downloads::Item>,
+    by_id: HashMap<String, usize>,
+}
+
 /// What a window's page has been told.
 #[derive(Default)]
 pub struct Told {
@@ -29,7 +34,7 @@ pub struct Told {
     // The downloads it was told of last, the shelf's and the history; None
     // until it has been told any.
     downloads: RefCell<Option<Vec<downloads::Item>>>,
-    history: RefCell<Option<Vec<downloads::Item>>>,
+    history: RefCell<Option<HistoryCache>>,
 }
 
 impl Told {
@@ -52,26 +57,39 @@ impl Told {
     /// if it was told the same last, and need not be again.
     pub fn note_history(&self, history: &[downloads::Item]) -> bool {
         let mut sent = self.history.borrow_mut();
-        if sent.as_deref() == Some(history) {
+        if sent.as_ref().is_some_and(|cache| cache.items == history) {
             return false;
         }
-        *sent = Some(history.to_vec());
+        let by_id = history
+            .iter()
+            .enumerate()
+            .map(|(index, item)| (item.id().to_owned(), index))
+            .collect();
+        *sent = Some(HistoryCache {
+            items: history.to_vec(),
+            by_id,
+        });
         true
     }
 
     /// Notes `changed`, downloads of the history the page was told of, as
     /// they are now, and answers those that differ from what it was told,
-    /// for it to hear. None if it was told no history, or of none of these,
-    /// and must be told the history whole.
+    /// for it to hear. None if it was told no history, or if any incoming ID
+    /// is not in the cached history (without mutating cached items), so the
+    /// caller resends the history whole.
     pub fn note_history_changes(
         &self,
         changed: Vec<downloads::Item>,
     ) -> Option<Vec<downloads::Item>> {
         let mut sent = self.history.borrow_mut();
-        let sent = sent.as_mut()?;
+        let cache = sent.as_mut()?;
+        let positions: Vec<usize> = changed
+            .iter()
+            .map(|item| cache.by_id.get(item.id()).copied())
+            .collect::<Option<_>>()?;
         let mut news = Vec::new();
-        for item in changed {
-            let told = sent.iter_mut().find(|told| told.id() == item.id())?;
+        for (index, item) in positions.into_iter().zip(changed) {
+            let told = &mut cache.items[index];
             if *told != item {
                 *told = item.clone();
                 news.push(item);
@@ -92,13 +110,28 @@ pub struct PageTabs {
 
 impl PageTabs {
     /// `tab`'s favicon's icon ID, or none: read from Chromium the first time,
-    /// and again after `changed` says its favicon changed.
+    /// again after `changed` says its favicon changed, and again if LRU
+    /// eviction removed the cached ID from `icons`.
     pub fn favicon(&self, icons: &Icons, tab: BrowserTab) -> Option<String> {
-        let mut favicons = self.favicons.borrow_mut();
-        favicons
-            .entry(tab.id())
-            .or_insert_with(|| tab.favicon_png().map(|png| icons.id(png)))
-            .clone()
+        self.favicon_for(icons, tab.id(), || tab.favicon_png())
+    }
+
+    fn favicon_for(
+        &self,
+        icons: &Icons,
+        tab_id: i32,
+        read_png: impl FnOnce() -> Option<Vec<u8>>,
+    ) -> Option<String> {
+        if let Some(cached) = self.favicons.borrow().get(&tab_id) {
+            match cached {
+                None => return None,
+                Some(id) if icons.contains(id) => return Some(id.clone()),
+                Some(_) => {}
+            }
+        }
+        let id = read_png().map(|png| icons.id(png));
+        self.favicons.borrow_mut().insert(tab_id, id.clone());
+        id
     }
 
     /// Chromium says `fields` of `tab` changed: its kept favicon is read
@@ -180,4 +213,102 @@ pub fn forget_changed(window: &BrowserWindow, changes: &[Change]) {
 /// last full tab list.
 pub fn has_new_tab(window: &BrowserWindow, browser: &Browser) -> bool {
     window.told.tabs.has_new_tab(browser)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::features::downloads::Item;
+
+    #[test]
+    fn note_history_changes_uses_id_index_and_returns_only_modified_items() {
+        let told = Told::default();
+        let a = Item::test_item("dl-1", 10);
+        let b = Item::test_item("dl-2", 20);
+        assert!(told.note_history(&[a.clone(), b.clone()]));
+        assert!(!told.note_history(&[a.clone(), b.clone()]));
+
+        // Only dl-2 changed; dl-1 is unchanged and omitted from delta.
+        let b_updated = Item::test_item("dl-2", 50);
+        let news = told
+            .note_history_changes(vec![a.clone(), b_updated.clone()])
+            .expect("all IDs exist");
+        assert_eq!(news, vec![b_updated.clone()]);
+
+        // Repeating the same state yields an empty delta.
+        let repeat = told
+            .note_history_changes(vec![b_updated])
+            .expect("all IDs exist");
+        assert!(repeat.is_empty());
+    }
+
+    #[test]
+    fn note_history_changes_is_atomic_when_an_unknown_id_is_present() {
+        let told = Told::default();
+        let a = Item::test_item("dl-1", 10);
+        let b = Item::test_item("dl-2", 20);
+        assert!(told.note_history(&[a.clone(), b.clone()]));
+
+        // First item is modified, second item is unknown: must return None
+        // WITHOUT mutating the cached copy of dl-1.
+        let a_modified = Item::test_item("dl-1", 99);
+        let unknown = Item::test_item("dl-missing", 5);
+        assert!(
+            told.note_history_changes(vec![a_modified.clone(), unknown])
+                .is_none()
+        );
+
+        // Sending a_modified alone afterwards still detects the change because
+        // the earlier failed batch did not mutate the cache.
+        let news = told
+            .note_history_changes(vec![a_modified.clone()])
+            .expect("dl-1 is known");
+        assert_eq!(news, vec![a_modified]);
+    }
+
+    #[test]
+    fn note_history_changes_returns_none_before_history_is_initialized() {
+        let told = Told::default();
+        assert!(
+            told.note_history_changes(vec![Item::test_item("dl-1", 1)])
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn page_tabs_favicon_re_reads_after_icon_lru_eviction() {
+        let tabs = PageTabs::default();
+        let icons = Icons::with_capacity(1);
+        let mut reads = 0;
+
+        let first = tabs.favicon_for(&icons, 7, || {
+            reads += 1;
+            Some(vec![1, 2, 3])
+        });
+        assert_eq!(reads, 1);
+        let first_id = first.expect("first favicon ID");
+        assert!(icons.contains(&first_id));
+
+        // Still in Icons cache: served from PageTabs cache without re-reading.
+        let cached = tabs.favicon_for(&icons, 7, || {
+            reads += 1;
+            Some(vec![1, 2, 3])
+        });
+        assert_eq!(cached.as_deref(), Some(first_id.as_str()));
+        assert_eq!(reads, 1);
+
+        // Evict tab 7's icon from the LRU cache.
+        let other = icons.id(vec![9, 9, 9]);
+        assert!(icons.contains(&other));
+        assert!(!icons.contains(&first_id));
+
+        // PageTabs detects eviction via `icons.contains` and re-reads/re-inserts.
+        let refreshed = tabs.favicon_for(&icons, 7, || {
+            reads += 1;
+            Some(vec![1, 2, 3])
+        });
+        assert_eq!(reads, 2);
+        assert_eq!(refreshed.as_deref(), Some(first_id.as_str()));
+        assert!(icons.contains(&first_id));
+    }
 }

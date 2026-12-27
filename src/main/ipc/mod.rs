@@ -119,7 +119,7 @@ pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     perf::handle(web_view, window, mt);
     profiles::handle(web_view, window, mt);
     ad_block::handle(web_view, mt);
-    default_browser::handle(web_view, mt);
+    default_browser::handle(web_view, window, mt);
     spaces::handle(web_view, window, mt);
     pins::handle(web_view, window, mt);
     peeks::handle(web_view, window, mt);
@@ -180,14 +180,6 @@ fn show_menu(
     let style = menus::style(state, windows::menu_look(window));
     let owner = window.page.web_view.view();
     platform::show_context_menu(mt, owner, point, items, browser, style, done)
-}
-
-// Logs why a menu was not shown. It dropped the call's answer, which fails the
-// call.
-fn log_unshown(shown: Result<(), String>) {
-    if let Err(error) = shown {
-        eprintln!("Wren showed no menu: {error}");
-    }
 }
 
 // Sends a message to every browser window's page.

@@ -7,8 +7,8 @@ use serde::Serialize;
 use ts_rs::TS;
 use wren::{Browser, Download, MainThread, Profile, WebView};
 
-use super::contract::{contract, on, on_later, send};
-use super::{WindowRef, log_unshown, with_browser};
+use super::contract::{contract, on, on_later_try, send};
+use super::{WindowRef, with_browser};
 use crate::app::State;
 use crate::features::downloads::{self, Action, Indicator, Item, shelf, thumbnails};
 use crate::features::windows::BrowserWindow;
@@ -87,16 +87,15 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_browser(page, |_, browser| Ok(downloads::indicator(browser)))
     });
 
-    on_later(web_view, window, move |page, of: GetThumbnail, answer| {
-        let found = with_browser(page, |_, browser| {
-            Ok((page.state()?, downloads::find(browser, mt, &of.id)?))
-        });
-        match found {
-            Ok((state, download)) => thumbnails::thumbnail(&state, download, |thumbnail| {
+    on_later_try(web_view, window, move |page, of: GetThumbnail, answer| {
+        with_browser(page, |_, browser| {
+            let state = page.state()?;
+            let download = downloads::find(browser, mt, &of.id)?;
+            thumbnails::thumbnail(&state, download, |thumbnail| {
                 answer.give(Ok(thumbnail));
-            }),
-            Err(error) => answer.give(Err(error)),
-        }
+            });
+            Ok(())
+        })
     });
 
     on(web_view, window, move |page, perform: Perform| {
@@ -106,23 +105,18 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         })
     });
 
-    on_later(web_view, window, move |page, of: Drag, answer| {
-        let found = with_browser(page, |window, browser| {
-            Ok((
-                downloads::find(browser, mt, &of.id)?,
-                window.page.web_view.view(),
-            ))
-        });
-        match found {
-            Ok((download, view)) => {
-                downloads::drag(download, view, |dragged| answer.give(dragged));
-            }
-            Err(error) => answer.give(Err(error)),
-        }
+    on_later_try(web_view, window, move |page, of: Drag, answer| {
+        with_browser(page, |window, browser| {
+            let download = downloads::find(browser, mt, &of.id)?;
+            downloads::drag(download, window.page.web_view.view(), |dragged| {
+                answer.give(dragged);
+            });
+            Ok(())
+        })
     });
 
-    on_later(web_view, window, move |page, at: Menu, answer| {
-        log_unshown(with_browser(page, |window, browser| {
+    on_later_try(web_view, window, move |page, at: Menu, answer| {
+        with_browser(page, |window, browser| {
             let info = downloads::find(browser, mt, &at.id)?
                 .info()
                 .map_err(|error| error.to_string())?;
@@ -145,7 +139,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 None,
                 done,
             )
-        }));
+        })
     });
 
     on(web_view, window, |page, _: ShelfDone| {
@@ -176,7 +170,7 @@ pub fn send_download_changes(
     browser: &Browser,
     changed: &[(&Download, &Profile)],
 ) {
-    if !window.is_mini_wren() {
+    if downloads::shows_history(window) {
         let items = downloads::items_of(state, browser, changed.iter().copied());
         match window.told.note_history_changes(items) {
             Some(news) if news.is_empty() => {}
@@ -192,8 +186,7 @@ pub fn send_download_changes(
 // Tells `window`'s page of the Library's history, unless it is as it was
 // told last.
 fn send_history(state: &State, window: &BrowserWindow, browser: &Browser) {
-    // A Mini Wren has no Library.
-    if window.is_mini_wren() {
+    if !downloads::shows_history(window) {
         return;
     }
     let history = downloads::history(state, browser, None);
@@ -212,12 +205,7 @@ fn send_list(state: &State, window: &BrowserWindow, browser: &Browser) {
     };
     let web_view = &window.page.web_view;
     send::<ListChanged>(web_view, &list);
-    // A Mini Wren has no Library button for it to go to.
-    if window.is_mini_wren() || !window.page.is_active() {
-        return;
-    }
-    let at = window.page.pointer();
-    for id in started {
+    for (id, at) in downloads::started_notifications(window, started) {
         send::<DownloadStarted>(web_view, &Started { id, at });
     }
 }
