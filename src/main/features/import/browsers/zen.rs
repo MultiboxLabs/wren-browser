@@ -57,7 +57,21 @@ pub fn from_sessions(sessions: &Value) -> Spaces {
         .into_iter()
         .filter(|folder| folder["id"].is_string())
         .collect();
-    let is_folder = |id: &str| folders.iter().any(|folder| folder["id"] == id);
+    let folder_ids: HashSet<&str> = folders
+        .iter()
+        .filter_map(|folder| folder["id"].as_str())
+        .collect();
+    let mut children_by_parent: HashMap<&str, Vec<&Value>> = HashMap::new();
+    let mut roots_by_space: HashMap<&str, Vec<&Value>> = HashMap::new();
+    for folder in &folders {
+        if let Some(parent) = folder["parentId"].as_str() {
+            children_by_parent.entry(parent).or_default().push(folder);
+        } else if folder["parentId"].is_null()
+            && let Some(space) = folder["workspaceId"].as_str()
+        {
+            roots_by_space.entry(space).or_default().push(folder);
+        }
+    }
     // Each split of two, by its tabs' IDs.
     let mut splits: HashMap<String, (usize, Vec<String>, bool)> = HashMap::new();
     for (index, split) in list("splitViewData").iter().enumerate() {
@@ -106,7 +120,7 @@ pub fn from_sessions(sessions: &Value) -> Spaces {
         .iter()
         .filter(|tab| tab["pinned"].as_bool() == Some(true))
     {
-        let pin = match tab["zenSyncId"].as_str().and_then(|id| splits.get(id)) {
+        let pins = match tab["zenSyncId"].as_str().and_then(|id| splits.get(id)) {
             Some((index, ids, stacked)) => {
                 if !splits_made.insert(*index) {
                     continue;
@@ -115,60 +129,59 @@ pub fn from_sessions(sessions: &Value) -> Spaces {
                     .iter()
                     .filter_map(|id| page_of(by_sync_id.get(id.as_str())?))
                     .collect();
-                match &pages[..] {
-                    [first, second] => Pin::Split {
-                        first: first.clone(),
-                        second: second.clone(),
-                        stacked: *stacked,
-                        ratio: 0.5,
-                    },
-                    _ => continue,
-                }
+                Pin::from_split_pages(pages, *stacked, 0.5)
             }
-            None => match page_of(tab) {
-                Some(page) => Pin::Tab(page),
-                None => continue,
-            },
+            None => page_of(tab).into_iter().map(Pin::Tab).collect(),
         };
+        if pins.is_empty() {
+            continue;
+        }
         if tab["zenEssential"].as_bool() == Some(true) {
-            favorites.push(pin);
-        } else if let Some(folder) = tab["groupId"].as_str().filter(|id| is_folder(id)) {
-            in_folder.entry(folder.to_owned()).or_default().push(pin);
+            favorites.extend(pins);
+        } else if let Some(folder) = tab["groupId"].as_str().filter(|id| folder_ids.contains(id)) {
+            in_folder.entry(folder.to_owned()).or_default().extend(pins);
         } else if let Some(space) = tab["zenWorkspace"].as_str() {
-            in_space.entry(space.to_owned()).or_default().push(pin);
+            in_space.entry(space.to_owned()).or_default().extend(pins);
         }
     }
 
     // A folder, with the folders in it, then its pins.
-    fn folder_pin(
-        folder: &Value,
-        folders: &[Value],
+    fn folder_pin<'a>(
+        folder: &'a Value,
+        children: &HashMap<&'a str, Vec<&'a Value>>,
         in_folder: &mut HashMap<String, Vec<Pin>>,
-    ) -> Pin {
+        visited: &mut HashSet<&'a str>,
+    ) -> Option<Pin> {
         let id = folder["id"].as_str().unwrap_or_default();
-        let mut pins: Vec<Pin> = folders
-            .iter()
-            .filter(|child| child["parentId"].as_str() == Some(id))
-            .map(|child| folder_pin(child, folders, in_folder))
+        if !visited.insert(id) {
+            return None;
+        }
+        let mut pins: Vec<Pin> = children
+            .get(id)
+            .into_iter()
+            .flatten()
+            .filter_map(|child| folder_pin(child, children, in_folder, visited))
             .collect();
         pins.extend(in_folder.remove(id).unwrap_or_default());
-        Pin::Folder {
+        Some(Pin::Folder {
             name: name_or(folder["name"].as_str(), UNNAMED_FOLDER),
             pins,
             open: folder["collapsed"].as_bool() == Some(false),
-        }
+        })
     }
 
     let spaces = list("spaces")
         .iter()
         .map(|space| {
             let id = space["uuid"].as_str().unwrap_or_default();
-            let mut pins: Vec<Pin> = folders
-                .iter()
-                .filter(|folder| {
-                    folder["workspaceId"].as_str() == Some(id) && folder["parentId"].is_null()
+            let mut visited = HashSet::new();
+            let mut pins: Vec<Pin> = roots_by_space
+                .get(id)
+                .into_iter()
+                .flatten()
+                .filter_map(|folder| {
+                    folder_pin(folder, &children_by_parent, &mut in_folder, &mut visited)
                 })
-                .map(|folder| folder_pin(folder, &folders, &mut in_folder))
                 .collect();
             pins.extend(in_space.remove(id).unwrap_or_default());
             Space {
@@ -300,5 +313,42 @@ mod tests {
             })
             .collect();
         assert_eq!(inner, names);
+    }
+
+    #[test]
+    fn keeps_surviving_tab_of_one_valid_tab_split() {
+        let sessions = json!({
+            "spaces": [{ "uuid": "w1", "name": "Work" }],
+            "splitViewData": [{ "groupId": "g1", "gridType": "vsep", "tabs": ["a", "b"] }],
+            "tabs": [
+                { "zenSyncId": "a", "pinned": true, "zenWorkspace": "w1",
+                  "entries": [{ "url": "https://a.example/", "title": "A" }] },
+                { "zenSyncId": "b", "pinned": true, "zenWorkspace": "w1",
+                  "entries": [{ "url": "about:blank", "title": "Blank" }] },
+            ],
+        });
+        let spaces = from_sessions(&sessions);
+        assert!(matches!(
+            &spaces.spaces[0].pins[..],
+            [Pin::Tab(page)] if page.url == "https://a.example/"
+        ));
+    }
+
+    #[test]
+    fn stops_on_cyclic_folders() {
+        let sessions = json!({
+            "spaces": [{ "uuid": "w1", "name": "Loop" }],
+            "folders": [
+                { "id": "f1", "name": "A", "workspaceId": "w1", "parentId": null },
+                { "id": "f2", "name": "B", "workspaceId": "w1", "parentId": "f1" },
+                { "id": "f1", "name": "A-loop", "workspaceId": "w1", "parentId": "f2" },
+            ],
+            "tabs": [
+                { "pinned": true, "zenWorkspace": "w1", "groupId": "f1",
+                  "entries": [{ "url": "https://a.example/", "title": "A" }] },
+            ],
+        });
+        let spaces = from_sessions(&sessions);
+        assert_eq!(spaces.count().pins, 1);
     }
 }

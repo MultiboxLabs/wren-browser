@@ -294,6 +294,20 @@ impl Pin {
             open: false,
         }
     }
+
+    /// A split's pages as pins: two pages become a `Pin::Split`, while one or
+    /// more than two become individual `Pin::Tab`s (and zero produces none).
+    pub fn from_split_pages(pages: Vec<PinPage>, stacked: bool, ratio: f64) -> Vec<Pin> {
+        match <[PinPage; 2]>::try_from(pages) {
+            Ok([first, second]) => vec![Pin::Split {
+                first,
+                second,
+                stacked,
+                ratio,
+            }],
+            Err(pages) => pages.into_iter().map(Pin::Tab).collect(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -302,6 +316,32 @@ mod tests {
 
     fn tab(url: &str) -> Pin {
         Pin::Tab(PinPage::bookmark("", url))
+    }
+
+    #[test]
+    fn split_pages_become_a_split_only_when_there_are_two() {
+        let a = PinPage::bookmark("A", "https://a.example/");
+        let b = PinPage::bookmark("B", "https://b.example/");
+        let c = PinPage::bookmark("C", "https://c.example/");
+
+        assert!(Pin::from_split_pages(Vec::new(), false, 0.5).is_empty());
+        assert_eq!(
+            Pin::from_split_pages(vec![a.clone()], false, 0.5),
+            vec![Pin::Tab(a.clone())]
+        );
+        assert_eq!(
+            Pin::from_split_pages(vec![a.clone(), b.clone()], true, 0.3),
+            vec![Pin::Split {
+                first: a.clone(),
+                second: b.clone(),
+                stacked: true,
+                ratio: 0.3,
+            }]
+        );
+        assert_eq!(
+            Pin::from_split_pages(vec![a.clone(), b.clone(), c.clone()], false, 0.5),
+            vec![Pin::Tab(a), Pin::Tab(b), Pin::Tab(c)]
+        );
     }
 
     #[test]

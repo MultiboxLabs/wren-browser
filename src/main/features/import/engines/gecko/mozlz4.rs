@@ -2,25 +2,39 @@
 // they hold as a little-endian u32, then one LZ4 block. LZ4's block format is
 // small enough to read here, rather than take a crate for it.
 
+/// Cap decompressed `.jsonlz4` payloads so a malformed header cannot force an
+/// unbounded allocation.
+const MAX_DECOMPRESSED_SIZE: usize = 128 * 1024 * 1024;
+
 /// What the file holds; None if it is not one, or its block is broken.
 pub fn decompress(file: &[u8]) -> Option<Vec<u8>> {
     let rest = file.strip_prefix(b"mozLz40\0")?;
-    let size = u32::from_le_bytes(rest.get(..4)?.try_into().ok()?) as usize;
+    let size = usize::try_from(u32::from_le_bytes(rest.get(..4)?.try_into().ok()?)).ok()?;
     block(rest.get(4..)?, size)
 }
 
 /// An LZ4 block, which decompresses to `size` bytes: sequences of a token,
 /// literals, then a match of what came before, by its offset back.
 pub fn block(input: &[u8], size: usize) -> Option<Vec<u8>> {
-    let mut out = Vec::with_capacity(size);
-    let mut at = 0;
+    if size > MAX_DECOMPRESSED_SIZE {
+        return None;
+    }
+    let mut out = Vec::new();
+    // Reserve proportionally to the input rather than trusting `size` upfront,
+    // so a tiny corrupt header claiming 128 MiB does not allocate 128 MiB.
+    out.try_reserve(size.min(input.len().saturating_mul(4)))
+        .ok()?;
+    let mut at = 0usize;
     // A length of 15 goes on in the bytes after, each adding up to 255.
     let length = |at: &mut usize, mut length: usize| -> Option<usize> {
         if length == 15 {
             loop {
                 let byte = *input.get(*at)?;
-                *at += 1;
-                length += byte as usize;
+                *at = at.checked_add(1)?;
+                length = length.checked_add(byte as usize)?;
+                if length > size {
+                    return None;
+                }
                 if byte != 255 {
                     break;
                 }
@@ -30,24 +44,34 @@ pub fn block(input: &[u8], size: usize) -> Option<Vec<u8>> {
     };
     while at < input.len() {
         let token = input[at];
-        at += 1;
+        at = at.checked_add(1)?;
         let literals = length(&mut at, (token >> 4) as usize)?;
-        out.extend_from_slice(input.get(at..at + literals)?);
-        at += literals;
+        let literals_end = at.checked_add(literals)?;
+        let slice = input.get(at..literals_end)?;
+        if out.len().checked_add(literals)? > size {
+            return None;
+        }
+        out.try_reserve(literals).ok()?;
+        out.extend_from_slice(slice);
+        at = literals_end;
         // The last sequence has literals only.
         if at >= input.len() {
             break;
         }
-        let offset = u16::from_le_bytes([*input.get(at)?, *input.get(at + 1)?]) as usize;
-        at += 2;
-        let matched = length(&mut at, (token & 15) as usize)? + 4;
-        if offset == 0 || offset > out.len() || out.len() + matched > size {
+        let offset_end = at.checked_add(2)?;
+        let offset_bytes = input.get(at..offset_end)?;
+        let offset = u16::from_le_bytes([offset_bytes[0], offset_bytes[1]]) as usize;
+        at = offset_end;
+        let matched = length(&mut at, (token & 15) as usize)?.checked_add(4)?;
+        if offset == 0 || offset > out.len() || out.len().checked_add(matched)? > size {
             return None;
         }
+        out.try_reserve(matched).ok()?;
         // A match may reach into what it is making, so a byte at a time.
-        let from = out.len() - offset;
+        let from = out.len().checked_sub(offset)?;
         for index in 0..matched {
-            out.push(out[from + index]);
+            let byte = out[from + index];
+            out.push(byte);
         }
     }
     (out.len() == size).then_some(out)
@@ -72,5 +96,35 @@ mod tests {
     fn refuses_a_match_before_the_start() {
         assert_eq!(block(&[0x10, b'a', 5, 0], 5), None);
         assert_eq!(decompress(b"notmozlz4"), None);
+    }
+
+    #[test]
+    fn rejects_malformed_headers_oversized_claims_and_truncated_blocks() {
+        // Truncated header without a 4-byte length.
+        assert_eq!(decompress(b"mozLz40\0\x01\x02"), None);
+
+        // Declared size exceeding the 128 MiB cap.
+        let mut huge = b"mozLz40\0".to_vec();
+        huge.extend(u32::MAX.to_le_bytes());
+        assert_eq!(decompress(&huge), None);
+        assert_eq!(block(&[], MAX_DECOMPRESSED_SIZE + 1), None);
+
+        // Tiny input claiming the max size fails without huge allocation.
+        let mut misleading = b"mozLz40\0".to_vec();
+        misleading.extend((MAX_DECOMPRESSED_SIZE as u32).to_le_bytes());
+        misleading.extend([0x10, b'a']);
+        assert_eq!(decompress(&misleading), None);
+
+        // Zero match offset.
+        assert_eq!(block(&[0x10, b'a', 0, 0], 5), None);
+
+        // Truncated extended literal length (no terminator byte after 0xFF).
+        assert_eq!(block(&[0xF0, 0xFF], 300), None);
+
+        // Literals exceeding declared output size.
+        assert_eq!(block(&[0x30, b'a', b'b', b'c'], 2), None);
+
+        // Empty block decompresses to empty output.
+        assert_eq!(block(&[], 0).as_deref(), Some(&[][..]));
     }
 }

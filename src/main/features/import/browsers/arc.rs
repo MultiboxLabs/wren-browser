@@ -238,7 +238,7 @@ impl Sidebar {
             .favorites
             .iter()
             .filter(|(folder, _)| folder == profile)
-            .flat_map(|(_, container)| self.children(container))
+            .flat_map(|(_, container)| self.children(container, &mut HashSet::new()))
             .collect();
         let spaces = self
             .spaces
@@ -249,7 +249,7 @@ impl Sidebar {
                 icon: icon(&space["customInfo"]["iconType"]),
                 look: look(&space["customInfo"]["windowTheme"]),
                 pins: pinned_container(space)
-                    .map(|container| self.children(&container))
+                    .map(|container| self.children(container, &mut HashSet::new()))
                     .unwrap_or_default(),
             })
             .collect();
@@ -257,7 +257,10 @@ impl Sidebar {
     }
 
     // The pins in the item `id`, in order.
-    fn children(&self, id: &str) -> Vec<Pin> {
+    fn children<'a>(&'a self, id: &'a str, visited: &mut HashSet<&'a str>) -> Vec<Pin> {
+        if !visited.insert(id) {
+            return Vec::new();
+        }
         let Some(item) = self.items.get(id) else {
             return Vec::new();
         };
@@ -266,22 +269,25 @@ impl Sidebar {
             .into_iter()
             .flatten()
             .filter_map(|child| self.items.get(child.as_str()?))
-            .flat_map(|child| self.pins(child))
+            .flat_map(|child| self.pins(child, visited))
             .collect()
     }
 
     // An item as pins: a tab or a folder is one; a split of two is one, and
     // of more, its tabs.
-    fn pins(&self, item: &Value) -> Vec<Pin> {
+    fn pins<'a>(&'a self, item: &'a Value, visited: &mut HashSet<&'a str>) -> Vec<Pin> {
         let data = &item["data"];
         if let Some(page) = page(item) {
             return vec![Pin::Tab(page)];
         }
         if data.get("list").is_some() {
             let id = item["id"].as_str().unwrap_or_default();
+            if visited.contains(id) {
+                return Vec::new();
+            }
             return vec![Pin::Folder {
                 name: name_or(item["title"].as_str(), UNNAMED_FOLDER),
-                pins: self.children(id),
+                pins: self.children(id, visited),
                 open: self.open_folders.contains(id),
             }];
         }
@@ -292,21 +298,17 @@ impl Sidebar {
                 .flatten()
                 .filter_map(|child| page(self.items.get(child.as_str()?)?))
                 .collect();
-            if let [first, second] = &pages[..] {
-                let widths: Vec<f64> = split["itemWidthFactors"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_f64)
-                    .collect();
-                return vec![Pin::Split {
-                    first: first.clone(),
-                    second: second.clone(),
-                    stacked: split["layoutOrientation"].as_str() == Some("vertical"),
-                    ratio: split_ratio(&widths),
-                }];
-            }
-            return pages.into_iter().map(Pin::Tab).collect();
+            let widths: Vec<f64> = split["itemWidthFactors"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_f64)
+                .collect();
+            return Pin::from_split_pages(
+                pages,
+                split["layoutOrientation"].as_str() == Some("vertical"),
+                split_ratio(&widths),
+            );
         }
         Vec::new()
     }
@@ -339,10 +341,10 @@ fn page(item: &Value) -> Option<PinPage> {
 }
 
 // The container its pinned tabs are in: after "pinned" in its list.
-fn pinned_container(space: &Value) -> Option<String> {
+fn pinned_container(space: &Value) -> Option<&str> {
     let ids = space["containerIDs"].as_array()?;
     let at = ids.iter().position(|id| id.as_str() == Some("pinned"))?;
-    ids.get(at + 1)?.as_str().map(str::to_owned)
+    ids.get(at + 1)?.as_str()
 }
 
 fn icon(kind: &Value) -> SpaceIcon {
@@ -503,5 +505,24 @@ mod tests {
         assert!(
             matches!(&home.pins[2], Pin::Split { ratio, stacked: false, .. } if (*ratio - 0.75).abs() < 1e-9)
         );
+    }
+
+    #[test]
+    fn stops_on_cyclic_folders() {
+        let json = json!({ "sidebar": { "containers": [ { "global": {} }, {
+            "spaces": [
+                "s1", { "id": "s1", "title": "Loop", "profile": { "default": true },
+                        "containerIDs": ["pinned", "p1"] },
+            ],
+            "items": [
+                "p1", { "id": "p1", "childrenIds": ["l1"], "data": { "itemContainer": {} } },
+                "l1", { "id": "l1", "title": "A", "childrenIds": ["l2", "t1"], "data": { "list": {} } },
+                "l2", { "id": "l2", "title": "B", "childrenIds": ["l1"], "data": { "list": {} } },
+                "t1", { "id": "t1", "childrenIds": [], "data": { "tab": { "savedURL": "https://a.example/", "savedTitle": "A" } } },
+            ],
+        } ] } });
+        let sidebar = Sidebar::from_json(&json, Some("this"), |_| true);
+        let spaces = sidebar.spaces_of("Default");
+        assert_eq!(spaces.count().pins, 1);
     }
 }

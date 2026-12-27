@@ -53,6 +53,10 @@ impl Engine for Gecko {
             Ok(db) => (places::bookmark_count(db), places::history_count(db)),
             Err(ReadError::NoAccess) => (Err(ReadError::NoAccess), Err(ReadError::NoAccess)),
             Err(ReadError::InUse) => (Err(ReadError::InUse), Err(ReadError::InUse)),
+            Err(ReadError::Unreadable(why)) => {
+                eprintln!("Wren could not survey Gecko places: {why}");
+                (Ok(0), Ok(0))
+            }
             Err(_) => (Ok(0), Ok(0)),
         };
         survey.bookmarks = survey.count(bookmarks);

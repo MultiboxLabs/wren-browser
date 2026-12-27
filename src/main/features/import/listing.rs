@@ -8,8 +8,7 @@ use serde::Serialize;
 use ts_rs::TS;
 use wren::{MainThread, Profile, ProfileListEntry};
 
-use super::{Landing, ReadError, SourceProfile, SpaceCount, SpaceSurvey, Survey};
-use crate::app::main_thread::MainOnce;
+use super::{Landing, ReadError, SourceProfile, SpaceCount, SpaceSurvey, Survey, spawn_worker};
 use crate::app::{State, strings};
 use crate::pages::icons::Icons;
 
@@ -177,7 +176,7 @@ pub fn sources(
     let installed = super::installed_sources(SOURCE_ICON_SIZE, SOURCE_ICON_SCALE);
     let wren = mt.profile_list();
     let icons = state.pages.icons.clone();
-    on_a_thread(
+    spawn_worker(
         move || {
             installed
                 .into_iter()
@@ -188,7 +187,14 @@ pub fn sources(
                             (Vec::new(), Some(AccessNeeded::FullDiskAccess))
                         }
                         Err(ReadError::InUse) => (Vec::new(), Some(AccessNeeded::BrowserOpen)),
-                        _ => return None,
+                        Err(ReadError::Unreadable(why)) => {
+                            eprintln!(
+                                "Wren could not read {} profiles: {why}",
+                                source.about().name
+                            );
+                            return None;
+                        }
+                        Ok(_) | Err(ReadError::Missing | ReadError::Refused) => return None,
                     };
                     // Each with its picture's PNG, read here, off the main
                     // thread.
@@ -206,7 +212,14 @@ pub fn sources(
                 })
                 .collect::<Vec<_>>()
         },
-        move |_, found| {
+        move |_, outcome| {
+            let found = match outcome {
+                Ok(found) => found,
+                Err(panic) => {
+                    eprintln!("Wren panicked listing import sources: {panic}");
+                    Vec::new()
+                }
+            };
             let listed = found
                 .into_iter()
                 .map(|(source, icon, profiles, access)| {
@@ -251,19 +264,36 @@ pub fn survey(
         return answer(Err(strings::import::errors::NOT_INSTALLED.into()));
     };
     let icons = state.pages.icons.clone();
-    on_a_thread(
-        move || {
-            let profile = source.profile(&profile).ok()??;
-            Some(source.survey(&profile))
+    let source_name = source.about().name;
+    spawn_worker(
+        move || match source.profile(&profile) {
+            Ok(Some(profile)) => Ok(Some(source.survey(&profile))),
+            Ok(None) => Ok(None),
+            Err(error) => Err(error),
         },
-        move |_, survey| {
-            answer(
-                survey
-                    .map(|survey| listed_survey(&icons, survey))
-                    .ok_or_else(|| strings::import::errors::PROFILE_NOT_THERE.into()),
-            )
-        },
+        move |_, outcome| answer(survey_outcome(source_name, &icons, outcome)),
     );
+}
+
+fn survey_outcome(
+    source_name: &str,
+    icons: &Icons,
+    outcome: Result<Result<Option<Survey>, ReadError>, String>,
+) -> Result<ListedSurvey, String> {
+    match outcome {
+        Ok(Ok(Some(survey))) => Ok(listed_survey(icons, survey)),
+        Ok(Ok(None)) => Err(strings::import::errors::PROFILE_NOT_THERE.into()),
+        Ok(Err(error)) => {
+            if let ReadError::Unreadable(why) = &error {
+                eprintln!("Wren could not read {source_name} profiles: {why}");
+            }
+            Err(error.message(source_name))
+        }
+        Err(panic) => {
+            eprintln!("Wren panicked surveying {source_name}: {panic}");
+            Err(ReadError::Unreadable(panic).message(source_name))
+        }
+    }
 }
 
 // A source's profile's name as Wren shows it: one the source named itself
@@ -329,19 +359,37 @@ fn listed_survey(icons: &Icons, survey: Survey) -> ListedSurvey {
     }
 }
 
-// Does `work` on a thread of its own, then gives what it made to `then` on
-// the main thread.
-fn on_a_thread<T: Send + 'static>(
-    work: impl FnOnce() -> T + Send + 'static,
-    then: impl FnOnce(MainThread, T) + 'static,
-) {
-    let then = MainOnce::new(then);
-    std::thread::spawn(move || {
-        let value = work();
-        let _ = wren::post_to_main_thread(move |mt| {
-            if let Some(then) = then.take() {
-                then(mt, value);
-            }
-        });
-    });
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn survey_outcome_preserves_access_in_use_and_missing_profile_errors() {
+        let icons = Icons::default();
+        assert_eq!(
+            survey_outcome("Chrome", &icons, Ok(Ok(None))).err(),
+            Some(strings::import::errors::PROFILE_NOT_THERE.into())
+        );
+        assert_eq!(
+            survey_outcome("Safari", &icons, Ok(Err(ReadError::NoAccess))).err(),
+            Some(ReadError::NoAccess.message("Safari"))
+        );
+        assert_eq!(
+            survey_outcome("Chrome", &icons, Ok(Err(ReadError::InUse))).err(),
+            Some(ReadError::InUse.message("Chrome"))
+        );
+        assert_eq!(
+            survey_outcome(
+                "Chrome",
+                &icons,
+                Ok(Err(ReadError::Unreadable("bad json".into())))
+            )
+            .err(),
+            Some(ReadError::Unreadable("bad json".into()).message("Chrome"))
+        );
+        assert_eq!(
+            survey_outcome("Chrome", &icons, Err("boom".into())).err(),
+            Some(ReadError::Unreadable("boom".into()).message("Chrome"))
+        );
+    }
 }

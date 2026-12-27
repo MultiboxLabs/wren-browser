@@ -39,7 +39,7 @@ pub fn resolve(
             }
             mt.open_profile(Some(id), move |result| {
                 done(result.map(|profile| (profile, false)).map_err(|error| {
-                    strings::import::errors::could_not_open_profile(format!("{error:?}"))
+                    strings::import::errors::could_not_open_profile(error.to_string())
                 }))
             });
         }
@@ -53,7 +53,7 @@ pub fn resolve(
                 state.db.sync_profiles(&mt.profile_list());
                 crate::features::spaces::changed(&state);
                 done(result.map(|profile| (profile, true)).map_err(|error| {
-                    strings::import::errors::could_not_make_profile(format!("{error:?}"))
+                    strings::import::errors::could_not_make_profile(error.to_string())
                 }))
             });
         }

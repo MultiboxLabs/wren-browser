@@ -1,7 +1,8 @@
 // A source's SQLite file, to read while the source may have it open: copied,
 // with its write-ahead log and journal, to a folder of its own in the
-// system's temporary folder, and opened read-only there. The folder goes
-// when the snapshot does.
+// system's temporary folder, and opened read-write on that copy so SQLite
+// can replay its log without touching the source. The folder goes when the
+// snapshot does.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,6 +11,32 @@ use rusqlite::{Connection, OpenFlags, Params, Row};
 
 use super::source::{CookieCount, ReadError};
 use crate::platform;
+
+const TEMP_DIR_PREFIX: &str = "wren-import-";
+
+/// Removes leftover temporary snapshot folders in the system temp directory
+/// from earlier runs that crashed before dropping their `Snapshot`.
+pub fn sweep_stale_temp_dirs() {
+    sweep_stale_temp_dirs_in(&std::env::temp_dir());
+}
+
+fn sweep_stale_temp_dirs_in(base: &Path) {
+    let Ok(entries) = fs::read_dir(base) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        if !name.starts_with(TEMP_DIR_PREFIX) {
+            continue;
+        }
+        // Check `file_type()` (which does not follow symlinks) before removing.
+        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+}
 
 pub struct Snapshot {
     // Declared before `_folder` so SQLite closes its file handle before
@@ -33,7 +60,7 @@ impl Snapshot {
         let mut name = [0u8; 8];
         getrandom::fill(&mut name).map_err(|error| ReadError::Unreadable(error.to_string()))?;
         let hex: String = name.iter().map(|byte| format!("{byte:02x}")).collect();
-        let folder = std::env::temp_dir().join(format!("wren-import-{hex}"));
+        let folder = std::env::temp_dir().join(format!("{TEMP_DIR_PREFIX}{hex}"));
         fs::create_dir(&folder)?;
         let temp = TempFolder(folder);
         let copy = temp.0.join("db");
@@ -107,13 +134,12 @@ pub fn glance(path: &Path) -> Result<Connection, ReadError> {
 
 // A SQLite `file:` URI for `path` with `immutable=1`, stripping Windows
 // extended-length prefixes (`\\?\` and `\\?\UNC\`), normalizing backslashes,
-// percent-encoding characters significant in SQLite URIs, and emitting
-// `file:///` before a Windows drive prefix (`C:/...`).
+// percent-encoding characters significant in SQLite URIs, emitting `file:///`
+// before a Windows drive prefix (`C:/...`), and emitting `file:////` before a
+// Windows UNC path (`//server/share/...`) so SQLite treats the authority as
+// empty rather than rejecting the server name as an invalid URI authority.
 fn immutable_uri(path: &str) -> String {
-    let normalized = if let Some(rest) = path
-        .strip_prefix(r"\\?\UNC\")
-        .or_else(|| path.strip_prefix(r"\\?\unc\"))
-    {
+    let normalized = if let Some(rest) = strip_extended_unc(path) {
         format!("//{}", rest.replace('\\', "/"))
     } else if let Some(rest) = path.strip_prefix(r"\\?\") {
         rest.replace('\\', "/")
@@ -124,6 +150,7 @@ fn immutable_uri(path: &str) -> String {
         normalized.as_bytes(),
         [drive, b':', b'/', ..] if drive.is_ascii_alphabetic()
     );
+    let is_unc = normalized.starts_with("//");
     let mut encoded = String::with_capacity(normalized.len());
     for ch in normalized.chars() {
         match ch {
@@ -136,9 +163,17 @@ fn immutable_uri(path: &str) -> String {
     }
     if has_drive_prefix {
         format!("file:///{encoded}?immutable=1")
+    } else if is_unc {
+        format!("file://{encoded}?immutable=1")
     } else {
         format!("file:{encoded}?immutable=1")
     }
+}
+
+fn strip_extended_unc(path: &str) -> Option<&str> {
+    let rest = path.strip_prefix(r"\\?\")?;
+    let head = rest.get(..4)?;
+    head.eq_ignore_ascii_case(r"UNC\").then(|| &rest[4..])
 }
 
 /// The cookies and the sites `sql` counts, in its first two columns.
@@ -202,12 +237,21 @@ mod tests {
     fn encodes_windows_unc_paths() {
         assert_eq!(
             immutable_uri(r"\\server\share\dir\History"),
-            "file://server/share/dir/History?immutable=1"
+            "file:////server/share/dir/History?immutable=1"
         );
         assert_eq!(
             immutable_uri(r"\\server\my share\a #1 50%?\History"),
-            "file://server/my%20share/a%20%231%2050%25%3f/History?immutable=1"
+            "file:////server/my%20share/a%20%231%2050%25%3f/History?immutable=1"
         );
+        // SQLite accepts `file:////server/...` as an empty authority (unlike
+        // `file://server/...`, which fails with an invalid URI authority error).
+        let err = Connection::open_with_flags(
+            "file://server/share/History?immutable=1",
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("authority"), "unexpected error: {err}");
     }
 
     #[test]
@@ -220,8 +264,34 @@ mod tests {
         );
         assert_eq!(
             immutable_uri(r"\\?\UNC\server\my share\dir\History"),
-            "file://server/my%20share/dir/History?immutable=1"
+            "file:////server/my%20share/dir/History?immutable=1"
         );
+    }
+
+    #[test]
+    fn sweeps_only_stale_import_temp_directories() {
+        let mut nonce = [0u8; 8];
+        getrandom::fill(&mut nonce).unwrap();
+        let hex: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let root = std::env::temp_dir().join(format!("wren-sweep-test-{hex}"));
+        fs::create_dir(&root).unwrap();
+
+        let stale = root.join("wren-import-deadbeef");
+        fs::create_dir(&stale).unwrap();
+        fs::write(stale.join("db"), b"stale").unwrap();
+
+        let other_dir = root.join("other-folder");
+        fs::create_dir(&other_dir).unwrap();
+
+        let matching_file = root.join("wren-import-not-a-dir");
+        fs::write(&matching_file, b"keep").unwrap();
+
+        sweep_stale_temp_dirs_in(&root);
+
+        assert!(!stale.exists());
+        assert!(other_dir.is_dir());
+        assert!(matching_file.is_file());
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

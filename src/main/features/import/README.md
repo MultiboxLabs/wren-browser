@@ -6,7 +6,7 @@ Importing spaces, bookmarks, history, cookies and extensions from other browsers
 
 - Supported browser definitions (`sources.rs`, `browsers/`) and engine readers (`engines/{chromium,gecko,safari}/`).
 - Discovering installed sources and listing available profile surveys (`listing.rs`).
-- Running one migration at a time and landing data into Wren profiles (`run.rs`, `land/`).
+- Running one migration at a time and landing data into Wren profiles (`run/`, `land/`).
 
 ## Does not own
 
@@ -15,7 +15,7 @@ Importing spaces, bookmarks, history, cookies and extensions from other browsers
 
 ## Invariants
 
-- **Read off the main thread, land on the main thread.** Source reading runs on a worker thread so UI stays responsive; landing posts batches back to the main thread (`run.rs`) because Wren Runtime and `Db` are main-thread only (enforced by `MainHandle` and `!Send` types).
+- **Read off the main thread, land on the main thread.** Source reading runs on a worker thread so UI stays responsive; landing posts batches back to the main thread (`run/`) because Wren Runtime and `Db` are main-thread only (enforced by `MainHandle` and `!Send` types).
 
 ## Rules
 

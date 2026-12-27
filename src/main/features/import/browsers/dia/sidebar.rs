@@ -148,32 +148,40 @@ impl<'a> Tree<'a> {
         self.roots
             .iter()
             .filter(|node| node.kind == kind && space.is_none_or(|space| node.space == space))
-            .flat_map(|node| self.children_pins(node.id))
+            .flat_map(|node| self.children_pins(node.id, &mut HashSet::new()))
             .collect()
     }
 
     // The pins under node `id`, in order.
-    fn children_pins(&self, id: i64) -> Vec<Pin> {
+    fn children_pins(&self, id: i64, visited: &mut HashSet<i64>) -> Vec<Pin> {
+        if !visited.insert(id) {
+            return Vec::new();
+        }
         self.children
             .get(&id)
             .into_iter()
             .flatten()
-            .flat_map(|child| self.pins(child))
+            .flat_map(|child| self.pins(child, visited))
             .collect()
     }
 
     // A node as pins: a tab of one page or a folder is one; a tab of two
     // pages is a split, and one of more is its pages.
-    fn pins(&self, node: &Node) -> Vec<Pin> {
+    fn pins(&self, node: &Node, visited: &mut HashSet<i64>) -> Vec<Pin> {
         match node.kind.as_str() {
-            "group" => vec![Pin::Folder {
-                name: name_or(
-                    self.folders.get(&node.entity).and_then(Option::as_deref),
-                    UNNAMED_FOLDER,
-                ),
-                pins: self.children_pins(node.id),
-                open: self.open_folders.contains(&node.entity),
-            }],
+            "group" => {
+                if visited.contains(&node.id) {
+                    return Vec::new();
+                }
+                vec![Pin::Folder {
+                    name: name_or(
+                        self.folders.get(&node.entity).and_then(Option::as_deref),
+                        UNNAMED_FOLDER,
+                    ),
+                    pins: self.children_pins(node.id, visited),
+                    open: self.open_folders.contains(&node.entity),
+                }]
+            }
             "tab" => {
                 let pages: Vec<PinPage> = self
                     .children
@@ -183,15 +191,12 @@ impl<'a> Tree<'a> {
                     .filter(|child| child.kind == "content_pane")
                     .filter_map(|pane| self.pages.get(&pane.entity).cloned())
                     .collect();
-                match <[PinPage; 2]>::try_from(pages) {
-                    Ok([first, second]) => vec![Pin::Split {
-                        ratio: split_ratio(&self.widths(&node.entity)),
-                        first,
-                        second,
-                        stacked: false,
-                    }],
-                    Err(pages) => pages.into_iter().map(Pin::Tab).collect(),
-                }
+                let ratio = if pages.len() == 2 {
+                    split_ratio(&self.widths(&node.entity))
+                } else {
+                    0.5
+                };
+                Pin::from_split_pages(pages, false, ratio)
             }
             _ => Vec::new(),
         }
@@ -316,5 +321,23 @@ mod tests {
         assert_eq!(named.name.as_deref(), Some("Mine"));
         assert_eq!((name.as_str(), pins.len()), ("Docs", 1));
         assert_eq!(*ratio, 0.5);
+    }
+
+    #[test]
+    fn stops_on_cyclic_groups() {
+        let rows = [
+            "INSERT INTO spaces VALUES ('s1', 'Loop', '2026-01-01', 'neutral', NULL);
+             INSERT INTO nodes VALUES (2, 'pinned_container', 'c', NULL, 0, NULL, 's1');
+             INSERT INTO nodes VALUES (4, 'group', 'g4', 2, 0, NULL, '');
+             INSERT INTO nodes VALUES (5, 'group', 'g5', 4, 0, NULL, '');
+             INSERT INTO nodes VALUES (4, 'group', 'g4', 5, 0, NULL, '');
+             INSERT INTO tab_groups VALUES ('g4', 'A');
+             INSERT INTO tab_groups VALUES ('g5', 'B');"
+                .to_owned(),
+            tab(11, 4, 1, &[("https://a.example/", None)]),
+        ];
+        let db = sidebar(&rows.concat());
+        let spaces = read(&db, &HashSet::new()).unwrap();
+        assert_eq!(spaces.count().pins, 1);
     }
 }

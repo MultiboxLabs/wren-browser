@@ -16,8 +16,12 @@ pub fn read(profile: &Path) -> Result<Vec<StoreExtension>, ReadError> {
     let mut pinned: Vec<String> = Vec::new();
     // On macOS they are in Secure Preferences; elsewhere, in Preferences.
     for file in ["Preferences", "Secure Preferences"] {
-        let Ok(text) = fs::read_to_string(profile.join(file)) else {
-            continue;
+        let text = match fs::read_to_string(profile.join(file)) {
+            Ok(text) => text,
+            Err(error) => match ReadError::from(error) {
+                ReadError::Missing => continue,
+                other => return Err(other),
+            },
         };
         let prefs: Value = serde_json::from_str(&text)?;
         if let Some(found) = prefs["extensions"]["pinned_extensions"].as_array() {

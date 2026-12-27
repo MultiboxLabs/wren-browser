@@ -4,7 +4,7 @@
 // bar's; the rest are Other Bookmarks', with the menu's and the phone's
 // each in a folder.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use rusqlite::Connection;
@@ -87,7 +87,7 @@ fn tree(db: &Connection) -> Result<Bookmarks, ReadError> {
     let root = |guid: &str| {
         guids
             .get(guid)
-            .map(|&id| pins(id, &children))
+            .map(|&id| pins(id, &children, &mut HashSet::new()))
             .unwrap_or_default()
     };
     let mut other = vec![Pin::closed_folder(
@@ -115,15 +115,46 @@ struct Node {
 }
 
 // What is in the folder `id`, in order.
-fn pins(id: i64, children: &HashMap<i64, Vec<Node>>) -> Vec<Pin> {
+fn pins(id: i64, children: &HashMap<i64, Vec<Node>>, visited: &mut HashSet<i64>) -> Vec<Pin> {
+    if !visited.insert(id) {
+        return Vec::new();
+    }
     children
         .get(&id)
         .into_iter()
         .flatten()
         .filter_map(|node| match (node.kind, &node.url) {
             (1, Some(url)) if is_page(url) => Some(Pin::Tab(PinPage::bookmark(&node.title, url))),
-            (2, _) => Some(Pin::closed_folder(&node.title, pins(node.id, children))),
+            (2, _) if !visited.contains(&node.id) => Some(Pin::closed_folder(
+                &node.title,
+                pins(node.id, children, visited),
+            )),
             _ => None,
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stops_on_cyclic_bookmark_folders() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE moz_places (id INTEGER, url TEXT);
+             CREATE TABLE moz_bookmarks (id INTEGER, type INTEGER, fk INTEGER, parent INTEGER,
+                                         position INTEGER, title TEXT, guid TEXT);
+             INSERT INTO moz_places VALUES (1, 'https://a.example/');
+             INSERT INTO moz_bookmarks VALUES (10, 2, NULL, 1, 0, 'Toolbar', 'toolbar_____');
+             INSERT INTO moz_bookmarks VALUES (20, 2, NULL, 10, 0, 'A', 'folder-a');
+             INSERT INTO moz_bookmarks VALUES (21, 2, NULL, 20, 0, 'B', 'folder-b');
+             INSERT INTO moz_bookmarks VALUES (20, 2, NULL, 21, 0, 'A-loop', 'folder-a-loop');
+             INSERT INTO moz_bookmarks VALUES (30, 1, 1, 20, 1, 'Page', 'bm-1');",
+        )
+        .unwrap();
+
+        let bookmarks = tree(&db).unwrap();
+        assert_eq!(bookmarks.count(), 1);
+    }
 }

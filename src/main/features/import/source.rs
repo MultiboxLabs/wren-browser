@@ -3,7 +3,7 @@
 // what every browser on it keeps; a source is a browser, whose every method
 // is its engine's unless it keeps more (browsers/: spaces), as a class
 // builds on the one it extends. Nothing here calls Wren: a source is read on
-// a thread of its own (run.rs), and what it read is landed on the main
+// a thread of its own (run/), and what it read is landed on the main
 // thread (land/).
 
 use std::io;
@@ -172,6 +172,10 @@ impl Survey {
                 self.in_use = true;
                 T::default()
             }
+            Err(ReadError::Unreadable(why)) => {
+                eprintln!("Wren could not survey import data: {why}");
+                T::default()
+            }
             Err(_) => T::default(),
         }
     }
@@ -247,8 +251,14 @@ pub trait Source: Sync {
     /// What a survey says of its spaces: how many, read in full; none if
     /// they could not be read.
     fn survey_spaces(&self, profile: &SourceProfile) -> Option<SpaceSurvey> {
-        let spaces = self.spaces(profile).ok()?;
-        Some(SpaceSurvey::Counted(spaces.count()))
+        match self.spaces(profile) {
+            Ok(spaces) => Some(SpaceSurvey::Counted(spaces.count())),
+            Err(ReadError::Unreadable(why)) => {
+                eprintln!("Wren could not survey {} spaces: {why}", self.about().name);
+                None
+            }
+            Err(_) => None,
+        }
     }
     fn bookmarks(&self, profile: &SourceProfile) -> Result<Bookmarks, ReadError> {
         self.engine().bookmarks(profile)

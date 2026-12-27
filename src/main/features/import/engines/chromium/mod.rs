@@ -133,7 +133,7 @@ impl Engine for Chromium {
         let cookies =
             snapshot::glance(&cookies::path(&profile.folder)).and_then(|db| cookies::count(&db));
         survey.count_cookies(cookies);
-        survey.extensions = extensions::read(&profile.folder).unwrap_or_default();
+        survey.extensions = survey.count(extensions::read(&profile.folder));
         survey
     }
 
