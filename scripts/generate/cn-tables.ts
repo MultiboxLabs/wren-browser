@@ -7,6 +7,7 @@
 // so a class built at runtime merges as a written one does.
 import { build } from "cn/build";
 import { fileURLToPath } from "url";
+import type { Generator } from "./index";
 
 /** The settings both this and Vite's plugin build with. */
 export const cnTables = {
@@ -17,7 +18,11 @@ export const cnTables = {
   full: true
 };
 
-if (import.meta.main) {
-  const { warnings } = await build(cnTables);
-  for (const warning of warnings) console.warn(warning);
-}
+export const cn: Generator = {
+  name: "cn",
+  async modules() {
+    const { outPath, source, warnings } = await build(cnTables);
+    for (const warning of warnings) console.warn(warning);
+    return [{ path: outPath, text: source }];
+  }
+};

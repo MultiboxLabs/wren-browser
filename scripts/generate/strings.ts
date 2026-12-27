@@ -9,22 +9,23 @@
 // and a key a string, or a plural: an object of `one` and `other`, each with
 // `{count}`. A placeholder is `{name}`. Each string is read as
 // `strings.file.group.key` in the renderer and `strings::file::group::KEY`
-// in the main process, and the check fails on a key neither side reads.
-// `--allow-unread` only warns of those, for `bun run test:cargo`.
-import { readdirSync, readFileSync, writeFileSync } from "fs";
+// in the main process, and scripts/check/strings.ts fails on a key neither
+// side reads.
+import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
+import type { Generator } from "./index";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
-/** The catalog, which Vite watches. */
-export const catalogDir = join(root, "src", "strings", "en");
-const tsOut = join(root, "src", "renderer", "strings.ts");
-const rustOut = join(root, "src", "main", "app", "strings.rs");
+const catalogDir = join(root, "src", "strings", "en");
+/** The modules it writes, for the pages and for the main process. */
+export const tsOut = join(root, "src", "renderer", "strings.ts");
+export const rustOut = join(root, "src", "main", "app", "strings.rs");
 
 type Plural = { one: string; other: string };
 type Node = string | Plural | { [key: string]: Node };
 /** A string of the catalog, and its placeholders in the order it names them. */
-type Leaf = { path: string[]; text: string | Plural; names: string[] };
+export type Leaf = { path: string[]; text: string | Plural; names: string[] };
 
 const camelCase = /^[a-z][a-zA-Z0-9]*$/;
 const placeholder = /\{([^{}]*)\}/g;
@@ -205,7 +206,7 @@ function rustString(text: string): string {
 }
 
 /** A leaf's path as the main process reads it, from `strings::`. */
-function rustPath(leaf: Leaf): string {
+export function rustPath(leaf: Leaf): string {
   const key = leaf.path.at(-1)!;
   const constant = typeof leaf.text === "string" && leaf.names.length === 0;
   return [...leaf.path.slice(0, -1).map(snake), constant ? snake(key).toUpperCase() : snake(key)].join("::");
@@ -218,65 +219,21 @@ function indent(text: string, by: string): string {
     .join("\n");
 }
 
-/** The paths the sources read after `strings`, as each side writes them. */
-function readPaths(): { ts: Set<string>; rust: Set<string> } {
-  const ts = new Set<string>();
-  const rust = new Set<string>();
-  const skip = new Set([tsOut, rustOut]);
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (/\.(tsx?|rs)$/.test(entry.name) && !skip.has(path)) {
-        const source = readFileSync(path, "utf8");
-        for (const [, rest] of source.matchAll(/\bstrings((?:\.[A-Za-z_]\w*)+)/g)) ts.add(rest!.slice(1));
-        for (const [, rest] of source.matchAll(/\bstrings((?:::[A-Za-z_]\w*)+)/g)) rust.add(rest!.slice(2));
-      }
-    }
-  };
-  walk(join(root, "src"));
-  return { ts, rust };
-}
-
-/** Writes `path` only when it changes, so Vite and cargo rebuild only then. */
-function writeChanged(path: string, text: string) {
-  let old: string | undefined;
-  try {
-    old = readFileSync(path, "utf8");
-  } catch {}
-  if (old !== text) writeFileSync(path, text);
-}
-
-/**
- * Checks the catalog and writes both modules. Throws on a catalog either
- * side can't be generated from. A key nothing reads is a problem only when
- * `unread` is "fail", as it is for `bun run check`; while a change is being
- * made, a key is often added before it is read.
- */
-export function generateStrings({ unread }: { unread: "fail" | "warn" }) {
+/** Every string of the catalog. Throws on a catalog either side can't be generated from. */
+export function catalog(): Leaf[] {
   const { leaves: all, problems } = readCatalog();
   if (problems.length) throw new Error(`The strings' catalog has problems:\n${problems.join("\n")}`);
-  writeChanged(tsOut, typescript(all));
-  writeChanged(rustOut, rust(all));
-
-  const read = readPaths();
-  const unused = all
-    .filter((leaf) => !read.ts.has(leaf.path.join(".")) && !read.rust.has(rustPath(leaf)))
-    .map((leaf) => leaf.path);
-  if (unused.length) {
-    const message = `Nothing reads these strings. Read each as \`strings.file.group.key\`, or take it out of the catalog:\n${unused
-      .map((path) => path.join("."))
-      .join("\n")}`;
-    if (unread === "fail") throw new Error(message);
-    console.warn(message);
-  }
+  return all;
 }
 
-if (import.meta.main) {
-  try {
-    generateStrings({ unread: process.argv.includes("--allow-unread") ? "warn" : "fail" });
-  } catch (error) {
-    console.error((error as Error).message);
-    process.exit(1);
+export const strings: Generator = {
+  name: "strings",
+  watch: catalogDir,
+  modules() {
+    const all = catalog();
+    return [
+      { path: tsOut, text: typescript(all) },
+      { path: rustOut, text: rust(all) }
+    ];
   }
-}
+};

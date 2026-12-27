@@ -55,6 +55,7 @@ Stop and ask when no README gives a piece a home, when a rule would have to chan
 ```sh
 bun run check      # every static check; warnings fail
 bun run format     # Prettier and rustfmt
+bun run codegen    # the generated modules; codegen:<name> for one
 bun run test:ts    # TypeScript unit tests
 bun run test:cargo # Rust unit tests
 bun run test:e2e   # scenarios in a real app; ask first (--scenario, --list)

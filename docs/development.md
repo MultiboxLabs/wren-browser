@@ -1,6 +1,6 @@
 # Developing Wren
 
-This page is for working on Wren Browser. It covers how Wren is built, running it from source, the checks, the build channels, the app's own `wren://` pages, the UI's text, the data the app bundles, the sidebar's performance budget, the end-to-end test suite, and the website's screenshots. [AGENTS.md](../AGENTS.md) has the project's conventions.
+This page is for working on Wren Browser. It covers how Wren is built, running it from source, the checks, the build channels, the app's own `wren://` pages, the UI's text, the generated code, the data the app bundles, the sidebar's performance budget, the end-to-end test suite, and the website's screenshots. [AGENTS.md](../AGENTS.md) has the project's conventions.
 
 ## How Wren is built
 
@@ -66,7 +66,7 @@ Run them before every commit:
 bun run check
 ```
 
-It builds `cn`'s class-merging tables (`scripts/generate/cn-tables.ts`), then checks that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check/chrome-pages.ts`), that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check/compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check/boundaries.ts`). Then it runs `cargo clippy --all-targets -- -D warnings`, which fails on any warning, and TypeScript's type checker. Clippy compiles only the platform it runs on, so code for one platform is checked only there. `bun run format` formats the repository with Prettier and rustfmt.
+It writes the generated modules (`bun run codegen`), then checks that something reads each of the UI's strings (`scripts/check/strings.ts`), that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check/chrome-pages.ts`), that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check/compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check/boundaries.ts`). Then it runs `cargo clippy --all-targets -- -D warnings`, which fails on any warning, and TypeScript's type checker. Clippy compiles only the platform it runs on, so code for one platform is checked only there. `bun run format` formats the repository with Prettier and rustfmt.
 
 `bun run check` compiles the Rust unit tests and type checks the TypeScript unit tests, but doesn't run them. To run the TypeScript unit tests (which need no Wren Runtime):
 
@@ -142,7 +142,7 @@ Every string Wren shows a person is in `src/strings/en/`, one JSON file a featur
 
 A placeholder is `{name}`. A plural is an object of `one` and `other`, and English picks `one` when the count is 1. Keys and placeholders are camelCase.
 
-`scripts/generate/strings.ts` generates a module for each side from the catalog. Neither is kept in git. Vite writes them on every build and dev start, and again when the catalog changes, and `bun run check` and `bun run test:cargo` write them first. A fresh checkout's bare `cargo check` fails until one of these has run.
+`bun run codegen:strings` generates a module for each side from the catalog. Neither is kept in git. Vite writes them on every build and dev start, and again when the catalog changes, and `bun run check` and `bun run test:cargo` write them first. A fresh checkout's bare `cargo check` fails until one of these has run.
 
 | Side             | Module                    | A string                                              | With placeholders                                       |
 | ---------------- | ------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
@@ -152,6 +152,15 @@ A placeholder is `{name}`. A plural is an object of `one` and `other`, and Engli
 In the renderer, a placeholder may take a React node, and the function then returns a node. In the main process, the arguments come in the order the English text names its placeholders, and a plural's count is a `usize`.
 
 `bun run check` fails on a catalog it can't read, a plural without both forms or with different placeholders in each, and a key nothing under `src/` reads. It looks for each key by its whole path from `strings`, so write the whole path, and never destructure `strings` or `use` a module inside it.
+
+## Generated code
+
+`bun run codegen` writes every module Wren is built from that is generated, and `bun run codegen:<name>` writes one generator's:
+
+- `codegen:strings` writes the modules that read the UI's text, from `src/strings/en/`.
+- `codegen:cn` writes `cn`'s class-merging tables, from `src/renderer/utils/cn.config.ts` and `src/renderer/index.css`.
+
+Neither is kept in git. The commands that need them run them first, so you rarely have to. `scripts/generate/index.ts` lists the generators.
 
 ## Bundled data
 

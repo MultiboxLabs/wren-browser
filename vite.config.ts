@@ -2,11 +2,10 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { cn } from "cn/vite";
 import { existsSync, readdirSync } from "fs";
-import { resolve } from "path";
 import { fileURLToPath } from "url";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig } from "vite";
 import { cnTables } from "./scripts/generate/cn-tables.ts";
-import { catalogDir, generateStrings } from "./scripts/generate/strings.ts";
+import { codegen } from "./scripts/generate/vite.ts";
 
 // The renderer: an entry for each page, src/renderer/pages/<page>/index.html,
 // which the app serves as wren://<page>/. Each entry's HTML preloads all of
@@ -17,28 +16,6 @@ import { catalogDir, generateStrings } from "./scripts/generate/strings.ts";
 // and build.rs checks the app has a `Page` for each (src/main/pages/mod.rs).
 const pagesDir = fileURLToPath(new URL("src/renderer/pages", import.meta.url));
 const pages = readdirSync(pagesDir).filter((page) => existsSync(`${pagesDir}/${page}/index.html`));
-
-// Generates the modules that read the UI's text (scripts/generate/strings.ts)
-// as the build or the dev server starts, and again as the catalog changes.
-function strings(): Plugin {
-  return {
-    name: "wren-strings",
-    buildStart() {
-      generateStrings({ unread: "warn" });
-    },
-    configureServer(server) {
-      server.watcher.add(catalogDir);
-      server.watcher.on("all", (_, file) => {
-        if (!resolve(file).startsWith(catalogDir)) return;
-        try {
-          generateStrings({ unread: "warn" });
-        } catch (error) {
-          server.config.logger.error((error as Error).message);
-        }
-      });
-    }
-  };
-}
 
 // A performance run that counts what React renders (scripts/perf.ts
 // --renders) builds the pages with the count (src/renderer/perf/renders.ts).
@@ -57,8 +34,10 @@ export default defineConfig(({ command }) => ({
   root: "src/renderer",
   base: "/",
   // React Compiler memoizes the components and hooks it can prove pure.
-  // `cn` compiles its class-merging tables (scripts/generate/cn-tables.ts).
-  plugins: [strings(), react({ compiler: true }), tailwindcss(), cn(cnTables)],
+  // `codegen` writes the modules that read the UI's text
+  // (scripts/generate/vite.ts), and `cn` compiles its class-merging tables
+  // (scripts/generate/cn-tables.ts).
+  plugins: [codegen(), react({ compiler: true }), tailwindcss(), cn(cnTables)],
   define: {
     __PAGES__: JSON.stringify(pages),
     __RENDERS__: JSON.stringify(renders),
