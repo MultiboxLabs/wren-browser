@@ -13,6 +13,7 @@ import {
   manifestIcon,
   preparePlatformDeps
 } from "../bundle/wren-bundle";
+import { generate } from "../generate";
 import { manifestOf } from "../shared/channel";
 import { app, bundleSentinel, isMac } from "../shared/platform";
 
@@ -85,6 +86,7 @@ async function bundleDebugApp() {
   await $`wren install --manifest ${manifest}`;
   await preparePlatformDeps();
   await notices();
+  await generate(["ipc"]);
   await $`WREN_CHANNEL=dev cargo build ${cargoBuildTarget}`;
   // Nothing in the bundle changes with the pages, which are fetched from the
   // server: only with the executable, the manifest, the icon, the resources

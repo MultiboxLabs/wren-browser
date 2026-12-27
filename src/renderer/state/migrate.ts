@@ -14,9 +14,11 @@ import {
   type MigrateSource,
   type StoreExtension,
   type Survey,
-  type Thing,
-  THINGS
+  type Thing
 } from "@/ipc";
+
+/** What may be brought over, in the order it is. */
+const THINGS: Thing[] = ["spaces", "bookmarks", "history", "cookies", "extensions"];
 
 /** What the page shows. */
 export type Phase = "loading" | "incognito" | "none" | "choose" | "flying" | "landed";

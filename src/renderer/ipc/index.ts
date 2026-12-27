@@ -1,23 +1,22 @@
-// The renderer's side of the calls the main process answers: one file for each
-// part of the app, gathered here so pages import from "ipc" alone.
+// The renderer's side of the calls the main process answers, gathered here so
+// pages import from "ipc" alone: client.ts, which is generated from
+// src/main/ipc/, and a file by hand for each part of the app not yet in it.
 
-export * from "./ad-block";
 export * from "./analytics";
 export * from "./anchors";
-export * from "./app";
 export * from "./browser";
 export * from "./canvas";
+export * from "./client";
 export * from "./default-browser";
 export * from "./downloads";
 export * from "./extensions";
-export * from "./find";
 export * from "./follow";
 export * from "./groups";
 export * from "./icons";
 export * from "./items";
+export * from "./link";
 export * from "./media";
 export * from "./menu";
-export * from "./migrate";
 export * from "./omnibox";
 export * from "./onboarding";
 export * from "./peeks";

@@ -5,6 +5,7 @@ import { join, relative } from "path";
 import { fileURLToPath } from "url";
 
 import {
+  declaresIpc,
   type Issue,
   ipcIssues,
   pairingIssues,
@@ -44,9 +45,11 @@ for (const [platform, names] of Object.entries(crates)) {
   if (!names.length) issues.push({ file: "Cargo.toml", message: `names no crates for ${platform} alone` });
 }
 
+const declared = new Set<string>();
 const rustSides = rustFiles.map((file) => {
   const source = read(file);
   issues.push(...rustIssues(file, source, crates));
+  if (declaresIpc(source)) declared.add(file);
   return rustIpc(file, source);
 });
 const rendererSides = rendererFiles.flatMap((file) => {
@@ -54,7 +57,7 @@ const rendererSides = rendererFiles.flatMap((file) => {
   issues.push(...rendererIssues(file, source));
   return file.startsWith("src/renderer/ipc/") ? [rendererIpc(file, source)] : [];
 });
-issues.push(...ipcIssues(rustSides, rendererSides), ...pairingIssues(rustFiles, rendererFiles));
+issues.push(...ipcIssues(rustSides, rendererSides), ...pairingIssues(rustFiles, rendererFiles, declared));
 
 if (issues.length) {
   console.error(`boundaries: found ${issues.length} violation(s):`);

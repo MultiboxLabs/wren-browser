@@ -1,17 +1,38 @@
 // The find bar the page draws (components/tab-view/find-bar.tsx), and its
 // calls. popovers/find_bar.rs says when it opens and what a find is on.
-// src/renderer/ipc/find.ts is the page's side.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
+use ts_rs::TS;
 use wren::{Browser, BrowserTab, Find, WebView};
 
+use super::contract::{contract, on, send};
 use super::{WindowRef, failed, with_browser};
 use crate::popovers::find_bar;
 use crate::windows::BrowserWindow;
 
+contract! {
+    /// The find open in the active tab, or null while none is. Chromium
+    /// decides when one opens, and when it ends.
+    call GetFind = "find.state" {} -> Option<FindBar>;
+    /// The find opened, ended, or changed: its string, or its matches.
+    event FindState = "find.state" (Option<FindBar>);
+    /// A find opened (⌘F, Find Next), or was asked for again while open.
+    /// Heard before `onState` has the bar.
+    event ShowFind = "find.show" (FindShown);
+    /// As typing in Chrome's bar: its matches are counted and highlighted, and
+    /// the first after the current one becomes current. "" clears them.
+    call SetFind = "find.set" { text: String } -> ();
+    /// To the next match or the previous one, wrapping at the ends.
+    call StepFind = "find.step" { backwards: bool } -> ();
+    /// Ends the find, the current match left selected, and gives the active
+    /// tab's page the keyboard back. `activate` clicks the match, a link, as
+    /// Control-Return does.
+    call EndFind = "find.end" { activate: bool } -> ();
+}
+
 /// The find open in the active tab, as the page's bar shows it.
-#[derive(Serialize)]
-struct FindBar {
+#[derive(Serialize, TS)]
+pub struct FindBar {
     /// The string it looks for.
     query: String,
     /// The matches of it in the page, and the current one, from 1; 0 for
@@ -23,8 +44,8 @@ struct FindBar {
 }
 
 /// A find opening, or asked for again while open.
-#[derive(Serialize)]
-struct Shown {
+#[derive(Serialize, TS)]
+pub struct FindShown {
     /// The tab it is on: the bar shows with that tab only, not with the
     /// other side of a split when that becomes the active one.
     tab: Option<i32>,
@@ -35,41 +56,20 @@ struct Shown {
     focus: bool,
 }
 
-/// How to step through the matches.
-#[derive(Deserialize)]
-struct Step {
-    backwards: bool,
-}
-
-/// How a find ends.
-#[derive(Deserialize)]
-struct End {
-    /// Control-Return: it clicks the current match, a link.
-    activate: bool,
-}
-
 pub fn handle(web_view: &WebView, window: &WindowRef) {
-    // The find open in the active tab, or null; "find.state" says when it
-    // changes.
-    let weak = window.clone();
-    let _ = web_view.handle("find.state", move |()| {
-        with_browser(&weak, |_, browser| Ok(bar(browser)))
+    on(web_view, window, |window, _: GetFind| {
+        with_browser(window, |_, browser| Ok(bar(browser)))
     });
 
-    // As typing in Chrome's bar: Chromium counts and highlights the
-    // string's matches, and goes to the first after the current one.
-    let weak = window.clone();
-    let _ = web_view.handle("find.set", move |text: String| {
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, |window, set: SetFind| {
+        with_browser(window, |_, browser| {
             let page = find_bar::page(browser)?;
-            browser.set_find_string(page, &text).map_err(failed)
+            browser.set_find_string(page, &set.text).map_err(failed)
         })
     });
 
-    // To the next match or the previous one, wrapping at the ends.
-    let weak = window.clone();
-    let _ = web_view.handle("find.step", move |step: Step| {
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, |window, step: StepFind| {
+        with_browser(window, |_, browser| {
             let page = find_bar::page(browser)?;
             let find = if step.backwards {
                 Find::Previous
@@ -80,12 +80,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
         })
     });
 
-    // Ends the find, the current match left selected, and gives the active
-    // tab's page the keyboard back.
-    let weak = window.clone();
-    let _ = web_view.handle("find.end", move |end: End| {
-        with_browser(&weak, |_, browser| {
-            find_bar::end(&*weak.state()?, browser, end.activate)
+    on(web_view, window, |window, end: EndFind| {
+        with_browser(window, |_, browser| {
+            find_bar::end(&*window.state()?, browser, end.activate)
         })
     });
 }
@@ -93,12 +90,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 /// Tells the page the find opened, ended, or changed: its string, or its
 /// matches.
 pub fn send_find(window: &BrowserWindow, browser: &Browser) {
-    let _ = window.page.web_view.send("find.state", &bar(browser));
+    send::<FindState>(&window.page.web_view, &bar(browser));
 }
 
 /// Tells the page no find is open: its space has no Browser.
 pub fn send_no_find(window: &BrowserWindow) {
-    let _ = window.page.web_view.send("find.state", &None::<FindBar>);
+    send::<FindState>(&window.page.web_view, &None);
 }
 
 /// Tells the page a find opened, or was asked for again: its field has the
@@ -109,7 +106,7 @@ pub fn send_show_find(
     tab: Option<BrowserTab>,
     focus: bool,
 ) {
-    let shown = Shown {
+    let shown = FindShown {
         tab: tab.map(BrowserTab::id),
         query: browser
             .find_info()
@@ -117,7 +114,7 @@ pub fn send_show_find(
             .unwrap_or_default(),
         focus,
     };
-    let _ = window.page.web_view.send("find.show", &shown);
+    send::<ShowFind>(&window.page.web_view, &shown);
     send_find(window, browser);
 }
 

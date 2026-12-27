@@ -1,7 +1,7 @@
 // The find bar, at the active page's top right, in the page's own box, so
 // under its address bar if it has one (address/page-bar.tsx): the string to
 // look for, how many matches it has and which is current, and the buttons
-// to step through them and to end the find. Chromium finds (ipc/find.ts)
+// to step through them and to end the find. Chromium finds (`find`, ipc/client.ts)
 // and decides when one opens, by ⌘F or Find Next, and when it ends; Return
 // steps, Shift-Return steps back, Control-Return or Command-Return (Ctrl-Enter
 // elsewhere) clicks the current match, and Escape ends it. It slides down out
@@ -64,7 +64,7 @@ function FindField({ find: { bar, request, claim } }: { find: FindState }) {
       else if (matches) find.step(event.shiftKey);
     } else if (event.key === "Escape") {
       event.preventDefault();
-      find.end();
+      find.end(false);
     }
   };
 
@@ -77,7 +77,7 @@ function FindField({ find: { bar, request, claim } }: { find: FindState }) {
       <motion.div
         inert={!present}
         // A find that opens without the keyboard is one coming back with
-        // its tab (ipc/find.ts). It was open all along, so it is there at once.
+        // its tab (`FindShown`). It was open all along, so it is there at once.
         initial={still || !request?.focus ? false : HIDDEN}
         animate={{ ...SHOWN, transition: SLIDE }}
         exit={still ? undefined : { ...HIDDEN, transition: SLIDE }}
@@ -127,7 +127,7 @@ function FindField({ find: { bar, request, claim } }: { find: FindState }) {
           <Button
             icon={X}
             label={strings.common.buttons.close}
-            onClick={() => find.end()}
+            onClick={() => find.end(false)}
             className="rounded-surface-control"
           />
         </div>

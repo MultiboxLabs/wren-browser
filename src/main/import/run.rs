@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::{Rc, Weak};
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use wren::{CookieResult, MainThread, Profile, WebStoreInstallResult};
 
 use super::data::{Bookmarks, Spaces};
@@ -25,7 +26,7 @@ use crate::app::main_thread::MainHandle;
 use crate::app::{State, strings};
 use crate::ipc;
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum Thing {
     Spaces,
@@ -36,7 +37,8 @@ pub enum Thing {
 }
 
 /// What the user chose to bring over.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, TS)]
+#[ts(rename = "MigratePlan")]
 pub struct Plan {
     pub source: String,
     pub profiles: Vec<PlanProfile>,
@@ -45,14 +47,17 @@ pub struct Plan {
     pub extensions: Vec<String>,
 }
 
-#[derive(Debug, Deserialize)]
+/// A source's profile the user chose, and where it lands.
+#[derive(Debug, Deserialize, TS)]
 pub struct PlanProfile {
     pub id: String,
     pub landing: Landing,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, PartialEq)]
+/// Where one thing of a run is.
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(rename = "MigrateStage")]
 pub enum Stage {
     Waiting,
     Flying,
@@ -60,21 +65,27 @@ pub enum Stage {
     Failed,
 }
 
-#[derive(Clone, Debug, Serialize)]
+/// How far one thing has come.
+#[derive(Clone, Debug, Serialize, TS)]
 pub struct ThingProgress {
     pub thing: Thing,
     pub state: Stage,
     pub done: usize,
     pub total: usize,
+    /// What the user should know: why it failed, or what was left out.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub note: Option<String>,
 }
 
-/// The run, as the page shows it.
-#[derive(Clone, Debug, Serialize)]
+/// The run, as the page shows it: one at a time, kept by the app, not the
+/// page.
+#[derive(Clone, Debug, Serialize, TS)]
+#[ts(rename = "MigrateRun")]
 pub struct RunState {
     pub source: String,
     pub things: Vec<ThingProgress>,
+    /// Every thing has landed or failed.
     pub finished: bool,
     /// It stopped before bringing anything: the source could not be read,
     /// or a profile could not be opened or made.

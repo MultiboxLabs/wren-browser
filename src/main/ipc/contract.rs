@@ -1,0 +1,312 @@
+// How a call or a message is declared, once, for both sides: `contract!`
+// makes the types a handler and a sender must fit, and `bun run codegen:ipc`
+// (scripts/generate/ipc.ts) writes the pages' side from the same
+// declarations, src/renderer/ipc/client.ts. A handler is registered and a
+// message sent only through the functions here, which take a declared one.
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use wren::WebView;
+
+use crate::app::State;
+use crate::extensions::bridge::{self, Here};
+use crate::pages::Page;
+
+/// A call a page makes: the value itself is what the page passed.
+pub trait Call: DeserializeOwned + 'static {
+    const NAME: &'static str;
+    type Answer: Serialize + 'static;
+}
+
+/// A message the app sends a page.
+pub trait Event {
+    const NAME: &'static str;
+    type Value: Serialize;
+}
+
+/// Declares a file's calls and messages:
+///
+/// ```ignore
+/// contract! {
+///     /// Mutes a tab, or unmutes it.
+///     call SetMuted = "browser.setMuted" { id: i32, muted: bool } -> ();
+///     /// The colour along the top of a tab's page changed.
+///     event TopColourChanged = "browser.topColour" (TopColour);
+/// }
+/// ```
+///
+/// A name is the client's object, then its method: the page calls
+/// `browser.setMuted(id, muted)` and hears `browser.onTopColour(listener)`.
+/// Its comment is the method's in the client too. A type that crosses
+/// derives `TS`, and no two that do share a name.
+macro_rules! contract {
+    ($(
+        $(#[doc = $doc:literal])*
+        $kind:ident $marker:ident = $name:literal $body:tt $(-> $answer:ty)?;
+    )*) => {
+        $( contract!(@declare $kind [$($doc),*] $marker $name $body [$($answer)?]); )*
+
+        /// What this file declares, for the client's generator.
+        #[cfg(test)]
+        pub const CONTRACT: &[$crate::ipc::contract::tests::Entry] = &[
+            $( contract!(@entry $kind [$($doc),*] $name $body [$($answer)?]) ),*
+        ];
+    };
+    (@declare call [$($doc:literal),*] $marker:ident $name:literal
+        { $($param:ident: $ty:ty),* $(,)? } [$answer:ty]) => {
+        $(#[doc = $doc])*
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        pub struct $marker { $(pub $param: $ty),* }
+
+        impl $crate::ipc::contract::Call for $marker {
+            const NAME: &'static str = $name;
+            type Answer = $answer;
+        }
+    };
+    (@declare event [$($doc:literal),*] $marker:ident $name:literal ($ty:ty) []) => {
+        $(#[doc = $doc])*
+        pub enum $marker {}
+
+        impl $crate::ipc::contract::Event for $marker {
+            const NAME: &'static str = $name;
+            type Value = $ty;
+        }
+    };
+    (@entry call [$($doc:literal),*] $name:literal
+        { $($param:ident: $ty:ty),* $(,)? } [$answer:ty]) => {
+        $crate::ipc::contract::tests::Entry {
+            kind: "call",
+            name: $name,
+            docs: &[$($doc),*],
+            params: |_types| vec![$((stringify!($param), _types.name::<$ty>())),*],
+            value: |types| types.name::<$answer>(),
+        }
+    };
+    (@entry event [$($doc:literal),*] $name:literal ($ty:ty) []) => {
+        $crate::ipc::contract::tests::Entry {
+            kind: "event",
+            name: $name,
+            docs: &[$($doc),*],
+            params: |_| Vec::new(),
+            value: |types| types.name::<$ty>(),
+        }
+    };
+}
+pub(super) use contract;
+
+/// Answers a call, then or later: its value, or why there is none. One
+/// dropped with no answer fails the call.
+pub struct Answer<C: Call>(Box<dyn FnOnce(Result<C::Answer, String>)>);
+
+impl<C: Call> Answer<C> {
+    pub fn give(self, result: Result<C::Answer, String>) {
+        (self.0)(result);
+    }
+}
+
+/// Answers a page's call at once. `page` is what the handler finds its page
+/// with (page.rs), which it is given each time.
+pub fn on<C: Call, P: Clone + 'static>(
+    web_view: &WebView,
+    page: &P,
+    handler: impl Fn(&P, C) -> Result<C::Answer, String> + 'static,
+) {
+    on_later(web_view, page, move |page, call: C, answer| {
+        answer.give(handler(page, call));
+    });
+}
+
+/// `on`, for a call whose answer may come later.
+pub fn on_later<C: Call, P: Clone + 'static>(
+    web_view: &WebView,
+    page: &P,
+    handler: impl Fn(&P, C, Answer<C>) + 'static,
+) {
+    let page = page.clone();
+    let _ = web_view.handle_call(C::NAME, move |call| {
+        let asked = call.value::<C>();
+        // A page that went before its answer is no error.
+        let answer = Answer(Box::new(move |result: Result<C::Answer, String>| {
+            let _ = match result {
+                Ok(value) => call.answer(&value),
+                Err(error) => call.fail(&error),
+            };
+        }));
+        match asked {
+            Ok(asked) => handler(&page, asked, answer),
+            Err(error) => answer.give(Err(not_taken(&error.to_string()))),
+        }
+    });
+}
+
+/// `on_later`, for `page` in a tab, whose calls come through Wren Components
+/// (extensions/bridge.rs). The handler is given where each comes from.
+pub fn on_later_in_tab<C: Call>(
+    state: &State,
+    page: &'static Page,
+    handler: impl Fn(Here, C, Answer<C>) + 'static,
+) {
+    bridge::handle_call(state, page, C::NAME, move |call| {
+        let (here, asked) = (call.here(), call.args::<C>());
+        let answer = Answer(Box::new(move |result| call.answer(result)));
+        match asked {
+            Ok(asked) => handler(here, asked, answer),
+            Err(error) => answer.give(Err(not_taken(&error))),
+        }
+    });
+}
+
+fn not_taken(error: &str) -> String {
+    format!("The call's value is not what the app takes: {error}")
+}
+
+/// Sends a page a message. A page that has gone, or has yet to load, misses
+/// it, which is no error.
+pub fn send<E: Event>(web_view: &WebView, value: &E::Value) {
+    let _ = web_view.send(E::NAME, value);
+}
+
+/// `send`, to every open `page` in a tab.
+pub fn send_in_tabs<E: Event>(state: &State, page: &Page, value: &E::Value) {
+    bridge::send(state, page, E::NAME, value);
+}
+
+#[cfg(test)]
+pub mod tests {
+    use std::any::TypeId;
+    use std::collections::{BTreeMap, BTreeSet, HashSet};
+
+    use serde_json::json;
+    use ts_rs::{Config, TS, TypeVisitor};
+
+    use crate::ipc::{ad_block, find, migrate};
+
+    /// Every file with a `contract!`, and what it declares.
+    const FILES: &[(&str, &[Entry])] = &[
+        ("ad_block", ad_block::CONTRACT),
+        ("find", find::CONTRACT),
+        ("migrate", migrate::CONTRACT),
+    ];
+
+    /// Where the generator asks for the contract, as JSON.
+    const OUT: &str = "WREN_IPC_CONTRACT";
+
+    /// A call or a message, as the client's generator needs it.
+    pub struct Entry {
+        pub kind: &'static str,
+        pub name: &'static str,
+        pub docs: &'static [&'static str],
+        /// What a call takes, each by name, with its TypeScript type.
+        pub params: fn(&mut Types) -> Vec<(&'static str, String)>,
+        /// The TypeScript type of a call's answer, or of a message.
+        pub value: fn(&mut Types) -> String,
+    }
+
+    /// The types that cross, each declared in TypeScript, by name.
+    pub struct Types {
+        config: Config,
+        declared: BTreeMap<String, String>,
+        seen: HashSet<TypeId>,
+    }
+
+    impl Types {
+        /// `T`'s name in TypeScript, once it and all it is made of are
+        /// declared.
+        pub fn name<T: TS + 'static + ?Sized>(&mut self) -> String {
+            self.visit::<T>();
+            T::name(&self.config)
+        }
+    }
+
+    impl TypeVisitor for Types {
+        fn visit<T: TS + 'static + ?Sized>(&mut self) {
+            if !self.seen.insert(TypeId::of::<T>()) {
+                return;
+            }
+            // A number or a list has no declaration of its own.
+            if T::output_path().is_some() {
+                let name = T::ident(&self.config);
+                let docs = T::docs().unwrap_or_default();
+                let text = format!("{docs}export {}", T::decl(&self.config));
+                let old = self.declared.insert(name.clone(), text);
+                assert!(old.is_none(), "two types that cross are named {name}");
+            }
+            T::visit_dependencies(self);
+            T::visit_generics(self);
+        }
+    }
+
+    // As serde's `rename_all = "camelCase"` names a call's fields.
+    fn camel_case(name: &str) -> String {
+        let mut words = name.split('_');
+        let first = words.next().unwrap_or_default().to_owned();
+        words.fold(first, |name, word| {
+            let (initial, rest) = word.split_at(1);
+            name + &initial.to_uppercase() + rest
+        })
+    }
+
+    #[test]
+    fn a_call_takes_the_names_the_client_passes() {
+        assert_eq!(camel_case("profile_id"), "profileId");
+        let asked = json!({ (camel_case("profile_id")): "Default", "enabled": true });
+        let set: ad_block::SetAdBlock = serde_json::from_value(asked).unwrap();
+        assert!(set.profile_id == "Default" && set.enabled);
+        // A call that takes nothing is passed an empty object.
+        assert!(serde_json::from_value::<find::GetFind>(json!({})).is_ok());
+    }
+
+    #[test]
+    fn every_file_with_a_contract_is_listed() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/src/main/ipc");
+        let with_one: BTreeSet<String> = std::fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.is_file())
+            .filter(|path| {
+                let source = std::fs::read_to_string(path).unwrap();
+                source.lines().any(|line| line == "contract! {")
+            })
+            .map(|path| path.file_stem().unwrap().to_str().unwrap().to_owned())
+            .collect();
+        let listed: BTreeSet<String> = FILES.iter().map(|(file, _)| (*file).to_owned()).collect();
+        assert_eq!(with_one, listed);
+    }
+
+    /// Checks the whole contract, and writes it for scripts/generate/ipc.ts,
+    /// which runs this test by name and says where.
+    #[test]
+    fn the_contract_is_whole() {
+        let mut types = Types {
+            // A 64-bit number crosses as JSON's, so the page has a number.
+            config: Config::new().with_large_int("number"),
+            declared: BTreeMap::new(),
+            seen: HashSet::new(),
+        };
+        let mut names = HashSet::new();
+        let mut entries = Vec::new();
+        for entry in FILES.iter().flat_map(|(_, entries)| *entries) {
+            let Entry { kind, name, .. } = entry;
+            assert!(names.insert((kind, name)), "two {kind}s are named {name}");
+            assert_eq!(name.split('.').count(), 2, "{name} is no object and method");
+            let params: Vec<_> = (entry.params)(&mut types)
+                .into_iter()
+                .map(|(name, ty)| json!({ "name": camel_case(name), "type": ty }))
+                .collect();
+            let docs: Vec<&str> = entry.docs.iter().map(|line| line.trim()).collect();
+            entries.push(json!({
+                "kind": kind,
+                "name": name,
+                "docs": docs.join("\n"),
+                "params": params,
+                "value": (entry.value)(&mut types),
+            }));
+        }
+        if let Some(path) = std::env::var_os(OUT) {
+            let types: Vec<&String> = types.declared.values().collect();
+            let contract = json!({ "types": types, "entries": entries });
+            std::fs::write(path, contract.to_string()).unwrap();
+        }
+    }
+}

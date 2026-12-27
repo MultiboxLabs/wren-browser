@@ -6,7 +6,7 @@ use wren::{BrowserTab, ChromiumCommand, MainThread, RequestedBounds, ShortcutMod
 
 use super::browser::tab;
 use super::items::{MenuOf, choose, menu_of};
-use super::window::PageRef;
+use super::page::PageRef;
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
 use crate::peeks;

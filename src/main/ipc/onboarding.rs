@@ -8,7 +8,8 @@ use wren::MainThread;
 
 use super::default_browser;
 use super::migrate::handle_migrate_in;
-use super::window::{PageRef, handle_page_window};
+use super::page::PageRef;
+use super::window::handle_page_window;
 use crate::app::State;
 use crate::onboarding;
 use crate::onboarding::Choices;

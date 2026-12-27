@@ -1,8 +1,9 @@
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use wren::{MainThread, WebView, WindowState};
 
+use super::page::{PageRef, PageWindowRef};
 use super::{WindowRef, failed, with_window};
 use crate::app::State;
 use crate::db::SpaceId;
@@ -202,91 +203,13 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     });
 }
 
-/// How a page's handlers find its window again, which they cannot own: a
-/// browser window's, the onboarding's or the Settings window's.
-pub trait PageRef: Clone + 'static {
-    /// The app, or why it is gone.
-    fn app(&self) -> Result<Rc<State>, String>;
-
-    /// Runs `run` with the page's window, or fails once it is gone.
-    fn with_page<A>(&self, run: impl FnOnce(&PageWindow) -> Result<A, String>)
-    -> Result<A, String>;
-
-    /// Shows the window, once its page has drawn what it shows.
-    fn show(&self) -> Result<(), String> {
-        self.with_page(|page| {
-            page.show();
-            Ok(())
-        })
-    }
-
-    /// Closes the window, as its close button does.
-    fn close(&self, _mt: MainThread) -> Result<(), String> {
-        self.with_page(|page| {
-            page.request_close();
-            Ok(())
-        })
-    }
-}
-
-impl PageRef for WindowRef {
-    fn app(&self) -> Result<Rc<State>, String> {
-        Ok(self.state()?)
-    }
-
-    fn with_page<A>(
-        &self,
-        run: impl FnOnce(&PageWindow) -> Result<A, String>,
-    ) -> Result<A, String> {
-        with_window(self, |window| run(&window.page))
-    }
-
-    // A browser window minimises, if it was asked to, once shown.
-    fn show(&self) -> Result<(), String> {
-        with_window(self, |window| {
-            window.show();
-            Ok(())
-        })
-    }
-
-    fn close(&self, mt: MainThread) -> Result<(), String> {
-        windows::close(&self.state()?, mt, self.id);
-        Ok(())
-    }
-}
-
-// Onboarding and Settings each own a page window directly. A handler
-// belongs to the window that registered it, even if another opens later.
-#[derive(Clone)]
-pub(super) struct PageWindowRef {
-    state: Weak<State>,
-    window: Weak<PageWindow>,
-}
-
-impl PageRef for PageWindowRef {
-    fn app(&self) -> Result<Rc<State>, String> {
-        self.state.upgrade().ok_or("The app is closing.".into())
-    }
-
-    fn with_page<A>(
-        &self,
-        run: impl FnOnce(&PageWindow) -> Result<A, String>,
-    ) -> Result<A, String> {
-        let window = self.window.upgrade().ok_or("The window is closing.")?;
-        run(&window)
-    }
-}
-
 /// Registers a page window's calls and tells its page when it becomes active.
 pub(super) fn handle_page_window(
     window: &Rc<PageWindow>,
     state: &Rc<State>,
     mt: MainThread,
 ) -> PageWindowRef {
-    let page = PageWindowRef {
-        state: Rc::downgrade(state),
-        window: Rc::downgrade(window),
-    };
+    let page = PageWindowRef::new(state, window);
     handle_page(&window.web_view, &page, mt);
     let weak = page.window.clone();
     window.watch_active(mt, move |active| {

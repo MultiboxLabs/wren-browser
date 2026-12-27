@@ -2,17 +2,14 @@
 // messages the app sends it. A tab has no `wren`, as the app's web views
 // have: Wren Components relays the page to the app instead
 // (extensions/wren-components/bridge/, src/main/extensions/bridge.rs), and
-// `tabPage` reads as `wren.invoke` and `wren.on` do.
+// its `Link` reads as `wren.invoke` and `wren.on` do.
 //
 // The page posts { wren: "connect" } to itself, and Wren Components' script
 // in it answers with a port, once, on the first call. Calls made before then
 // wait for it.
 
-/** What answers a tab page's calls: the app, through Wren Components. */
-type TabPageLink = {
-  invoke<Answer>(call: string, args?: unknown): Promise<Answer>;
-  on<Value>(event: string, listener: (value: Value) => void): () => void;
-};
+import { migrateCalls } from "./client";
+import type { Link } from "./link";
 
 /**
  * How long the page waits for Wren Components to answer its first call
@@ -25,7 +22,7 @@ type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => vo
 
 type Message = { id: number; value?: unknown; error?: string } | { event: string; value: unknown };
 
-function relayed(): TabPageLink {
+function relayed(): Link {
   const pending = new Map<number, Pending>();
   const listeners = new Map<string, Set<(value: unknown) => void>>();
   let nextId = 1;
@@ -82,5 +79,5 @@ function relayed(): TabPageLink {
   };
 }
 
-/** The page's link to the app. */
-export const tabPage = relayed();
+/** wren://migrate's calls, through Wren Components. */
+export const migrate = migrateCalls(relayed());

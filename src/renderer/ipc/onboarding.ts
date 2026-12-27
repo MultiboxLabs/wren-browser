@@ -2,8 +2,8 @@
 // side. Its window's calls are `appWindow`'s (window.ts), as any window's,
 // and bringing things over, wren://migrate's (`onboardingMigrate`).
 
-import { hasApp } from "./app";
-import { migrateCalls } from "./migrate";
+import { migrateCalls } from "./client";
+import { hasApp } from "./link";
 import type { SpaceTheme } from "./spaces";
 
 /** A first space's icon and theme; null for what is not chosen. */

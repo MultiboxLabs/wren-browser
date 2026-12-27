@@ -5,11 +5,12 @@
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use wren::{MainThread, Profile};
 
 use crate::app::{State, strings};
 
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Landing {
     This,

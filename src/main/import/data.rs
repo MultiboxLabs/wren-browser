@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use serde::Serialize;
+use ts_rs::TS;
 
 use crate::app::strings;
 
@@ -98,7 +99,7 @@ pub struct Spaces {
 }
 
 /// How many spaces a source keeps, and their pins.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, TS)]
 pub struct SpaceCount {
     pub spaces: usize,
     /// Pins, the favourites and those in folders too.

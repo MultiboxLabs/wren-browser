@@ -6,7 +6,7 @@ use serde::Serialize;
 use wren::{MainThread, WebView};
 
 use super::WindowRef;
-use super::window::PageRef;
+use super::page::PageRef;
 use crate::app::State;
 use crate::settings;
 use crate::updates::Shown;

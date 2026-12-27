@@ -232,7 +232,7 @@ export const omniboxFindScenario: E2EScenario = ({ url, primarySpace }) => {
               () => 'Zero-match query did not report "0/0".'
             );
 
-            await find.end();
+            await find.end(false);
             await until(
               async () => (await find.state()) === null && findInput() === null,
               () => "Ending find did not close the find bar."

@@ -335,10 +335,13 @@ export function ipcIssues(rust: IpcNames[], renderer: IpcNames[]): Issue[] {
 
 // Beside the files that carry a page's calls, `ipc/` has these of its own
 // (src/main/ipc/README.md).
-const IPC_OWN_FILES = new Set(["mod", "told"]);
+const IPC_OWN_FILES = new Set(["contract", "mod", "page", "told"]);
 
-/** The files of `src/main/ipc/` with no pair in `src/renderer/ipc/`. */
-export function pairingIssues(rustFiles: string[], rendererFiles: string[]): Issue[] {
+/** Whether a file of `src/main/ipc/` declares its calls, so its pages' side is generated (`codegen:ipc`). */
+export const declaresIpc = (source: string) => /^contract! \{$/m.test(source);
+
+/** The files of `src/main/ipc/` with neither a `contract!`, as the `declared` have, nor a pair in `src/renderer/ipc/`. */
+export function pairingIssues(rustFiles: string[], rendererFiles: string[], declared = new Set<string>()): Issue[] {
   const issues: Issue[] = [];
   const pairs = new Set(
     rendererFiles
@@ -348,7 +351,7 @@ export function pairingIssues(rustFiles: string[], rendererFiles: string[]): Iss
   for (const file of rustFiles) {
     if (!file.startsWith("src/main/ipc/")) continue;
     const name = file.slice("src/main/ipc/".length).replace(/\.rs$/, "");
-    if (IPC_OWN_FILES.has(name)) continue;
+    if (IPC_OWN_FILES.has(name) || declared.has(file)) continue;
     const pair = `${name.replaceAll("_", "-")}.ts`;
     if (name.includes("/") || !pairs.has(pair)) {
       issues.push({ file, message: `pairs with no src/renderer/ipc/${pair}; src/main/ipc/ holds only a page's calls` });

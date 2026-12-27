@@ -25,6 +25,8 @@ cbc = "0.2"
 hmac = "0.13"
 pbkdf2 = "0.13"
 sha2 = { version = "0.11", default-features = false }
+# The TypeScript of what crosses to the pages (src/main/ipc/contract.rs).
+ts-rs = "12.0.1"
 
 # Only platform/macos/ may use these (src/main/platform/mod.rs).
 [target.'cfg(target_os = "macos")'.dependencies]

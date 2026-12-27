@@ -5,6 +5,7 @@
 // there. Only this file knows the extension.
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{
     AppExtension, Error, MainThread, ManifestV2, Profile, ProfileExtensionsRequest, Startup,
 };
@@ -47,7 +48,7 @@ pub fn on_install(state: &State, request: &mut ProfileExtensionsRequest, on: boo
 }
 
 /// The ad blocker in a profile, as Chromium has it.
-#[derive(Clone, Copy, PartialEq, Serialize)]
+#[derive(Clone, Copy, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct AdBlock {
     enabled: bool,

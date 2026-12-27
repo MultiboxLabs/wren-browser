@@ -5,6 +5,7 @@
 // main thread.
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{MainThread, Profile, ProfileListEntry};
 
 use super::{Landing, ReadError, SourceProfile, SpaceCount, SpaceSurvey, Survey};
@@ -13,7 +14,7 @@ use crate::app::{State, strings};
 use crate::pages::icons::Icons;
 
 /// A profile of the user's in Wren.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 pub struct WrenProfile {
     id: String,
     name: String,
@@ -28,13 +29,15 @@ impl From<&ProfileListEntry> for WrenProfile {
     }
 }
 
-/// Where the page is: whether its tab is incognito, the profile its tab is
-/// in (an incognito tab's original), and every profile there is, which the
-/// user's other profiles may land in.
-#[derive(Serialize)]
+/// Where the page is.
+#[derive(Serialize, TS)]
+#[ts(rename = "MigrateContext")]
 pub struct Context {
+    /// Its tab is incognito, where nothing is brought over.
     incognito: bool,
+    /// The profile its tab is in; an incognito tab's original.
     profile: Option<WrenProfile>,
+    /// Every profile there is, which the user's other profiles may land in.
     profiles: Vec<WrenProfile>,
 }
 
@@ -46,76 +49,99 @@ const SOURCE_ICON_SIZE: f64 = 112.0;
 /// Pixels per point a source's icon is drawn at, for Retina displays.
 const SOURCE_ICON_SCALE: f64 = 2.0;
 
-/// What the user must allow for Wren to read what macOS keeps from it.
-const FULL_DISK_ACCESS: &str = "fullDiskAccess";
-
-/// The source browser holds its databases exclusively open (Windows).
-const BROWSER_OPEN: &str = "browserOpen";
-
-/// What the page is told of spaces that can be counted only as they come
-/// over (`SpaceSurvey::Locked`).
-const LOCKED: &str = "locked";
+/// Why some or all of a source's data could not be read yet.
+#[derive(Clone, Copy, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum AccessNeeded {
+    /// What the user must allow for Wren to read what macOS keeps from it.
+    FullDiskAccess,
+    /// The browser holds its files open, on Windows.
+    BrowserOpen,
+}
 
 /// A browser installed with a real profile, as the page lists it; or one
 /// whose profiles macOS keeps from Wren, with none until the user allows it.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "MigrateSource")]
 pub struct ListedSource {
     id: &'static str,
     name: &'static str,
     /// Its app's icon's ID (`iconUrl`).
     icon: String,
+    /// It keeps spaces, with their pinned tabs, which come over as Wren's.
     keeps_spaces: bool,
     profiles: Vec<ListedProfile>,
+    /// Why its profiles could not be read.
     #[serde(skip_serializing_if = "Option::is_none")]
-    access: Option<&'static str>,
+    #[ts(optional)]
+    access: Option<AccessNeeded>,
 }
 
-#[derive(Serialize)]
+/// One of a source's real profiles.
+#[derive(Serialize, TS)]
+#[ts(rename = "SourceProfile")]
 struct ListedProfile {
     id: String,
     name: String,
-    /// Where it lands unless the user says otherwise.
+    /// Where it lands unless the user says otherwise: a new profile of its
+    /// name, or the one it came into before.
     landing: Landing,
     /// Its picture's ID (`iconUrl`), if it has one.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     picture: Option<String>,
 }
 
 /// What a profile has, as the page takes it: a thing it has none of is
 /// left out.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(rename = "Survey")]
 pub struct ListedSurvey {
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     spaces: Option<ListedSpaces>,
     #[serde(skip_serializing_if = "is_zero")]
+    #[ts(as = "Option<usize>", optional)]
     bookmarks: usize,
+    /// Pages visited in the past 90 days.
     #[serde(skip_serializing_if = "is_zero")]
+    #[ts(as = "Option<usize>", optional)]
     history: usize,
-    /// Sites with cookies.
+    /// Sites signed in to.
     #[serde(skip_serializing_if = "is_zero")]
+    #[ts(as = "Option<usize>", optional)]
     cookies: usize,
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<ListedExtension>>", optional)]
     extensions: Vec<ListedExtension>,
-    /// What the user must allow for Wren to read the rest.
+    /// Why the rest could not be read.
     #[serde(skip_serializing_if = "Option::is_none")]
-    access: Option<&'static str>,
+    #[ts(optional)]
+    access: Option<AccessNeeded>,
 }
 
-/// A profile's spaces as the page takes them: how many, or `LOCKED`.
-#[derive(Serialize)]
-#[serde(untagged)]
+/// A profile's spaces as the page takes them.
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename = "SurveyedSpaces")]
 enum ListedSpaces {
+    /// The source locks them with the key the run asks for, so they are
+    /// counted only as they come over (`SpaceSurvey::Locked`).
+    Locked,
+    #[serde(untagged)]
     Counted(SpaceCount),
-    Locked(&'static str),
 }
 
-#[derive(Serialize)]
+/// An extension of the source's from the Chrome Web Store.
+#[derive(Serialize, TS)]
+#[ts(rename = "StoreExtension")]
 struct ListedExtension {
     id: String,
     name: String,
     /// Its icon's ID (`iconUrl`); empty if it has none.
     icon: String,
+    /// It is on in the source, so it is chosen to start with.
     enabled: bool,
 }
 
@@ -158,8 +184,10 @@ pub fn sources(
                 .filter_map(|(source, icon)| {
                     let (profiles, access) = match source.profiles() {
                         Ok(found) if !found.is_empty() => (found, None),
-                        Err(ReadError::NoAccess) => (Vec::new(), Some(FULL_DISK_ACCESS)),
-                        Err(ReadError::InUse) => (Vec::new(), Some(BROWSER_OPEN)),
+                        Err(ReadError::NoAccess) => {
+                            (Vec::new(), Some(AccessNeeded::FullDiskAccess))
+                        }
+                        Err(ReadError::InUse) => (Vec::new(), Some(AccessNeeded::BrowserOpen)),
                         _ => return None,
                     };
                     // Each with its picture's PNG, read here, off the main
@@ -275,7 +303,7 @@ fn listed_survey(icons: &Icons, survey: Survey) -> ListedSurvey {
             Some(SpaceSurvey::Counted(count)) if count.spaces > 0 => {
                 Some(ListedSpaces::Counted(count))
             }
-            Some(SpaceSurvey::Locked) => Some(ListedSpaces::Locked(LOCKED)),
+            Some(SpaceSurvey::Locked) => Some(ListedSpaces::Locked),
             _ => None,
         },
         bookmarks: survey.bookmarks,
@@ -292,9 +320,9 @@ fn listed_survey(icons: &Icons, survey: Survey) -> ListedSurvey {
             })
             .collect(),
         access: if survey.no_access {
-            Some(FULL_DISK_ACCESS)
+            Some(AccessNeeded::FullDiskAccess)
         } else if survey.in_use {
-            Some(BROWSER_OPEN)
+            Some(AccessNeeded::BrowserOpen)
         } else {
             None
         },

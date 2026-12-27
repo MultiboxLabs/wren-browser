@@ -3,67 +3,46 @@
 // extensions page turns it on or off too; `adBlock.changed` tells every window
 // either way.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
+use ts_rs::TS;
 use wren::{MainThread, Profile, ProfileKind, WebView};
 
+use super::contract::{contract, on_later, send};
 use super::failed;
 use crate::app::State;
 use crate::extensions::ad_block::{self, AdBlock};
 
-/// What `adBlock.set` takes.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Set {
-    profile_id: String,
-    enabled: bool,
+contract! {
+    /// The profile's ad blocker, or null while it has none (it installs as the
+    /// profile first loads). A profile with no window is loaded to be asked.
+    call GetAdBlock = "adBlock.get" { profile_id: String } -> Option<AdBlock>;
+    /// Turns it on or off, and answers with it after. Fails while it can't be
+    /// changed.
+    call SetAdBlock = "adBlock.set" { profile_id: String, enabled: bool } -> Option<AdBlock>;
+    /// A profile's ad blocker changed, here, in another window, or on
+    /// Chromium's extensions page.
+    event AdBlockChanged = "adBlock.changed" (AdBlockChange);
 }
 
-/// What `adBlock.changed` says.
-#[derive(Serialize)]
+/// A profile's ad blocker as it is now: null while it has none.
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct Changed<'a> {
-    profile_id: &'a str,
+pub struct AdBlockChange {
+    profile_id: String,
     ad_block: Option<AdBlock>,
 }
 
 pub fn handle(web_view: &WebView, mt: MainThread) {
-    // The profile's ad blocker, or null while it has none. A profile with
-    // no window is loaded to be asked.
-    let _ = web_view.handle_call("adBlock.get", move |call| {
-        let profile_id = match call.value::<String>() {
-            Ok(id) => id,
-            Err(error) => {
-                let _ = call.fail(&error.to_string());
-                return;
-            }
-        };
-        ad_block::read(mt, &profile_id, move |result| {
-            // A page that went before its answer is no error.
-            let _ = match result {
-                Ok(ad_block) => call.answer(&ad_block),
-                Err(error) => call.fail(&failed(error)),
-            };
+    on_later(web_view, &mt, |mt, of: GetAdBlock, answer| {
+        ad_block::read(*mt, &of.profile_id, |result| {
+            answer.give(result.map_err(failed));
         });
     });
 
-    // Turns it on or off, and answers with it after. Every window is told
-    // by the change that follows (`broadcast_ad_block`).
-    let _ = web_view.handle_call("adBlock.set", move |call| {
-        let Set {
-            profile_id,
-            enabled,
-        } = match call.value() {
-            Ok(set) => set,
-            Err(error) => {
-                let _ = call.fail(&error.to_string());
-                return;
-            }
-        };
-        ad_block::set(mt, &profile_id, enabled, move |result| {
-            let _ = match result {
-                Ok(ad_block) => call.answer(&ad_block),
-                Err(error) => call.fail(&failed(error)),
-            };
+    // Every window is told by the change that follows (`broadcast_ad_block`).
+    on_later(web_view, &mt, |mt, set: SetAdBlock, answer| {
+        ad_block::set(*mt, &set.profile_id, set.enabled, |result| {
+            answer.give(result.map_err(failed));
         });
     });
 }
@@ -74,11 +53,11 @@ pub fn broadcast_ad_block(state: &State, profile: &Profile) {
     if profile.kind() != ProfileKind::Persistent {
         return;
     }
-    let changed = Changed {
-        profile_id: &profile.id(),
+    let change = AdBlockChange {
+        profile_id: profile.id(),
         ad_block: ad_block::state(profile),
     };
     for window in state.windows.all() {
-        let _ = window.page.web_view.send("adBlock.changed", &changed);
+        send::<AdBlockChanged>(&window.page.web_view, &change);
     }
 }

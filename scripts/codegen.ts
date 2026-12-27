@@ -1,18 +1,20 @@
 // Writes the modules Wren is built from that are generated rather than
 // written: `bun run codegen` for all of them, or `bun run codegen:<name>` for
-// one. scripts/generate/index.ts lists them.
-import { generate, generators } from "./generate";
+// one. scripts/generate/index.ts lists them. With --check, it writes none of
+// those named and fails if one is out of date.
+import { check, generate, generators } from "./generate";
 
-const asked = process.argv.slice(2);
-const unknown = asked.filter((name) => !generators.some((generator) => generator.name === name));
+const args = process.argv.slice(2);
+const names = generators.map((generator) => generator.name);
+const asked = args.filter((arg) => arg !== "--check");
+const unknown = asked.filter((name) => !names.includes(name));
 if (unknown.length) {
-  const names = generators.map((generator) => generator.name).join(", ");
-  console.error(`codegen: there is no ${unknown.join(" or ")}. It writes ${names}.`);
+  console.error(`codegen: there is no ${unknown.join(" or ")}. It writes ${names.join(", ")}.`);
   process.exit(1);
 }
 
 try {
-  await generate(asked.length ? asked : undefined);
+  await (args.includes("--check") ? check : generate)(asked.length ? asked : names);
 } catch (error) {
   console.error((error as Error).message);
   process.exit(1);

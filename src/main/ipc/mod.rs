@@ -11,6 +11,7 @@ mod analytics;
 mod anchors;
 mod browser;
 mod canvas;
+mod contract;
 mod default_browser;
 mod downloads;
 mod extensions;
@@ -22,6 +23,7 @@ mod menu;
 mod migrate;
 mod omnibox;
 mod onboarding;
+mod page;
 mod peeks;
 mod perf;
 mod permission;
@@ -43,7 +45,7 @@ mod told;
 mod update;
 mod window;
 
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -52,7 +54,7 @@ use wren::{Browser, MainThread, MenuItem, PageCall, WebView};
 use crate::app::State;
 use crate::menus;
 use crate::platform;
-use crate::windows::{self, BrowserWindow, WindowId};
+use crate::windows::{self, BrowserWindow};
 
 pub use ad_block::broadcast_ad_block;
 pub use anchors::send_anchors;
@@ -69,6 +71,8 @@ pub use menu::send_toggle_sidebar;
 pub use migrate::{handle_migrate, send_migrate_progress, send_migrate_progress_in};
 pub use omnibox::{send_close_omnibox, send_omnibox, send_show_omnibox};
 pub use onboarding::handle_onboarding;
+pub use page::WindowRef;
+use page::{with_browser, with_window};
 pub use peeks::send_expand_peek;
 pub use permission::send_permission;
 pub use pins::{broadcast_pin_used, broadcast_pins};
@@ -92,28 +96,6 @@ pub use window::{
     send_new_tab_page, show_active, watch_maximize,
 };
 use window::{send_profile, send_space};
-
-/// The window a page is in, as its handlers find it again: not the window
-/// itself, which owns the page and its handlers.
-#[derive(Clone)]
-pub struct WindowRef {
-    state: Weak<State>,
-    id: WindowId,
-}
-
-impl WindowRef {
-    pub fn new(state: &Rc<State>, id: WindowId) -> WindowRef {
-        WindowRef {
-            state: Rc::downgrade(state),
-            id,
-        }
-    }
-
-    /// The app's state, unless the app is closing.
-    fn state(&self) -> Result<Rc<State>, &'static str> {
-        self.state.upgrade().ok_or("The app is closing.")
-    }
-}
 
 pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     window::handle(web_view, window, mt);
@@ -296,29 +278,4 @@ fn broadcast_with_settings_window(state: &State, name: &str, value: &impl Serial
 
 fn failed(error: wren::Error) -> String {
     format!("{error:?}")
-}
-
-// Runs a handler with the page's window, or fails the call once it is gone.
-fn with_window<A>(
-    window: &WindowRef,
-    handler: impl FnOnce(&BrowserWindow) -> Result<A, String>,
-) -> Result<A, String> {
-    let state = window.state()?;
-    let found = state
-        .windows
-        .get(window.id)
-        .ok_or("The window is closing.")?;
-    handler(&found)
-}
-
-// Runs a handler with the page's window and its Browser in front, or fails
-// the call while there is none.
-fn with_browser<A>(
-    window: &WindowRef,
-    handler: impl FnOnce(&BrowserWindow, &Browser) -> Result<A, String>,
-) -> Result<A, String> {
-    with_window(window, |found| {
-        let browser = found.browser().ok_or("The window has no Browser yet.")?;
-        handler(found, &browser)
-    })
 }

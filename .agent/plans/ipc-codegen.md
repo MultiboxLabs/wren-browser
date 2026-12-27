@@ -2,7 +2,7 @@
 
 ## Progress and current state
 
-- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stages 1 to 4 are done. The next step is stage 5. Not yet tried in a running app: everything stages 3 and 4 moved ("The user tries", below).
+- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stages 1 to 5 are done, but for the Windows laptop's check of stages 1 and 5. The next step is stage 6. Not yet tried in a running app: everything stages 3 and 4 moved ("The user tries", below), and stage 5's ad blocker, find bar and import. `bun run test:perf` was not run before stage 5, so its baseline is `b509ab3b`.
 - **Starts from:** `b1f34ab8` on `main`.
 - **Tried in a scratch crate, not in Wren:** the `contract!` form below, and `ts-rs` 12.0.1 on copies of Wren's hardest payloads (`Destination`, `Moving`, a recursive `Pin`, `UpdaterState`, a partial change). Each came out as the TypeScript written by hand today.
 - **Measured on this Mac in a scratch clone:** `cargo test --no-run` took 23 s after a cold `cargo clippy`, and about 2 s after a touch of `src/main/ipc/mod.rs`.
@@ -70,7 +70,7 @@ send::<TopColourChanged>(&page.web_view, &top);
 ```
 
 - A call is the struct of its own arguments, so about 30 small `Rename`, `SetOpen` and `GoTo` structs go. Arguments always cross as an object, a lone one too.
-- An `answer` that is dropped fails the call, as `PageCall` does today. `Link` in `migrate.rs` registers the same `Call` types, so `wren://migrate` and onboarding share them.
+- An `answer` that is dropped fails the call, as `PageCall` does today. `Link` in `migrate.rs` registers the same `Call` types, so `wren://migrate` and onboarding share them. A page in a tab goes through `on_later_in_tab` and `send_in_tabs`.
 - A name is the client's object, then its method. 23 don't match their file today, such as `tabs.close` in `browser.rs` and `browser.tabs` in `tabs.rs`, and take their file's name.
 - Payload types stay with their owners and gain `#[derive(TS)]`. A type takes the name the pages use now (`Item` becomes `Download`), as two types with one name fail the generator.
 - Sent strings with a fixed set of values become enums: a group's colour, a suggestion's kind, a site's security, a source's access, a download's status, warning, failure and actions, and a permission's answer.

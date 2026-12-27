@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  declaresIpc,
   codeOnly,
   crateModules,
   ipcIssues,
@@ -279,6 +280,13 @@ describe("IPC files pair", () => {
       "pairs with no src/renderer/ipc/context-menu.ts; src/main/ipc/ holds only a page's calls"
     ]);
     expect(pairingIssues(["src/main/ipc/tab_switcher/mod.rs"], rendererFiles)).toHaveLength(1);
+  });
+
+  test("a file that declares its calls needs no pair", () => {
+    const file = "src/main/ipc/context_menu.rs";
+    expect(declaresIpc('contract! {\n    call Open = "menu.open" {} -> ();\n}')).toBe(true);
+    expect(declaresIpc("// contract! {\nfn handle() {}")).toBe(false);
+    expect(pairingIssues([file], rendererFiles, new Set([file]))).toEqual([]);
   });
 
   test("a paired file passes, as do the layer's own", () => {

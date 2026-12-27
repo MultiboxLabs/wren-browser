@@ -5,7 +5,7 @@
 // whose first message says which page it is, from Chromium; then the page's
 // calls, each answered, as `wren.invoke`'s are, and the app's messages to
 // it, as `wren.on` gets them. src/renderer/ipc/tab-page.ts is the page's
-// side, and ipc/<name>.rs registers each page's calls (`handle_call`).
+// side, and ipc/contract.rs registers each page's calls (`handle_call`).
 //
 // Any other site's page with a video being watched has a port too
 // (extensions/wren-components/auto-pip/). Its first message says which tab it
@@ -56,6 +56,16 @@ pub(crate) struct Bridge {
     handlers: RefCell<HashMap<(&'static str, String), Handler>>,
 }
 
+/// Where a call comes from. A page that is in no tab is in no profile either.
+#[derive(Default)]
+pub struct Here {
+    /// The Profile of the page's tab; an incognito tab's original one, so
+    /// check `incognito` before changing it.
+    pub profile: Option<Profile>,
+    /// Whether the page's tab is incognito.
+    pub incognito: bool,
+}
+
 /// One call of a page's, to answer once, then or later. One that is never
 /// answered fails as it is dropped.
 pub struct Call {
@@ -73,15 +83,12 @@ impl Call {
         V::deserialize(&self.args).map_err(|error| error.to_string())
     }
 
-    /// The Profile of the page's tab; an incognito tab's original one, so
-    /// check `incognito` before changing it.
-    pub fn profile(&self) -> Option<Profile> {
-        self.port.profile()
-    }
-
-    /// Whether the page's tab is incognito.
-    pub fn incognito(&self) -> bool {
-        self.incognito
+    /// Where the page is.
+    pub fn here(&self) -> Here {
+        Here {
+            profile: self.port.profile(),
+            incognito: self.incognito,
+        }
     }
 
     /// Answers the page: the value, or why it could not be had.
