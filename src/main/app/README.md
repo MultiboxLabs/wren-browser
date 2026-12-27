@@ -11,7 +11,7 @@ The core. It holds the app's state, startup, and the hand-off of Wren Runtime's 
 ## What goes elsewhere
 
 - A test of the app's state that picks what happens. That is a rule, and it goes in the part it is about.
-- What a callback does for one piece of Chromium's UI, such as a toast or the find bar. It goes in that UI's file in `ipc/`.
+- What a callback does for one piece of Chromium's UI, such as a toast or the find bar. It goes in the part that UI is.
 
 ## Rules
 

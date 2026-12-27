@@ -30,7 +30,7 @@ This page says where code in `src/main/` goes. Read it before you add a file, a 
 | [`shortcuts/`](shortcuts/README.md)   | The keys Wren runs, and the user's choice of them in Settings                                                                  |
 | `updates.rs`                          | Wren's own updates. Checks and downloads, shown in Settings, Chromium's About page and each window's update card               |
 | `onboarding.rs`                       | The onboarding window, and starting the app once the user is through it                                                        |
-| [`extensions/`](extensions/README.md) | The extensions Wren ships, and which profiles get them                                                                         |
+| [`extensions/`](extensions/README.md) | The extensions Wren ships, which profiles get them, and the buttons of the user's own                                          |
 | [`import/`](import/README.md)         | Bringing things over from another browser                                                                                      |
 | [`analytics/`](analytics/README.md)   | What Wren counts and sends, and its crash reports                                                                              |
 | `clipboard.rs`                        | The links Wren copies. One copied off the record stays out of clipboard history                                                |
@@ -74,8 +74,8 @@ On a Mac, `bun run check` never compiles code that only Windows builds, and the 
 ## Rules for layers
 
 1. **A layer translates.** A handler in `ipc/` reads the call, finds the window and its Browser, calls one action of a part, and answers. A file in `menus/` lists a menu and hands what was chosen back to whoever asked for the menu. A layer holds no step that a part's action would also need. When a menu or a key needs what a page already does and has to copy it out of a handler, the handler holds a part's code. A handler may call Wren Runtime itself when that one call is the whole action, as `tabs.activate` calls `BrowserTab::activate`.
-2. **Chromium's own UI is its file in `ipc/`.** Where Wren's page draws something Chromium decides, Chromium holds the behaviour, and the file in `ipc/` is the whole of it, with no part. These are the omnibox, the find bar, toasts, permission prompts, the quit warning, page info, the side panel, the tab switcher, the extensions' buttons, where Chromium's bubbles hang, and the downloads bubble. What a Wren Runtime callback asks for one of these goes in that file too.
-3. **A layer's own files are few.** Beside the files that carry a part, `ipc/` has `mod.rs`, `changes.rs` and `told.rs`, and `menus/` has `mod.rs`. A file a layer needs beyond these is a sign that it holds a part's code.
+2. **Chromium's own UI is a part too.** Where Wren's page draws something Chromium decides, such as the omnibox or the find bar, what Wren does about it is a part's, and `ipc/` only carries it. A Wren Runtime callback asks the part, never `ipc/`, so what it decides is where a menu or a key can reach it.
+3. **A layer's own files are few.** Beside the files that carry a part, `ipc/` has `mod.rs` and `told.rs`, and `menus/` has `mod.rs`. A file a layer needs beyond these is a sign that it holds a part's code.
 
 ## Rules for parts
 
