@@ -159,9 +159,10 @@ pub(super) fn place_tagged(
 /// as Chrome keeps the last window, while the window is forgotten: its
 /// tag names a window that did not come back. It closes, rather than
 /// come back as a window of one space at the closed one's size. Reopen
-/// Closed Window, later, still brings it back.
+/// Closed Window, later, still brings it back. With a database that is not
+/// the last run's, the window may only be missing from it, so its tabs stay.
 pub(super) fn is_left_by_closed_window(state: &State, browser: &Browser) -> bool {
-    !state.db.fell_back()
+    state.db.is_as_left()
         && is_restoring(state)
         && Tag::of(browser)
             .window

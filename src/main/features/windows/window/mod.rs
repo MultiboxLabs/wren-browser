@@ -575,8 +575,10 @@ impl BrowserWindow {
     /// current place, or the window waits for one, otherwise in the
     /// background.
     pub fn add(&self, state: &crate::app::State, place: Place, browser: Browser) {
-        // Only persisted windows tag their Browsers for session restore.
-        if self.is_kept() && !place.is_off_the_record() {
+        // Only persisted windows tag their Browsers for session restore. In a
+        // run without the database's file none is, and a tag from before
+        // stays, so the next run with the file puts the Browser back.
+        if self.is_kept() && !place.is_off_the_record() && !state.db.fell_back() {
             Tag::update(&browser, |tag| {
                 tag.window = Some((self.key.clone(), place.clone()));
             });

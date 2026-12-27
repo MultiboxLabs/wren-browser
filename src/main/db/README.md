@@ -4,7 +4,7 @@ Pure persistence layer for state Wren stores on disk. See [src/main/README.md](.
 
 ## Owns
 
-- Wren's SQLite database (`wren.sqlite`) and schema migrations (`migrations.rs`), with one file per domain (`spaces`, `pins/`, `windows`, `settings`, `shortcuts`, `rows`, `profiles`, `onboarding`, `mini_wren`, `imports`, `analytics`, `theme`).
+- Wren's SQLite database (`wren.sqlite`), opening it (`open.rs`), its backups (`backups.rs`) and schema migrations (`migrations.rs`), with one file per domain (`spaces`, `pins/`, `windows`, `settings`, `shortcuts`, `rows`, `profiles`, `onboarding`, `mini_wren`, `imports`, `analytics`, `theme`).
 - Standalone on-disk stores kept beside SQLite, such as `sidebar.rs` (`SidebarStore`).
 
 ## Does not own
@@ -15,10 +15,11 @@ Pure persistence layer for state Wren stores on disk. See [src/main/README.md](.
 
 ## Invariants
 
-- **Migrations are append-only, and downgrades continue.** `migrations.rs::MIGRATIONS` tracks `PRAGMA user_version`; never edit a shipped migration. Stable and Beta share one data folder, so a higher `user_version` logs and continues rather than failing into the in-memory fallback.
+- **Migrations are append-only, and downgrades continue.** `migrations.rs::MIGRATIONS` tracks `PRAGMA user_version`; never edit a shipped migration. Stable and Beta share one data folder, so a higher `user_version` logs and continues, unless the database says it needs a step this build lacks (`migrations.rs::Schema::oldest`), when `open.rs` leaves it alone.
+- **One process backs up and restores.** The app opens the database before Wren Runtime ends a second launch, so only the holder of `wren.lock` (`open.rs`) copies or replaces the file. A damaged file is moved to `wren-backups/`, never deleted.
 - **Row-count eviction and cascade indexes.** `rows.rs` evicts `tab_rows` by actual row count (not `max(rowid)`), and `pins_by_parent` / `pins_by_space` index `pins` foreign keys so cascading deletes stay fast.
 - **Main-thread only.** `Db` lives on `State` and is never shared across threads (`!Send` via `rusqlite::Connection`).
-- **Known caveat on open failure.** `Db::open` (`mod.rs`) falls back to an in-memory SQLite database if `wren.sqlite` fails to open or migrate, meaning changes in that session are not saved; `Db::fell_back()` lets callers skip destructive or first-run-only actions when disk state is unavailable. Revisit as a product decision if startup error UX is added.
+- **Known caveat on open failure.** `Db::open` (`mod.rs`) falls back to an in-memory SQLite database if `wren.sqlite` fails to open or migrate and no backup can take its place, meaning changes in that session are not saved; `Db::fell_back()` lets callers skip destructive or first-run-only actions when disk state is unavailable. Revisit as a product decision if startup error UX is added.
 
 ## Rules
 

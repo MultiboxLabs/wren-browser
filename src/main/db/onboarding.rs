@@ -6,10 +6,10 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::Db;
 use super::settings::set;
 use super::spaces::checked_icon;
 use super::theme::SpaceTheme;
+use super::{Db, Source};
 
 const ONBOARDED: &str = "onboarded";
 const FIRST_SPACE: &str = "firstSpace";
@@ -52,10 +52,11 @@ impl Db {
     }
 
     /// Whether the database has no record of a prior run: not an in-memory
-    /// fallback, no `lastVersion` recorded yet, and no stored profiles, spaces
-    /// or saved windows. Call before `note_version` writes `lastVersion`.
+    /// fallback, not in the place of a damaged one, no `lastVersion` recorded
+    /// yet, and no stored profiles, spaces or saved windows. Call before
+    /// `note_version` writes `lastVersion`.
     pub fn is_first_run(&self) -> bool {
-        if self.fell_back() {
+        if self.fell_back() || matches!(self.source, Source::Made { replaces: true }) {
             return false;
         }
         let prior_version = self

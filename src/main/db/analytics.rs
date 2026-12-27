@@ -6,10 +6,12 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 
+use super::migrations::SCHEMA;
+use super::open::check_usable;
 use super::settings::{get, set};
-use super::{Db, FILE};
+use super::{Db, FILE, sql};
 
 const ID: &str = "analyticsId";
 const PENDING_CRASH: &str = "pendingCrash";
@@ -21,9 +23,12 @@ pub type UsageCounts = BTreeMap<String, u64>;
 
 /// Where the app crashed (`analytics::Crash`'s location), for the next run to
 /// send. It opens the database itself: the panic hook that calls it has no
-/// `Db`, and may run on any thread.
+/// `Db`, and may run on any thread. One there is none of, or that this build
+/// can't use, is left as it is.
 pub fn record_crash(data: &Path, location: &str) -> Result<(), String> {
-    let conn = Connection::open(data.join(FILE)).map_err(|error| error.to_string())?;
+    let conn = Connection::open_with_flags(data.join(FILE), OpenFlags::SQLITE_OPEN_READ_WRITE)
+        .map_err(sql)?;
+    check_usable(&conn, SCHEMA.steps.len()).map_err(|error| error.to_string())?;
     set(&conn, PENDING_CRASH, &location)
 }
 

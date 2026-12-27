@@ -8,10 +8,12 @@
 // sidebar's state is kept in a file beside it (sidebar.rs).
 
 mod analytics;
+mod backups;
 mod imports;
 mod migrations;
 mod mini_wren;
 mod onboarding;
+mod open;
 mod pins;
 mod profiles;
 mod rows;
@@ -22,7 +24,7 @@ mod spaces;
 mod theme;
 mod windows;
 
-use std::fs;
+use std::fs::File;
 use std::path::Path;
 
 use rusqlite::Connection;
@@ -39,109 +41,80 @@ pub use spaces::{DEFAULT_ICON, NewSpace, SpaceChange, SpaceId, SpaceRow, is_vali
 pub use theme::{Appearance, Hsb, SpaceTheme};
 pub use windows::{SavedWindow, WindowFrame};
 
-use migrations::MIGRATIONS;
+use migrations::SCHEMA;
 
 // The database's file, in the app's data folder.
 const FILE: &str = "wren.sqlite";
 
 pub struct Db {
     conn: Connection,
-    /// Whether `Db::open` fell back to an in-memory database after failing to
-    /// open or migrate `wren.sqlite`.
-    fell_back: bool,
+    source: Source,
+    /// What makes the file this process's (open.rs), let go with it.
+    _lock: Option<File>,
+}
+
+/// Where what the database holds is from.
+enum Source {
+    /// The file, as the last run left it.
+    AsLeft,
+    /// The file, just made, in the place of one there was before if `replaces`.
+    Made { replaces: bool },
+    /// The file, a backup in a damaged one's place.
+    Restored,
+    /// Memory alone, as the file did not open.
+    Memory,
 }
 
 impl Db {
-    /// Opens `wren.sqlite` in `data`, or, if it can't be opened or migrated,
-    /// a database in memory, so the browser still runs.
+    /// Opens `wren.sqlite` in `data`, with a backup in its place if it is
+    /// damaged, or, if it can't be opened or migrated, a database in memory,
+    /// so the browser still runs.
     pub fn open(data: &Path) -> Db {
-        let (conn, fell_back) = match open_file(data) {
-            Ok(conn) => (conn, false),
+        match open::open(data, &SCHEMA) {
+            Ok(opened) => Db {
+                conn: opened.conn,
+                source: opened.source,
+                _lock: opened.lock,
+            },
             Err(error) => {
                 eprintln!("Wren could not open its database: {error}");
-                let conn = Connection::open_in_memory().expect("an in-memory database");
-                prepare(&conn).expect("a migrated in-memory database");
-                (conn, true)
+                Db {
+                    conn: in_memory(),
+                    source: Source::Memory,
+                    _lock: None,
+                }
             }
-        };
-        Db { conn, fell_back }
+        }
     }
 
     /// Whether `Db::open` fell back to an in-memory database after failing to
     /// open or migrate `wren.sqlite`.
     pub fn fell_back(&self) -> bool {
-        self.fell_back
+        matches!(self.source, Source::Memory)
     }
+
+    /// Whether it holds what the last run left in it. A backup, a database
+    /// just made or one in memory may lack what that run had, such as a
+    /// window whose tabs Chromium still brings back.
+    pub fn is_as_left(&self) -> bool {
+        matches!(self.source, Source::AsLeft)
+    }
+}
+
+fn in_memory() -> Connection {
+    let conn = Connection::open_in_memory().expect("an in-memory database");
+    open::prepare(&conn, &SCHEMA).expect("a migrated in-memory database");
+    conn
 }
 
 /// A database in memory with the schema, for tests.
 #[cfg(test)]
 pub(crate) fn test_db() -> Db {
-    let conn = Connection::open_in_memory().unwrap();
-    prepare(&conn).unwrap();
     Db {
-        conn,
-        fell_back: false,
+        conn: in_memory(),
+        source: Source::AsLeft,
+        _lock: None,
     }
-}
-
-fn open_file(data: &Path) -> Result<Connection, String> {
-    fs::create_dir_all(data).map_err(|error| error.to_string())?;
-    let conn = Connection::open(data.join(FILE)).map_err(|error| error.to_string())?;
-    prepare(&conn)?;
-    Ok(conn)
-}
-
-fn prepare(conn: &Connection) -> Result<(), String> {
-    // `journal_mode` answers with the mode it set, so it is read, not run.
-    conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))
-        .map_err(|error| error.to_string())?;
-    conn.execute_batch("PRAGMA foreign_keys = ON;")
-        .map_err(|error| error.to_string())?;
-    lazy_sync(conn).map_err(|error| error.to_string())?;
-    migrate(conn)
-}
-
-// Has `conn`'s writes wait for the disk only as the log is checkpointed,
-// not at every commit. The database is written on the main thread, as
-// often as a pin's title changes, so each write would wait for the disk.
-// With the log, a crash of the app loses nothing, and a crash of the
-// system at most the last writes, never the database.
-fn lazy_sync(conn: &Connection) -> rusqlite::Result<()> {
-    conn.execute_batch("PRAGMA synchronous = NORMAL;")
-}
-
-// Runs the steps the database has not had, each in a transaction of its own.
-fn migrate(conn: &Connection) -> Result<(), String> {
-    let had: i64 = conn
-        .query_row("PRAGMA user_version", [], |row| row.get(0))
-        .map_err(|error| error.to_string())?;
-    let Ok(had) = usize::try_from(had) else {
-        return Err(format!("invalid database schema version: {had}"));
-    };
-    // Stable and Beta share one data folder: a newer schema version stays
-    // usable when running an older channel build.
-    if had > MIGRATIONS.len() {
-        eprintln!(
-            "Wren's database schema version ({had}) is newer than this build ({}); continuing without migrating.",
-            MIGRATIONS.len()
-        );
-        return Ok(());
-    }
-    for (index, step) in MIGRATIONS.iter().enumerate().skip(had) {
-        let transaction = conn
-            .unchecked_transaction()
-            .map_err(|error| error.to_string())?;
-        transaction
-            .execute_batch(step)
-            .map_err(|error| error.to_string())?;
-        // A pragma takes no parameters.
-        transaction
-            .execute_batch(&format!("PRAGMA user_version = {}", index + 1))
-            .map_err(|error| error.to_string())?;
-        transaction.commit().map_err(|error| error.to_string())?;
-    }
-    Ok(())
 }
 
 /// Current time in Unix seconds.
@@ -164,6 +137,8 @@ fn sql(error: rusqlite::Error) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     #[test]
@@ -174,7 +149,7 @@ mod tests {
             .conn
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(version, MIGRATIONS.len() as i64);
+        assert_eq!(version, SCHEMA.steps.len() as i64);
         let indexes: Vec<String> = db
             .conn
             .prepare(
@@ -191,28 +166,6 @@ mod tests {
     }
 
     #[test]
-    fn migrate_rejects_negative_user_version() {
-        let conn = Connection::open_in_memory().unwrap();
-        conn.execute_batch("PRAGMA user_version = -1;").unwrap();
-        assert!(migrate(&conn).is_err());
-    }
-
-    #[test]
-    fn migrate_allows_newer_schema_version_from_beta() {
-        let db = test_db();
-        let newer = MIGRATIONS.len() + 3;
-        db.conn
-            .execute_batch(&format!("PRAGMA user_version = {newer};"))
-            .unwrap();
-        assert!(migrate(&db.conn).is_ok());
-        let version: i64 = db
-            .conn
-            .query_row("PRAGMA user_version", [], |row| row.get(0))
-            .unwrap();
-        assert_eq!(version, newer as i64);
-    }
-
-    #[test]
     fn open_reports_fallback_when_path_is_unwritable() {
         let dir = std::env::temp_dir().join(format!("wren-db-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -222,9 +175,13 @@ mod tests {
 
         let fallback = Db::open(&blocked);
         assert!(fallback.fell_back());
+        assert!(!fallback.is_as_left());
 
-        let ok = Db::open(&dir.join("ok"));
-        assert!(!ok.fell_back());
+        let made = Db::open(&dir.join("ok"));
+        assert!(!made.fell_back());
+        assert!(!made.is_as_left());
+        drop(made);
+        assert!(Db::open(&dir.join("ok")).is_as_left());
 
         let _ = fs::remove_dir_all(&dir);
     }

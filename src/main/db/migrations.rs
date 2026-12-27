@@ -1,9 +1,24 @@
 // The database's schema, one step at a time. A step that has shipped is never
 // edited: a change to the schema is a new step after it.
 
-/// The steps, in order. The database's `user_version` is the number of those it
-/// has had.
-pub const MIGRATIONS: &[&str] = &[
+/// The schema a build knows.
+pub struct Schema<'a> {
+    /// The steps, in order. The database's `user_version` is the number of
+    /// those it has had.
+    pub steps: &'a [&'a str],
+    /// The number of the last step that an older build can't do without, as it
+    /// takes away or changes what one reads or writes; 0 while each only adds.
+    /// A build that knows fewer steps leaves the database alone (open.rs), but
+    /// one from before this was kept does not look, and uses it all the same.
+    pub oldest: usize,
+}
+
+pub const SCHEMA: Schema = Schema {
+    steps: MIGRATIONS,
+    oldest: 0,
+};
+
+const MIGRATIONS: &[&str] = &[
     // Spaces, which belong to a profile. Chromium owns the profiles, so
     // `profiles` only mirrors their IDs: deleting one deletes the profile's
     // spaces, and what hangs off them later.
