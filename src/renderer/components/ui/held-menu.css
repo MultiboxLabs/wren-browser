@@ -1,0 +1,35 @@
+/* The list a held button opens (held-menu.tsx), in a popover's box: compact
+   rows, each its icon and a label, with a neutral highlight in place of a
+   menu's accent. */
+
+.ui-held-menu {
+  --held-menu-row: 28px;
+  --held-menu-padding: 5px;
+  width: 260px;
+  max-width: var(--radix-dropdown-menu-content-available-width);
+  /* 10 rows and a half, so that a long list shows it scrolls. */
+  max-height: min(
+    calc(var(--radix-dropdown-menu-content-available-height) - var(--popover-arrow)),
+    calc(var(--held-menu-row) * 10.5 + var(--held-menu-padding))
+  );
+  padding: var(--held-menu-padding);
+  /* Rows scrolled to its edge are cut to the popover's corners. */
+  border-radius: var(--surface-radius);
+}
+
+.ui-held-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--held-menu-row);
+  padding: 0 8px;
+  /* Nests in the popover's corners. */
+  border-radius: calc(var(--surface-radius) - var(--held-menu-padding));
+  outline: none;
+}
+.ui-held-menu-item[data-highlighted] {
+  background-color: var(--hover);
+}
+.ui-held-menu-item:active {
+  background-color: var(--pressed);
+}

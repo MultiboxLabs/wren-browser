@@ -1,6 +1,7 @@
-/* A popover (popover.tsx), or a hover card (hover-card.tsx): a surface
-   (surface.css) that grows from what it hangs off. Motion drives its
-   interruptible spring in and out from the trigger's transform-origin. */
+/* A popover (popover.tsx), a held button's menu (held-menu.tsx) or a hover
+   card (hover-card.tsx): a surface (surface.css) that grows from what it
+   hangs off. Motion drives its interruptible spring in and out from the
+   trigger's transform-origin. */
 
 /* The tiles in a popover, whose corners nest in its corners at its padding. */
 @theme {
@@ -8,7 +9,10 @@
 }
 
 .popover {
-  transform-origin: var(--radix-popover-content-transform-origin, var(--radix-hover-card-content-transform-origin));
+  transform-origin: var(
+    --radix-popover-content-transform-origin,
+    var(--radix-dropdown-menu-content-transform-origin, var(--radix-hover-card-content-transform-origin))
+  );
 }
 
 /* With an arrow, the box is as large as the body and the arrow together, and

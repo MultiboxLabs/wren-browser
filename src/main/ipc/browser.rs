@@ -1,15 +1,16 @@
 // The calls a page makes that act on its Browser's tabs: open, switch and
 // close, and what the app says of a tab beside the list: the link
-// under the pointer, its picture and the colour along its page's top. The
-// tabs themselves, as the page draws them, are in tabs.rs, and what moves
-// them in items.rs.
+// under the pointer, its picture, the colour along its page's top and the
+// pages of its history. The tabs themselves, as the page draws them, are in
+// tabs.rs, and what moves them in items.rs.
 
 use serde::{Deserialize, Serialize};
 use wren::{Browser, BrowserTab, MainThread, TabStatus, WebView};
 
-use super::{WindowRef, failed, with_browser, with_window};
+use super::{WindowRef, asked, failed, with_browser, with_window};
 use crate::analytics::TabFrom;
 use crate::tabs;
+use crate::tabs::history::{self, OpenIn, Way};
 use crate::windows::BrowserWindow;
 
 /// What "tabs.previewChanged" says: a new picture of a tab's page.
@@ -41,6 +42,34 @@ struct FollowTopColour {
 struct Status {
     tab: i32,
     link: Option<String>,
+}
+
+/// A tab, and which way from the page it is on to list its history's pages.
+#[derive(Deserialize)]
+struct HistoryOf {
+    id: i32,
+    way: Way,
+}
+
+/// A page Back or Forward leads to.
+#[derive(Serialize)]
+struct HistoryPage {
+    /// Its entry in the tab's history, as text: a u64, which a JS number
+    /// cannot hold. None for the page of the tab Go Back returns to.
+    entry: Option<String>,
+    title: String,
+    url: String,
+    /// Its favicon's icon ID (`iconUrl`), if it has one.
+    favicon: Option<String>,
+}
+
+/// A page of a tab's history to go to, and where it opens.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GoTo {
+    id: i32,
+    entry: String,
+    open_in: OpenIn,
 }
 
 /// A tab to mute or unmute.
@@ -193,6 +222,46 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_window(&weak, |window| {
             let state = weak.state()?;
             tabs::back::go_back(&state, window)
+        })
+    });
+
+    // The pages Back or Forward leads a tab to, the nearest first
+    // (`history::pages`).
+    let weak = window.clone();
+    let _ = web_view.handle_call("tabs.history", move |call| {
+        let Some((of, state, call)) = asked::<HistoryOf>(&weak, call) else {
+            return;
+        };
+        let icons = state.pages.icons.clone();
+        let answer = move |pages: Vec<history::Page>| {
+            let pages: Vec<HistoryPage> = pages
+                .into_iter()
+                .map(|page| HistoryPage {
+                    entry: page.entry.map(|entry| entry.to_string()),
+                    title: page.title,
+                    url: page.url,
+                    favicon: page.favicon.map(|png| icons.id(png)),
+                })
+                .collect();
+            let _ = call.answer(&pages);
+        };
+        // A history that is not read drops `answer`, and with it the call,
+        // which fails it.
+        let read = with_browser(&weak, |window, browser| {
+            history::pages(window, tab(mt, browser, of.id)?, of.way, answer)
+        });
+        if let Err(error) = read {
+            eprintln!("Wren read no tab's history: {error}");
+        }
+    });
+
+    let weak = window.clone();
+    let _ = web_view.handle("tabs.goTo", move |to: GoTo| {
+        with_browser(&weak, |window, browser| {
+            let state = weak.state()?;
+            let tab = tab(mt, browser, to.id)?;
+            let entry = to.entry.parse().map_err(|_| "There is no such page.")?;
+            history::go_to(&state, window, tab, entry, to.open_in)
         })
     });
 

@@ -61,6 +61,12 @@ pub fn go_back(state: &Rc<State>, window: &BrowserWindow) -> Result<(), String> 
     })
 }
 
+/// The tab Go Back in `window`'s `tab` returns to, having nothing to go back
+/// to in its history.
+pub fn opener(window: &BrowserWindow, tab: BrowserTab) -> Option<BrowserTab> {
+    opener_to_return_to(window, &tab.state().ok()?)
+}
+
 // The tab whose page opened `tab`, while it is open in one of `window`'s
 // spaces and `tab` has nothing to go back to in its history.
 fn opener_to_return_to(window: &BrowserWindow, state: &TabState) -> Option<BrowserTab> {

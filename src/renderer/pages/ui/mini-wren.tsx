@@ -24,7 +24,7 @@
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect } from "react";
-import { ReloadButton } from "@/components/address/navigation";
+import { ReloadButton, WayButton } from "@/components/address/navigation";
 import { PageInfoButton } from "@/components/address/page-info";
 import { Favicon } from "@/components/icons/favicon";
 import { Omnibox } from "@/components/omnibox/omnibox";
@@ -39,7 +39,7 @@ import { ProfileMoveDialog } from "@/components/window/profile-move-dialog";
 import { QuitDialog } from "@/components/window/quit-dialog";
 import { BrowserToast } from "@/components/window/toast";
 import { onTitleBarContextMenu, WindowControls } from "@/components/window/window-controls";
-import { appWindow, browser, type BrowserTab, hasApp, type WindowMiniWren } from "@/ipc";
+import { appWindow, type BrowserTab, hasApp, type WindowMiniWren } from "@/ipc";
 import { useBrowser, useTabShape } from "@/state/browser";
 import { useShortcut } from "@/state/shortcuts";
 import { useSpace } from "@/state/space";
@@ -245,21 +245,8 @@ function OpenButton({ disabled, target }: { disabled: boolean; target: string })
 function History({ tab }: { tab: BrowserTab }) {
   return (
     <div className="flex shrink-0">
-      <Button
-        icon={ChevronLeft}
-        iconSize={18}
-        label={strings.address.navigation.back}
-        disabled={!tab.canGoBack}
-        onClick={() => browser.back()}
-      />
-      {tab.canGoForward && (
-        <Button
-          icon={ChevronRight}
-          iconSize={18}
-          label={strings.address.navigation.forward}
-          onClick={() => browser.forward()}
-        />
-      )}
+      <WayButton way="back" tab={tab} icon={ChevronLeft} iconSize={18} />
+      {tab.canGoForward && <WayButton way="forward" tab={tab} icon={ChevronRight} iconSize={18} />}
     </div>
   );
 }

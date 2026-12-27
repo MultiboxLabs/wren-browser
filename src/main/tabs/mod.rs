@@ -19,6 +19,7 @@ pub mod back;
 pub mod closes;
 pub mod divider;
 pub mod groups;
+pub mod history;
 pub mod input;
 pub mod placeholder;
 pub mod previews;

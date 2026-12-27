@@ -8,6 +8,8 @@
   "navigation": {
     "back": "Back",
     "forward": "Forward",
+    "backPages": "Pages to Go Back To",
+    "forwardPages": "Pages to Go Forward To",
     "reload": "Reload",
     "stop": "Stop"
   },

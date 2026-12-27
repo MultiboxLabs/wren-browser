@@ -5,7 +5,16 @@
 
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { Popover as Radix } from "radix-ui";
-import { type CSSProperties, type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState
+} from "react";
 import { flushSync } from "react-dom";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT, scaleTo } from "@/utils/motion";
@@ -14,6 +23,12 @@ import { ARROW, popoverOutline, type PopoverSide } from "./popover-shape";
 
 /** An arrowed popover's box, its arrow in it, and its outline there. */
 type Shape = { w: number; h: number; outline: string };
+
+/** A Radix primitive's `Arrow`, as each kind of content has its own. */
+type RadixArrow = ComponentType<{ asChild?: boolean; width?: number; height?: number; children?: ReactNode }>;
+
+/** How far an arrow's tip is from the trigger. */
+export const ARROW_OFFSET = 3;
 
 // Critically damped spring for interruptible, origin-anchored entry; fast
 // ease-out exit back into the trigger.
@@ -97,6 +112,45 @@ function PopoverPanel({
   onEscape?: () => void;
   children: ReactNode;
 }) {
+  return (
+    <Radix.Portal forceMount>
+      <Radix.Content
+        asChild
+        forceMount
+        aria-label={label}
+        side={side}
+        sideOffset={arrow ? ARROW_OFFSET : 5}
+        // The least room it keeps from the window's sides.
+        collisionPadding={8}
+        // Opened by a click, it takes no focus ring to its first control.
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onEscapeKeyDown={onEscape}
+        onInteractOutside={(event) => {
+          if (stayOnOutsidePress) event.preventDefault();
+        }}
+      >
+        <PopoverBox arrow={arrow ? Radix.Arrow : undefined}>{children}</PopoverBox>
+      </Radix.Content>
+    </Radix.Portal>
+  );
+}
+
+/**
+ * The popover's box, its arrow and its motion: the one child of a Radix
+ * content (`asChild`, `forceMount`) in an `AnimatePresence`, whose props and
+ * ref it takes. `Popover`'s, or a menu's that looks as one (held-menu.tsx).
+ */
+export function PopoverBox({
+  arrow,
+  className,
+  style,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof motion.div>, "children"> & {
+  /** The arrow of the content's own Radix primitive, which places it; none draws no arrow. */
+  arrow?: RadixArrow;
+  children: ReactNode;
+}) {
   const still = useReducedMotion();
   const present = useIsPresent();
   const [shape, setShape] = useState<Shape | null>(null);
@@ -108,53 +162,38 @@ function PopoverPanel({
     []
   );
   return (
-    <Radix.Portal forceMount>
-      <Radix.Content
-        asChild
-        forceMount
-        aria-label={label}
-        side={side}
-        sideOffset={arrow ? 3 : 5}
-        // The least room it keeps from the window's sides.
-        collisionPadding={8}
-        // Opened by a click, it takes no focus ring to its first control.
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        onEscapeKeyDown={onEscape}
-        onInteractOutside={(event) => {
-          if (stayOnOutsidePress) event.preventDefault();
-        }}
-      >
-        <motion.div
-          data-scheme="system"
-          style={
-            {
-              "--popover-arrow": `${ARROW.height}px`,
-              "--popover-outline": shape ? `path("${shape.outline}")` : "none"
-            } as CSSProperties
-          }
-          inert={!present}
-          initial={{ opacity: 0, ...scaleTo(still, 0.94) }}
-          animate={{ opacity: 1, ...scaleTo(still, 1), transition: POPOVER_IN }}
-          exit={{ opacity: 0, ...scaleTo(still, 0.95), transition: POPOVER_OUT }}
-          // Over the window's title bar too: a press in it is the popover's, not a
-          // drag of the window.
-          className={cn(
-            "no-drag relative z-50 outline-none",
-            !present && "pointer-events-none",
-            "popover surface surface-large",
-            arrow && "popover-shell"
-          )}
-        >
-          {arrow ? (
-            <ArrowedPopover shape={shape} onShape={showShape}>
-              {children}
-            </ArrowedPopover>
-          ) : (
-            children
-          )}
-        </motion.div>
-      </Radix.Content>
-    </Radix.Portal>
+    <motion.div
+      {...props}
+      data-scheme="system"
+      style={
+        {
+          ...style,
+          "--popover-arrow": `${ARROW.height}px`,
+          "--popover-outline": shape ? `path("${shape.outline}")` : "none"
+        } as ComponentProps<typeof motion.div>["style"]
+      }
+      inert={!present}
+      initial={{ opacity: 0, ...scaleTo(still, 0.94) }}
+      animate={{ opacity: 1, ...scaleTo(still, 1), transition: POPOVER_IN }}
+      exit={{ opacity: 0, ...scaleTo(still, 0.95), transition: POPOVER_OUT }}
+      // Over the window's title bar too: a press in it is the popover's, not a
+      // drag of the window.
+      className={cn(
+        "no-drag relative z-50 outline-none",
+        !present && "pointer-events-none",
+        "popover surface surface-large",
+        arrow && "popover-shell",
+        className
+      )}
+    >
+      {arrow ? (
+        <ArrowedPopover arrow={arrow} shape={shape} onShape={showShape}>
+          {children}
+        </ArrowedPopover>
+      ) : (
+        children
+      )}
+    </motion.div>
   );
 }
 
@@ -163,10 +202,12 @@ function PopoverPanel({
 // background paints only within its box. Never cut it with `clip-path` or
 // `mask`: either turns off glass in the window.
 function ArrowedPopover({
+  arrow: Arrow,
   shape,
   onShape,
   children
 }: {
+  arrow: RadixArrow;
   shape: Shape | null;
   onShape: (shape: Shape) => void;
   children: ReactNode;
@@ -216,9 +257,9 @@ function ArrowedPopover({
       {/* Where the arrow goes along the box's edge, which Radix works out. It has
           no height, as the box holds the arrow, so the popover is placed by its
           tip and grows from there. */}
-      <Radix.Arrow asChild width={ARROW.width} height={0}>
+      <Arrow asChild width={ARROW.width} height={0}>
         <svg ref={arrowRef} aria-hidden className="pointer-events-none invisible" />
-      </Radix.Arrow>
+      </Arrow>
     </>
   );
 }
