@@ -107,7 +107,7 @@ pub(crate) fn finish(state: &Rc<State>, mt: MainThread, choices: Choices) {
         password_manager: Some(choices.password_manager),
         ..SettingsChange::default()
     };
-    if let Err(error) = settings::update(state, mt, change) {
+    if let Err(error) = settings::update_from_onboarding(state, mt, change) {
         eprintln!("Wren could not keep the settings chosen in onboarding: {error}");
     }
     // Profiles created before onboarding finished (imported or after Reset

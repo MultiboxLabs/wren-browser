@@ -27,6 +27,7 @@ use crate::features::shortcuts;
 use crate::features::tab_switcher;
 use crate::features::tabs;
 use crate::features::tabs::rows::{self, Toward};
+use crate::features::updates;
 use crate::features::windows::{self, Kind};
 use crate::ipc::{self, CanvasStep};
 use crate::pages;
@@ -144,7 +145,7 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             return;
         }
         AppCommand::Fixed(FixedCommand::SetDefaultBrowser) => {
-            return mt.set_default_browser(|_| {});
+            return settings::set_default_browser(state, mt, |_| {});
         }
         AppCommand::Fixed(FixedCommand::ResetOnboarding) => {
             return onboarding::reset(state, mt);
@@ -169,7 +170,7 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
         AppCommand::Fixed(FixedCommand::CheckForUpdates) => {
             if let Some(tabbed) = windows.last_used(Kind::Tabbed) {
                 tabbed.page.bring_forward();
-                state.updates.check(state, tabbed.id);
+                updates::check(state, tabbed.id);
             }
             return;
         }

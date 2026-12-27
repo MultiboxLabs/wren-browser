@@ -43,6 +43,22 @@ pub fn show(state: &Rc<State>, mt: MainThread, request: &PopoverRequest) -> Popo
     PopoverAnswer::App
 }
 
+/// Sets the active find bar's search string.
+pub fn set_query(browser: &Browser, query: &str) -> Result<(), String> {
+    browser
+        .set_find_string(page(browser)?, query)
+        .map_err(|error| error.to_string())
+}
+
+/// Steps the active find bar to the next match (`forward == true`) or
+/// previous match (`forward == false`), wrapping at the ends.
+pub fn step(browser: &Browser, forward: bool) -> Result<(), String> {
+    let find = if forward { Find::Next } else { Find::Previous };
+    browser
+        .find(page(browser)?, find)
+        .map_err(|error| error.to_string())
+}
+
 /// Ends the find, the current match left selected, or clicked if `activate`,
 /// and gives the active tab's page the keyboard back.
 pub fn end(state: &State, browser: &Browser, activate: bool) -> Result<(), String> {
@@ -51,7 +67,7 @@ pub fn end(state: &State, browser: &Browser, activate: bool) -> Result<(), Strin
     } else {
         request(browser).ok_or("There is no find open.")?.close()
     };
-    ended.map_err(|error| format!("{error:?}"))?;
+    ended.map_err(|error| error.to_string())?;
     input::give_back_keyboard(state, browser);
     Ok(())
 }
@@ -61,9 +77,8 @@ pub fn request(browser: &Browser) -> Option<Popover> {
     browser.open_popover(PopoverKind::Find)
 }
 
-/// The active tab's page, if it has a find open, which the page's calls act
-/// on.
-pub fn page(browser: &Browser) -> Result<PageToken, String> {
+// The active tab's page, if it has a find open, which find actions act on.
+fn page(browser: &Browser) -> Result<PageToken, String> {
     request(browser)
         .and_then(|_| browser.find_info().ok())
         .filter(|info| info.open)

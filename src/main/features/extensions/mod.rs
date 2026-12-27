@@ -9,10 +9,12 @@ pub mod ad_block;
 pub mod bridge;
 pub mod components;
 
-use wren::{Browser, ProfileExtensionsRequest, ProfileKind};
+use wren::{Browser, Profile, ProfileExtensionsRequest, ProfileKind};
 
 use crate::app::State;
 use crate::features::analytics::Event;
+use crate::features::import;
+use crate::ipc;
 
 /// What `extensions/` keeps between calls: where the ad blocker was shipped
 /// in `Startup::extensions`, Wren Components' native-port router, and active
@@ -43,9 +45,21 @@ pub fn for_profile(state: &State, request: &mut ProfileExtensionsRequest) {
     for extension in &mut request.extensions {
         extension.gets = gets;
     }
-    let settings = state.db.settings();
-    let block_ads = settings.map_or(true, |settings| settings.block_ads_in_new_profiles);
+    let block_ads = match state.db.settings() {
+        Ok(settings) => settings.block_ads_in_new_profiles,
+        Err(error) => {
+            eprintln!("Wren could not read settings for a new profile's extensions: {error}");
+            true
+        }
+    };
     ad_block::on_install(state, request, block_ads);
+}
+
+/// Reacts to `ChangeKind::Extensions` for `profile`: updates pages on its ad
+/// blocker state and retries pinning any extensions brought over by migration.
+pub fn changed(state: &State, profile: &Profile) {
+    ipc::broadcast_ad_block(state, profile);
+    import::pin_waiting_extensions(state, profile);
 }
 
 /// Pins the button of extension `id` to the address field in `browser`'s
@@ -55,7 +69,7 @@ pub fn set_pinned(state: &State, browser: &Browser, id: &str, pinned: bool) -> R
         .profile()
         .ok_or("The Browser has no profile.")?
         .set_extension_pinned(id, pinned)
-        .map_err(|error| format!("{error:?}"))?;
+        .map_err(|error| error.to_string())?;
     state.analytics.record(Event::ExtensionPinned { pinned });
     Ok(())
 }

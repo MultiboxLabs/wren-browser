@@ -11,7 +11,7 @@ use super::page::PageRef;
 use super::{WindowRef, broadcast};
 use crate::app::State;
 use crate::features::settings;
-use crate::features::updates::{Shown, UpdateInfo};
+use crate::features::updates::{self, Shown, UpdateInfo};
 use crate::features::windows::BrowserWindow;
 
 contract! {
@@ -50,8 +50,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, |page, _: GetState| {
         let state = page.state()?;
         Ok(First {
-            shown: state.updates.shown(),
-            sweep: state.updates.take_sweep(page.id),
+            shown: updates::shown(&state),
+            sweep: updates::take_sweep(&state, page.id),
         })
     });
 
@@ -59,7 +59,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on(web_view, window, |page, _: Dismiss| {
         let state = page.state()?;
-        state.updates.dismiss(&state);
+        updates::dismiss(&state);
         Ok(())
     });
 }
@@ -68,11 +68,13 @@ pub(super) fn handle_settings(web_view: &WebView, page: &impl PageRef, mt: MainT
     handle_actions(web_view, page, mt);
 
     on(web_view, page, |page, _: GetInfo| {
-        Ok(page.app()?.updates.info())
+        let state = page.app()?;
+        Ok(updates::info(&state))
     });
 
     on(web_view, page, |page, _: Check| {
-        page.app()?.updates.check_now();
+        let state = page.app()?;
+        updates::check_now(&state);
         Ok(())
     });
 }
@@ -80,12 +82,12 @@ pub(super) fn handle_settings(web_view: &WebView, page: &impl PageRef, mt: MainT
 fn handle_actions(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     on(web_view, page, |page, _: Download| {
         let state = page.app()?;
-        state.updates.download(&state);
+        updates::download(&state);
         Ok(())
     });
 
     // Quits, as Chrome's Relaunch does, and the updater installs the update
-    // before it launches the app again (`Updates::quit_committed`).
+    // before it launches the app again (`updates::quit_committed`).
     on(web_view, page, move |_, _: Restart| {
         mt.relaunch();
         Ok(())
@@ -95,9 +97,9 @@ fn handle_actions(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
 /// Tells every window where the update is.
 pub fn broadcast_update(state: &State) {
     if let Some(page) = settings::window::current(state) {
-        send::<InfoChanged>(&page.web_view, &state.updates.info());
+        send::<InfoChanged>(&page.web_view, &updates::info(state));
     }
-    broadcast::<Changed>(state, &state.updates.shown());
+    broadcast::<Changed>(state, &updates::shown(state));
 }
 
 /// Check for Updates… found an update: the window's card opens on it.

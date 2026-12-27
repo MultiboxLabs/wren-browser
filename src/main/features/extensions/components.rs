@@ -113,22 +113,21 @@ fn serve(state: &State, mt: MainThread, port: NativePort, event: NativePortEvent
             }
         }
         NativePortEvent::Closed => {
-            let kind = state.extensions.ports.0.borrow_mut().remove(&port);
-            match kind {
-                Some(PortKind::PageRelay) => bridge::close_port(state, port),
-                Some(PortKind::AutoPip) => auto_pip::close_port(state, mt, port),
-                Some(PortKind::Waiting) | None => {}
-            }
+            detach_port(state, mt, port);
         }
     }
 }
 
-fn close_port(state: &State, mt: MainThread, port: NativePort) {
+fn detach_port(state: &State, mt: MainThread, port: NativePort) {
     let kind = state.extensions.ports.0.borrow_mut().remove(&port);
     match kind {
         Some(PortKind::PageRelay) => bridge::close_port(state, port),
         Some(PortKind::AutoPip) => auto_pip::close_port(state, mt, port),
         Some(PortKind::Waiting) | None => {}
     }
+}
+
+fn close_port(state: &State, mt: MainThread, port: NativePort) {
+    detach_port(state, mt, port);
     let _ = port.close();
 }

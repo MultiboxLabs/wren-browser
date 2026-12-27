@@ -4,7 +4,7 @@
 use serde::Serialize;
 use ts_rs::TS;
 use wren::unstable_ui::UIText;
-use wren::{Browser, Error, MainThread, PermissionSetting, SiteAction, SiteSecurity, WebView};
+use wren::{Browser, MainThread, PermissionSetting, SiteAction, SiteSecurity, WebView};
 
 use super::contract::{contract, on, on_later, send};
 use super::{WindowRef, log_unshown, with_browser};
@@ -80,17 +80,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on_later(web_view, window, move |page, at: PermissionMenu, answer| {
         log_unshown(with_browser(page, |window, browser| {
-            let site = browser.site().map_err(|error| error.to_string())?;
-            let permission = site
-                .permissions
-                .iter()
-                .find(|permission| permission.id == at.id)
-                .ok_or_else(|| Error::InvalidArgument.to_string())?;
-            let items = menus::permission_menu_items(permission);
+            let (site_page, permission) = page_info::permission(browser, &at.id)?;
+            let items = menus::permission_menu_items(&permission);
             let browser = browser.clone();
             let done = move |chosen: Option<String>| {
                 if let Some(chosen) = &chosen {
-                    page_info::choose_permission(&browser, site.state.page, &at.id, chosen);
+                    page_info::choose_permission(&browser, site_page, &at.id, chosen);
                 }
                 answer.give(Ok(chosen));
             };
@@ -108,13 +103,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on_later(web_view, window, move |page, at: Menu, answer| {
         log_unshown(with_browser(page, |window, browser| {
-            let site = browser.site().ok().map(|site| site.state);
-            let web = site.is_some_and(|site| site.security != SiteSecurity::Internal);
+            let (site_page, web) = page_info::menu_target(browser);
             let items = menus::site_menu_items(web);
             let browser = browser.clone();
             let done = move |chosen: Option<String>| {
-                if let (Some(chosen), Some(site)) = (&chosen, site) {
-                    page_info::choose(&browser, site.page, chosen);
+                if let (Some(chosen), Some(site_page)) = (&chosen, site_page) {
+                    page_info::choose(&browser, site_page, chosen);
                 }
                 answer.give(Ok(chosen));
             };

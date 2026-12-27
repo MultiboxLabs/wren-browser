@@ -15,7 +15,6 @@ use wren::{
 use super::{PageKind, State, for_each_page_window};
 use crate::features::commands;
 use crate::features::extensions::{self, components};
-use crate::features::import;
 use crate::features::omnibox;
 use crate::features::onboarding;
 use crate::features::peeks;
@@ -26,6 +25,7 @@ use crate::features::settings;
 use crate::features::sidebar::items;
 use crate::features::tab_switcher;
 use crate::features::tabs;
+use crate::features::updates;
 use crate::features::windows;
 use crate::ipc;
 use crate::menus;
@@ -91,13 +91,11 @@ impl App for Wren {
             profiles::list_changed(state, mt);
         }
         // Keep the menu and General in sync when the warning changes.
-        if platform::HAS_QUIT_WARNING
-            && changes
-                .iter()
-                .any(|change| change.kind == ChangeKind::QuitWarning)
+        if changes
+            .iter()
+            .any(|change| change.kind == ChangeKind::QuitWarning)
         {
-            menus::update_main_menu(state, mt);
-            ipc::send_quit_warning(state, mt);
+            quit_warning::changed(state, mt);
         }
         // Here, in System Settings, or on Chromium's settings page.
         if changes
@@ -130,8 +128,7 @@ impl App for Wren {
             if change.kind == ChangeKind::Extensions
                 && let Some(profile) = &change.profile
             {
-                ipc::broadcast_ad_block(state, profile);
-                import::pin_waiting_extensions(state, profile);
+                extensions::changed(state, profile);
             }
             let Some(browser) = &change.browser else {
                 continue;
@@ -252,12 +249,12 @@ impl App for Wren {
             PageKind::Browser | PageKind::MiniWren | PageKind::Settings => page.hide(),
             PageKind::Onboarding => {}
         });
-        self.state.updates.quit_committed(mt);
+        updates::quit_committed(&self.state, mt);
     }
 
     // Chromium's Settings, About among its pages, as it opens.
     fn update_check(&self, _: MainThread) {
-        self.state.updates.about_asked();
+        updates::about_asked(&self.state);
     }
 
     // Each window open now comes back where it is.

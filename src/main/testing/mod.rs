@@ -12,7 +12,7 @@ pub use menu::{item_labelled, menu_text};
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -50,15 +50,37 @@ impl Perf {
             return None;
         }
         let path = std::env::var_os("WREN_PERF")?;
-        let config: Value = match fs::read(&path).map(|bytes| serde_json::from_slice(&bytes)) {
-            Ok(Ok(config)) => config,
-            _ => {
-                eprintln!("Wren could not read the performance run's settings.");
+        let bytes = match fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                eprintln!(
+                    "Wren could not read WREN_PERF settings at {}: {error}",
+                    Path::new(&path).display()
+                );
                 return None;
             }
         };
-        let output = PathBuf::from(config.get("output")?.as_str()?);
-        Some(Perf { config, output })
+        match Self::parse(&bytes) {
+            Ok(perf) => Some(perf),
+            Err(error) => {
+                eprintln!("{error}");
+                None
+            }
+        }
+    }
+
+    fn parse(bytes: &[u8]) -> Result<Perf, String> {
+        let config: Value = serde_json::from_slice(bytes)
+            .map_err(|error| format!("Wren could not parse WREN_PERF settings: {error}"))?;
+        let output = config
+            .get("output")
+            .and_then(Value::as_str)
+            .filter(|path| !path.is_empty())
+            .map(PathBuf::from)
+            .ok_or_else(|| {
+                "Wren ignored WREN_PERF settings: missing or non-string \"output\" path.".to_owned()
+            })?;
+        Ok(Perf { config, output })
     }
 
     /// Chromium switches that keep occluded windows drawing and timers firing
@@ -126,5 +148,24 @@ mod tests {
     fn a_run_blocks_ads_only_when_its_settings_say_so() {
         assert!(run(json!({ "blockAds": true })).blocks_ads());
         assert!(!run(json!({})).blocks_ads());
+    }
+
+    #[test]
+    fn parse_rejects_malformed_or_missing_output_with_clear_error() {
+        let ok = Perf::parse(br#"{"output":"/tmp/run.jsonl","slot":1}"#).unwrap();
+        assert_eq!(ok.output, PathBuf::from("/tmp/run.jsonl"));
+        assert_eq!(ok.data_folder(), "Wren Perf 1");
+
+        let invalid_json = Perf::parse(b"{not json").err().unwrap();
+        assert!(invalid_json.contains("parse"));
+
+        let missing_output = Perf::parse(br#"{"slot":1}"#).err().unwrap();
+        assert!(missing_output.contains("\"output\""));
+
+        let non_string_output = Perf::parse(br#"{"output":42}"#).err().unwrap();
+        assert!(non_string_output.contains("\"output\""));
+
+        let empty_output = Perf::parse(br#"{"output":""}"#).err().unwrap();
+        assert!(empty_output.contains("\"output\""));
     }
 }

@@ -26,7 +26,11 @@ pub fn menu_text(items: &[MenuItem]) -> String {
             section.push(label);
         }
     }
-    let sections: Vec<String> = sections.iter().map(|section| section.join(", ")).collect();
+    let sections: Vec<String> = sections
+        .into_iter()
+        .filter(|section| !section.is_empty())
+        .map(|section| section.join(", "))
+        .collect();
     sections.join(" | ")
 }
 
@@ -43,4 +47,50 @@ pub fn item_labelled(items: &[MenuItem], wanted: &str) -> Option<String> {
         MenuItem::Submenu { items, .. } => item_labelled(items, wanted),
         _ => None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn menu_text_drops_empty_sections_around_separators() {
+        assert_eq!(menu_text(&[]), "");
+        assert_eq!(menu_text(&[MenuItem::Separator]), "");
+        assert_eq!(
+            menu_text(&[
+                MenuItem::Separator,
+                MenuItem::item("open", "Open"),
+                MenuItem::Item {
+                    id: "close".into(),
+                    label: "Close".into(),
+                    enabled: false,
+                    checked: false,
+                },
+                MenuItem::Separator,
+                MenuItem::Separator,
+                MenuItem::submenu("More", vec![MenuItem::item("nested", "Nested")]),
+                MenuItem::Separator,
+            ]),
+            "Open, [Close] | More >"
+        );
+    }
+
+    #[test]
+    fn item_labelled_finds_first_enabled_item_including_submenus() {
+        let items = vec![
+            MenuItem::Item {
+                id: "disabled".into(),
+                label: "Copy".into(),
+                enabled: false,
+                checked: false,
+            },
+            MenuItem::submenu("More", vec![MenuItem::item("enabled-copy", "Copy")]),
+        ];
+        assert_eq!(
+            item_labelled(&items, "Copy").as_deref(),
+            Some("enabled-copy")
+        );
+        assert_eq!(item_labelled(&items, "Missing"), None);
+    }
 }

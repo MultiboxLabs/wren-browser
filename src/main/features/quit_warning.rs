@@ -15,6 +15,7 @@ use crate::app::State;
 use crate::features::tabs::input;
 use crate::features::windows::{Kind, WindowId};
 use crate::ipc;
+use crate::menus;
 use crate::platform;
 
 /// Reads the OS Warn Before Quitting state, or `None` on platforms without it.
@@ -38,6 +39,16 @@ pub fn toggle(mt: MainThread) {
     if let Err(error) = set_enabled(mt, !current.on) {
         eprintln!("Wren could not change Warn Before Quitting: {error}");
     }
+}
+
+/// Reacts to `ChangeKind::QuitWarning`: keeps the main menu and Settings in
+/// sync on platforms that support Warn Before Quitting.
+pub fn changed(state: &State, mt: MainThread) {
+    if !platform::HAS_QUIT_WARNING {
+        return;
+    }
+    menus::update_main_menu(state, mt);
+    ipc::send_quit_warning(state, mt);
 }
 
 /// The warning a window's page shows, if one does.

@@ -70,7 +70,7 @@ pub struct UpdateInfo {
 
 #[derive(Default)]
 pub struct Updates {
-    updater: RefCell<Option<Updater>>,
+    updater: RefCell<Option<Rc<Updater>>>,
     installed: RefCell<Option<String>>,
     /// The download under way shows in the card.
     shown: Cell<bool>,
@@ -91,184 +91,237 @@ impl Updates {
         }
     }
 
-    /// Starts the updater, if the app has one, with the windows the app
-    /// opened with. On a version just installed, those windows say so.
-    pub fn start(&self, state: &Rc<State>, mt: MainThread) {
-        if self.installed.borrow().is_some() {
-            *self.sweeps.borrow_mut() =
-                state.windows.all().iter().map(|window| window.id).collect();
-        }
-        let settings = state.db.settings().unwrap_or_default();
-        let weak = Rc::downgrade(state);
-        let updater = Updater::start(
-            mt,
-            options(&settings),
-            Box::new(move |updater_state| changed(&weak, mt, updater_state)),
-        );
-        let Some(updater) = updater else {
-            return;
-        };
-        // Chromium's About page shows the status and asks for a check as it opens.
-        set_about(mt, &updater.state());
-        *self.updater.borrow_mut() = Some(updater);
-        menus::update_main_menu(state, mt);
-    }
-
     /// The app has an updater: Check for Updates… can check.
     pub fn available(&self) -> bool {
         self.updater.borrow().is_some()
     }
+}
 
-    fn state(&self) -> Option<UpdaterState> {
-        self.updater.borrow().as_ref().map(Updater::state)
+/// Starts the updater, if the app has one, with the windows the app opened
+/// with. On a version just installed, those windows say so.
+pub fn start(state: &Rc<State>, mt: MainThread) {
+    if state.updates.installed.borrow().is_some() {
+        *state.updates.sweeps.borrow_mut() =
+            state.windows.all().iter().map(|window| window.id).collect();
     }
-
-    pub fn info(&self) -> UpdateInfo {
-        UpdateInfo {
-            current: VERSION,
-            status: self.state(),
-        }
-    }
-
-    pub fn shown(&self) -> Shown {
-        shown_for(
-            self.state(),
-            self.shown.get(),
-            self.installed.borrow().clone(),
-        )
-    }
-
-    /// Whether window `id` opened with the app on a version just installed,
-    /// and has not been told yet.
-    pub fn take_sweep(&self, id: WindowId) -> bool {
-        self.sweeps.borrow_mut().remove(&id)
-    }
-
-    /// Download Update in Settings or on the sidebar card.
-    pub fn download(&self, state: &State) {
-        self.shown.set(true);
-        if let Some(updater) = &*self.updater.borrow() {
-            updater.download();
-        }
-        ipc::broadcast_update(state);
-    }
-
-    /// The card's close button: done with the version just installed.
-    pub fn dismiss(&self, state: &State) {
-        self.installed.borrow_mut().take();
-        ipc::broadcast_update(state);
-    }
-
-    /// Choosing Beta checks at once, so the first beta needn't wait
-    /// for the next scheduled check.
-    pub fn settings_changed(&self, settings: &Settings, joining_beta: bool) {
-        if let Some(updater) = &*self.updater.borrow() {
-            updater.set_options(options(settings));
-            if joining_beta {
-                updater.check(false);
+    let settings = state.db.settings().unwrap_or_default();
+    let weak = Rc::downgrade(state);
+    // Gate synchronous `changed` callbacks during `Updater::start` so nothing
+    // broadcasts `status: null` before `updater` is stored on `state.updates`.
+    let started = Rc::new(Cell::new(false));
+    let ready = started.clone();
+    let updater = Updater::start(
+        mt,
+        options(&settings),
+        Box::new(move |updater_state| {
+            if ready.get() {
+                changed(&weak, mt, updater_state);
             }
-        }
-    }
+        }),
+    );
+    let Some(updater) = updater else {
+        return;
+    };
+    let updater = Rc::new(updater);
+    let initial = updater.state();
+    *state.updates.updater.borrow_mut() = Some(updater);
+    started.set(true);
+    // Apply and broadcast initial state now that `updater` is stored
+    // (including any state set synchronously during start or a pending Ready
+    // update on Windows).
+    update(state, mt, &initial);
+    menus::update_main_menu(state, mt);
+}
 
-    /// Check for Updates…, chosen in `window`: an update shows in its card;
-    /// with none, a toast says so once the check is over.
-    pub fn check(&self, state: &State, window: WindowId) {
-        let Some(now) = self.state() else {
-            return;
-        };
-        match now {
-            UpdaterState::Available { .. }
-            | UpdaterState::Downloading { .. }
-            | UpdaterState::Ready { .. } => {
-                self.shown.set(true);
-                ipc::broadcast_update(state);
-                if let Some(window) = state.windows.get(window) {
-                    ipc::send_open_update(&window);
-                }
-            }
-            _ => {
-                self.asked.set(Some(window));
-                self.check_now();
-            }
-        }
-    }
+pub fn info(state: &State) -> UpdateInfo {
+    info_for(updater_state(state))
+}
 
-    /// A manual check. Settings shows the result in place. The main menu
-    /// also asks for a card or toast in the window it came from.
-    pub fn check_now(&self) {
-        if let Some(updater) = &*self.updater.borrow() {
-            updater.check(true);
-        }
-    }
+pub fn shown(state: &State) -> Shown {
+    shown_for(
+        updater_state(state),
+        state.updates.shown.get(),
+        state.updates.installed.borrow().clone(),
+    )
+}
 
-    /// Chromium's Settings asks as it opens, About being one of its pages:
-    /// a check, unless an update waits.
-    pub fn about_asked(&self) {
-        if let Some(updater) = &*self.updater.borrow() {
+/// Whether window `id` opened with the app on a version just installed, and
+/// has not been told yet.
+pub fn take_sweep(state: &State, id: WindowId) -> bool {
+    state.updates.sweeps.borrow_mut().remove(&id)
+}
+
+/// Download Update in Settings or on the sidebar card.
+pub fn download(state: &State) {
+    state.updates.asked.set(None);
+    state.updates.shown.set(true);
+    if let Some(updater) = updater(state) {
+        updater.download();
+    }
+    ipc::broadcast_update(state);
+}
+
+/// The card's close button: done with the version just installed.
+pub fn dismiss(state: &State) {
+    state.updates.installed.borrow_mut().take();
+    ipc::broadcast_update(state);
+}
+
+/// Choosing Beta checks at once, so the first beta needn't wait for the next
+/// scheduled check.
+pub fn settings_changed(state: &State, settings: &Settings, joining_beta: bool) {
+    if let Some(updater) = updater(state) {
+        updater.set_options(options(settings));
+        if joining_beta {
             updater.check(false);
         }
     }
+}
 
-    /// The quit can no longer be cancelled. With an update ready, the
-    /// updater installs it once the app has quit, and on a relaunch, launches
-    /// the app again.
-    pub fn quit_committed(&self, mt: MainThread) {
-        let Some(updater) = &*self.updater.borrow() else {
-            return;
-        };
-        let ready = matches!(updater.state(), UpdaterState::Ready { .. });
-        let install = quit_install(ready, mt.is_relaunching(), || {
-            mt.leave_relaunch_to_app().is_ok()
-        });
-        if let Some(relaunch) = install {
-            updater.install_as_app_quits(relaunch);
-        }
-    }
-
-    // The updater's new state. A download shows once the card has offered
-    // the update, whatever starts it: the card, Automatic Updates turned on,
-    // or About.
-    fn update(&self, state: &State, mt: MainThread, now: &UpdaterState) {
-        match now {
-            UpdaterState::Downloading { .. } | UpdaterState::Ready { .. } => {}
-            UpdaterState::Available { .. } => self.shown.set(true),
-            _ => self.shown.set(false),
-        }
-        set_about(mt, now);
-        self.answer(state, now);
-        ipc::broadcast_update(state);
-    }
-
-    // Check for Updates…'s answer, once the check is over.
-    fn answer(&self, state: &State, now: &UpdaterState) {
-        let Some(id) = self.asked.get() else {
-            return;
-        };
-        let toast = match now {
-            UpdaterState::Idle | UpdaterState::Checking => return,
-            UpdaterState::UpToDate => Some(OwnToast::UpToDate),
-            UpdaterState::Failed { .. } => Some(OwnToast::UpdateCheckFailed),
-            _ => None,
-        };
-        self.asked.take();
-        let Some(window) = state
-            .windows
-            .get(id)
-            .or_else(|| state.windows.last_used(Kind::Tabbed))
-        else {
-            return;
-        };
-        match toast {
-            Some(toast) => {
-                if let Some(browser) = window.browser() {
-                    let _ = toasts::show(&browser, toast);
-                }
-            }
-            None => {
-                self.shown.set(true);
+/// Check for Updates…, chosen in `window`: an update shows in its card; with
+/// none, a toast says so once the check is over.
+pub fn check(state: &State, window: WindowId) {
+    let Some(updater) = updater(state) else {
+        return;
+    };
+    match updater.state() {
+        UpdaterState::Available { .. }
+        | UpdaterState::Downloading { .. }
+        | UpdaterState::Ready { .. } => {
+            state.updates.asked.set(None);
+            state.updates.shown.set(true);
+            ipc::broadcast_update(state);
+            if let Some(window) = state.windows.get(window) {
                 ipc::send_open_update(&window);
             }
         }
+        _ => {
+            state.updates.asked.set(Some(window));
+            updater.check(true);
+            // If the updater did not enter `Checking` (for example, it was
+            // already in a terminal state and suppressed a duplicate
+            // transition, or finished synchronously), settle `asked` now so a
+            // stale request cannot fire hours later on a background check.
+            let after = updater.state();
+            if !matches!(outcome_for_asked(&after), AskedOutcome::Wait) {
+                answer(state, &after);
+            }
+        }
+    }
+}
+
+/// A manual check. Settings shows the result in place. The main menu also
+/// asks for a card or toast in the window it came from (`check`).
+pub fn check_now(state: &State) {
+    state.updates.asked.set(None);
+    if let Some(updater) = updater(state) {
+        updater.check(true);
+    }
+}
+
+/// Chromium's Settings asks as it opens, About being one of its pages: a
+/// check, unless an update waits.
+pub fn about_asked(state: &State) {
+    if let Some(updater) = updater(state) {
+        updater.check(false);
+    }
+}
+
+/// The quit can no longer be cancelled. With an update ready, the updater
+/// installs it once the app has quit, and on a relaunch, launches the app
+/// again.
+pub fn quit_committed(state: &State, mt: MainThread) {
+    let Some(updater) = updater(state) else {
+        return;
+    };
+    let ready = matches!(updater.state(), UpdaterState::Ready { .. });
+    let install = quit_install(ready, mt.is_relaunching(), || {
+        mt.leave_relaunch_to_app().is_ok()
+    });
+    if let Some(relaunch) = install {
+        updater.install_as_app_quits(relaunch);
+    }
+}
+
+fn updater(state: &State) -> Option<Rc<Updater>> {
+    state.updates.updater.borrow().clone()
+}
+
+fn updater_state(state: &State) -> Option<UpdaterState> {
+    updater(state).map(|updater| updater.state())
+}
+
+fn info_for(status: Option<UpdaterState>) -> UpdateInfo {
+    UpdateInfo {
+        current: VERSION,
+        status,
+    }
+}
+
+// The updater's new state. A download shows once the card has offered the
+// update, whatever starts it: the card, Automatic Updates turned on, or
+// About.
+fn update(state: &State, mt: MainThread, now: &UpdaterState) {
+    match now {
+        UpdaterState::Downloading { .. } | UpdaterState::Ready { .. } => {}
+        UpdaterState::Available { .. } => state.updates.shown.set(true),
+        _ => state.updates.shown.set(false),
+    }
+    set_about(mt, now);
+    answer(state, now);
+    ipc::broadcast_update(state);
+}
+
+enum AskedOutcome {
+    Wait,
+    Clear,
+    Toast(OwnToast),
+    OpenCard,
+}
+
+fn outcome_for_asked(now: &UpdaterState) -> AskedOutcome {
+    match now {
+        UpdaterState::Checking => AskedOutcome::Wait,
+        UpdaterState::Idle => AskedOutcome::Clear,
+        UpdaterState::UpToDate => AskedOutcome::Toast(OwnToast::UpToDate),
+        UpdaterState::Failed { .. } => AskedOutcome::Toast(OwnToast::UpdateCheckFailed),
+        UpdaterState::Available { .. }
+        | UpdaterState::Downloading { .. }
+        | UpdaterState::Ready { .. } => AskedOutcome::OpenCard,
+    }
+}
+
+// Check for Updates…'s answer, once the check is over.
+fn answer(state: &State, now: &UpdaterState) {
+    let Some(id) = state.updates.asked.get() else {
+        return;
+    };
+    let outcome = outcome_for_asked(now);
+    if matches!(outcome, AskedOutcome::Wait) {
+        return;
+    }
+    state.updates.asked.take();
+    if matches!(outcome, AskedOutcome::Clear) {
+        return;
+    }
+    let Some(window) = state
+        .windows
+        .get(id)
+        .or_else(|| state.windows.last_used(Kind::Tabbed))
+    else {
+        return;
+    };
+    match outcome {
+        AskedOutcome::Toast(toast) => {
+            if let Some(browser) = window.browser() {
+                let _ = toasts::show(&browser, toast);
+            }
+        }
+        AskedOutcome::OpenCard => {
+            state.updates.shown.set(true);
+            ipc::send_open_update(&window);
+        }
+        AskedOutcome::Wait | AskedOutcome::Clear => unreachable!(),
     }
 }
 
@@ -322,7 +375,7 @@ fn options(settings: &Settings) -> UpdaterOptions {
 // The updater's `changed`.
 fn changed(state: &Weak<State>, mt: MainThread, now: &UpdaterState) {
     if let Some(state) = state.upgrade() {
-        state.updates.update(&state, mt, now);
+        update(&state, mt, now);
     }
 }
 
@@ -363,17 +416,12 @@ mod tests {
 
     #[test]
     fn settings_distinguishes_a_missing_updater_from_an_idle_one() {
-        let updates = Updates::default();
         assert_eq!(
-            serde_json::to_value(updates.info()).unwrap(),
+            serde_json::to_value(info_for(None)).unwrap(),
             json!({ "current": VERSION, "status": null })
         );
-        let info = UpdateInfo {
-            current: VERSION,
-            status: Some(UpdaterState::Idle),
-        };
         assert_eq!(
-            serde_json::to_value(info).unwrap(),
+            serde_json::to_value(info_for(Some(UpdaterState::Idle))).unwrap(),
             json!({ "current": VERSION, "status": { "phase": "idle" } })
         );
     }
@@ -490,16 +538,57 @@ mod tests {
     }
 
     #[test]
-    fn new_updates_tracks_installed_version_and_take_sweep_fires_once() {
+    fn new_updates_tracks_installed_version_and_sweeps_fire_once() {
         let fresh = Updates::new(true);
-        assert_eq!(fresh.shown().installed.as_deref(), Some(VERSION));
+        assert_eq!(fresh.installed.borrow().as_deref(), Some(VERSION));
         assert!(!fresh.available());
 
         let unchanged = Updates::new(false);
-        assert_eq!(unchanged.shown().installed, None);
+        assert_eq!(unchanged.installed.borrow().as_deref(), None);
 
         fresh.sweeps.borrow_mut().insert(WindowId(7));
-        assert!(fresh.take_sweep(WindowId(7)));
-        assert!(!fresh.take_sweep(WindowId(7)));
+        assert!(fresh.sweeps.borrow_mut().remove(&WindowId(7)));
+        assert!(!fresh.sweeps.borrow_mut().remove(&WindowId(7)));
+    }
+
+    #[test]
+    fn outcome_for_asked_waits_only_while_checking_and_clears_idle() {
+        assert!(matches!(
+            outcome_for_asked(&UpdaterState::Checking),
+            AskedOutcome::Wait
+        ));
+        assert!(matches!(
+            outcome_for_asked(&UpdaterState::Idle),
+            AskedOutcome::Clear
+        ));
+        assert!(matches!(
+            outcome_for_asked(&UpdaterState::UpToDate),
+            AskedOutcome::Toast(OwnToast::UpToDate)
+        ));
+        assert!(matches!(
+            outcome_for_asked(&UpdaterState::Failed {
+                message: "offline".into()
+            }),
+            AskedOutcome::Toast(OwnToast::UpdateCheckFailed)
+        ));
+        assert!(matches!(
+            outcome_for_asked(&UpdaterState::Available {
+                version: "2.0.0".into()
+            }),
+            AskedOutcome::OpenCard
+        ));
+        assert!(matches!(
+            outcome_for_asked(&UpdaterState::Downloading {
+                version: "2.0.0".into(),
+                progress: Some(0.5)
+            }),
+            AskedOutcome::OpenCard
+        ));
+        assert!(matches!(
+            outcome_for_asked(&UpdaterState::Ready {
+                version: "2.0.0".into()
+            }),
+            AskedOutcome::OpenCard
+        ));
     }
 }

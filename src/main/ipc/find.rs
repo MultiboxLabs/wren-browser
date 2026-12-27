@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 use ts_rs::TS;
-use wren::{Browser, BrowserTab, Find, WebView};
+use wren::{Browser, BrowserTab, WebView};
 
 use super::contract::{contract, on, send};
 use super::{WindowRef, with_browser};
@@ -62,23 +62,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     });
 
     on(web_view, window, |window, set: SetFind| {
-        with_browser(window, |_, browser| {
-            let page = find_bar::page(browser)?;
-            browser
-                .set_find_string(page, &set.text)
-                .map_err(|error| error.to_string())
-        })
+        with_browser(window, |_, browser| find_bar::set_query(browser, &set.text))
     });
 
     on(web_view, window, |window, step: StepFind| {
         with_browser(window, |_, browser| {
-            let page = find_bar::page(browser)?;
-            let find = if step.backwards {
-                Find::Previous
-            } else {
-                Find::Next
-            };
-            browser.find(page, find).map_err(|error| error.to_string())
+            find_bar::step(browser, !step.backwards)
         })
     });
 

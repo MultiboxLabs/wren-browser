@@ -208,12 +208,6 @@ impl ArchiveAfter {
 }
 
 impl Db {
-    pub fn beta_updates(&self) -> Result<bool, String> {
-        Ok(self
-            .setting("betaUpdates")?
-            .unwrap_or(Settings::default().beta_updates))
-    }
-
     /// How browser windows are laid out, without reading every setting.
     pub fn layout_mode(&self) -> LayoutMode {
         self.setting("layoutMode")

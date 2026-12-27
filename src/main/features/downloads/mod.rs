@@ -4,24 +4,23 @@
 // two: the shelf's, Chrome's bubble's, and the Library's, the whole history.
 // A window on the record lists those of every profile that is open, as the
 // user's spaces are of any profile; one off the record lists only its own
-// profile's. And the Library button's indicator while they run. Their
-// thumbnails are in thumbnails.rs, and Chromium's bubble in shelf.rs. What a
-// download's menu does is here too (`choose`).
+// profile's. And the Library button's indicator while they run. Their view
+// types are in item.rs, thumbnails in thumbnails.rs, and Chromium's bubble in
+// shelf.rs. What a download's menu does is here too (`choose`).
 
+mod item;
 pub mod shelf;
 pub mod thumbnails;
+
+pub use item::{Action, Indicator, Item, Status};
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-use wren::unstable_ui::UIText;
 use wren::{
-    Browser, Change, ChangeKind, Download, DownloadActions, DownloadFailure, DownloadIcon,
-    DownloadInfo, DownloadState, DownloadStatus, DownloadWarning, Error, MainThread, NativeView,
-    Profile, ProfileKind,
+    Browser, Change, ChangeKind, Download, DownloadActions, DownloadIcon, DownloadInfo,
+    DownloadState, DownloadStatus, Error, MainThread, NativeView, Profile, ProfileKind,
 };
 
 use crate::app::State;
@@ -50,155 +49,17 @@ pub fn is_listed_change(change: &Change, browser: &Browser) -> bool {
             .is_some_and(|changed| lists(browser, &changed.id()))
 }
 
-/// A download, as the page draws it.
-#[derive(Serialize, Clone, PartialEq, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(rename = "Download")]
-pub struct Item {
-    /// Wren's ID, a `u64`, which a JS number cannot hold.
-    id: String,
-    /// The ID of the profile it is of; off the record, its original's.
-    profile: String,
-    name: String,
-    /// The file's kind, as the platform's file manager says it: "PDF
-    /// document"; "" when it has none.
-    kind: String,
-    /// Where it came from, after redirects.
-    url: String,
-    status: Status,
-    paused: bool,
-    /// The bytes received so far, and the total; each 0 when not known.
-    received: i64,
-    total: i64,
-    /// Chromium's estimate, of the time left, in whole seconds; null when it
-    /// has none.
-    seconds_left: Option<i64>,
-    /// When it started, and when it ended, in milliseconds since the Unix
-    /// epoch; `ended` is null until it has.
-    started: u64,
-    ended: Option<u64>,
-    warning: Warning,
-    /// Chrome's sentence for the warning; "" without one.
-    warning_text: String,
-    failure: Failure,
-    /// Done, but the file has since been moved or deleted.
-    file_removed: bool,
-    /// What may be done to it now.
-    actions: Vec<Action>,
-}
-
-impl Item {
-    /// The page's ID for it.
-    pub fn id(&self) -> &str {
-        &self.id
-    }
-}
-
-/// The Library button's indicator: Chromium's download button, as its
-/// toolbar would show it.
-#[derive(Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(rename = "DownloadIndicator")]
-pub struct Indicator {
-    /// Downloads in progress, and their progress together, 0 to 100.
-    in_progress: i32,
-    percent: i32,
-    /// The sizes of all of them are known; if not, the ring spins.
-    percent_known: bool,
-    /// A file is being scanned; the ring spins.
-    scanning: bool,
-}
-
-/// How far a download has come.
-#[derive(Serialize, Clone, Copy, PartialEq, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(rename = "DownloadStatus")]
-pub enum Status {
-    InProgress,
-    Done,
-    Cancelled,
-    Failed,
-}
-
-/// What Chromium warns of a download.
-#[derive(Serialize, Clone, Copy, PartialEq, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(rename = "DownloadWarning")]
-pub enum Warning {
-    None,
-    Dangerous,
-    Suspicious,
-}
-
-/// Why a download failed.
-#[derive(Serialize, Clone, Copy, PartialEq, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(rename = "DownloadFailure")]
-pub enum Failure {
-    None,
-    File,
-    Network,
-    Server,
-    Blocked,
-    Crash,
-}
-
-/// What may be done to a download, as Chrome's bubble offers it.
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(rename = "DownloadAction")]
-pub enum Action {
-    Pause,
-    Resume,
-    Cancel,
-    Open,
-    ShowInFolder,
-    OpenWhenDone,
-    Keep,
-    Discard,
-    Retry,
-}
-
-impl Action {
-    const ALL: [Action; 9] = [
-        Action::Pause,
-        Action::Resume,
-        Action::Cancel,
-        Action::Open,
-        Action::ShowInFolder,
-        Action::OpenWhenDone,
-        Action::Keep,
-        Action::Discard,
-        Action::Retry,
-    ];
-
-    // As Chromium names it.
-    fn wren(self) -> DownloadActions {
-        match self {
-            Action::Pause => DownloadActions::PAUSE,
-            Action::Resume => DownloadActions::RESUME,
-            Action::Cancel => DownloadActions::CANCEL,
-            Action::Open => DownloadActions::OPEN,
-            Action::ShowInFolder => DownloadActions::SHOW_IN_FINDER,
-            Action::OpenWhenDone => DownloadActions::OPEN_WHEN_DONE,
-            Action::Keep => DownloadActions::KEEP,
-            Action::Discard => DownloadActions::DISCARD,
-            Action::Retry => DownloadActions::RETRY,
-        }
-    }
-}
-
 /// The downloads the shelf of `browser`'s window lists, Chrome's bubble's
 /// (the last 24 hours, at most 30), each profile's in Chromium's order: in
 /// progress first, then paused, then the rest, newest first.
-pub fn list(state: &State, browser: &Browser) -> Vec<Item> {
-    items(state, browser, Profile::downloads)
+pub fn list(state: &State, browser: &Browser, mt: Option<MainThread>) -> Vec<Item> {
+    items(state, browser, mt, Profile::downloads)
 }
 
 /// The downloads the Library of `browser`'s window lists: each profile's
 /// whole history, as chrome://downloads has it, newest first.
-pub fn history(state: &State, browser: &Browser) -> Vec<Item> {
-    items(state, browser, Profile::download_history)
+pub fn history(state: &State, browser: &Browser, mt: Option<MainThread>) -> Vec<Item> {
+    items(state, browser, mt, Profile::download_history)
 }
 
 /// Of `changed`, each download with its own Profile, those `browser`'s
@@ -213,16 +74,16 @@ pub fn items_of<'a>(
         .filter(|(_, profile)| lists(browser, &profile.id()))
         .filter_map(|(download, profile)| {
             let info = download.info().ok()?;
-            Some(item(state, info, &profile.original().id()))
+            Some(item::item(state, info, &profile.original().id()))
         })
         .collect()
 }
 
 /// The download with the page's ID, among those `browser`'s window lists.
 /// The history has the bubble's too.
-pub fn find(browser: &Browser, id: &str) -> Result<Download, String> {
+pub fn find(browser: &Browser, mt: MainThread, id: &str) -> Result<Download, String> {
     let id: u64 = id.parse().map_err(|_| "That is no download's ID.")?;
-    listed(browser)
+    listed(browser, Some(mt))
         .iter()
         .flat_map(|profile| profile.download_history().unwrap_or_default())
         .find(|info| info.id.id() == id)
@@ -233,7 +94,7 @@ pub fn find(browser: &Browser, id: &str) -> Result<Download, String> {
 /// Whether `browser`'s window lists the downloads of the profile with the ID
 /// `profile`, and so changes to them.
 pub fn lists(browser: &Browser, profile: &str) -> bool {
-    listed(browser).iter().any(|listed| {
+    listed(browser, None).iter().any(|listed| {
         // Off the record, its list has its original's too.
         listed.id() == profile || listed.original().id() == profile
     })
@@ -314,7 +175,7 @@ pub fn choose(info: &DownloadInfo, chosen: &str) -> Result<(), Error> {
 
 // The profiles whose downloads `browser`'s window lists: off the record, its
 // own; on it, every persistent profile that is open, its own first.
-fn listed(browser: &Browser) -> Vec<Profile> {
+fn listed(browser: &Browser, mt: Option<MainThread>) -> Vec<Profile> {
     let Some(own) = browser.profile() else {
         return Vec::new();
     };
@@ -322,7 +183,8 @@ fn listed(browser: &Browser) -> Vec<Profile> {
         return vec![own];
     }
     let mut listed = vec![own];
-    let open = MainThread::get()
+    let open = mt
+        .or_else(MainThread::get)
         .map(MainThread::browsers)
         .unwrap_or_default();
     for profile in open.iter().filter_map(Browser::profile) {
@@ -341,80 +203,53 @@ fn listed(browser: &Browser) -> Vec<Profile> {
 fn items(
     app: &State,
     browser: &Browser,
+    mt: Option<MainThread>,
     read: fn(&Profile) -> Result<Vec<DownloadInfo>, Error>,
 ) -> Vec<Item> {
-    listed(browser)
+    listed(browser, mt)
         .iter()
         .flat_map(|profile| {
             let id = profile.original().id();
             read(profile)
                 .unwrap_or_default()
                 .into_iter()
-                .map(move |info| item(app, info, &id))
+                .map(move |info| item::item(app, info, &id))
         })
         .collect()
 }
 
-fn item(app: &State, info: DownloadInfo, profile: &str) -> Item {
-    let download = info.id;
-    let state = info.state;
-    let name = info.file_name;
-    Item {
-        id: download.id().to_string(),
-        profile: profile.to_owned(),
-        kind: kind(app, &name),
-        name,
-        url: info.url,
-        status: match state.status {
-            DownloadStatus::InProgress => Status::InProgress,
-            DownloadStatus::Done => Status::Done,
-            DownloadStatus::Cancelled => Status::Cancelled,
-            DownloadStatus::Failed => Status::Failed,
-        },
-        paused: state.paused,
-        received: state.received_bytes,
-        total: state.total_bytes,
-        seconds_left: (state.seconds_left >= 0).then_some(state.seconds_left),
-        started: u64::try_from(state.start_ms).unwrap_or(0),
-        // Only one that is done has ended: Chromium keeps no time for one
-        // cancelled or failed.
-        ended: u64::try_from(state.end_ms).ok().filter(|ms| *ms > 0),
-        warning: match state.warning {
-            DownloadWarning::None => Warning::None,
-            DownloadWarning::Dangerous => Warning::Dangerous,
-            DownloadWarning::Suspicious => Warning::Suspicious,
-        },
-        warning_text: match state.warning {
-            DownloadWarning::None => String::new(),
-            _ => download.ui_text(UIText::Message),
-        },
-        failure: match state.failure {
-            DownloadFailure::None => Failure::None,
-            DownloadFailure::File => Failure::File,
-            DownloadFailure::Network => Failure::Network,
-            DownloadFailure::Server => Failure::Server,
-            DownloadFailure::Blocked => Failure::Blocked,
-            DownloadFailure::Crash => Failure::Crash,
-        },
-        file_removed: state.file_removed,
-        actions: Action::ALL
-            .into_iter()
-            .filter(|action| state.actions.contains(action.wren()))
-            .collect(),
-    }
+// A file name's lowercase extension, or "" if it has none.
+pub(super) fn extension_of(name: &str) -> String {
+    Path::new(name)
+        .extension()
+        .map(|extension| extension.to_string_lossy().to_lowercase())
+        .unwrap_or_default()
 }
 
 // The kind of a file named `name`, by its extension.
-fn kind(state: &State, name: &str) -> String {
-    let extension = Path::new(name)
-        .extension()
-        .map(|extension| extension.to_string_lossy().to_lowercase())
-        .unwrap_or_default();
+pub(super) fn kind(state: &State, name: &str) -> String {
+    let extension = extension_of(name);
+    if let Some(known) = state.downloads.kinds.borrow().get(&extension) {
+        return known.clone();
+    }
+    let kind = platform::file_kind(name).unwrap_or_default();
     state
         .downloads
         .kinds
         .borrow_mut()
-        .entry(extension)
-        .or_insert_with(|| platform::file_kind(name).unwrap_or_default())
-        .clone()
+        .insert(extension, kind.clone());
+    kind
+}
+
+#[cfg(test)]
+mod tests {
+    use super::extension_of;
+
+    #[test]
+    fn extension_of_normalises_case_and_handles_missing_extension() {
+        assert_eq!(extension_of("Report.PDF"), "pdf");
+        assert_eq!(extension_of("archive.tar.GZ"), "gz");
+        assert_eq!(extension_of("README"), "");
+        assert_eq!(extension_of(".hidden"), "");
+    }
 }

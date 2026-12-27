@@ -21,6 +21,7 @@ use crate::db::{AddressBar, Settings, SettingsChange};
 use crate::features::analytics::{Event, Setting};
 use crate::features::profiles::filling::{self, Filler};
 use crate::features::tabs::archive;
+use crate::features::updates;
 use crate::features::windows;
 use crate::ipc;
 use crate::menus;
@@ -49,10 +50,30 @@ pub fn default_browser(state: &State) -> Option<DefaultBrowserState> {
 /// every window, and gives every setting as it is now. All persisted writes
 /// to the settings table go through here so side effects stay in sync.
 pub fn update(state: &State, mt: MainThread, change: SettingsChange) -> Result<Settings, String> {
-    let joining_beta = change.beta_updates == Some(true) && !state.db.beta_updates()?;
+    apply_update(state, mt, change, true)
+}
+
+/// Same as `update`, for choices saved when onboarding finishes: applies all
+/// side effects without recording `Event::SettingChanged` analytics.
+pub fn update_from_onboarding(
+    state: &State,
+    mt: MainThread,
+    change: SettingsChange,
+) -> Result<Settings, String> {
+    apply_update(state, mt, change, false)
+}
+
+fn apply_update(
+    state: &State,
+    mt: MainThread,
+    change: SettingsChange,
+    record_analytics: bool,
+) -> Result<Settings, String> {
+    let before = state.db.settings()?;
+    let joining_beta = change.beta_updates == Some(true) && !before.beta_updates;
     let settings = state.db.update_settings(change)?;
     if change.automatic_updates.is_some() || change.beta_updates.is_some() {
-        state.updates.settings_changed(&settings, joining_beta);
+        updates::settings_changed(state, &settings, joining_beta);
     }
     for (filler, on) in [
         (Filler::PasswordManager, change.password_manager),
@@ -66,10 +87,12 @@ pub fn update(state: &State, mt: MainThread, change: SettingsChange) -> Result<S
         menus::update_front_menu(state, mt);
     }
     state.analytics.set_on(settings.share_usage_data);
-    for (setting, value) in changed(&change) {
-        state
-            .analytics
-            .record(Event::SettingChanged { setting, value });
+    if record_analytics {
+        for (setting, value) in changed(&before, &settings) {
+            state
+                .analytics
+                .record(Event::SettingChanged { setting, value });
+        }
     }
     ipc::broadcast_settings(state, &settings);
     if change.archive_after.is_some() {
@@ -78,38 +101,36 @@ pub fn update(state: &State, mt: MainThread, change: SettingsChange) -> Result<S
     Ok(settings)
 }
 
-// The settings the user changes in `change`, with what each is now. Not the
-// favourites' tip or the default browser's card, which the user closes, not
-// chooses. Note: `onboarding::finish` writes `block_ads_in_new_profiles` and
-// `password_manager` through `update`, so gate onboarding if either is ever
-// added to `Setting`.
-fn changed(change: &SettingsChange) -> Vec<(Setting, Value)> {
+// The settings that actually changed between `before` and `after`, with what
+// each is now. Not the favourites' tip or the default browser's card, which
+// the user closes, not chooses.
+fn changed(before: &Settings, after: &Settings) -> Vec<(Setting, Value)> {
     fn value(value: impl Serialize) -> Value {
         serde_json::to_value(value).unwrap_or_default()
     }
-    [
-        change
-            .archive_after
-            .map(|after| (Setting::ArchiveAfter, value(after))),
-        change
-            .auto_picture_in_picture
-            .map(|on| (Setting::AutoPictureInPicture, value(on))),
-        change
-            .automatic_updates
-            .map(|on| (Setting::AutomaticUpdates, value(on))),
-        change
-            .beta_updates
-            .map(|on| (Setting::BetaUpdates, value(on))),
-        change
-            .links_from_apps
-            .map(|opens_in| (Setting::LinksFromApps, value(opens_in))),
-        change
-            .share_usage_data
-            .map(|on| (Setting::ShareUsageData, value(on))),
-    ]
-    .into_iter()
-    .flatten()
-    .collect()
+    let mut out = Vec::new();
+    if before.archive_after != after.archive_after {
+        out.push((Setting::ArchiveAfter, value(after.archive_after)));
+    }
+    if before.auto_picture_in_picture != after.auto_picture_in_picture {
+        out.push((
+            Setting::AutoPictureInPicture,
+            value(after.auto_picture_in_picture),
+        ));
+    }
+    if before.automatic_updates != after.automatic_updates {
+        out.push((Setting::AutomaticUpdates, value(after.automatic_updates)));
+    }
+    if before.beta_updates != after.beta_updates {
+        out.push((Setting::BetaUpdates, value(after.beta_updates)));
+    }
+    if before.links_from_apps != after.links_from_apps {
+        out.push((Setting::LinksFromApps, value(after.links_from_apps)));
+    }
+    if before.share_usage_data != after.share_usage_data {
+        out.push((Setting::ShareUsageData, value(after.share_usage_data)));
+    }
+    out
 }
 
 /// Pages the Settings window can open in a browser tab.
@@ -172,17 +193,78 @@ pub fn toggle_address_bar(state: &State, mt: MainThread) -> Result<(), String> {
     update(state, mt, change).map(drop)
 }
 
-/// Asks macOS whether Wren is the default browser, at startup and as it
-/// changes. Update Set as Default Browser, every window's Library and the
+fn record_default_browser(state: &State, mt: MainThread, default: DefaultBrowserState) {
+    state.settings.default_browser.set(Some(default));
+    menus::set_default_browser_item(mt, Some(default));
+    ipc::broadcast_default_browser(state, default);
+}
+
+/// Asks the OS whether Wren is the default browser, updates cached state,
+/// menus and pages on success, and passes the result to `done`.
+pub fn default_browser_state(
+    state: &Rc<State>,
+    mt: MainThread,
+    done: impl FnOnce(Result<DefaultBrowserState, String>) + 'static,
+) {
+    let weak = Rc::downgrade(state);
+    mt.default_browser_state(move |result| {
+        let result = result.map_err(|error| error.to_string());
+        if let (Some(state), Ok(default)) = (weak.upgrade(), result.as_ref().copied()) {
+            record_default_browser(&state, mt, default);
+        }
+        done(result);
+    });
+}
+
+/// Asks the OS to make Wren the default browser, updates cached state, menus
+/// and pages on success, and passes the result to `done`.
+pub fn set_default_browser(
+    state: &Rc<State>,
+    mt: MainThread,
+    done: impl FnOnce(Result<DefaultBrowserState, String>) + 'static,
+) {
+    let weak = Rc::downgrade(state);
+    mt.set_default_browser(move |result| {
+        let result = result.map_err(|error| error.to_string());
+        if let (Some(state), Ok(default)) = (weak.upgrade(), result.as_ref().copied()) {
+            record_default_browser(&state, mt, default);
+        }
+        done(result);
+    });
+}
+
+/// Asks the OS whether Wren is the default browser, at startup and as it
+/// changes. Updates Set as Default Browser, every window's Library and the
 /// Settings window.
 pub fn check_default_browser(state: &Rc<State>, mt: MainThread) {
-    let state = Rc::downgrade(state);
-    mt.default_browser_state(move |result| {
-        let (Some(state), Ok(default)) = (state.upgrade(), result) else {
-            return;
+    default_browser_state(state, mt, |_| {});
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::db::LinksFromApps;
+
+    #[test]
+    fn changed_reports_only_settings_whose_value_actually_changed() {
+        let before = Settings::default();
+        assert!(changed(&before, &before).is_empty());
+
+        let after = Settings {
+            automatic_updates: !before.automatic_updates,
+            links_from_apps: LinksFromApps::Tab,
+            share_usage_data: !before.share_usage_data,
+            ..before
         };
-        state.settings.default_browser.set(Some(default));
-        menus::set_default_browser_item(mt, Some(default));
-        ipc::broadcast_default_browser(&state, default);
-    });
+        let events = changed(&before, &after);
+        assert_eq!(events.len(), 3);
+        assert!(matches!(events[0].0, Setting::AutomaticUpdates));
+        assert_eq!(events[0].1, json!(!before.automatic_updates));
+        assert!(matches!(events[1].0, Setting::LinksFromApps));
+        assert_eq!(events[1].1, json!("tab"));
+        assert!(matches!(events[2].0, Setting::ShareUsageData));
+        assert_eq!(events[2].1, json!(!before.share_usage_data));
+    }
 }

@@ -66,18 +66,18 @@ pub struct Started {
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    on(web_view, window, |page, _: GetList| {
+    on(web_view, window, move |page, _: GetList| {
         with_browser(page, |window, browser| {
             // Those that started before the page asked are no news to it.
-            let list = downloads::list(&*page.state()?, browser);
+            let list = downloads::list(&*page.state()?, browser, Some(mt));
             window.told.note_downloads(&list);
             Ok(list)
         })
     });
 
-    on(web_view, window, |page, _: GetHistory| {
+    on(web_view, window, move |page, _: GetHistory| {
         with_browser(page, |window, browser| {
-            let history = downloads::history(&*page.state()?, browser);
+            let history = downloads::history(&*page.state()?, browser, Some(mt));
             window.told.note_history(&history);
             Ok(history)
         })
@@ -87,9 +87,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_browser(page, |_, browser| Ok(downloads::indicator(browser)))
     });
 
-    on_later(web_view, window, |page, of: GetThumbnail, answer| {
+    on_later(web_view, window, move |page, of: GetThumbnail, answer| {
         let found = with_browser(page, |_, browser| {
-            Ok((page.state()?, downloads::find(browser, &of.id)?))
+            Ok((page.state()?, downloads::find(browser, mt, &of.id)?))
         });
         match found {
             Ok((state, download)) => thumbnails::thumbnail(&state, download, |thumbnail| {
@@ -99,17 +99,17 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         }
     });
 
-    on(web_view, window, |page, perform: Perform| {
+    on(web_view, window, move |page, perform: Perform| {
         with_browser(page, |_, browser| {
-            let download = downloads::find(browser, &perform.id)?;
+            let download = downloads::find(browser, mt, &perform.id)?;
             downloads::perform(download, perform.action).map_err(|error| error.to_string())
         })
     });
 
-    on_later(web_view, window, |page, of: Drag, answer| {
+    on_later(web_view, window, move |page, of: Drag, answer| {
         let found = with_browser(page, |window, browser| {
             Ok((
-                downloads::find(browser, &of.id)?,
+                downloads::find(browser, mt, &of.id)?,
                 window.page.web_view.view(),
             ))
         });
@@ -123,15 +123,18 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on_later(web_view, window, move |page, at: Menu, answer| {
         log_unshown(with_browser(page, |window, browser| {
-            let info = downloads::find(browser, &at.id)?
+            let info = downloads::find(browser, mt, &at.id)?
                 .info()
                 .map_err(|error| error.to_string())?;
             let items = menus::download_menu_items(&info.state);
             let done = move |chosen: Option<String>| {
-                if let Some(chosen) = &chosen {
-                    let _ = downloads::choose(&info, chosen);
-                }
-                answer.give(Ok(chosen));
+                let result = match chosen {
+                    Some(chosen) => downloads::choose(&info, &chosen)
+                        .map(|()| Some(chosen))
+                        .map_err(|error| error.to_string()),
+                    None => Ok(None),
+                };
+                answer.give(result);
             };
             super::show_menu(
                 &*page.state()?,
@@ -193,7 +196,7 @@ fn send_history(state: &State, window: &BrowserWindow, browser: &Browser) {
     if window.is_mini_wren() {
         return;
     }
-    let history = downloads::history(state, browser);
+    let history = downloads::history(state, browser, None);
     if window.told.note_history(&history) {
         send::<HistoryListed>(&window.page.web_view, &history);
     }
@@ -203,7 +206,7 @@ fn send_history(state: &State, window: &BrowserWindow, browser: &Browser) {
 // last, and of each download that has started since, as `send_downloads`
 // says.
 fn send_list(state: &State, window: &BrowserWindow, browser: &Browser) {
-    let list = downloads::list(state, browser);
+    let list = downloads::list(state, browser, None);
     let Some(started) = window.told.note_downloads(&list) else {
         return;
     };

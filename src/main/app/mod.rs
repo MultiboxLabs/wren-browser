@@ -170,7 +170,7 @@ impl State {
             eprintln!("Wren made no web view.");
             return mt.quit();
         }
-        self.updates.start(self, mt);
+        updates::start(self, mt);
         tabs::archive::start(mt, self);
         windows::mini_wren::take_key(self, mt);
         // Restoring from now, while the profile opens: the windows wait for

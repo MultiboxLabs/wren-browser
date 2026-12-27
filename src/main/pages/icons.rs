@@ -94,7 +94,6 @@ impl Icons {
     }
 
     /// Whether the store still holds the icon with ID `id`.
-    #[cfg_attr(not(test), expect(dead_code, reason = "wired in Stages 5B and 8"))]
     pub fn contains(&self, id: &str) -> bool {
         self.0.borrow().by_name.contains_key(id)
     }
