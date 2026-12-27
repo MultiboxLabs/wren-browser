@@ -2,7 +2,7 @@
 
 ## Progress and current state
 
-- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stages 1 to 5 are done, but for the Windows laptop's check of stages 1 and 5. The next step is stage 6. Not yet tried in a running app: everything stages 3 and 4 moved ("The user tries", below), and stage 5's ad blocker, find bar and import. `bun run test:perf` was not run before stage 5, so its baseline is `b509ab3b`.
+- **Status:** in progress. The user approved the plan, with decision 3 as they put it. Stages 1 to 5 are done, but for the Windows laptop's check of stages 1 and 5, and so is the first of stage 6's three commits. The next step is its second. Not yet tried in a running app: everything stages 3 and 4 moved ("The user tries", below), and stage 5's ad blocker, find bar and import. `bun run test:perf` was not run before stage 5, so its baseline is `b509ab3b`.
 - **Starts from:** `b1f34ab8` on `main`.
 - **Tried in a scratch crate, not in Wren:** the `contract!` form below, and `ts-rs` 12.0.1 on copies of Wren's hardest payloads (`Destination`, `Moving`, a recursive `Pin`, `UpdaterState`, a partial change). Each came out as the TypeScript written by hand today.
 - **Measured on this Mac in a scratch clone:** `cargo test --no-run` took 23 s after a cold `cargo clippy`, and about 2 s after a touch of `src/main/ipc/mod.rs`.
@@ -120,5 +120,5 @@ Offer a structure review after stages 4 and 7.
 - **Each stage on this Mac:** `bun run check`, `bun run test:ts`, `bun run test:cargo`, `bun run format`. **After stages 1, 5 and 7, on the Windows laptop:** `bun run check` and `bun run test:cargo`, and that `codegen:ipc --check` finds the same client there.
 - **Payloads don't change shape by accident.** The serde tests in `src/main/ipc/` stay through stage 6, changed only where a name or an argument's shape changes on purpose.
 - **The size of the app and `bun run test:perf`** before stage 5 and after stage 6 (ask first), as `ts-rs` is linked in and every tab update goes through `send`.
-- **`bun run test:e2e`** once after stage 4 and once after stage 6 (ask first).
+- **`bun run test:e2e`** once after stage 4 and once after stage 6 (ask first). Run after stage 5: all 238 checks pass, `sidebar-drags` in one command and the other six scenarios in another. In one command the run stops after `sidebar-drags`, at `b1f34ab8` too: the tab the reset leaves (`resetWindow`, `src/renderer/e2e/harness.ts`) says it is loading for 20 seconds or more, to the app and the page alike. Why is not known.
 - **The user tries,** after stage 4: the omnibox (a suggestion, a bang, each in a new tab and in the background), ⌃Tab and Escape, ⌘Q twice, ⌘F, a permission prompt, Copy URL's toast, and dragging a tab to a space of another profile. After stage 6: Settings, onboarding, and an import on `wren://migrate`.

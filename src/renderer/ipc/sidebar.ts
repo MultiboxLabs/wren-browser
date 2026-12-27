@@ -1,4 +1,4 @@
-import type { HoverRegions } from "./window";
+import type { HoverRegions } from "./client";
 
 /** The sidebar as the user left it, for the next run. */
 export type SidebarState = {

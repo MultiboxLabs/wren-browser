@@ -170,7 +170,7 @@ fn show(
 /// shrinks from its top to the size of what it shows, and its backdrop
 /// is a panel's while it is the omnibox, which is never full screen: a
 /// window in full screen leaves it first. The page draws it so
-/// ("window.newTabPage"), and the main menu follows. Nothing for a
+/// (`appWindow.onNewTabPage`), and the main menu follows. Nothing for a
 /// browser window.
 pub fn follow_new_tab_page(state: &State, mt: MainThread, window: &BrowserWindow) {
     let Some((mini_wren, browser)) = window.mini_wren().zip(window.browser()) else {

@@ -167,6 +167,16 @@ pub fn send<E: Event>(web_view: &WebView, value: &E::Value) {
     let _ = web_view.send(E::NAME, value);
 }
 
+/// `send`, which answers how long the message is, for a performance run to
+/// count.
+pub fn send_measured<E: Event>(web_view: &WebView, value: &E::Value) -> usize {
+    let Ok(json) = serde_json::to_string(value) else {
+        return 0;
+    };
+    let _ = web_view.send_json(E::NAME, Some(&json));
+    json.len()
+}
+
 /// `send`, to every open `page` in a tab.
 pub fn send_in_tabs<E: Event>(state: &State, page: &Page, value: &E::Value) {
     bridge::send(state, page, E::NAME, value);
@@ -180,13 +190,22 @@ pub mod tests {
     use serde_json::json;
     use ts_rs::{Config, TS, TypeVisitor};
 
-    use crate::ipc::{ad_block, find, migrate};
+    use crate::ipc::{
+        ad_block, browser, canvas, find, groups, media, migrate, splits, tabs, window,
+    };
 
     /// Every file with a `contract!`, and what it declares.
     const FILES: &[(&str, &[Entry])] = &[
         ("ad_block", ad_block::CONTRACT),
+        ("browser", browser::CONTRACT),
+        ("canvas", canvas::CONTRACT),
         ("find", find::CONTRACT),
+        ("groups", groups::CONTRACT),
+        ("media", media::CONTRACT),
         ("migrate", migrate::CONTRACT),
+        ("splits", splits::CONTRACT),
+        ("tabs", tabs::CONTRACT),
+        ("window", window::CONTRACT),
     ];
 
     /// Where the generator asks for the contract, as JSON.

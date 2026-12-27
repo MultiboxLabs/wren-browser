@@ -6,6 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::Deserialize;
+use ts_rs::TS;
 use wren::{BrowserTab, NavigationEntry, NavigationEntryID, NavigationHistory};
 
 use crate::app::State;
@@ -14,15 +15,16 @@ use crate::windows::BrowserWindow;
 use super::{back, failed, roles, rows};
 
 /// Which way from the page a tab is on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum Way {
     Back,
     Forward,
 }
 
-/// Where a page of a tab's history opens.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+/// Where a page of a tab's history opens: in the tab, or in a copy of it
+/// after it, shown or behind the active tab.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum OpenIn {
     /// The tab itself.

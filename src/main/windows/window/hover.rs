@@ -10,12 +10,13 @@
 use std::cell::{Cell, RefCell};
 
 use serde::Deserialize;
+use ts_rs::TS;
 
 use crate::platform::PageWindow;
 
 /// Where the pointer counts for one of them, in points from the page's top
 /// left, as the page gives it.
-#[derive(Default, Deserialize)]
+#[derive(Default, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct HoverRegions {
     /// Where it brings it out.
@@ -30,8 +31,10 @@ pub struct HoverRegions {
     out: bool,
 }
 
-/// A rectangle; it may reach beyond the page.
-#[derive(Deserialize)]
+/// A rectangle, in points from the page's top left; it may reach beyond the
+/// page.
+#[derive(Deserialize, TS)]
+#[ts(rename = "HoverRegion")]
 struct Region {
     x: f64,
     y: f64,

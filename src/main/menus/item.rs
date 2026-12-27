@@ -379,13 +379,14 @@ fn groups(browser: &wren::Browser) -> Vec<TabGroup> {
 }
 
 // The items of a group's Colour menu, its own checked: each one's ID is
-// `prefix` and the colour's name.
+// `prefix` and the colour's place in `COLORS` (`groups::set_color`).
 fn color_items(group: TabGroup, prefix: &str) -> Result<Vec<MenuItem>, String> {
     let current = group.info().map_err(|error| format!("{error:?}"))?.color;
     Ok(groups::COLORS
         .iter()
-        .map(|&color| MenuItem::Item {
-            id: format!("{prefix}{}", groups::color_name(color)),
+        .enumerate()
+        .map(|(at, &color)| MenuItem::Item {
+            id: format!("{prefix}{at}"),
             label: groups::color_label(color).into(),
             enabled: true,
             checked: color == current,

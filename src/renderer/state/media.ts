@@ -1,5 +1,5 @@
 // Which of the window's tabs have a card in the sidebar's media player
-// (components/media/player.tsx), from what each plays (ipc/media.ts) and which
+// (components/media/player.tsx), from what each plays (`TabMedia`) and which
 // are on screen. A card comes as media plays in a tab out of sight, and stays
 // while it is paused, so it can be played again; it goes once the tab is on
 // screen or closed, or a moment after its media stops. Media paused before its

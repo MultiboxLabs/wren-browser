@@ -1,21 +1,31 @@
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{Browser, MainThread, TabGroup, TabGroupInfo, WebView};
 
+use super::contract::{contract, on};
 use super::{WindowRef, failed, with_browser};
 use crate::app::State;
 use crate::sidebar::items::carry;
 use crate::tabs;
+use crate::tabs::groups::GroupColor;
+
+contract! {
+    /// Collapses an open group, or opens a collapsed one.
+    call Toggle = "groups.toggle" { id: String } -> ();
+    call Rename = "groups.rename" { id: String, title: String } -> ();
+}
 
 /// A tab group, as the sidebar heads its tabs.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(rename = "TabGroup")]
 pub struct Group {
     id: String,
     /// "" for an untitled group.
     title: String,
-    /// Chromium's name for its colour: "grey", "blue", ...
-    color: &'static str,
+    color: GroupColor,
     collapsed: bool,
-    /// What a drag of it to another window names it by (sidebar/items/carry.rs).
+    /// What a drag of it to another window names it by; the app renews it as
+    /// each drag ends (sidebar/items/carry.rs).
     carry: Option<String>,
 }
 
@@ -24,31 +34,22 @@ impl Group {
         Group {
             id: info.id.to_string(),
             title: info.title,
-            color: tabs::groups::color_name(info.color),
+            color: info.color.into(),
             collapsed: info.collapsed,
             carry: carry::group_token(state, info.id),
         }
     }
 }
 
-#[derive(serde::Deserialize)]
-struct Rename {
-    id: String,
-    title: String,
-}
-
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // Collapses an open group, or opens a collapsed one.
-    let weak = window.clone();
-    let _ = web_view.handle("groups.toggle", move |id: String| {
-        with_browser(&weak, |_, browser| {
-            tabs::groups::toggle(group(mt, browser, &id)?).map_err(failed)
+    on(web_view, window, move |window, of: Toggle| {
+        with_browser(window, |_, browser| {
+            tabs::groups::toggle(group(mt, browser, &of.id)?).map_err(failed)
         })
     });
 
-    let weak = window.clone();
-    let _ = web_view.handle("groups.rename", move |rename: Rename| {
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, move |window, rename: Rename| {
+        with_browser(window, |_, browser| {
             tabs::groups::rename(group(mt, browser, &rename.id)?, &rename.title).map_err(failed)
         })
     });
@@ -65,11 +66,11 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn group_and_rename_json_shapes() {
+    fn group_json_shape() {
         let group = Group {
             id: "g1".into(),
             title: "Docs".into(),
-            color: "blue",
+            color: GroupColor::Blue,
             collapsed: true,
             carry: Some("tok".into()),
         };
@@ -83,9 +84,5 @@ mod tests {
                 "carry": "tok"
             })
         );
-
-        let rename: Rename =
-            serde_json::from_value(json!({ "id": "g1", "title": "Specs" })).unwrap();
-        assert_eq!((rename.id.as_str(), rename.title.as_str()), ("g1", "Specs"));
     }
 }

@@ -1,5 +1,5 @@
 // What the window's tabs play, for the sidebar's media player: the page asks
-// for it once ("media.state"), and hears the whole list again as it changes.
+// for it once (`media.state`), and hears the whole list again as it changes.
 // It is of every tab of the window's Browsers with something to play or pause;
 // which of them has a card is the page's to say (src/renderer/state/media.ts).
 // The calls that control one take any of the window's tabs, as a card may be
@@ -8,21 +8,37 @@
 use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use wren::{
     BrowserTab, Change, ChangeKind, MainThread, MediaActions, MediaPlayback, TabAlerts, TabFields,
     TabInfo, TabMedia, WebView,
 };
 
 use super::browser::window_tab;
+use super::contract::{contract, on, send};
 use super::{WindowRef, failed, with_window};
 use crate::app::State;
 use crate::pages::tab_images::TabImages;
 use crate::windows::{self, BrowserWindow};
 
+contract! {
+    /// What every tab of the window plays or has paused, on screen or not.
+    call GetMedia = "media.state" {} -> Vec<Media>;
+    /// What they play changed: the whole list again.
+    event MediaState = "media.state" (Vec<Media>);
+    /// Asks for one of the media's `actions`; `onState` says what came of it.
+    call ControlMedia = "media.control" { tab: i32, action: Action } -> ();
+    /// Seeks to `to`, in whole milliseconds from the start.
+    call SeekMedia = "media.seek" { tab: i32, to: i64 } -> ();
+    /// Shows the tab, switching to its space if it is in another.
+    call ShowMedia = "media.show" { tab: i32 } -> ();
+}
+
 /// What a tab plays, or has paused.
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct Media {
+#[ts(rename = "TabMedia")]
+pub struct Media {
     tab: i32,
     /// The page's title for it, or else the page's own.
     title: String,
@@ -43,8 +59,9 @@ struct Media {
 
 /// Where a tab's media is as this is sent, in milliseconds. It moves on by
 /// `rate` times the time since.
-#[derive(Debug, PartialEq, Serialize)]
-struct Position {
+#[derive(Debug, PartialEq, Serialize, TS)]
+#[ts(rename = "MediaPosition")]
+pub struct Position {
     at: i64,
     duration: i64,
     rate: f64,
@@ -53,9 +70,10 @@ struct Position {
 }
 
 /// What a card asks of a tab's media.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-enum Action {
+#[ts(rename = "MediaAction")]
+pub enum Action {
     Play,
     Pause,
     Stop,
@@ -90,52 +108,34 @@ impl Action {
     }
 }
 
-#[derive(Deserialize)]
-struct Control {
-    tab: i32,
-    action: Action,
-}
-
-#[derive(Deserialize)]
-struct Seek {
-    tab: i32,
-    /// In milliseconds from its start.
-    to: i64,
-}
-
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    let weak = window.clone();
-    let _ = web_view.handle("media.state", move |()| {
-        with_window(&weak, |window| {
+    on(web_view, window, |page, _: GetMedia| {
+        with_window(page, |window| {
             note_tabs(window);
-            Ok(list(&*weak.state()?, window))
+            Ok(list(&*page.state()?, window))
         })
     });
 
-    let weak = window.clone();
-    let _ = web_view.handle("media.control", move |asked: Control| {
-        with_window(&weak, |window| {
+    on(web_view, window, move |page, asked: ControlMedia| {
+        with_window(page, |window| {
             window_tab(mt, window, asked.tab)?
                 .control_media(asked.action.wren())
                 .map_err(failed)
         })
     });
 
-    let weak = window.clone();
-    let _ = web_view.handle("media.seek", move |asked: Seek| {
-        with_window(&weak, |window| {
+    on(web_view, window, move |page, asked: SeekMedia| {
+        with_window(page, |window| {
             window_tab(mt, window, asked.tab)?
                 .seek_media(asked.to)
                 .map_err(failed)
         })
     });
 
-    // Shows the tab it plays in, in another of the window's spaces too.
-    let weak = window.clone();
-    let _ = web_view.handle("media.show", move |id: i32| {
-        with_window(&weak, |window| {
-            let tab = window_tab(mt, window, id)?;
-            windows::show_tab(&*weak.state()?, window.id, tab)
+    on(web_view, window, move |page, asked: ShowMedia| {
+        with_window(page, |window| {
+            let tab = window_tab(mt, window, asked.tab)?;
+            windows::show_tab(&*page.state()?, window.id, tab)
         })
     });
 }
@@ -184,10 +184,7 @@ pub fn send_media_changes(state: &State, window: &BrowserWindow, changes: &[Chan
         changed |= note_tabs(window);
     }
     if changed {
-        let _ = window
-            .page
-            .web_view
-            .send("media.state", &list(state, window));
+        send::<MediaState>(&window.page.web_view, &list(state, window));
     }
 }
 

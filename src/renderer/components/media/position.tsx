@@ -50,7 +50,7 @@ function usePosition(media: HeardMedia, shown: boolean) {
     dragging: dragged !== null,
     seek: (to: number) => {
       setSought({ to: within(to), heardAt: media.heardAt });
-      calls.seek(media.tab, within(to)).catch((error: unknown) => {
+      calls.seek(media.tab, Math.round(within(to))).catch((error: unknown) => {
         setSought(null);
         logFailure(error);
       });

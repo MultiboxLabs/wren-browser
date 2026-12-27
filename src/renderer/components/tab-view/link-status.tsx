@@ -1,6 +1,6 @@
 // The address of the link under the pointer, or of the link with the
 // keyboard, in a capsule at the bottom left of a tab's page, as Chrome's
-// status bubble shows it. Chromium says what it is (ipc/browser.ts); its
+// status bubble shows it. Chromium says what it is (`TabStatus`); its
 // loading line is left out. It follows Chrome's timing: shown 80 ms after
 // there is a link, faded 250 ms after there is none, so passing from one
 // link to the next does not flicker, at most a third of the page and 360px

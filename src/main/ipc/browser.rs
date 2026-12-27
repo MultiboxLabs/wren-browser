@@ -4,58 +4,96 @@
 // pages of its history. The tabs themselves, as the page draws them, are in
 // tabs.rs, and what moves them in items.rs.
 
-use serde::{Deserialize, Serialize};
-use wren::{Browser, BrowserTab, MainThread, TabStatus, WebView};
+use serde::Serialize;
+use ts_rs::TS;
+use wren::{Browser, BrowserTab, Error, MainThread, TabStatus, WebView};
 
-use super::{WindowRef, asked, failed, with_browser, with_window};
+use super::contract::{contract, on, on_later, send};
+use super::{WindowRef, failed, with_browser, with_window};
 use crate::analytics::TabFrom;
 use crate::tabs;
 use crate::tabs::history::{self, OpenIn, Way};
 use crate::windows::BrowserWindow;
 
-/// What "tabs.previewChanged" says: a new picture of a tab's page.
-#[derive(Serialize)]
-struct PreviewChanged {
+contract! {
+    /// The address of the link under the pointer in a tab's page, or null.
+    call GetStatus = "browser.status" { id: i32 } -> Option<String>;
+    /// Hears a tab's link under the pointer change; a tab its Browser does not
+    /// show has none.
+    event StatusChanged = "browser.status" (Status);
+    /// A tab on an address, at the top.
+    call Open = "browser.open" { url: String } -> ();
+    /// Puts the active tab's address on the clipboard.
+    call CopyLink = "browser.copyLink" {} -> ();
+    call Activate = "browser.activate" { id: i32 } -> ();
+    /// The tab used last before tab `id`, of those shown as tabs, not a peek;
+    /// null if it is the only one.
+    call UsedBefore = "browser.usedBefore" { id: i32 } -> Option<i32>;
+    /// A picture of the tab's page as the app has it now: the ID it is served
+    /// at (`previewUrl`), or null for none. One that may be out of date, or
+    /// none, is taken again, and `onPreviewChanged` says once it is.
+    call GetPreview = "browser.preview" { id: i32 } -> Option<String>;
+    /// A new picture of a tab's page, taken as `preview` asked.
+    event PreviewTaken = "browser.previewChanged" (PreviewChanged);
+    /// Follows the colour along the top of the tab's page, or stops;
+    /// `onTopColour` says it, soon after and as it changes.
+    call FollowTopColour = "browser.followTopColour" { id: i32, follow: bool } -> ();
+    event TopColourChanged = "browser.topColour" (TopColour);
+    call Close = "browser.close" { id: i32 } -> ();
+    /// Closes the tab and the other of its split, if it is in one: its row,
+    /// which closes whole or not at all.
+    call CloseRow = "browser.closeRow" { id: i32 } -> ();
+    /// Closes the list's tabs but the active one, or the active one when it is
+    /// the only one; the pins stay.
+    call Clear = "browser.clear" {} -> ();
+    call SetMuted = "browser.setMuted" { id: i32, muted: bool } -> ();
+    /// Back, forward, reload and stop act on the active tab. Back with nothing
+    /// to go back to closes the tab and returns to the tab that opened it.
+    call Back = "browser.back" {} -> ();
+    call Forward = "browser.forward" {} -> ();
+    /// The pages back or forward from the one tab `id` is on, the nearest
+    /// first.
+    call History = "browser.history" { id: i32, way: Way } -> Vec<HistoryPage>;
+    /// Goes to an entry of tab `id`'s history, or opens it as `openIn` says. A
+    /// Mini Wren always goes there itself.
+    call GoTo = "browser.goTo" { id: i32, entry: String, open_in: OpenIn } -> ();
+    call Reload = "browser.reload" {} -> ();
+    call Stop = "browser.stop" {} -> ();
+}
+
+/// A new picture of a tab's page.
+#[derive(Serialize, TS)]
+#[ts(rename = "TabPreviewChanged")]
+pub struct PreviewChanged {
     tab: i32,
     /// The ID it is served at (`previewUrl`).
     preview: String,
 }
 
-/// What "tabs.topColour" says: the colour along the top of a tab's page.
-#[derive(Serialize)]
-struct TopColour {
+/// The colour along the top of a tab's page.
+#[derive(Serialize, TS)]
+#[ts(rename = "TabTopColour")]
+pub struct TopColour {
     tab: i32,
     /// As "#rrggbb".
     colour: String,
 }
 
-/// A tab whose page's top colour to follow, or to follow no longer.
-#[derive(Deserialize)]
-struct FollowTopColour {
-    id: i32,
-    follow: bool,
-}
-
 /// The address of the link under the pointer in a tab's page, or of the
-/// link with the keyboard, which the page shows over it ("tab.status").
-#[derive(Serialize)]
-struct Status {
+/// link with the keyboard, which the page shows over it; null for none.
+#[derive(Serialize, TS)]
+#[ts(rename = "TabStatus")]
+pub struct Status {
     tab: i32,
     link: Option<String>,
 }
 
-/// A tab, and which way from the page it is on to list its history's pages.
-#[derive(Deserialize)]
-struct HistoryOf {
-    id: i32,
-    way: Way,
-}
-
 /// A page Back or Forward leads to.
-#[derive(Serialize)]
-struct HistoryPage {
+#[derive(Serialize, TS)]
+pub struct HistoryPage {
     /// Its entry in the tab's history, as text: a u64, which a JS number
-    /// cannot hold. None for the page of the tab Go Back returns to.
+    /// cannot hold. Null for the page of the tab that opened this one, which
+    /// `browser.back` returns to.
     entry: Option<String>,
     title: String,
     url: String,
@@ -63,96 +101,61 @@ struct HistoryPage {
     favicon: Option<String>,
 }
 
-/// A page of a tab's history to go to, and where it opens.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct GoTo {
-    id: i32,
-    entry: String,
-    open_in: OpenIn,
-}
-
-/// A tab to mute or unmute.
-#[derive(Deserialize)]
-struct SetMuted {
-    id: i32,
-    muted: bool,
-}
-
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // The address of the link under the pointer in a tab's page, or null;
-    // "tab.status" says when it changes.
-    let weak = window.clone();
-    let _ = web_view.handle("tab.status", move |id: i32| {
-        with_browser(&weak, |_, browser| Ok(link(tab(mt, browser, id)?)))
+    on(web_view, window, move |page, of: GetStatus| {
+        with_browser(page, |_, browser| Ok(link(tab(mt, browser, of.id)?)))
     });
 
-    // A tab on an address, at the top of the list.
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.open", move |url: String| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            tabs::open(&state, browser, &url, Some(TabFrom::Sidebar)).map_err(failed)
+    on(web_view, window, |page, open: Open| {
+        with_browser(page, |_, browser| {
+            tabs::open(&*page.state()?, browser, &open.url, Some(TabFrom::Sidebar)).map_err(failed)
         })
     });
 
-    // The active tab's address, on the clipboard.
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.copyLink", move |()| {
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, |page, _: CopyLink| {
+        with_browser(page, |_, browser| {
             let tab = browser.active_tab().ok_or("There is no tab.")?;
             tabs::copy_link(browser, tab).map_err(failed)
         })
     });
 
-    // The ID the tab's picture is served at now (`previewUrl`), or null for
-    // none (tabs/previews.rs). If it has none, or it may be out of date, a
-    // new one is taken, and "tabs.previewChanged" says so once it is.
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.preview", move |id: i32| {
-        with_browser(&weak, |_, browser| {
-            let asking = weak.clone();
+    // tabs/previews.rs takes them.
+    on(web_view, window, move |page, of: GetPreview| {
+        with_browser(page, |_, browser| {
+            let asking = page.clone();
             let taken = move |preview: Option<String>| {
                 let Some(preview) = preview else { return };
                 let _ = with_window(&asking, |window| {
-                    let changed = PreviewChanged { tab: id, preview };
-                    let _ = window.page.web_view.send("tabs.previewChanged", &changed);
+                    let changed = PreviewChanged {
+                        tab: of.id,
+                        preview,
+                    };
+                    send::<PreviewTaken>(&window.page.web_view, &changed);
                     Ok(())
                 });
             };
-            let state = weak.state()?;
-            Ok(tabs::previews::request(
-                &state,
-                tab(mt, browser, id)?,
-                taken,
-            ))
+            let tab = tab(mt, browser, of.id)?;
+            Ok(tabs::previews::request(&*page.state()?, tab, taken))
         })
     });
 
-    // Follows the colour along the top of a tab's page, or stops
-    // (tabs/top_colour.rs); "tabs.topColour" says it, soon and as it changes.
-    // Any of the window's Browsers can have the tab, as the window can switch
-    // spaces before its page hears of it.
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.followTopColour", move |call: FollowTopColour| {
-        with_window(&weak, |window| {
+    // tabs/top_colour.rs follows it. Any of the window's Browsers can have the
+    // tab, as the window can switch spaces before its page hears of it.
+    on(web_view, window, move |page, call: FollowTopColour| {
+        with_window(page, |window| {
             if !call.follow {
                 tabs::top_colour::unwatch(window, call.id);
                 return Ok(());
             }
-            let tab = window
-                .browsers()
-                .iter()
-                .find_map(|browser| tab(mt, browser, call.id).ok())
-                .ok_or("There is no such tab.")?;
-            let asking = weak.clone();
+            let tab = window_tab(mt, window, call.id)?;
+            let asking = page.clone();
             tabs::top_colour::watch(window, tab, move |colour| {
                 let _ = with_window(&asking, |window| {
                     let top = TopColour {
                         tab: call.id,
                         colour,
                     };
-                    let _ = window.page.web_view.send("tabs.topColour", &top);
+                    send::<TopColourChanged>(&window.page.web_view, &top);
                     Ok(())
                 });
             })
@@ -160,81 +163,59 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         })
     });
 
-    // The tab used last before another, or null for none (`tabs::used_before`).
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.usedBefore", move |id: i32| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            Ok(tabs::used_before(&state, browser, tab(mt, browser, id)?).map(BrowserTab::id))
+    on(web_view, window, move |page, of: UsedBefore| {
+        with_browser(page, |_, browser| {
+            let tab = tab(mt, browser, of.id)?;
+            Ok(tabs::used_before(&*page.state()?, browser, tab).map(BrowserTab::id))
         })
     });
 
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.activate", move |id: i32| {
-        with_browser(&weak, |_, browser| {
-            tab(mt, browser, id)?.activate().map_err(failed)
+    on(web_view, window, move |page, of: Activate| {
+        with_browser(page, |_, browser| {
+            tab(mt, browser, of.id)?.activate().map_err(failed)
         })
     });
 
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.setMuted", move |set: SetMuted| {
-        with_window(&weak, |window| {
+    on(web_view, window, move |page, set: SetMuted| {
+        with_window(page, |window| {
             window_tab(mt, window, set.id)?
                 .set_muted(set.muted)
                 .map_err(failed)
         })
     });
 
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.close", move |id: i32| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            let tab = tab(mt, browser, id)?;
-            tabs::closes::close(&state, browser, tab, TabFrom::Sidebar).map_err(failed)
+    on(web_view, window, move |page, of: Close| {
+        with_browser(page, |_, browser| {
+            let tab = tab(mt, browser, of.id)?;
+            tabs::closes::close(&*page.state()?, browser, tab, TabFrom::Sidebar).map_err(failed)
         })
     });
 
-    // The tab and the other of its split, if it is in one: its row, which
-    // closes whole or not at all.
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.closeRow", move |id: i32| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            let row = tabs::with_split(tab(mt, browser, id)?);
-            tabs::closes::close_together(&state, browser, &row, TabFrom::Sidebar).map_err(failed)
+    on(web_view, window, move |page, of: CloseRow| {
+        with_browser(page, |_, browser| {
+            let row = tabs::with_split(tab(mt, browser, of.id)?);
+            tabs::closes::close_together(&*page.state()?, browser, &row, TabFrom::Sidebar)
+                .map_err(failed)
         })
     });
 
-    // The list's tabs closed but the active one, or the active one alone
-    // (`tabs::clear`).
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.clear", move |()| {
-        with_browser(&weak, |_, browser| {
-            let state = weak.state()?;
-            tabs::clear(&state, browser).map_err(failed)
+    on(web_view, window, |page, _: Clear| {
+        with_browser(page, |_, browser| {
+            tabs::clear(&*page.state()?, browser).map_err(failed)
         })
     });
 
-    // Go Back in the active tab, as the main menu's Back does: with nothing
-    // to go back to, it closes the tab and returns to the tab that opened it.
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.back", move |()| {
-        with_window(&weak, |window| {
-            let state = weak.state()?;
-            tabs::back::go_back(&state, window)
-        })
+    on(web_view, window, |page, _: Back| {
+        with_window(page, |window| tabs::back::go_back(&page.state()?, window))
     });
 
-    // The pages Back or Forward leads a tab to, the nearest first
-    // (`history::pages`).
-    let weak = window.clone();
-    let _ = web_view.handle_call("tabs.history", move |call| {
-        let Some((of, state, call)) = asked::<HistoryOf>(&weak, call) else {
-            return;
+    on_later(web_view, window, move |page, of: History, answer| {
+        let icons = match page.state() {
+            Ok(state) => state.pages.icons.clone(),
+            Err(error) => return answer.give(Err(error.into())),
         };
-        let icons = state.pages.icons.clone();
-        let answer = move |pages: Vec<history::Page>| {
-            let pages: Vec<HistoryPage> = pages
+        let pages = move |pages: Vec<history::Page>| {
+            answer.give(Ok(pages
                 .into_iter()
                 .map(|page| HistoryPage {
                     entry: page.entry.map(|entry| entry.to_string()),
@@ -242,46 +223,44 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     url: page.url,
                     favicon: page.favicon.map(|png| icons.id(png)),
                 })
-                .collect();
-            let _ = call.answer(&pages);
+                .collect()));
         };
-        // A history that is not read drops `answer`, and with it the call,
-        // which fails it.
-        let read = with_browser(&weak, |window, browser| {
-            history::pages(window, tab(mt, browser, of.id)?, of.way, answer)
+        // A history that is not read drops `pages`, and with it the answer,
+        // which fails the call.
+        let read = with_browser(page, |window, browser| {
+            history::pages(window, tab(mt, browser, of.id)?, of.way, pages)
         });
         if let Err(error) = read {
             eprintln!("Wren read no tab's history: {error}");
         }
     });
 
-    let weak = window.clone();
-    let _ = web_view.handle("tabs.goTo", move |to: GoTo| {
-        with_browser(&weak, |window, browser| {
-            let state = weak.state()?;
+    on(web_view, window, move |page, to: GoTo| {
+        with_browser(page, |window, browser| {
             let tab = tab(mt, browser, to.id)?;
             let entry = to.entry.parse().map_err(|_| "There is no such page.")?;
-            history::go_to(&state, window, tab, entry, to.open_in)
+            history::go_to(&*page.state()?, window, tab, entry, to.open_in)
         })
     });
 
-    // Forward, reload and stop, in the active tab.
-    for (name, run) in [
-        (
-            "tabs.forward",
-            BrowserTab::go_forward as fn(BrowserTab) -> _,
-        ),
-        ("tabs.reload", BrowserTab::reload),
-        ("tabs.stop", BrowserTab::stop),
-    ] {
-        let weak = window.clone();
-        let _ = web_view.handle(name, move |()| {
-            with_browser(&weak, |_, browser| {
-                let tab = browser.active_tab().ok_or("There is no tab.")?;
-                run(tab).map_err(failed)
-            })
-        });
-    }
+    on(web_view, window, |page, _: Forward| {
+        in_active_tab(page, BrowserTab::go_forward)
+    });
+    on(web_view, window, |page, _: Reload| {
+        in_active_tab(page, BrowserTab::reload)
+    });
+    on(web_view, window, |page, _: Stop| {
+        in_active_tab(page, BrowserTab::stop)
+    });
+}
+
+fn in_active_tab(
+    page: &WindowRef,
+    run: impl FnOnce(BrowserTab) -> Result<(), Error>,
+) -> Result<(), String> {
+    with_browser(page, |_, browser| {
+        run(browser.active_tab().ok_or("There is no tab.")?).map_err(failed)
+    })
 }
 
 /// Tells the page the link under the pointer in a tab's page changed.
@@ -290,7 +269,7 @@ pub fn send_status(window: &BrowserWindow, tab: BrowserTab) {
         tab: tab.id(),
         link: link(tab),
     };
-    let _ = window.page.web_view.send("tab.status", &status);
+    send::<StatusChanged>(&window.page.web_view, &status);
 }
 
 // The address of the link Chrome's status bubble shows for a tab, if it
@@ -310,7 +289,7 @@ pub(super) fn tab(mt: MainThread, browser: &Browser, id: i32) -> Result<BrowserT
 }
 
 // The tab an ID from the page names, in any of the window's Browsers: for what
-// the sidebar's media player asks, whose tab may be in another space.
+// may be asked of a tab of another space, as the sidebar's media player does.
 pub(super) fn window_tab(
     mt: MainThread,
     window: &BrowserWindow,

@@ -1,11 +1,19 @@
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
+use ts_rs::TS;
 use wren::{BrowserTab, MainThread, SplitLayout, TabSplit, TabSplitInfo, WebView};
 
+use super::contract::{contract, on};
 use super::{WindowRef, failed, with_browser};
 use crate::tabs::divider;
 
+contract! {
+    /// The first tab's share, as the divider is dragged and once it is let go.
+    call SetRatio = "splits.setRatio" { id: String, ratio: f64, dragging: bool } -> ();
+}
+
 /// Two tabs shown side by side, or one above the other, as one.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(rename = "TabSplit")]
 pub struct Split {
     id: String,
     /// The left or top tab's ID.
@@ -30,26 +38,16 @@ impl Split {
     }
 }
 
-#[derive(Deserialize)]
-struct Ratio {
-    id: String,
-    ratio: f64,
-    /// While the divider is still being dragged.
-    dragging: bool,
-}
-
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    // The divider between a split's tabs, as it is dragged.
-    let weak = window.clone();
-    let _ = web_view.handle("splits.setRatio", move |to: Ratio| {
-        with_browser(&weak, |_, browser| {
+    on(web_view, window, move |window, to: SetRatio| {
+        with_browser(window, |_, browser| {
             let split = TabSplit::parse(mt, &to.id)
                 .filter(|split| {
                     let first = split.state().ok().and_then(|state| state.first);
                     first.and_then(BrowserTab::browser).as_ref() == Some(browser)
                 })
                 .ok_or("There is no such split.")?;
-            let state = weak.state()?;
+            let state = window.state()?;
             divider::set_ratio(&state, split, to.ratio, to.dragging).map_err(failed)
         })
     });
@@ -61,7 +59,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn split_and_ratio_json_shapes() {
+    fn split_json_shape() {
         let split = Split {
             id: "sp1".into(),
             first: 10,
@@ -79,11 +77,5 @@ mod tests {
                 "stacked": true
             })
         );
-
-        let ratio: Ratio =
-            serde_json::from_value(json!({ "id": "sp1", "ratio": 0.6, "dragging": true })).unwrap();
-        assert_eq!(ratio.id, "sp1");
-        assert_eq!(ratio.ratio, 0.6);
-        assert!(ratio.dragging);
     }
 }

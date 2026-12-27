@@ -22,14 +22,16 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use serde::Deserialize;
+use ts_rs::TS;
 use wren::{Browser, BrowserTab};
 
 use crate::app::State;
 use crate::windows::BrowserWindow;
 
 /// Why a tab ignores input. Each is held and let go on its own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "TabInputLock")]
 pub enum InputLock {
     /// One of Wren's dialogs is up, its scrim over the window
     /// (components/ui/dialog.tsx).
@@ -38,6 +40,7 @@ pub enum InputLock {
     /// The app holds it, and a page can't name it, as the locks a page
     /// names are its window's.
     #[serde(skip_deserializing)]
+    #[ts(skip)]
     Peek,
 }
 

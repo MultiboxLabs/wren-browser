@@ -1,5 +1,5 @@
 // The tabs of every Browser the window has open, each under its space, as
-// the app last said (ipc/tabs.ts). The window's own are the last said to be
+// the app last said (`BrowserTabs`). The window's own are the last said to be
 // in front (state/browser.tsx); the rest are there before the sidebar draws
 // their spaces beside the window's, so it never waits for them.
 //

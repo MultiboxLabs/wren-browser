@@ -484,7 +484,7 @@ fn on_group(
         command::UNGROUP => BrowserTab::ungroup(mt, &members),
         command::CLOSE_GROUP => tabs::close(state, browser, &members),
         _ => match chosen.strip_prefix(command::COLOR) {
-            Some(name) => tabs::groups::set_color(group, name),
+            Some(at) => tabs::groups::set_color(group, at),
             None => Ok(()),
         },
     };

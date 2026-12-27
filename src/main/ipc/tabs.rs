@@ -1,17 +1,19 @@
 // The page's tabs: each of the window's Browsers' tabs, in order, with their
 // groups, splits, open pins and peeks, which the page asks for once
-// ("browser.tabs"). As Chromium changes them (windows/changes.rs), each batch of
+// (`tabs.list`). As Chromium changes them (windows/changes.rs), each batch of
 // changes tells the page what it changed of each Browser (`TabChanges`): the
 // tabs that changed, or which tab is active, or the whole list again when
-// its structure or order changed. src/renderer/ipc/tabs.ts is the page's
-// side. The calls that act on tabs are in browser.rs.
+// its structure or order changed. The calls that act on tabs are in
+// browser.rs.
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{
     Browser, BrowserTab, Change, ChangeKind, SignInWithApple, TabAlerts, TabCrash, TabFields,
     TabInfo, TabState, WebView,
 };
 
+use super::contract::{Event, contract, on, send_measured};
 use super::groups::Group;
 use super::splits::Split;
 use super::window::page_space;
@@ -24,9 +26,22 @@ use crate::tabs::roles::{self, Role};
 use crate::tabs::{back, divider, rows};
 use crate::windows::{BrowserWindow, Place};
 
+contract! {
+    /// The tabs of each of the window's Browsers, and none for its place in
+    /// front if that has no Browser and none on the way.
+    call GetTabs = "tabs.list" {} -> Vec<Tabs>;
+    /// Hears one Browser's tabs again, as their structure or order changes.
+    event TabsListed = "tabs.list" (Tabs);
+    /// Hears tabs whose fields changed.
+    event FieldsChanged = "tabs.changed" (TabsChanged);
+    /// Hears another tab become active.
+    event Activated = "tabs.active" (ActiveChanged);
+}
+
 /// A tab as the window draws it.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "BrowserTab")]
 pub struct Tab {
     id: i32,
     title: String,
@@ -63,31 +78,32 @@ pub struct Tab {
     group: Option<String>,
     /// Its split's ID, if it is in one.
     split: Option<String>,
-    /// The name of its row, for a window laid out as a stack (tabs/rows.rs).
+    /// The name of its row, which it shares with the tabs beside it in a
+    /// window laid out as a stack (tabs/rows.rs). No other layout reads it.
     row: String,
     /// How wide its page is in it, as a share of its room, once the user has
     /// resized it.
     width: Option<f64>,
     /// Where the page draws it.
     role: PageRole,
-    /// What a drag of it to another window names it by (sidebar/items/carry.rs).
+    /// What a drag of it to another window names it by; the app renews it as
+    /// each drag ends (sidebar/items/carry.rs).
     carry: Option<String>,
 }
 
-/// Where the page draws a tab, from what the tab is (tabs/roles.rs). Every
-/// tab is `Listed` unless its role says otherwise, so none is left out of
-/// the list by mistake.
-#[derive(Clone, Copy, PartialEq, Serialize)]
+/// Where the page draws a tab, from what the tab is (tabs/roles.rs): in the
+/// sidebar's list, on the row of the pin it is open for (`PinLink`), in front
+/// of another tab, its favicon on that tab's row (`Peek`), or nowhere. A
+/// hidden one is the placeholder, which stands in while the Browser has no
+/// tabs, or a tab closing for a pin that has gone. Every tab is listed unless
+/// its role says otherwise, so none is left out of the list by mistake.
+#[derive(Clone, Copy, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-enum PageRole {
-    /// In the sidebar's list.
+#[ts(rename = "TabRole")]
+pub enum PageRole {
     Listed,
-    /// On the row of the pin it is open for (`Link`).
     Pin,
-    /// In front of another tab, its favicon on that tab's row (`Peek`).
     Peek,
-    /// Nowhere: the placeholder, which stands in while the Browser has no
-    /// tabs, or a tab closing for a pin that has gone.
     Hidden,
 }
 
@@ -104,8 +120,9 @@ impl PageRole {
 
 /// The tabs of one of the window's Browsers, in its order, and which is
 /// active.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "BrowserTabs")]
 pub struct Tabs {
     /// The Browser's ID, which names its side panel's element; none while
     /// the window's space has no Browser.
@@ -131,53 +148,49 @@ pub struct Tabs {
     peeks: Vec<Peek>,
 }
 
-/// What "browser.tabsChanged" says: tabs of one of the window's Browsers
-/// whose fields changed, each whole, and its open pins, which a tab's
-/// address changes (`Link::away`).
-#[derive(Serialize)]
-struct TabsChanged {
-    /// The space they are the tabs of, as `Tabs::space`.
+/// Tabs of one of the window's Browsers whose fields changed, each whole, and
+/// its open pins, which a tab's address changes (`PinLink.away`).
+#[derive(Serialize, TS)]
+pub struct TabsChanged {
+    /// The space they are the tabs of, as `BrowserTabs.space`.
     space: Option<SpaceId>,
     tabs: Vec<Tab>,
     links: Vec<Link>,
 }
 
-/// What "browser.activeChanged" says: another tab of one of the window's
-/// Browsers became active, the order of its tabs as it was.
-#[derive(Serialize)]
-struct ActiveChanged {
-    /// The space they are the tabs of, as `Tabs::space`.
+/// Another tab of one of the window's Browsers became active, the order of its
+/// tabs as it was.
+#[derive(Serialize, TS)]
+pub struct ActiveChanged {
+    /// The space they are the tabs of, as `BrowserTabs.space`.
     space: Option<SpaceId>,
     active: Option<i32>,
 }
 
 /// A pin open in the Browser: its tab, or a split pin's two, and whether
 /// each is away from the pin's page.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(rename = "PinLink")]
 struct Link {
     pin: PinId,
     tabs: Vec<i32>,
     away: Vec<bool>,
 }
 
-/// A peek, the tab it is in front of, and where over the page it came from.
-#[derive(Serialize)]
+/// A peek, drawn in front of `behind`, the tab that opened it, until it is
+/// closed, expanded or split.
+#[derive(Serialize, TS)]
 struct Peek {
     tab: i32,
     behind: i32,
+    /// Where the pointer was over the window's page as it came, in points from
+    /// its top left, which it grows out of; null if it was beyond the page.
     from: Option<(i32, i32)>,
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
-    // The tabs of each of the window's Browsers, and none for its place in
-    // front if that has no Browser and none on the way; "browser.tabs"
-    // says when one's change.
-    let weak = window.clone();
-    let _ = web_view.handle("browser.tabs", move |()| {
-        with_window(&weak, |window| {
-            let state = weak.state()?;
-            Ok(every_tab_list(&state, window))
-        })
+    on(web_view, window, |page, _: GetTabs| {
+        with_window(page, |window| Ok(every_tab_list(&*page.state()?, window)))
     });
 }
 
@@ -276,11 +289,7 @@ impl TabChanges {
         let space = page_space(window.place_of(browser));
         if self.listed {
             let active = browser.active_tab().map(BrowserTab::id);
-            send_counted(
-                window,
-                "browser.activeChanged",
-                &ActiveChanged { space, active },
-            );
+            send_counted::<Activated>(window, &ActiveChanged { space, active });
         }
         if !self.changed.is_empty() {
             let tabs: Vec<Tab> = self
@@ -294,7 +303,7 @@ impl TabChanges {
                     tabs,
                     links: links(state, browser),
                 };
-                send_counted(window, "browser.tabsChanged", &changed);
+                send_counted::<FieldsChanged>(window, &changed);
             }
         }
     }
@@ -303,31 +312,28 @@ impl TabChanges {
 /// Tells the page the tabs changed: which there are, their order, a tab's
 /// title, address, or state, or which is active.
 pub fn send_tabs(state: &State, window: &BrowserWindow, browser: &Browser) {
-    send_counted(window, "browser.tabs", &tab_list(state, window, browser));
+    send_counted::<TabsListed>(window, &tab_list(state, window, browser));
 }
 
 /// Tells the page there are no tabs: its space has no Browser.
 pub fn send_no_tabs(window: &BrowserWindow) {
     let tabs = no_tabs(page_space(window.place()), true);
-    send_counted(window, "browser.tabs", &tabs);
+    send_counted::<TabsListed>(window, &tabs);
 }
 
 /// Tells the page that `place`, behind the one in front, has no tabs: its
 /// Browser has closed.
 pub fn send_no_tabs_for(window: &BrowserWindow, place: &Place) {
     let tabs = no_tabs(page_space(Some(place.clone())), false);
-    send_counted(window, "browser.tabs", &tabs);
+    send_counted::<TabsListed>(window, &tabs);
 }
 
 // Sends the page a message of its tabs, whose size a performance run counts.
-fn send_counted<V: Serialize>(window: &BrowserWindow, name: &str, value: &V) {
-    let Ok(json) = serde_json::to_string(value) else {
-        return;
-    };
+fn send_counted<E: Event>(window: &BrowserWindow, value: &E::Value) {
+    let length = send_measured::<E>(&window.page.web_view, value);
     if let Some(counts) = &window.perf_counts {
-        counts.sent(json.len());
+        counts.sent(length);
     }
-    let _ = window.page.web_view.send_json(name, Some(&json));
 }
 
 // The tabs of a space without a Browser, in front or not.

@@ -1,24 +1,131 @@
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use wren::{MainThread, WebView, WindowState};
 
+use super::contract::{contract, on, send};
 use super::page::{PageRef, PageWindowRef};
 use super::{WindowRef, failed, with_window};
 use crate::app::State;
 use crate::db::SpaceId;
 use crate::platform::{self, PageWindow};
 use crate::tabs::input::{self, InputLock};
-use crate::windows::{self, BrowserWindow, HoverRegions, Place};
+use crate::windows::{self, BrowserWindow, HoverRegions, MiniWren, Place};
+
+contract! {
+    /// Shows the window, once the page has drawn what it shows. Until then it
+    /// is hidden; later calls do nothing.
+    call Show = "appWindow.show" {} -> ();
+    /// What makes the window a Mini Wren; null for a browser window. It never
+    /// changes.
+    call GetMiniWren = "appWindow.miniWren" {} -> Option<MiniWren>;
+    /// Moves a Mini Wren's page to a new tab of a window the user browses in,
+    /// in `space`, or with none, the space the app picks. A page of its own
+    /// profile does not load again; one of another is made again there, once
+    /// the user says it may (`profileMove`). That window comes forward, and
+    /// the Mini Wren closes. Fails for a window that is no Mini Wren, one on
+    /// the New Tab page, or a private page sent to another profile.
+    call OpenAsTab = "appWindow.openAsTab" { space: Option<SpaceId> } -> ();
+    /// Whether the window is a Mini Wren on the New Tab page, drawn as the
+    /// omnibox alone, filling the window. The window has no buttons, and
+    /// closes as it goes out of use. False for a browser window.
+    call GetNewTabPage = "appWindow.newTabPage" {} -> bool;
+    event NewTabPage = "appWindow.newTabPage" (bool);
+    /// Closes the window, as its close button does.
+    call Close = "appWindow.close" {} -> ();
+    /// Minimises the window.
+    call Minimize = "appWindow.minimize" {} -> ();
+    /// Maximises the window, or restores it if already maximised.
+    call Maximize = "appWindow.maximize" {} -> ();
+    /// Whether the window is maximised, which on macOS is zoomed.
+    call GetMaximized = "appWindow.maximized" {} -> bool;
+    event Maximized = "appWindow.maximized" (bool);
+    /// Positions Windows' layered HTMAXBUTTON overlay for Snap Layouts, or
+    /// hides it for null.
+    call SetMaximizeButton = "appWindow.setMaximizeButton" {
+        rect: Option<MaximizeButtonRect>
+    } -> ();
+    /// Whether the pointer is over Windows' layered maximise button overlay.
+    call GetMaximizeHovered = "appWindow.maximizeHovered" {} -> bool;
+    event MaximizeHovered = "appWindow.maximizeHovered" (bool);
+    /// Shows the native Win32 window system menu at client coordinates, in
+    /// logical DIPs.
+    call ShowSystemMenu = "appWindow.showSystemMenu" { x: f64, y: f64 } -> ();
+    /// Where the pointer brings out the top bar that hides by itself, and
+    /// keeps it out, as `sidebar.setHoverRegions` does for the sidebar.
+    /// Answers whether it is over now; `onTopBarHovered` says when that
+    /// changes.
+    call SetTopBarRegions = "appWindow.setTopBarRegions" { regions: HoverRegions } -> bool;
+    event TopBarHovered = "appWindow.topBarHovered" (bool);
+    /// Takes the keyboard from the tab that has it, for a field the user did
+    /// not press into.
+    call TakeKeyboard = "appWindow.takeKeyboard" {} -> ();
+    /// Gives the keyboard back to the active tab's page.
+    call GiveBackKeyboard = "appWindow.giveBackKeyboard" {} -> ();
+    /// Whether the window is in use: main, or under a sheet or bubble of its
+    /// own.
+    call GetActive = "appWindow.active" {} -> bool;
+    event Active = "appWindow.active" (bool);
+    /// Whether one of Chromium's dialogs over the window, such as an
+    /// extension's install prompt, blocks it as Chrome blocks its window.
+    call GetBlocked = "appWindow.blocked" {} -> bool;
+    event Blocked = "appWindow.blocked" (bool);
+    /// Holds `lock` on the window's tabs, or lets it go. They ignore input
+    /// while any lock is held.
+    call LockTabInput = "appWindow.lockTabInput" { lock: InputLock, held: bool } -> ();
+    /// Whether the window's space has an active tab, as the app knows it now.
+    /// The tabs the page was told can be behind: a window opened for links
+    /// shows its Browser with only its placeholder, then opens them.
+    call HasActiveTab = "appWindow.hasActiveTab" {} -> bool;
+    /// The space the window shows; null while it waits for its first Browser,
+    /// or shows a profile.
+    call GetSpace = "appWindow.space" {} -> Option<ShownSpace>;
+    event SpaceShown = "appWindow.space" (Option<ShownSpace>);
+    /// The profile the window shows, which it never switches from; null for a
+    /// window of spaces.
+    call GetProfile = "appWindow.profile" {} -> Option<ShownProfile>;
+    event ProfileShown = "appWindow.profile" (Option<ShownProfile>);
+    /// Brings a space forward: its tabs, or the space empty until one is
+    /// opened. Fails if the space is gone.
+    call ShowSpace = "appWindow.showSpace" { space: SpaceId } -> ();
+    /// Puts the window on no space, for the user to make one. Fails for a
+    /// window not on a space.
+    call StartNewSpace = "appWindow.startNewSpace" {} -> ();
+    /// Brings the window back to the space it left to make one, or the one
+    /// used last if that is gone.
+    call CancelNewSpace = "appWindow.cancelNewSpace" {} -> ();
+    /// The user chose a space from the main menu, for the page to bring
+    /// forward as a press would.
+    event ChooseSpace = "appWindow.chooseSpace" (SpaceId);
+    /// Whether the window is full screen, or going to be.
+    call GetFullScreen = "appWindow.fullScreen" {} -> bool;
+    event FullScreen = "appWindow.fullScreen" (bool);
+    /// Draws the window itself dark or light, as the page's colours are: the
+    /// blur behind the page, and the window's buttons. What AppKit draws over
+    /// the window (menus, sheets) stays as the system is.
+    call SetDark = "appWindow.setDark" { dark: bool } -> ();
+    /// Puts the close, minimise and zoom buttons with the close button's top
+    /// left at `at`, in points, or hides them for null. A no-op on platforms
+    /// without movable native window buttons.
+    call SetButtons = "appWindow.setButtons" { at: Option<(f64, f64)> } -> ();
+    /// The colour the user chose for the system's controls, as #rrggbb.
+    call GetAccentColour = "appWindow.accentColour" {} -> String;
+    /// The user chose another; only a window whose part watches it hears this
+    /// (the Settings window's).
+    event AccentColour = "appWindow.accentColour" (String);
+}
 
 /// The space the page draws for a window on a profile, made up, as no space
 /// of the database has ID 0. Its tabs are this space's.
 const PROFILE_SPACE: SpaceId = 0;
 
-/// The profile a window shows, if it shows one rather than spaces.
-#[derive(Serialize)]
+/// The profile a window shows, rather than spaces: its ID, or its
+/// off-the-record side.
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct ShownProfile {
+#[ts(rename = "WindowProfile")]
+pub struct ShownProfile {
     id: String,
     off_the_record: bool,
 }
@@ -32,11 +139,12 @@ pub(super) fn page_space(place: Option<Place>) -> Option<SpaceId> {
     }
 }
 
-/// The space a window is on, or none while the user makes one. In one
-/// message, so the page never draws a window between the two.
-#[derive(Serialize)]
+/// The space a window is on, or that it is on none while the user makes one.
+/// In one message, so the page never draws a window between the two.
+#[derive(Serialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-enum ShownSpace {
+#[ts(rename = "WindowSpace")]
+pub enum ShownSpace {
     Space { id: SpaceId },
     NewSpace,
 }
@@ -58,62 +166,37 @@ fn shown_profile(window: &BrowserWindow) -> Option<ShownProfile> {
     }
 }
 
-/// What `window.lockTabInput` takes.
-#[derive(Deserialize)]
-struct LockTabInput {
-    lock: InputLock,
-    held: bool,
-}
-
-/// What `window.setMaximizeButton` takes (client logical DIPs).
-#[derive(Deserialize)]
-struct MaximizeButtonRect {
+/// Where Windows' layered Snap Layouts maximise overlay goes, in the client
+/// area's logical DIPs.
+#[derive(Deserialize, TS)]
+pub struct MaximizeButtonRect {
     x: f64,
     y: f64,
     width: f64,
     height: f64,
 }
 
-/// What `window.showSystemMenu` takes (client logical DIPs).
-#[derive(Deserialize)]
-struct WindowPoint {
-    x: f64,
-    y: f64,
-}
-
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     handle_page(web_view, window, mt);
 
-    // A Mini Wren's page moves to a tab of a tabbed window, which comes
-    // forward, and the Mini Wren closes: in the space the user chose, or
-    // with none, the one the app picks.
-    let weak = window.clone();
-    let _ = web_view.handle("window.openAsTab", move |space: Option<SpaceId>| {
-        windows::mini_wren::open_as_tab(&weak.state()?, mt, weak.id, space)
+    on(web_view, window, move |page, to: OpenAsTab| {
+        windows::mini_wren::open_as_tab(&page.state()?, mt, page.id, to.space)
     });
 
-    // Where the pointer brings out the top bar that hides by itself, and
-    // keeps it out (windows/window/hover.rs). Answers whether the pointer is
-    // over now; "window.topBarHovered" says when that changes.
-    let weak = window.clone();
-    let _ = web_view.handle("window.setTopBarRegions", move |regions: HoverRegions| {
-        with_window(&weak, |window| {
-            Ok(window.top_bar_hover.follow(&window.page, regions))
+    // windows/window/hover.rs follows the pointer.
+    on(web_view, window, |page, set: SetTopBarRegions| {
+        with_window(page, |window| {
+            Ok(window.top_bar_hover.follow(&window.page, set.regions))
         })
     });
 
-    // The page takes the keyboard from the tab that has it, for a field of
-    // its own the user did not press into (a hover's).
-    let weak = window.clone();
-    let _ = web_view.handle("window.takeKeyboard", move |()| {
-        with_window(&weak, |window| window.page.web_view.focus().map_err(failed))
+    on(web_view, window, |page, _: TakeKeyboard| {
+        with_window(page, |window| window.page.web_view.focus().map_err(failed))
     });
 
-    // The page gives the keyboard back to the active tab's page.
-    let weak = window.clone();
-    let _ = web_view.handle("window.giveBackKeyboard", move |()| {
-        with_window(&weak, |window| {
-            let state = weak.state()?;
+    on(web_view, window, |page, _: GiveBackKeyboard| {
+        with_window(page, |window| {
+            let state = page.state()?;
             if let Some(browser) = window.browser() {
                 input::give_back_keyboard(&state, &browser);
             }
@@ -121,85 +204,49 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         })
     });
 
-    // The space the window shows, or that it is on none while the user
-    // makes one; null while it waits for its first Browser, or shows a
-    // profile. "window.space" says when it changes.
-    let weak = window.clone();
-    let _ = web_view.handle("window.space", move |()| {
-        with_window(&weak, |window| Ok(shown_space(window)))
+    on(web_view, window, |page, _: GetSpace| {
+        with_window(page, |window| Ok(shown_space(window)))
     });
 
-    // The profile the window shows, or null for one that shows spaces;
-    // "window.profile" says when it is known.
-    let weak = window.clone();
-    let _ = web_view.handle("window.profile", move |()| {
-        with_window(&weak, |window| Ok(shown_profile(window)))
+    on(web_view, window, |page, _: GetProfile| {
+        with_window(page, |window| Ok(shown_profile(window)))
     });
 
-    // What makes the window a Mini Wren, which the page draws with a toolbar
-    // and no sidebar; null for a browser window. It never changes.
-    let weak = window.clone();
-    let _ = web_view.handle("window.miniWren", move |()| {
-        with_window(&weak, |window| Ok(window.mini_wren()))
+    on(web_view, window, |page, _: GetMiniWren| {
+        with_window(page, |window| Ok(window.mini_wren()))
     });
 
-    // Whether the window is a Mini Wren on the New Tab page, drawn as the
-    // omnibox alone; "window.newTabPage" says when it changes.
-    let weak = window.clone();
-    let _ = web_view.handle("window.newTabPage", move |()| {
-        with_window(&weak, |window| Ok(window.is_on_new_tab_page()))
+    on(web_view, window, |page, _: GetNewTabPage| {
+        with_window(page, |window| Ok(window.is_on_new_tab_page()))
     });
 
-    // Whether one of Chromium's dialogs over the window blocks its page, as
-    // Chrome's block its window; "window.blocked" says when it changes.
-    let weak = window.clone();
-    let _ = web_view.handle("window.blocked", move |()| {
-        with_window(&weak, |window| Ok(window.is_blocked()))
+    on(web_view, window, |page, _: GetBlocked| {
+        with_window(page, |window| Ok(window.is_blocked()))
     });
 
-    // Holds a lock on the window's tabs' input while Wren's own UI covers
-    // them, or lets it go.
-    let weak = window.clone();
-    let _ = web_view.handle("window.lockTabInput", move |call: LockTabInput| {
-        with_window(&weak, |window| {
-            let state = weak.state()?;
-            input::set_on_window(&state, window, call.lock, call.held);
+    on(web_view, window, |page, set: LockTabInput| {
+        with_window(page, |window| {
+            input::set_on_window(&*page.state()?, window, set.lock, set.held);
             Ok(())
         })
     });
 
-    // Whether the place in front has an active tab, as the app knows it now.
-    // The page opens the omnibox for a new tab in a window that opens with
-    // none. The tabs it was told can be behind: a window opened for links
-    // shows its Browser with only its placeholder, then opens them.
-    let weak = window.clone();
-    let _ = web_view.handle("window.hasActiveTab", move |()| {
-        with_window(&weak, |window| {
-            let state = weak.state()?;
-            Ok(window.active_tab(&state).is_some())
+    on(web_view, window, |page, _: HasActiveTab| {
+        with_window(page, |window| {
+            Ok(window.active_tab(&*page.state()?).is_some())
         })
     });
 
-    // Brings a space forward in the window; "window.space" follows.
-    let weak = window.clone();
-    let _ = web_view.handle("window.showSpace", move |space: SpaceId| {
-        let state = weak.state()?;
-        windows::switch_space(&state, weak.id, space)
+    on(web_view, window, |page, show: ShowSpace| {
+        windows::switch_space(&*page.state()?, page.id, show.space)
     });
 
-    // Puts the window on no space, for the user to make one; "window.space"
-    // follows.
-    let weak = window.clone();
-    let _ = web_view.handle("window.startNewSpace", move |()| {
-        let state = weak.state()?;
-        windows::new_space(&state, weak.id)
+    on(web_view, window, |page, _: StartNewSpace| {
+        windows::new_space(&*page.state()?, page.id)
     });
 
-    // Brings the window back to the space it left to make one.
-    let weak = window.clone();
-    let _ = web_view.handle("window.cancelNewSpace", move |()| {
-        let state = weak.state()?;
-        windows::cancel_new_space(&state, weak.id)
+    on(web_view, window, |page, _: CancelNewSpace| {
+        windows::cancel_new_space(&*page.state()?, page.id)
     });
 }
 
@@ -242,32 +289,24 @@ pub fn watch_maximize(window: &PageWindow, page: impl Fn(&dyn Fn(&PageWindow)) +
 
 /// The calls any page's window answers, of the window alone.
 fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
-    // The page has drawn what it shows: the window is shown, the first time,
-    // and the first of the app's says how long it took to open.
-    let weak = page.clone();
-    let _ = web_view.handle("window.show", move |()| {
-        weak.show()?;
-        weak.app()?.analytics.window_shown();
-        Ok::<(), String>(())
+    // The first of the app's to show says how long it took to open.
+    on(web_view, page, |page, _: Show| {
+        page.show()?;
+        page.app()?.analytics.window_shown();
+        Ok(())
     });
 
-    // Closes the window, as its close button does.
-    let weak = page.clone();
-    let _ = web_view.handle("window.close", move |()| weak.close(mt));
+    on(web_view, page, move |page, _: Close| page.close(mt));
 
-    // Minimises the window.
-    let weak = page.clone();
-    let _ = web_view.handle("window.minimize", move |()| {
-        weak.with_page(|page| {
+    on(web_view, page, |page, _: Minimize| {
+        page.with_page(|page| {
             page.set_state(WindowState::Minimized);
             Ok(())
         })
     });
 
-    // Maximises the window, or restores it if already maximised.
-    let weak = page.clone();
-    let _ = web_view.handle("window.maximize", move |()| {
-        weak.with_page(|page| {
+    on(web_view, page, |page, _: Maximize| {
+        page.with_page(|page| {
             let next = if page.is_maximized() {
                 WindowState::Normal
             } else {
@@ -278,75 +317,51 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
         })
     });
 
-    // Whether the window is maximised; "window.maximized" says when it changes.
-    let weak = page.clone();
-    let _ = web_view.handle("window.maximized", move |()| {
-        weak.with_page(|page| Ok(page.is_maximized()))
+    on(web_view, page, |page, _: GetMaximized| {
+        page.with_page(|page| Ok(page.is_maximized()))
     });
 
-    // Positions Windows' layered HTMAXBUTTON overlay for Snap Layouts.
-    let weak = page.clone();
-    let _ = web_view.handle(
-        "window.setMaximizeButton",
-        move |rect: Option<MaximizeButtonRect>| {
-            weak.with_page(|page| {
-                page.windows_set_maximize_button(rect.map(|r| (r.x, r.y, r.width, r.height)));
-                Ok(())
-            })
-        },
-    );
-
-    // Whether the pointer is over Windows' layered maximise button overlay;
-    // "window.maximizeHovered" says when it changes.
-    let weak = page.clone();
-    let _ = web_view.handle("window.maximizeHovered", move |()| {
-        weak.with_page(|page| Ok(page.windows_is_maximize_hovered()))
+    on(web_view, page, |page, set: SetMaximizeButton| {
+        page.with_page(|page| {
+            page.windows_set_maximize_button(set.rect.map(|r| (r.x, r.y, r.width, r.height)));
+            Ok(())
+        })
     });
 
-    // Shows the native Win32 window system menu at client coordinates.
-    let weak = page.clone();
-    let _ = web_view.handle("window.showSystemMenu", move |at: WindowPoint| {
-        weak.with_page(|page| {
+    on(web_view, page, |page, _: GetMaximizeHovered| {
+        page.with_page(|page| Ok(page.windows_is_maximize_hovered()))
+    });
+
+    on(web_view, page, |page, at: ShowSystemMenu| {
+        page.with_page(|page| {
             page.windows_show_system_menu((at.x, at.y));
             Ok(())
         })
     });
 
-    // Whether the window is in use; "window.active" says when it changes.
-    let weak = page.clone();
-    let _ = web_view.handle("window.active", move |()| {
-        weak.with_page(|page| Ok(page.is_active()))
+    on(web_view, page, |page, _: GetActive| {
+        page.with_page(|page| Ok(page.is_active()))
     });
 
-    // Whether the window is full screen; "window.fullScreen" says when it
-    // starts to go or to come back.
-    let weak = page.clone();
-    let _ = web_view.handle("window.fullScreen", move |()| {
-        weak.with_page(|page| Ok(page.is_full_screen()))
+    on(web_view, page, |page, _: GetFullScreen| {
+        page.with_page(|page| Ok(page.is_full_screen()))
     });
 
-    let weak = page.clone();
-    let _ = web_view.handle("window.setDark", move |dark: bool| {
-        weak.with_page(|page| {
-            page.set_dark(dark);
+    on(web_view, page, |page, set: SetDark| {
+        page.with_page(|page| {
+            page.set_dark(set.dark);
             Ok(())
         })
     });
 
-    // The colour the user chose for the system's controls, as #rrggbb;
-    // "window.accentColour" says when it changes, where the window's part
-    // watches it.
-    let _ = web_view.handle("window.accentColour", move |()| {
-        Ok::<_, String>(platform::accent_colour())
+    on(web_view, page, |_, _: GetAccentColour| {
+        Ok(platform::accent_colour())
     });
 
-    // Where the window's buttons are, or null while they are hidden.
-    // A no-op on platforms without movable native window buttons.
-    let weak = page.clone();
-    let _ = web_view.handle("window.setButtons", move |at: Option<(f64, f64)>| {
-        weak.with_page(|page| {
+    on(web_view, page, |page, set: SetButtons| {
+        page.with_page(|page| {
             if platform::HAS_NATIVE_WINDOW_BUTTONS {
-                page.macos_set_buttons(at);
+                page.macos_set_buttons(set.at);
             }
             Ok(())
         })
@@ -357,7 +372,7 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
 pub fn show_active(window: &PageWindow, active: bool) {
     window.set_active(active);
     // Fails only while the page is loading; it asks first once it is there.
-    let _ = window.web_view.send("window.active", &active);
+    send::<Active>(&window.web_view, &active);
 }
 
 /// Checks whether the pointer is over the window's top bar, as it moves or
@@ -365,68 +380,54 @@ pub fn show_active(window: &PageWindow, active: bool) {
 /// changed.
 pub fn check_top_bar_hover(window: &BrowserWindow) {
     if let Some(over) = window.top_bar_hover.check(&window.page) {
-        let _ = window.page.web_view.send("window.topBarHovered", &over);
+        send::<TopBarHovered>(&window.page.web_view, &over);
     }
 }
 
 /// Tells the page whether one of Chromium's dialogs blocks it, as one opens
 /// or closes, or another Browser comes in front.
 pub fn send_blocked(window: &BrowserWindow) {
-    let _ = window
-        .page
-        .web_view
-        .send("window.blocked", &window.is_blocked());
+    send::<Blocked>(&window.page.web_view, &window.is_blocked());
 }
 
 /// Tells the page whether its Mini Wren is on the New Tab page, drawn as
 /// the omnibox alone.
 pub fn send_new_tab_page(window: &BrowserWindow) {
-    let _ = window
-        .page
-        .web_view
-        .send("window.newTabPage", &window.is_on_new_tab_page());
+    send::<NewTabPage>(&window.page.web_view, &window.is_on_new_tab_page());
 }
 
 /// Tells the page which space the window shows.
 pub fn send_space(window: &BrowserWindow) {
-    let _ = window
-        .page
-        .web_view
-        .send("window.space", &shown_space(window));
+    send::<SpaceShown>(&window.page.web_view, &shown_space(window));
 }
 
 /// Tells the page which profile the window shows, if it shows one.
 pub fn send_profile(window: &BrowserWindow) {
-    let _ = window
-        .page
-        .web_view
-        .send("window.profile", &shown_profile(window));
+    send::<ProfileShown>(&window.page.web_view, &shown_profile(window));
 }
 
 /// Tells the page the user chose `space` from the main menu, for it to bring
 /// forward as a press in the sidebar does.
 pub fn send_choose_space(window: &BrowserWindow, space: SpaceId) {
-    let _ = window.page.web_view.send("window.chooseSpace", &space);
+    send::<ChooseSpace>(&window.page.web_view, &space);
 }
 
 /// Tells the page the user chose another accent colour.
 pub fn send_accent_colour(window: &PageWindow) {
-    let _ = window
-        .web_view
-        .send("window.accentColour", &platform::accent_colour());
+    send::<AccentColour>(&window.web_view, &platform::accent_colour());
 }
 
 /// Tells the page the window is going full screen, or coming back.
 pub fn send_full_screen(window: &PageWindow, full_screen: bool) {
-    let _ = window.web_view.send("window.fullScreen", &full_screen);
+    send::<FullScreen>(&window.web_view, &full_screen);
 }
 
 /// Tells the page whether the window is maximised.
 fn send_maximized(window: &PageWindow, maximized: bool) {
-    let _ = window.web_view.send("window.maximized", &maximized);
+    send::<Maximized>(&window.web_view, &maximized);
 }
 
 /// Tells the page whether the pointer is over Windows' layered maximise button overlay.
 fn send_maximize_hovered(window: &PageWindow, hovered: bool) {
-    let _ = window.web_view.send("window.maximizeHovered", &hovered);
+    send::<MaximizeHovered>(&window.web_view, &hovered);
 }

@@ -7,7 +7,7 @@
 // What the sidebar holds is not read from what it draws, so a check says
 // what a drop did: the pins are asked of the app, and the tabs are those the
 // page has heard of (`hear`). The app is not asked for the tabs: its answer
-// to "browser.tabs" is what it takes the page to have (src/main/ipc/tabs.rs),
+// to `tabs.onList` is what it takes the page to have (src/main/ipc/tabs.rs),
 // so it would not send the page a change the run had asked about first.
 // Where to press and to let go is measured in the page just before each
 // event: rows move as a pin or a favourite comes.

@@ -25,6 +25,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use serde::Serialize;
+use ts_rs::TS;
 use wren::{Browser, BrowserTab, BubbleAnchor, Error, RequestedBounds, WindowState};
 
 use crate::db::SpaceId;
@@ -56,9 +57,10 @@ enum Slot {
 /// What makes a window a Mini Wren, for a page's popup, an extension's
 /// popup window, an installed app's window, a link from another app or New
 /// Mini Wren, drawn with a toolbar and no sidebar (pages/ui/mini-wren.tsx).
-/// The page reads it ("window.miniWren").
-#[derive(Clone, Copy, Debug, Serialize)]
+/// The page reads it (`appWindow.miniWren`).
+#[derive(Clone, Copy, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "WindowMiniWren")]
 pub struct MiniWren {
     /// The space it was opened from, whose colour its accents are, and
     /// where what it opens goes.

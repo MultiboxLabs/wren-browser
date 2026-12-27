@@ -2,14 +2,16 @@
 // colours, and its name where a menu lists it. The Colour menu
 // itself is built with the rest of a group's menu (menus/item.rs).
 
+use serde::Serialize;
+use ts_rs::TS;
 use wren::{Error, TabGroup, TabGroupColor};
 
 use crate::app::strings;
 
-/// Gives a group the colour of a name (`color_name`); an unknown name
-/// changes nothing.
-pub fn set_color(group: TabGroup, name: &str) -> Result<(), Error> {
-    let Some(&color) = COLORS.iter().find(|&&color| color_name(color) == name) else {
+/// Gives a group the colour at `at` in `COLORS`, which the Colour menu names
+/// it by; any other text changes nothing.
+pub fn set_color(group: TabGroup, at: &str) -> Result<(), Error> {
+    let Some(&color) = at.parse().ok().and_then(|at: usize| COLORS.get(at)) else {
         return Ok(());
     };
     let info = group.info()?;
@@ -50,18 +52,34 @@ pub fn least_used_color(used: &[TabGroupColor]) -> TabGroupColor {
         .unwrap_or(TabGroupColor::Grey)
 }
 
-/// A group colour's name, for the page, which has a colour for each.
-pub fn color_name(color: TabGroupColor) -> &'static str {
-    match color {
-        TabGroupColor::Grey => "grey",
-        TabGroupColor::Blue => "blue",
-        TabGroupColor::Red => "red",
-        TabGroupColor::Yellow => "yellow",
-        TabGroupColor::Green => "green",
-        TabGroupColor::Pink => "pink",
-        TabGroupColor::Purple => "purple",
-        TabGroupColor::Cyan => "cyan",
-        TabGroupColor::Orange => "orange",
+/// One of Chromium's group colours, as the page has a colour for each.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum GroupColor {
+    Grey,
+    Blue,
+    Red,
+    Yellow,
+    Green,
+    Pink,
+    Purple,
+    Cyan,
+    Orange,
+}
+
+impl From<TabGroupColor> for GroupColor {
+    fn from(color: TabGroupColor) -> GroupColor {
+        match color {
+            TabGroupColor::Grey => GroupColor::Grey,
+            TabGroupColor::Blue => GroupColor::Blue,
+            TabGroupColor::Red => GroupColor::Red,
+            TabGroupColor::Yellow => GroupColor::Yellow,
+            TabGroupColor::Green => GroupColor::Green,
+            TabGroupColor::Pink => GroupColor::Pink,
+            TabGroupColor::Purple => GroupColor::Purple,
+            TabGroupColor::Cyan => GroupColor::Cyan,
+            TabGroupColor::Orange => GroupColor::Orange,
+        }
     }
 }
 
@@ -113,11 +131,9 @@ mod tests {
     }
 
     #[test]
-    fn every_group_color_has_unique_name_and_non_empty_label() {
-        let names: HashSet<_> = COLORS.into_iter().map(color_name).collect();
-        assert_eq!(names.len(), COLORS.len());
-        for color in COLORS {
-            assert!(!color_label(color).is_empty());
-        }
+    fn every_group_color_has_a_label_of_its_own() {
+        let labels: HashSet<_> = COLORS.into_iter().map(color_label).collect();
+        assert_eq!(labels.len(), COLORS.len());
+        assert!(!labels.contains(""));
     }
 }
