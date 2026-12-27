@@ -1,10 +1,9 @@
-// The menu of a button that does something of its own when clicked, as Back
-// does: a right-click opens it, or the button held down, or dragged down from,
-// and it hangs below the button. A press held through can end on an item, which
-// chooses it, as in a native menu. It looks as a popover does (popover.tsx),
-// its arrow at the button, with rows of its own (held-menu.css).
+// A menu that looks as a popover does (popover.tsx), its arrow at its button,
+// with rows of its own (popover-menu.css). Its button does something of its own
+// when clicked, as Back does: a right-click opens the menu, or the button held
+// down, or dragged down from. A press held through can end on an item, which
+// chooses it, as in a native menu.
 
-import { AnimatePresence } from "motion/react";
 import { DropdownMenu, Slot } from "radix-ui";
 import {
   type KeyboardEvent,
@@ -17,10 +16,9 @@ import {
   useState
 } from "react";
 import { logFailure } from "@/utils/log";
-import { useHoldWhile } from "./hold";
-import { PopoverBox, popoverOffset } from "./popover";
+import { PopoverPanel } from "./popover";
 
-export type HeldMenuItem = {
+export type PopoverMenuItem = {
   id: string;
   label: string;
   /** Its icon, drawn as it is. */
@@ -36,7 +34,7 @@ export type Choice = KeyboardEvent | PointerEvent;
 // short of a wait.
 const HOLD = 350;
 
-export function HeldMenu({
+export function PopoverMenu({
   label,
   load,
   onSelect,
@@ -45,15 +43,14 @@ export function HeldMenu({
   /** What the menu lists, for assistive technology. */
   label: string;
   /** Reads the items as the menu opens. With none, it doesn't. */
-  load: () => Promise<HeldMenuItem[]>;
+  load: () => Promise<PopoverMenuItem[]>;
   /** An item is chosen, with a click of the middle button too. */
   onSelect: (id: string, choice: Choice) => void;
   /** The button, which must take its events and a ref. */
   children: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<HeldMenuItem[]>([]);
-  useHoldWhile(open);
+  const [items, setItems] = useState<PopoverMenuItem[]>([]);
   const button = useRef<HTMLButtonElement>(null);
   // The timer of a press under way that may yet open the menu.
   const holding = useRef<number | undefined>(undefined);
@@ -127,60 +124,53 @@ export function HeldMenu({
           <span aria-hidden className="pointer-events-none absolute inset-0" />
         </DropdownMenu.Trigger>
       </span>
-      <AnimatePresence>
-        {open && (
-          <DropdownMenu.Portal key="held-menu" forceMount>
-            <DropdownMenu.Content
-              asChild
-              forceMount
-              aria-label={label}
-              aria-labelledby={undefined}
-              sideOffset={popoverOffset(true)}
-              collisionPadding={8}
-              // A right-click in it is not one on what it is opened from, such
-              // as the window's title bar, whose menu would open over it.
-              onContextMenu={(event) => {
+      <PopoverPanel
+        parts={DropdownMenu}
+        open={open}
+        label={label}
+        // The label's own, not the trigger's, which Radix names it by.
+        aria-labelledby={undefined}
+        arrow
+        // Smaller corners than a popover's: with a row or two, those would
+        // round it into a pill.
+        className="surface-large [--surface-radius:var(--radius-surface)]"
+        // A right-click in it is not one on what it is opened from, such
+        // as the window's title bar, whose menu would open over it.
+        onContextMenu={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+        onInteractOutside={() => (leftFor.current = true)}
+        onCloseAutoFocus={() => {
+          if (!leftFor.current) button.current?.focus({ preventScroll: true });
+        }}
+      >
+        <div className="ui-popover-menu overflow-y-auto overscroll-contain text-menu-item scrollbar-none">
+          {items.map(({ id, label, mark, detail }) => (
+            <DropdownMenu.Item
+              key={id}
+              textValue={label}
+              title={detail}
+              onKeyDown={(event) => (choice.current = event)}
+              onPointerUp={(event) => {
+                choice.current = event;
+                if (event.button !== 1) return;
+                // No click comes of the middle button.
                 event.preventDefault();
-                event.stopPropagation();
+                onSelect(id, event);
+                setOpen(false);
               }}
-              onInteractOutside={() => (leftFor.current = true)}
-              onCloseAutoFocus={() => {
-                if (!leftFor.current) button.current?.focus({ preventScroll: true });
+              onSelect={() => {
+                if (choice.current) onSelect(id, choice.current);
               }}
+              className="ui-popover-menu-item"
             >
-              {/* Smaller corners than a popover's: with a row or two, those would
-                  round it into a pill. */}
-              <PopoverBox arrow={DropdownMenu.Arrow} className="[--surface-radius:var(--radius-surface)]">
-                <div className="ui-held-menu overflow-y-auto overscroll-contain text-menu-item scrollbar-none">
-                  {items.map(({ id, label, mark, detail }) => (
-                    <DropdownMenu.Item
-                      key={id}
-                      textValue={label}
-                      title={detail}
-                      onKeyDown={(event) => (choice.current = event)}
-                      onPointerUp={(event) => {
-                        choice.current = event;
-                        if (event.button !== 1) return;
-                        // No click comes of the middle button.
-                        event.preventDefault();
-                        onSelect(id, event);
-                        setOpen(false);
-                      }}
-                      onSelect={() => {
-                        if (choice.current) onSelect(id, choice.current);
-                      }}
-                      className="ui-held-menu-item"
-                    >
-                      {mark}
-                      <span className="min-w-0 truncate">{label}</span>
-                    </DropdownMenu.Item>
-                  ))}
-                </div>
-              </PopoverBox>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        )}
-      </AnimatePresence>
+              {mark}
+              <span className="min-w-0 truncate">{label}</span>
+            </DropdownMenu.Item>
+          ))}
+        </div>
+      </PopoverPanel>
     </DropdownMenu.Root>
   );
 }

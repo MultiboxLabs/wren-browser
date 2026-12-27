@@ -11,7 +11,7 @@ import { BackIcon, ForwardIcon, ReloadIcon, StopIcon } from "@/components/icons/
 import { openHowOf } from "@/components/omnibox/items";
 import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
-import { type Choice, HeldMenu, type HeldMenuItem } from "@/components/ui/held-menu";
+import { type Choice, PopoverMenu, type PopoverMenuItem } from "@/components/ui/popover-menu";
 import { browser, type BrowserTab, type HistoryPage, type OpenIn, type Way } from "@/ipc";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
@@ -51,7 +51,7 @@ export function WayButton({
 }) {
   const back = way === "back";
   return (
-    <HeldMenu
+    <PopoverMenu
       label={back ? strings.address.navigation.backPages : strings.address.navigation.forwardPages}
       load={async () => (tab ? (await browser.history(tab.id, way)).map(itemOf) : [])}
       onSelect={(id, choice) => {
@@ -67,7 +67,7 @@ export function WayButton({
         disabled={!(back ? tab?.canGoBack : tab?.canGoForward)}
         onClick={() => (back ? browser.back() : browser.forward())}
       />
-    </HeldMenu>
+    </PopoverMenu>
   );
 }
 
@@ -75,7 +75,7 @@ export function WayButton({
 // returns to it, however it is chosen, as it is open already.
 const OPENER = "opener";
 
-const itemOf = ({ entry, title, url, favicon }: HistoryPage): HeldMenuItem => ({
+const itemOf = ({ entry, title, url, favicon }: HistoryPage): PopoverMenuItem => ({
   id: entry ?? OPENER,
   label: title || url,
   mark: <Favicon url={url} icon={favicon} />,

@@ -3,6 +3,9 @@
 // downward depth shadow; on Windows, a flyout, with no arrow, which slides
 // where macOS' grows (popover.windows.css). Light or dark as the system is,
 // not the space. Closes on Escape or a click elsewhere.
+//
+// `PopoverPanel` is what every popover is made of: this one, a menu that looks
+// as one (popover-menu.tsx) and a card shown on hover (hover-card.tsx).
 
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { Popover as Radix } from "radix-ui";
@@ -29,22 +32,26 @@ type Shape = { w: number; h: number; outline: string };
 /** A Radix primitive's `Arrow`, as each kind of content has its own. */
 type RadixArrow = ComponentType<{ asChild?: boolean; width?: number; height?: number; children?: ReactNode }>;
 
-/** How far a popover is from its trigger: the tip of its arrow, which is drawn on macOS alone, or its box. */
-export const popoverOffset = (arrow: boolean) => (arrow && isMac() ? 3 : 5);
+/** The parts of a Radix primitive that a panel is made of. `Props` are its `Content`'s own. */
+type RadixParts<Props> = {
+  Portal: ComponentType<{ forceMount?: true; children?: ReactNode }>;
+  Content: ComponentType<Props>;
+  Arrow: RadixArrow;
+};
 
 // Critically damped spring for interruptible, origin-anchored entry; fast
 // ease-out exit back into the trigger.
-export const POPOVER_IN = {
+const POPOVER_IN = {
   scale: { type: "spring", duration: 0.22, bounce: 0 },
   opacity: { duration: 0.12, ease: EASE_OUT }
 } as const;
-export const POPOVER_OUT = {
+const POPOVER_OUT = {
   scale: { duration: 0.12, ease: EASE_OUT },
   opacity: { duration: 0.1, ease: EASE_LEAVE }
 } as const;
 
 /** Whether a popover keeps its size as it comes and goes: with Reduced Motion, and on Windows, where it slides (popover.windows.css). */
-export function useKeepsSize(): boolean {
+function useKeepsSize(): boolean {
   const reduced = useReducedMotion();
   return reduced === true || !isMac();
 }
@@ -83,53 +90,16 @@ export function Popover({
   arrow?: boolean;
   children: ReactNode;
 }) {
-  useHoldWhile(open);
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
       {anchored ? <Radix.Anchor asChild>{trigger}</Radix.Anchor> : <Radix.Trigger asChild>{trigger}</Radix.Trigger>}
-      <AnimatePresence>
-        {open && (
-          <PopoverPanel
-            key="popover"
-            label={label}
-            side={side}
-            arrow={arrow}
-            stayOnOutsidePress={stayOnOutsidePress}
-            onEscape={onEscape}
-          >
-            {children}
-          </PopoverPanel>
-        )}
-      </AnimatePresence>
-    </Radix.Root>
-  );
-}
-
-function PopoverPanel({
-  label,
-  side,
-  arrow,
-  stayOnOutsidePress,
-  onEscape,
-  children
-}: {
-  label: string;
-  side: PopoverSide;
-  arrow: boolean;
-  stayOnOutsidePress: boolean;
-  onEscape?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Radix.Portal forceMount>
-      <Radix.Content
-        asChild
-        forceMount
-        aria-label={label}
+      <PopoverPanel
+        parts={Radix}
+        open={open}
+        label={label}
+        arrow={arrow}
+        className="surface-large"
         side={side}
-        sideOffset={popoverOffset(arrow)}
-        // The least room it keeps from the window's sides.
-        collisionPadding={8}
         // Opened by a click, it takes no focus ring to its first control.
         onOpenAutoFocus={(event) => event.preventDefault()}
         onEscapeKeyDown={onEscape}
@@ -137,29 +107,77 @@ function PopoverPanel({
           if (stayOnOutsidePress) event.preventDefault();
         }}
       >
-        <PopoverBox arrow={arrow ? Radix.Arrow : undefined}>{children}</PopoverBox>
-      </Radix.Content>
-    </Radix.Portal>
+        {children}
+      </PopoverPanel>
+    </Radix.Root>
   );
 }
 
 /**
- * The popover's box, its arrow and its motion: the one child of a Radix
- * content (`asChild`, `forceMount`) in an `AnimatePresence`, whose props and
- * ref it takes. `Popover`'s, or a menu's that looks as one (held-menu.tsx).
+ * What a popover opens, in the `Root` of the Radix primitive that makes it
+ * one: where it goes, its box and arrow, its motion in and out, and its hold
+ * on what it is opened from (hold.ts). What is left goes to the primitive's
+ * `Content`: which side it opens on, and what it does with a key or a press.
  */
-export function PopoverBox({
-  arrow: Arrow,
+export function PopoverPanel<Props extends object>({
+  parts: { Portal, Content, Arrow },
+  open,
+  label,
+  arrow = false,
+  className,
+  children,
+  ...content
+}: Omit<Props, "asChild" | "forceMount" | "aria-label" | "className" | "style" | "children"> & {
+  /** The primitive, as `radix-ui` exports it. */
+  parts: RadixParts<Props>;
+  open: boolean;
+  /** What it is, for assistive technology. */
+  label: string;
+  /** Draws an arrow pointing to the trigger, on macOS alone. */
+  arrow?: boolean;
+  /** Its own classes: say, its size and fill (surface.css). */
+  className?: string;
+  children: ReactNode;
+}) {
+  useHoldWhile(open);
+  const arrowed = arrow && isMac();
+  return (
+    <AnimatePresence>
+      {open && (
+        <Portal key="popover" forceMount>
+          <Content
+            // From the tip of its arrow, or its box.
+            sideOffset={arrowed ? 3 : 5}
+            // The least room it keeps from the window's sides.
+            collisionPadding={8}
+            {...(content as unknown as Props)}
+            asChild
+            forceMount
+            aria-label={label}
+          >
+            <PopoverBox arrow={arrowed ? Arrow : undefined} className={className}>
+              {children}
+            </PopoverBox>
+          </Content>
+        </Portal>
+      )}
+    </AnimatePresence>
+  );
+}
+
+// The panel's box, its arrow and its motion. It is the one child of the
+// primitive's `Content` (`asChild`), whose props and ref it takes.
+function PopoverBox({
+  arrow,
   className,
   style,
   children,
   ...props
 }: Omit<ComponentProps<typeof motion.div>, "children"> & {
-  /** The arrow of the content's own Radix primitive, which places it; drawn on macOS alone. None draws no arrow. */
+  /** The primitive's own arrow, which it places; none draws no arrow. */
   arrow?: RadixArrow;
   children: ReactNode;
 }) {
-  const arrow = isMac() ? Arrow : undefined;
   const still = useKeepsSize();
   const present = useIsPresent();
   const [shape, setShape] = useState<Shape | null>(null);
@@ -190,7 +208,7 @@ export function PopoverBox({
       className={cn(
         "no-drag relative z-50 outline-none",
         !present && "pointer-events-none",
-        "popover surface surface-large",
+        "popover surface",
         arrow && "popover-shell",
         className
       )}

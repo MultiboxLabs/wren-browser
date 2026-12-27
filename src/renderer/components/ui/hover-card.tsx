@@ -5,13 +5,11 @@
 // elsewhere, focus moving to a tab's <wren-view> or out of the window, a
 // context menu, or a drag of what it is beside.
 
-import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { HoverCard as Radix } from "radix-ui";
-import { type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useRef } from "react";
 import { cn } from "@/utils/cn";
-import { scaleTo } from "@/utils/motion";
-import { useHoldWhile } from "./hold";
-import { POPOVER_IN, POPOVER_OUT, useKeepsSize } from "./popover";
+import { PopoverPanel } from "./popover";
+import type { PopoverSide } from "./popover-shape";
 import { useSafeTriangle } from "./safe-triangle";
 
 // How long the pointer may be off the trigger and the card, and off the way
@@ -80,7 +78,7 @@ export function HoverCard({
   /** What it is, for assistive technology. */
   label: string;
   /** Which side of the trigger it opens on, if there is room; the right by default. */
-  side?: "top" | "right" | "bottom" | "left";
+  side?: PopoverSide;
   /** Where along that side, from the trigger's start by default. */
   align?: "start" | "center" | "end";
   /** How far from the trigger. */
@@ -89,7 +87,6 @@ export function HoverCard({
   className?: string;
   children: ReactNode;
 }) {
-  useHoldWhile(open);
   const content = useRef<HTMLDivElement>(null);
   const close = () => onOpenChange(false);
   const triangle = useSafeTriangle(open, content, close, CLOSE_DELAY);
@@ -136,84 +133,24 @@ export function HoverCard({
       >
         {trigger}
       </Radix.Trigger>
-      <AnimatePresence>
-        {open && (
-          <HoverCardPanel
-            key="hover-card"
-            content={content}
-            label={label}
-            side={side}
-            align={align}
-            sideOffset={sideOffset}
-            onPointerEnter={enter}
-            onPointerLeave={contentLeave.leave}
-            className={className}
-          >
-            {children}
-          </HoverCardPanel>
-        )}
-      </AnimatePresence>
-      {triangle.overlay}
-    </Radix.Root>
-  );
-}
-
-function HoverCardPanel({
-  content,
-  label,
-  side,
-  align,
-  sideOffset,
-  onPointerEnter,
-  onPointerLeave,
-  className,
-  children
-}: {
-  content: RefObject<HTMLDivElement | null>;
-  label: string;
-  side: "top" | "right" | "bottom" | "left";
-  align: "start" | "center" | "end";
-  sideOffset: number;
-  onPointerEnter: () => void;
-  onPointerLeave: (event: ReactPointerEvent<HTMLElement>) => void;
-  className?: string;
-  children: ReactNode;
-}) {
-  const still = useKeepsSize();
-  const present = useIsPresent();
-  return (
-    <Radix.Portal forceMount>
-      <Radix.Content
-        asChild
-        forceMount
+      <PopoverPanel
+        parts={Radix}
         ref={content}
-        aria-label={label}
+        open={open}
+        label={label}
         side={side}
         align={align}
         sideOffset={sideOffset}
-        collisionPadding={8}
-        onPointerEnter={onPointerEnter}
-        onPointerLeave={onPointerLeave}
+        onPointerEnter={enter}
+        onPointerLeave={contentLeave.leave}
+        // Radix makes what is in the card selectable during a press, inline; it
+        // holds controls, no document, so a field in it says `select-text` for
+        // itself.
+        className={cn("overflow-hidden select-none!", className)}
       >
-        <motion.div
-          data-scheme="system"
-          inert={!present}
-          initial={{ opacity: 0, ...scaleTo(still, 0.95) }}
-          animate={{ opacity: 1, ...scaleTo(still, 1), transition: POPOVER_IN }}
-          exit={{ opacity: 0, ...scaleTo(still, 0.96), transition: POPOVER_OUT }}
-          // Over the window's title bar too: a press in it is the card's,
-          // not a drag of the window. Radix makes what is in the card
-          // selectable during a press, inline; it holds controls, no document,
-          // so a field in it says `select-text` for itself.
-          className={cn(
-            "popover surface no-drag z-50 overflow-hidden outline-none select-none!",
-            !present && "pointer-events-none",
-            className
-          )}
-        >
-          {children}
-        </motion.div>
-      </Radix.Content>
-    </Radix.Portal>
+        {children}
+      </PopoverPanel>
+      {triangle.overlay}
+    </Radix.Root>
   );
 }

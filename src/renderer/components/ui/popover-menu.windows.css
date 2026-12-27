@@ -1,0 +1,6 @@
+/* A popover's menu on Windows: its rows as tall as a menu's there
+   (menu.windows.css), in a flyout (popover.windows.css). */
+:root[data-platform="windows"] .ui-popover-menu {
+  --popover-menu-row: 32px;
+  --popover-menu-padding: 4px;
+}

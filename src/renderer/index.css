@@ -544,8 +544,8 @@ body,
 @import "./components/ui/menu.css";
 @import "./components/ui/menu.mac.css";
 @import "./components/ui/menu.windows.css";
-@import "./components/ui/held-menu.css";
-@import "./components/ui/held-menu.windows.css";
+@import "./components/ui/popover-menu.css";
+@import "./components/ui/popover-menu.windows.css";
 @import "./components/ui/popover.css";
 @import "./components/ui/popover.windows.css";
 @import "./components/downloads/flight.css";

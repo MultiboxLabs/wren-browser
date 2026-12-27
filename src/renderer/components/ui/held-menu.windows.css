@@ -1,6 +1,0 @@
-/* A held button's menu on Windows: its rows as tall as a menu's there
-   (menu.windows.css), in a flyout (popover.windows.css). */
-:root[data-platform="windows"] .ui-held-menu {
-  --held-menu-row: 32px;
-  --held-menu-padding: 4px;
-}
