@@ -407,11 +407,43 @@ impl SplitHalf {
     }
 }
 
+/// Activates `tab`, or the peek covering `tab` (or its split partner) so a
+/// backing tab never flickers active in front of its peek.
+pub fn activate(state: &State, tab: BrowserTab) -> Result<(), Error> {
+    let target = with_split(tab)
+        .into_iter()
+        .find_map(|each| roles::peek_of(state, each))
+        .unwrap_or(tab);
+    target.activate()
+}
+
+/// Sets whether `tab`'s audio is muted.
+pub fn set_muted(tab: BrowserTab, muted: bool) -> Result<(), Error> {
+    tab.set_muted(muted)
+}
+
 /// Shows `first` and `second` in a split of their own, side by side or
 /// stacked, as `layout` says, `first` at the left or top. Chromium puts them
 /// next to each other, in `first`'s group.
 pub fn split(first: BrowserTab, second: BrowserTab, layout: SplitLayout) -> Result<(), Error> {
     first.split_with(second, layout).map(drop)
+}
+
+/// Splits `browser`'s active tab with `tab`, if the Browser has an active tab.
+pub fn split_with_active(
+    browser: &Browser,
+    tab: BrowserTab,
+    layout: SplitLayout,
+) -> Result<(), Error> {
+    match browser.active_tab() {
+        Some(active) => split(active, tab, layout),
+        None => Ok(()),
+    }
+}
+
+/// Unsplits `tab`'s split, if it is in one.
+pub fn unsplit(tab: BrowserTab) -> Result<(), Error> {
+    split_of(tab).map_or(Ok(()), |split| split.unsplit())
 }
 
 /// Puts the active tab's address on the clipboard, and says so in a toast.

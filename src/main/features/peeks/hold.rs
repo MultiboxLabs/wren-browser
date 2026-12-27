@@ -31,7 +31,7 @@ pub(super) fn keep_in_front(state: &State, browser: &Browser) {
     for (tab, behind) in roles::peeks(state, browser) {
         if tabs::with_split(behind).contains(&active) {
             // It fails only for a tab that has closed.
-            let _ = tab.activate();
+            let _ = tabs::activate(state, tab);
         }
     }
 }
@@ -79,7 +79,7 @@ pub(super) fn end_released(state: &State) {
             && hold.active
         {
             // It fails only for a tab that has closed too.
-            let _ = hold.behind.activate();
+            let _ = tabs::activate(state, hold.behind);
         }
     }
 }

@@ -372,12 +372,9 @@ fn on_listed(
         command::COPY_LINK => tabs::copy_link(browser, tab),
         command::DUPLICATE => tabs::duplicate(state, tab),
         command::NEW_GROUP => tabs::new_group(mt, browser, &row).map(drop),
-        command::LEAVE_GROUP => BrowserTab::ungroup(mt, &row),
-        command::SPLIT => match browser.active_tab() {
-            Some(active) => active.split_with(tab, SplitLayout::SideBySide).map(drop),
-            None => Ok(()),
-        },
-        command::UNSPLIT => tabs::split_of(tab).map_or(Ok(()), |split| split.unsplit()),
+        command::LEAVE_GROUP => tabs::groups::ungroup(mt, &row),
+        command::SPLIT => tabs::split_with_active(browser, tab, SplitLayout::SideBySide),
+        command::UNSPLIT => tabs::unsplit(tab),
         command::CLOSE => tabs::closes::try_close(
             state,
             browser,
@@ -483,16 +480,8 @@ fn on_group(
 ) -> Result<(), String> {
     let members = tabs::in_group(browser, group);
     let done = match chosen {
-        command::NEW_TAB_IN_GROUP => {
-            let after = members
-                .last()
-                .and_then(|tab| tab.index())
-                .map(|index| index + 1);
-            browser
-                .add_tab("", after, true)
-                .and_then(|tab| group.add(&[tab]))
-        }
-        command::UNGROUP => BrowserTab::ungroup(mt, &members),
+        command::NEW_TAB_IN_GROUP => tabs::groups::new_tab(browser, group, &members),
+        command::UNGROUP => tabs::groups::ungroup(mt, &members),
         command::CLOSE_GROUP => tabs::closes::try_close(
             state,
             browser,

@@ -27,7 +27,7 @@ pub fn show_page(state: &Rc<State>, mt: MainThread, url: &str) {
         });
     match (window, tab) {
         (Some(window), Some(tab)) => {
-            if let Err(error) = tab.activate() {
+            if let Err(error) = crate::features::tabs::activate(state, tab) {
                 eprintln!("Wren could not show {url}: {error:?}");
             }
             window.page.bring_forward();

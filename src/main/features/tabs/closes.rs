@@ -3,8 +3,8 @@
 //
 // A tab asked to close may stay open if its page's "Leave site?" prompt
 // cancels the close, so analytics and teardown run only after Chromium reports
-// `ChangeKind::Tabs`. Outside `placeholder.rs` closing a placeholder itself,
-// every tab close goes through `try_close` or `try_close_then`.
+// `ChangeKind::Tabs`. Every tab close in the app goes through `try_close` or
+// `try_close_then`.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -24,6 +24,10 @@ pub(crate) struct Closes(RefCell<HashMap<BrowserTab, TabFrom>>);
 /// How a tab-close request runs before and during Chromium's close.
 #[derive(Clone, Copy, Debug)]
 pub struct CloseOptions {
+    /// Close without asking `beforeunload` (`tab.close_without_asking()`),
+    /// for app-owned tabs such as hidden placeholders or failed recreation
+    /// rollbacks. Overrides `best_effort`.
+    pub force: bool,
     /// Close each tab independently (`tab.close()`) instead of all-or-nothing
     /// (`BrowserTab::close_all`), so one page's "Leave site?" does not block
     /// the rest. Used for bulk closes (Clear, Archive, Close Other Tabs).
@@ -42,6 +46,7 @@ pub struct CloseOptions {
 impl Default for CloseOptions {
     fn default() -> Self {
         Self {
+            force: false,
             best_effort: false,
             with_peeks: true,
             keep_active_on_prompt: false,
@@ -63,6 +68,15 @@ impl CloseOptions {
     pub fn best_effort() -> Self {
         Self {
             best_effort: true,
+            ..Self::default()
+        }
+    }
+
+    /// Uncounted close without asking `beforeunload`, for internal app teardown
+    /// (closing a hidden placeholder or rolling back half-created tabs).
+    pub fn forced() -> Self {
+        Self {
+            force: true,
             ..Self::default()
         }
     }
@@ -121,7 +135,12 @@ pub fn try_close_then(
             asked.insert(*tab, from);
         }
     }
-    if options.best_effort {
+    if options.force {
+        for tab in closing {
+            tab.close_without_asking()?;
+        }
+        done(Ok(()));
+    } else if options.best_effort {
         for tab in closing {
             tab.close()?;
         }

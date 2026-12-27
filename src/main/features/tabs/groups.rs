@@ -128,6 +128,21 @@ pub fn new_group(
     Ok(group)
 }
 
+/// Opens a new blank tab at the end of `group`, keeping it in `group`.
+pub fn new_tab(browser: &Browser, group: TabGroup, members: &[BrowserTab]) -> Result<(), Error> {
+    let after = members
+        .last()
+        .and_then(|tab| tab.index())
+        .map(|index| index + 1);
+    let tab = browser.add_tab("", after, true)?;
+    group.add(&[tab])
+}
+
+/// Removes `tabs` from whatever tab group they belong to.
+pub fn ungroup(mt: MainThread, tabs: &[BrowserTab]) -> Result<(), Error> {
+    BrowserTab::ungroup(mt, tabs)
+}
+
 /// The group an ID from a page names, if it is `browser`'s.
 pub fn group(mt: MainThread, browser: &Browser, id: &str) -> Option<TabGroup> {
     TabGroup::parse(mt, id).filter(|group| group.browser().as_ref() == Some(browser))

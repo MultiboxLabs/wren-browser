@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use wren::{Browser, Error, MainThread, Profile};
+use wren::{Error, MainThread, Profile};
 
 use crate::app::State;
 use crate::db::{Db, NewSpace, SpaceChange, SpaceId, SpaceRow};
@@ -125,25 +125,16 @@ pub fn delete(state: &Rc<State>, space: SpaceId, done: impl FnOnce(Result<(), St
         Err(error) => return done(Err(error)),
     }
     let place = Place::Space(space);
-    let browsers: Vec<Browser> = state
-        .windows
-        .all()
-        .iter()
-        .filter_map(|window| window.browser_of(&place))
-        .collect();
-    let state = Rc::downgrade(state);
+    let weak = Rc::downgrade(state);
     let delete = move || {
-        let state = state.upgrade().ok_or("Wren is quitting.")?;
+        let state = weak.upgrade().ok_or("Wren is quitting.")?;
         state.db.delete_space(space)?;
         state.analytics.record(Event::SpaceDeleted);
         windows::leave_gone_spaces(&state, Some(&profile));
         changed(&state);
         Ok(())
     };
-    if browsers.is_empty() {
-        return done(delete());
-    }
-    Browser::close_all(&browsers, move |result| {
+    windows::close_place(state, &place, move |result| {
         done(match result {
             Ok(()) => delete(),
             Err(Error::Cancelled) => Err("A page kept the space open.".into()),

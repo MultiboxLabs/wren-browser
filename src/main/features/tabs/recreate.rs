@@ -160,9 +160,7 @@ impl Shape {
             Ok(())
         })();
         if let Err(error) = built {
-            for tab in &made {
-                let _ = tab.close_without_asking();
-            }
+            let _ = super::closes::try_close(state, browser, &made, CloseOptions::forced());
             return Err(error);
         }
         Ok(made)

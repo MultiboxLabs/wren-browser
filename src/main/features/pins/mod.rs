@@ -263,7 +263,7 @@ fn in_folder(rows: Vec<PinRow>, folder: PinId) -> Option<Vec<PinRow>> {
 pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Result<(), String> {
     let pin = pin_for(state, place, id)?;
     if let Some(tab) = bring(state, browser, id, true)? {
-        return tab.activate().map_err(|error| error.to_string());
+        return tabs::activate(state, tab).map_err(|error| error.to_string());
     }
     match pin.kind {
         PinKind::Tab(page) => {
@@ -343,7 +343,7 @@ pub fn split_with(
     let linked = open::link(state, browser, id, sides, split);
     crate::ipc::broadcast_pins(state);
     linked.map_err(|error| error.to_string())?;
-    tab.activate().map_err(|error| error.to_string())
+    tabs::activate(state, tab).map_err(|error| error.to_string())
 }
 
 /// Opens pin `id` in `window`, as `open` does in its Browser; a place
@@ -442,7 +442,7 @@ pub fn back(state: &State, browser: &Browser, id: PinId, side: usize) -> Result<
     let kept = open::kept(state, id).ok_or("That pin is not open.")?;
     let page = kept.pages.get(side).ok_or("The pin has no such side.")?;
     tab.navigate(&page.url).map_err(|error| error.to_string())?;
-    tab.activate().map_err(|error| error.to_string())
+    tabs::activate(state, tab).map_err(|error| error.to_string())
 }
 
 /// A pin open in a Browser: its tabs, in its order, and whether each is

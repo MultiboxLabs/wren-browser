@@ -89,7 +89,7 @@ fn return_to(state: &State, window: &BrowserWindow, opener: BrowserTab) -> Resul
     else {
         return Ok(());
     };
-    opener.activate().map_err(|error| error.to_string())?;
+    super::activate(state, opener).map_err(|error| error.to_string())?;
     if window.browser().as_ref() == Some(&browser) {
         return Ok(());
     }

@@ -173,17 +173,15 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on(web_view, window, move |page, of: Activate| {
         with_browser(page, |_, browser| {
-            tab(mt, browser, of.id)?
-                .activate()
-                .map_err(|error| error.to_string())
+            let tab = tab(mt, browser, of.id)?;
+            tabs::activate(&*page.state()?, tab).map_err(|error| error.to_string())
         })
     });
 
     on(web_view, window, move |page, set: SetMuted| {
         with_window(page, |window| {
-            window_tab(mt, window, set.id)?
-                .set_muted(set.muted)
-                .map_err(|error| error.to_string())
+            let tab = window_tab(mt, window, set.id)?;
+            tabs::set_muted(tab, set.muted).map_err(|error| error.to_string())
         })
     });
 

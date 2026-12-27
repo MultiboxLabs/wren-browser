@@ -50,7 +50,7 @@ mod window;
 use browsers::{host_as_requested, open_profile_of};
 pub use browsers::{open_browser, place_opened, with_browser_of};
 pub use changes::tell_changes;
-pub use close::{browser_closed, close, close_tab};
+pub use close::{browser_closed, close, close_place, close_tab};
 pub(crate) use held_tabs::hold as open_in_tabs;
 pub use layout::{Layout, layout};
 pub use list::{Kind, Windows};

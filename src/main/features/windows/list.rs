@@ -65,9 +65,9 @@ impl Windows {
         self.open.borrow_mut().push(Rc::new(window));
     }
 
-    /// Forgets a window. The caller drops it, which closes it, once it has
-    /// finished with what it was called from.
-    pub fn remove(&self, id: WindowId) -> Option<Rc<BrowserWindow>> {
+    /// Forgets a window. Only `windows/close.rs::remove` may call this so
+    /// every window leaves through one cleanup path.
+    pub(super) fn remove(&self, id: WindowId) -> Option<Rc<BrowserWindow>> {
         let mut open = self.open.borrow_mut();
         let index = open.iter().position(|window| window.id == id)?;
         self.used.borrow_mut().retain(|used| *used != id);

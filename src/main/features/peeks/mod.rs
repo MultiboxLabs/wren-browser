@@ -121,7 +121,7 @@ pub fn expand(
     behind(state, tab)?;
     to_list(state, tab);
     tabs::move_tab(state, mt, browser, tab, 0, None).map_err(|error| error.to_string())?;
-    tab.activate().map_err(|error| error.to_string())
+    tabs::activate(state, tab).map_err(|error| error.to_string())
 }
 
 /// Expands `browser`'s active tab if it is a peek, as the main menu's Open
@@ -161,7 +161,7 @@ pub fn split(
     if pin.is_some() {
         tabs::move_split(state, mt, browser, split, 0, None).map_err(|error| error.to_string())?;
     }
-    tab.activate().map_err(|error| error.to_string())
+    tabs::activate(state, tab).map_err(|error| error.to_string())
 }
 
 // Where the pointer is over the page of `browser`'s window, in whole points,

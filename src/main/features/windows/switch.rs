@@ -179,7 +179,7 @@ pub fn show_tab(state: &State, id: WindowId, tab: BrowserTab) -> Result<(), Stri
         .browser()
         .and_then(|browser| window.place_of(&browser))
         .ok_or("The tab is in another window.")?;
-    tab.activate().map_err(|error| format!("{error:?}"))?;
+    crate::features::tabs::activate(state, tab).map_err(|error| format!("{error:?}"))?;
     match place.space() {
         Some(space) if window.space() != Some(space) => switch_space(state, id, space),
         _ => Ok(()),

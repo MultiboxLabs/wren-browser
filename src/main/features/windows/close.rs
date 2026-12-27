@@ -11,7 +11,7 @@ use crate::features::analytics::TabFrom;
 use crate::features::quit_warning;
 use crate::features::sidebar::items;
 use crate::features::tabs;
-use crate::features::windows::{self, BrowserWindow, WindowId};
+use crate::features::windows::{self, BrowserWindow, Place, WindowId};
 use crate::ipc;
 use crate::platform::QUITS_WITH_LAST_WINDOW;
 
@@ -117,6 +117,25 @@ pub fn browser_closed(state: &Rc<State>, mt: MainThread, browser: &Browser) {
     } else if let Some(place) = place {
         ipc::send_no_tabs_for(&window, &place);
     }
+}
+
+/// Closes every Browser showing `place` across all open windows, all or none,
+/// calling `done` once Chromium confirms (or cancels via `beforeunload`).
+pub fn close_place(
+    state: &State,
+    place: &Place,
+    done: impl FnOnce(Result<(), wren::Error>) + 'static,
+) {
+    let browsers: Vec<Browser> = state
+        .windows
+        .all()
+        .iter()
+        .filter_map(|window| window.browser_of(place))
+        .collect();
+    if browsers.is_empty() {
+        return done(Ok(()));
+    }
+    Browser::close_all(&browsers, done);
 }
 
 // Removes window `id` through the single cleanup path once its Browsers have

@@ -134,7 +134,12 @@ pub fn settle(state: &State, browser: &Browser) {
             .any(|other| *other != tab && !closing.contains(other) && !is_going(state, *other))
         {
             Tag::update(browser, |tag| tag.placeholder = None);
-            let _ = tab.close();
+            let _ = super::closes::try_close(
+                state,
+                browser,
+                &[tab],
+                super::closes::CloseOptions::forced(),
+            );
         }
     }
 }
