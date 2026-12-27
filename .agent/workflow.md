@@ -37,7 +37,7 @@ Run the narrowest check that covers the change while working, and these before a
 | Documents or comments only                 | `bun run format`, and every path and command they name exists                  |
 | Renderer, styles or `src/strings/`         | `bun run check && bun run test:ts && bun run format`                           |
 | Main process                               | `bun run check && bun run test:cargo && bun run format`                        |
-| An IPC pair                                | Both rows above, after reading both sides for matching names and shapes        |
+| A call or a message in `src/main/ipc/`     | `bun run codegen:ipc`, then both rows above, and commit the client with it     |
 | Code one platform alone compiles           | The same checks on that platform. `.agent/local/notes.md` says how to reach it |
 | `extensions/wren-components/chrome-pages/` | `bun run check && bun run format`                                              |
 
