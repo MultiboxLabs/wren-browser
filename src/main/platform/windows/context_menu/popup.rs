@@ -1,11 +1,11 @@
-// Win32 popup HWND lifecycle and DWM Acrylic surface setup for native Windows
-// context menus. Uses `SetWindowCompositionAttribute(ACCENT_ENABLE_ACRYLICBLURBEHIND)`
+// A panel's window: a popup that never takes the keyboard, its Acrylic surface,
+// and its timers. It is destroyed as its `Popup` is dropped, which sends messages,
+// so never while the session is borrowed (session.rs). Uses `SetWindowCompositionAttribute(ACCENT_ENABLE_ACRYLICBLURBEHIND)`
 // + `DWMWCP_ROUND` + `DWMWA_CLOAK` so non-activating (`WS_EX_NOACTIVATE`) popups
 // stay genuinely blurred without flashing on reveal.
 
 use std::ffi::c_void;
 use std::sync::Once;
-use std::time::Instant;
 
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Dwm::{
@@ -13,26 +13,70 @@ use windows::Win32::Graphics::Dwm::{
     DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DwmExtendFrameIntoClientArea, DwmFlush,
     DwmSetWindowAttribute,
 };
-use windows::Win32::Graphics::Gdi::{RDW_INVALIDATE, RDW_UPDATENOW, RedrawWindow};
+use windows::Win32::Graphics::Gdi::{InvalidateRect, RDW_INVALIDATE, RDW_UPDATENOW, RedrawWindow};
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::Win32::UI::Controls::MARGINS;
+use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{BOOL, PCWSTR, s, w};
 
-use super::input::menu_wnd_proc;
+use super::messages::menu_procedure;
 use super::theme::{Palette, transparency_enabled};
-use super::{ACTIVE, OPEN_ANIM_TIMER, SUBMENU_CLOSE_TIMER, SUBMENU_OPEN_TIMER};
 use crate::platform::windows::system::os_version_numbers;
 
 const MENU_CLASS: PCWSTR = w!("WrenFluentContextMenu");
-const OPEN_ANIM_TICK_MS: u32 = 8;
-const OPEN_START_HEIGHT_RATIO: f32 = 0.72;
 
-pub(super) fn supports_rounded_corners() -> bool {
+/// A popup's timers, by their IDs.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(usize)]
+pub(super) enum Timer {
+    /// Opens the submenu the pointer rests on.
+    OpenSubmenu = 1,
+    /// Closes the open submenu, unless the pointer gets to it first.
+    CloseSubmenu = 2,
+    /// Ticks as the popup opens.
+    Opening = 3,
+}
+
+impl Timer {
+    const ALL: [Timer; 3] = [Timer::OpenSubmenu, Timer::CloseSubmenu, Timer::Opening];
+
+    pub fn from_id(id: usize) -> Option<Timer> {
+        Self::ALL.into_iter().find(|timer| *timer as usize == id)
+    }
+
+    fn after_ms(self) -> u32 {
+        match self {
+            Timer::OpenSubmenu => 160,
+            Timer::CloseSubmenu => 240,
+            Timer::Opening => 8,
+        }
+    }
+}
+
+/// A popup's window, which goes with it.
+pub(super) struct Popup {
+    pub hwnd: HWND,
+    /// What is behind it shows through, blurred.
+    pub acrylic: bool,
+}
+
+impl Drop for Popup {
+    fn drop(&mut self) {
+        if unsafe { IsWindow(Some(self.hwnd)) }.as_bool() {
+            for timer in Timer::ALL {
+                stop_timer(self.hwnd, timer);
+            }
+            let _ = unsafe { DestroyWindow(self.hwnd) };
+        }
+    }
+}
+
+fn supports_rounded_corners() -> bool {
     os_version_numbers().is_some_and(|(major, _, build)| major >= 10 && build >= 22000)
 }
 
-pub(super) fn register_class() {
+fn register_class() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         let instance = unsafe { GetModuleHandleW(None) }.unwrap_or_default();
@@ -45,7 +89,7 @@ pub(super) fn register_class() {
         let class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             style,
-            lpfnWndProc: Some(menu_wnd_proc),
+            lpfnWndProc: Some(menu_procedure),
             hInstance: instance.into(),
             hCursor: cursor,
             lpszClassName: MENU_CLASS,
@@ -55,38 +99,38 @@ pub(super) fn register_class() {
     });
 }
 
-pub(super) fn create_popup_hwnd(
-    owner: HWND,
-    x: i32,
-    y: i32,
-    width: i32,
-    height: i32,
-    palette: Palette,
-) -> Result<(HWND, bool), String> {
+impl Popup {
+    /// Makes the window at `bounds`, out of sight until `show`.
+    pub fn new(owner: HWND, bounds: RECT, palette: &Palette) -> Result<Popup, String> {
+        register_class();
+        let hwnd = create_window(owner, bounds)?;
+        let acrylic = apply_dwm_surface(hwnd, palette);
+        set_cloaked(hwnd, true);
+        Ok(Popup { hwnd, acrylic })
+    }
+}
+
+fn create_window(owner: HWND, bounds: RECT) -> Result<HWND, String> {
     let instance = unsafe { GetModuleHandleW(None) }.unwrap_or_default();
     let ex_style = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
     let style = WS_POPUP | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
-    let hwnd = unsafe {
+    unsafe {
         CreateWindowExW(
             ex_style,
             MENU_CLASS,
             PCWSTR::null(),
             style,
-            x,
-            y,
-            width,
-            height,
+            bounds.left,
+            bounds.top,
+            bounds.right - bounds.left,
+            bounds.bottom - bounds.top,
             Some(owner),
             None,
             Some(instance.into()),
             None,
         )
     }
-    .map_err(|e| format!("CreateWindowExW failed for context menu: {e}"))?;
-
-    let acrylic = apply_dwm_surface(hwnd, palette);
-    set_cloaked(hwnd, true);
-    Ok((hwnd, acrylic))
+    .map_err(|e| format!("CreateWindowExW failed for context menu: {e}"))
 }
 
 pub(super) fn animations_enabled() -> bool {
@@ -102,68 +146,84 @@ pub(super) fn animations_enabled() -> bool {
     ok.is_err() || enabled.as_bool()
 }
 
-pub(super) fn initial_open_bounds(
-    final_rect: RECT,
-    opened_upward: bool,
-    animate: bool,
-) -> (i32, i32) {
-    let full_h = final_rect.bottom - final_rect.top;
-    if !animate || full_h <= 40 {
-        return (final_rect.top, full_h);
-    }
-    let start_h = ((full_h as f32) * OPEN_START_HEIGHT_RATIO)
-        .round()
-        .clamp(40.0, full_h as f32) as i32;
-    let start_y = if opened_upward {
-        final_rect.bottom - start_h
-    } else {
-        final_rect.top
-    };
-    (start_y, start_h)
+/// Shows the popup at `bounds`, with its first frame drawn.
+pub(super) fn show(hwnd: HWND, bounds: RECT) {
+    // Show while still DWM-cloaked, synchronously paint Frame 0, flush DWM
+    // so the painted surface is latched, then uncloak: zero flash.
+    place(hwnd, bounds);
+    redraw(hwnd);
+    let _ = unsafe { DwmFlush() };
+    set_cloaked(hwnd, false);
 }
 
-pub(super) fn show_popup_hwnd(hwnd: HWND, x: i32, y: i32, width: i32, height: i32, animate: bool) {
-    unsafe {
-        // Show while still DWM-cloaked, synchronously paint Frame 0, flush DWM
-        // so the painted surface is latched, then uncloak — zero flash.
-        let _ = SetWindowPos(
+/// Moves the popup to `bounds`, over every other window.
+pub(super) fn place(hwnd: HWND, bounds: RECT) {
+    set_position(
+        hwnd,
+        Some(HWND_TOPMOST),
+        bounds,
+        SWP_NOACTIVATE | SWP_SHOWWINDOW,
+    );
+}
+
+/// Moves the popup to `bounds` as it opens, without drawing it.
+pub(super) fn resize(hwnd: HWND, bounds: RECT) {
+    set_position(
+        hwnd,
+        None,
+        bounds,
+        SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOREDRAW,
+    );
+}
+
+fn set_position(hwnd: HWND, after: Option<HWND>, bounds: RECT, flags: SET_WINDOW_POS_FLAGS) {
+    let _ = unsafe {
+        SetWindowPos(
             hwnd,
-            Some(HWND_TOPMOST),
-            x,
-            y,
-            width,
-            height,
-            SWP_NOACTIVATE | SWP_SHOWWINDOW,
-        );
-        let _ = RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_UPDATENOW);
-        let _ = DwmFlush();
-        set_cloaked(hwnd, false);
-        if animate {
-            // Start the animation clock AFTER uncloak so DwmFlush() never eats
-            // the opening frames.
-            ACTIVE.with(|cell| {
-                if let Some(session) = cell.borrow_mut().as_mut()
-                    && let Some(panel) = session.panels.iter_mut().find(|p| p.hwnd == hwnd)
-                {
-                    panel.open_started = Some(Instant::now());
-                }
-            });
-            let _ = SetTimer(Some(hwnd), OPEN_ANIM_TIMER, OPEN_ANIM_TICK_MS, None);
-        }
-    }
+            after,
+            bounds.left,
+            bounds.top,
+            bounds.right - bounds.left,
+            bounds.bottom - bounds.top,
+            flags,
+        )
+    };
 }
 
-pub(super) fn destroy_hwnds(hwnds: &[HWND]) {
-    for &hwnd in hwnds.iter().rev() {
-        if !hwnd.is_invalid() && unsafe { IsWindow(Some(hwnd)) }.as_bool() {
-            unsafe {
-                let _ = KillTimer(Some(hwnd), SUBMENU_OPEN_TIMER);
-                let _ = KillTimer(Some(hwnd), SUBMENU_CLOSE_TIMER);
-                let _ = KillTimer(Some(hwnd), OPEN_ANIM_TIMER);
-                let _ = DestroyWindow(hwnd);
-            }
-        }
-    }
+/// Where the popup is on the screen.
+pub(super) fn bounds(hwnd: HWND) -> RECT {
+    let mut bounds = RECT::default();
+    let _ = unsafe { GetWindowRect(hwnd, &mut bounds) };
+    bounds
+}
+
+/// Has the popup draw again, from the event loop.
+pub(super) fn invalidate(hwnd: HWND) {
+    let _ = unsafe { InvalidateRect(Some(hwnd), None, false) };
+}
+
+/// Draws the popup now.
+pub(super) fn redraw(hwnd: HWND) {
+    let _ = unsafe { RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_UPDATENOW) };
+}
+
+/// Has the popup hear once, by `WM_MOUSELEAVE`, that the pointer left it.
+pub(super) fn hear_leave(hwnd: HWND) {
+    let mut track = TRACKMOUSEEVENT {
+        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+        dwFlags: TME_LEAVE,
+        hwndTrack: hwnd,
+        dwHoverTime: 0,
+    };
+    let _ = unsafe { TrackMouseEvent(&mut track) };
+}
+
+pub(super) fn start_timer(hwnd: HWND, timer: Timer) {
+    unsafe { SetTimer(Some(hwnd), timer as usize, timer.after_ms(), None) };
+}
+
+pub(super) fn stop_timer(hwnd: HWND, timer: Timer) {
+    let _ = unsafe { KillTimer(Some(hwnd), timer as usize) };
 }
 
 fn set_cloaked(hwnd: HWND, cloaked: bool) {
@@ -178,7 +238,7 @@ fn set_cloaked(hwnd: HWND, cloaked: bool) {
     };
 }
 
-fn apply_dwm_surface(hwnd: HWND, palette: Palette) -> bool {
+fn apply_dwm_surface(hwnd: HWND, palette: &Palette) -> bool {
     let dark_val = BOOL::from(palette.dark);
     let _ = unsafe {
         DwmSetWindowAttribute(

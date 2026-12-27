@@ -12,28 +12,59 @@ use crate::platform::MenuIcon;
 
 /// An entry of a menu, as the engine lays out and draws it.
 #[derive(Clone, Debug)]
-pub(super) enum ContextMenuEntry {
+pub(super) enum Entry {
     Separator,
-    Item {
+    Row(Row),
+}
+
+/// A row that can be pointed at.
+#[derive(Clone, Debug)]
+pub(super) struct Row {
+    pub label: String,
+    pub enabled: bool,
+    pub icon: Option<Icon>,
+    pub kind: RowKind,
+}
+
+impl Entry {
+    pub fn row(&self) -> Option<&Row> {
+        match self {
+            Entry::Row(row) => Some(row),
+            Entry::Separator => None,
+        }
+    }
+}
+
+impl Row {
+    pub fn is_marked(&self) -> bool {
+        matches!(self.kind, RowKind::Command { mark: Some(_), .. })
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum RowKind {
+    Command {
         choice: Choice,
-        label: String,
-        enabled: bool,
-        checked: bool,
-        radio: bool,
+        mark: Option<Mark>,
         shortcut: Option<String>,
-        icon_png: Option<Vec<u8>>,
-        /// A Segoe Fluent Icons or Segoe MDL2 Assets Private Use Area
-        /// glyph, such as `'\u{E8C8}'` for Copy, drawn when `icon_png` is
-        /// absent.
-        glyph: Option<char>,
     },
-    Submenu {
-        label: String,
-        enabled: bool,
-        icon_png: Option<Vec<u8>>,
-        glyph: Option<char>,
-        items: Vec<ContextMenuEntry>,
-    },
+    Submenu(Vec<Entry>),
+}
+
+/// What says that a command is on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Mark {
+    Check,
+    Radio,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum Icon {
+    /// A picture of Chromium's, as a PNG.
+    Png(Vec<u8>),
+    /// A Segoe Fluent Icons or Segoe MDL2 Assets Private Use Area glyph, such
+    /// as `'\u{E8C8}'` for Copy.
+    Glyph(char),
 }
 
 /// What choosing an item does.
@@ -54,7 +85,7 @@ pub(super) fn entries(
     items: &[MenuItem],
     style: &MenuStyle,
     page: Option<(ContextMenu, &[ContextMenuItem])>,
-) -> Vec<ContextMenuEntry> {
+) -> Vec<Entry> {
     let entries = items
         .iter()
         .filter_map(|item| entry(item, style, page))
@@ -63,7 +94,7 @@ pub(super) fn entries(
 }
 
 /// The entries for a page menu's own items, as Chromium lists them.
-pub(super) fn page_entries(menu: ContextMenu, items: &[ContextMenuItem]) -> Vec<ContextMenuEntry> {
+pub(super) fn page_entries(menu: ContextMenu, items: &[ContextMenuItem]) -> Vec<Entry> {
     let entries = items
         .iter()
         .filter_map(|item| chromium_entry(menu, item))
@@ -75,52 +106,54 @@ fn entry(
     item: &MenuItem,
     style: &MenuStyle,
     page: Option<(ContextMenu, &[ContextMenuItem])>,
-) -> Option<ContextMenuEntry> {
-    match item {
-        MenuItem::Separator => Some(ContextMenuEntry::Separator),
+) -> Option<Entry> {
+    let command = |label: String, enabled, action, choice, on: bool, glyph: Option<char>| Row {
+        label,
+        enabled,
+        icon: glyph.map(Icon::Glyph),
+        kind: RowKind::Command {
+            choice,
+            mark: on.then_some(Mark::Check),
+            shortcut: keys::label(&style.keys, &action),
+        },
+    };
+    let row = match item {
+        MenuItem::Separator => return Some(Entry::Separator),
         MenuItem::Item {
             id,
             label,
             enabled,
             checked,
-        } => Some(ContextMenuEntry::Item {
-            choice: Choice::App(id.clone()),
-            label: label.clone(),
-            enabled: *enabled,
-            checked: *checked,
-            radio: false,
-            shortcut: keys::label(&style.keys, &ShortcutAction::App(id.clone())),
-            icon_png: None,
-            glyph: (style.icon)(id).map(icon_glyph),
-        }),
+        } => command(
+            label.clone(),
+            *enabled,
+            ShortcutAction::App(id.clone()),
+            Choice::App(id.clone()),
+            *checked,
+            (style.icon)(id).map(icon_glyph),
+        ),
         // Wren Runtime labels these only on macOS, so one with no label of
         // Wren's has nothing to show here.
         MenuItem::Chromium {
-            command,
+            command: id,
             label,
             enabled,
-        } => Some(ContextMenuEntry::Item {
-            choice: Choice::Chromium(*command),
-            label: label.clone()?,
-            enabled: *enabled,
-            checked: false,
-            radio: false,
-            shortcut: keys::label(&style.keys, &ShortcutAction::Chromium(*command)),
-            icon_png: None,
-            glyph: command_glyph(*command),
-        }),
+        } => command(
+            label.clone()?,
+            *enabled,
+            ShortcutAction::Chromium(*id),
+            Choice::Chromium(*id),
+            false,
+            command_glyph(*id),
+        ),
         MenuItem::Submenu { label, items, .. } => {
             let items = entries(items, style, page);
-            let enabled = items
-                .iter()
-                .any(|entry| !matches!(entry, ContextMenuEntry::Separator));
-            Some(ContextMenuEntry::Submenu {
+            Row {
                 label: label.clone().unwrap_or_default(),
-                enabled,
-                icon_png: None,
-                glyph: None,
-                items,
-            })
+                enabled: !items.is_empty(),
+                icon: None,
+                kind: RowKind::Submenu(items),
+            }
         }
         MenuItem::Page {
             name,
@@ -128,28 +161,19 @@ fn entry(
             enabled,
         } => {
             let (menu, listed) = page?;
-            let mut entry = chromium_entry(menu, find(listed, name)?)?;
-            if let ContextMenuEntry::Item {
-                label: shown,
-                enabled: on,
-                ..
+            let Entry::Row(mut row) = chromium_entry(menu, find(listed, name)?)? else {
+                return Some(Entry::Separator);
+            };
+            if let Some(label) = label {
+                row.label.clone_from(label);
             }
-            | ContextMenuEntry::Submenu {
-                label: shown,
-                enabled: on,
-                ..
-            } = &mut entry
-            {
-                if let Some(label) = label {
-                    shown.clone_from(label);
-                }
-                *on &= *enabled;
-            }
-            Some(entry)
+            row.enabled &= *enabled;
+            row
         }
         // The main menu's system items, which a context menu never lists.
-        MenuItem::Role { .. } => None,
-    }
+        MenuItem::Role { .. } => return None,
+    };
+    Some(Entry::Row(row))
 }
 
 // Chromium's item `name`, in the menu or one of its submenus.
@@ -163,70 +187,60 @@ fn find<'a>(items: &'a [ContextMenuItem], name: &str) -> Option<&'a ContextMenuI
     })
 }
 
-fn chromium_entry(menu: ContextMenu, item: &ContextMenuItem) -> Option<ContextMenuEntry> {
+fn chromium_entry(menu: ContextMenu, item: &ContextMenuItem) -> Option<Entry> {
     if item.hidden {
         return None;
     }
-    let icon_png = || {
-        item.has_icon
-            .then(|| item.name.as_deref().and_then(|name| menu.icon_png(name)))
-            .flatten()
-            .filter(|bytes| !bytes.is_empty())
-    };
-    let glyph = |icon_png: &Option<Vec<u8>>| {
-        icon_png
-            .is_none()
-            .then(|| item.name.as_deref().and_then(chromium_glyph))
-            .flatten()
-    };
-    match item.item_type {
-        ContextMenuItemType::Separator => Some(ContextMenuEntry::Separator),
+    let kind = match item.item_type {
+        ContextMenuItemType::Separator => return Some(Entry::Separator),
         ContextMenuItemType::Submenu => {
             let items = page_entries(menu, &item.submenu);
             if items.is_empty() {
                 return None;
             }
-            let icon_png = icon_png();
-            Some(ContextMenuEntry::Submenu {
-                label: item.label.clone(),
-                enabled: item.enabled,
-                glyph: glyph(&icon_png),
-                icon_png,
-                items,
-            })
+            RowKind::Submenu(items)
         }
         ContextMenuItemType::Command | ContextMenuItemType::Check | ContextMenuItemType::Radio => {
-            let name = item.name.clone()?;
-            let icon_png = icon_png();
-            Some(ContextMenuEntry::Item {
-                label: item.label.clone(),
-                enabled: item.enabled,
-                checked: item.checked,
-                radio: item.item_type == ContextMenuItemType::Radio,
+            RowKind::Command {
+                choice: Choice::Page(item.name.clone()?),
+                mark: item.checked.then_some(match item.item_type {
+                    ContextMenuItemType::Radio => Mark::Radio,
+                    _ => Mark::Check,
+                }),
                 shortcut: item
                     .key
                     .as_deref()
-                    .map(|key| keys::format(key, item.modifiers)),
-                glyph: glyph(&icon_png),
-                icon_png,
-                choice: Choice::Page(name),
-            })
+                    .map(|key| keys::format(key, item.modifiers))
+                    .filter(|shortcut| !shortcut.is_empty()),
+            }
         }
-    }
+    };
+    Some(Entry::Row(Row {
+        label: item.label.clone(),
+        enabled: item.enabled,
+        icon: chromium_icon(menu, item),
+        kind,
+    }))
 }
 
-fn clean_separators(entries: Vec<ContextMenuEntry>) -> Vec<ContextMenuEntry> {
+// Chromium's own picture for `item`, or else a glyph for what it does.
+fn chromium_icon(menu: ContextMenu, item: &ContextMenuItem) -> Option<Icon> {
+    let name = item.name.as_deref()?;
+    let png = item.has_icon.then(|| menu.icon_png(name)).flatten();
+    png.filter(|bytes| !bytes.is_empty())
+        .map(Icon::Png)
+        .or_else(|| chromium_glyph(name).map(Icon::Glyph))
+}
+
+fn clean_separators(entries: Vec<Entry>) -> Vec<Entry> {
     let mut cleaned = Vec::with_capacity(entries.len());
     for entry in entries {
-        let separator = matches!(entry, ContextMenuEntry::Separator);
-        let after_item = cleaned
-            .last()
-            .is_some_and(|last| !matches!(last, ContextMenuEntry::Separator));
-        if !separator || after_item {
+        let after_row = matches!(cleaned.last(), Some(Entry::Row(_)));
+        if after_row || matches!(entry, Entry::Row(_)) {
             cleaned.push(entry);
         }
     }
-    while matches!(cleaned.last(), Some(ContextMenuEntry::Separator)) {
+    if matches!(cleaned.last(), Some(Entry::Separator)) {
         cleaned.pop();
     }
     cleaned
@@ -322,4 +336,73 @@ fn chromium_glyph(name: &str) -> Option<char> {
         context_menu_item::PICTURE_IN_PICTURE => '\u{E8A7}',
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use wren::{Shortcut, ShortcutModifiers};
+
+    use super::*;
+    use crate::platform::MenuLook;
+
+    fn style() -> MenuStyle {
+        let key = Shortcut::new(
+            "c",
+            ShortcutModifiers::PRIMARY,
+            ShortcutAction::App("copy".into()),
+        );
+        MenuStyle::new(MenuLook::System, vec![key], |id| {
+            (id == "copy").then_some(MenuIcon::Copy)
+        })
+    }
+
+    fn item(id: &str, checked: bool) -> MenuItem {
+        MenuItem::Item {
+            id: id.into(),
+            label: id.into(),
+            enabled: true,
+            checked,
+        }
+    }
+
+    #[test]
+    fn a_command_has_its_key_icon_and_mark() {
+        let entries = entries(&[item("copy", false), item("pin", true)], &style(), None);
+        let [Entry::Row(copy), Entry::Row(pin)] = &entries[..] else {
+            panic!("two rows");
+        };
+        assert!(matches!(copy.icon, Some(Icon::Glyph('\u{E8C8}'))));
+        assert!(matches!(
+            &copy.kind,
+            RowKind::Command { mark: None, shortcut: Some(key), .. } if key == "Ctrl+C"
+        ));
+        assert!(pin.icon.is_none());
+        assert!(matches!(
+            pin.kind,
+            RowKind::Command {
+                mark: Some(Mark::Check),
+                shortcut: None,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn separators_only_stand_between_rows() {
+        let separator = || MenuItem::Separator;
+        let items = [
+            separator(),
+            item("a", false),
+            separator(),
+            separator(),
+            item("b", false),
+            separator(),
+        ];
+        let shown: Vec<bool> = entries(&items, &style(), None)
+            .iter()
+            .map(|entry| matches!(entry, Entry::Row(_)))
+            .collect();
+        assert_eq!(shown, [true, false, true]);
+        assert!(entries(&[separator(), separator()], &style(), None).is_empty());
+    }
 }

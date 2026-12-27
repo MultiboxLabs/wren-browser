@@ -5,7 +5,7 @@ use std::ffi::c_void;
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
-use windows::core::{s, w};
+use windows::core::{PCWSTR, s, w};
 
 pub const OS_NAME: &str = "windows";
 
@@ -34,23 +34,29 @@ pub fn os_version() -> String {
     }
 }
 
-pub fn accent_colour() -> String {
+/// The number `name` of `key`, among the user's own registry keys, if it is there.
+pub fn registry_number(key: PCWSTR, name: PCWSTR) -> Option<u32> {
     let mut value = 0u32;
     let mut size = size_of::<u32>() as u32;
     let status = unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\DWM"),
-            w!("AccentColor"),
+            key,
+            name,
             RRF_RT_REG_DWORD,
             None,
             Some((&mut value as *mut u32).cast::<c_void>()),
             Some(&mut size),
         )
     };
-    if status.is_err() {
+    status.is_ok().then_some(value)
+}
+
+pub fn accent_colour() -> String {
+    let dwm = w!("Software\\Microsoft\\Windows\\DWM");
+    let Some(value) = registry_number(dwm, w!("AccentColor")) else {
         return BLUE.into();
-    }
+    };
     // DWM's AccentColor DWORD is ABGR (0xAABBGGRR).
     let r = (value & 0xff) as u8;
     let g = ((value >> 8) & 0xff) as u8;

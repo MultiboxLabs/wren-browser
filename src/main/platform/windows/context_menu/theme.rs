@@ -1,11 +1,10 @@
 // WinUI 3 Fluent 2 colour tokens for native Windows context menus, plus owner
 // window dark-mode resolution.
 
-use std::ffi::c_void;
-
 use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
-use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
-use windows::core::w;
+use windows::core::{PCWSTR, w};
+
+use crate::platform::windows::system::registry_number;
 
 #[derive(Clone, Copy)]
 pub(super) struct Palette {
@@ -83,7 +82,7 @@ impl Palette {
     }
 }
 
-pub(super) fn rgba(r: u8, g: u8, b: u8, a: f32) -> D2D1_COLOR_F {
+fn rgba(r: u8, g: u8, b: u8, a: f32) -> D2D1_COLOR_F {
     D2D1_COLOR_F {
         r: f32::from(r) / 255.0,
         g: f32::from(g) / 255.0,
@@ -98,20 +97,7 @@ const fn abgr(r: u8, g: u8, b: u8, a: u8) -> u32 {
 
 /// Whether Windows Transparency Effects are enabled in Personalisation → Colours.
 pub(super) fn transparency_enabled() -> bool {
-    let mut value = 1u32;
-    let mut size = size_of::<u32>() as u32;
-    let status = unsafe {
-        RegGetValueW(
-            HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
-            w!("EnableTransparency"),
-            RRF_RT_REG_DWORD,
-            None,
-            Some((&mut value as *mut u32).cast::<c_void>()),
-            Some(&mut size),
-        )
-    };
-    status.is_err() || value != 0
+    personalised(w!("EnableTransparency")) != Some(0)
 }
 
 /// Resolves whether the context menu should render in dark mode.
@@ -119,22 +105,13 @@ pub(super) fn transparency_enabled() -> bool {
 /// menus follow Windows' system Light/Dark preference (`AppsUseLightTheme`),
 /// while Incognito windows (`force_dark = true`) always stay dark.
 pub(super) fn is_dark_for_menu(force_dark: bool) -> bool {
-    force_dark || system_prefers_dark()
+    force_dark || personalised(w!("AppsUseLightTheme")) == Some(0)
 }
 
-fn system_prefers_dark() -> bool {
-    let mut value = 1u32;
-    let mut size = size_of::<u32>() as u32;
-    let status = unsafe {
-        RegGetValueW(
-            HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
-            w!("AppsUseLightTheme"),
-            RRF_RT_REG_DWORD,
-            None,
-            Some((&mut value as *mut u32).cast::<c_void>()),
-            Some(&mut size),
-        )
-    };
-    status.is_ok() && value == 0
+// A choice of the user's in Settings → Personalisation, if it was ever made.
+fn personalised(name: PCWSTR) -> Option<u32> {
+    registry_number(
+        w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+        name,
+    )
 }
