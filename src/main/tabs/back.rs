@@ -11,7 +11,7 @@ use crate::analytics::TabFrom;
 use crate::app::State;
 use crate::windows::{self, BrowserWindow};
 
-use super::{closes, failed};
+use super::closes;
 
 /// Whether Go Back does anything in `window`'s `tab`: it can go back in its
 /// history, or else back to the tab that opened it (`opener_to_return_to`).
@@ -38,7 +38,7 @@ pub fn go_back(state: &Rc<State>, window: &BrowserWindow) -> Result<(), String> 
         return Ok(());
     };
     if tab_state.can_go_back {
-        return tab.go_back().map_err(failed);
+        return tab.go_back().map_err(|error| error.to_string());
     }
     let Some(opener) = opener_to_return_to(window, &tab_state) else {
         return Ok(());
@@ -89,7 +89,7 @@ fn return_to(state: &State, window: &BrowserWindow, opener: BrowserTab) -> Resul
     else {
         return Ok(());
     };
-    opener.activate().map_err(failed)?;
+    opener.activate().map_err(|error| error.to_string())?;
     if window.browser().as_ref() == Some(&browser) {
         return Ok(());
     }

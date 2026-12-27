@@ -40,25 +40,24 @@ pub fn default_browser(state: &State) -> Option<DefaultBrowserState> {
 }
 
 /// Sets what `change` has, does what follows from each setting, tells
-/// every window, and gives every setting as it is now.
-pub fn update(state: &State, change: SettingsChange) -> Result<Settings, String> {
+/// every window, and gives every setting as it is now. All persisted writes
+/// to the settings table go through here so side effects stay in sync.
+pub fn update(state: &State, mt: MainThread, change: SettingsChange) -> Result<Settings, String> {
     let joining_beta = change.beta_updates == Some(true) && !state.db.beta_updates()?;
     let settings = state.db.update_settings(change)?;
     if change.automatic_updates.is_some() || change.beta_updates.is_some() {
         state.updates.settings_changed(&settings, joining_beta);
     }
-    if let Some(mt) = MainThread::get() {
-        for (filler, on) in [
-            (Filler::PasswordManager, change.password_manager),
-            (Filler::Autofill, change.autofill),
-        ] {
-            if let Some(on) = on {
-                filling::set(state, mt, filler, on);
-            }
+    for (filler, on) in [
+        (Filler::PasswordManager, change.password_manager),
+        (Filler::Autofill, change.autofill),
+    ] {
+        if let Some(on) = on {
+            filling::set(state, mt, filler, on);
         }
-        if change.layout_mode.is_some() {
-            menus::update_front_menu(state, mt);
-        }
+    }
+    if change.layout_mode.is_some() {
+        menus::update_front_menu(state, mt);
     }
     state.analytics.set_on(settings.share_usage_data);
     for (setting, value) in changed(&change) {
@@ -75,7 +74,9 @@ pub fn update(state: &State, change: SettingsChange) -> Result<Settings, String>
 
 // The settings the user changes in `change`, with what each is now. Not the
 // favourites' tip or the default browser's card, which the user closes, not
-// chooses.
+// chooses. Note: `onboarding::finish` writes `block_ads_in_new_profiles` and
+// `password_manager` through `update`, so gate onboarding if either is ever
+// added to `Setting`.
 fn changed(change: &SettingsChange) -> Vec<(Setting, Value)> {
     fn value(value: impl Serialize) -> Value {
         serde_json::to_value(value).unwrap_or_default()
@@ -150,7 +151,7 @@ pub fn open_link(state: &Rc<State>, mt: MainThread, link: Link) {
 /// Moves the address to the other place, atop the sidebar or atop the page
 /// (the main menu's Toggle Address Bar), and tells every window. With no
 /// sidebar it is always atop the page, and the choice is left as it is.
-pub fn toggle_address_bar(state: &State) -> Result<(), String> {
+pub fn toggle_address_bar(state: &State, mt: MainThread) -> Result<(), String> {
     if !windows::layout(state).sidebar {
         return Ok(());
     }
@@ -162,9 +163,7 @@ pub fn toggle_address_bar(state: &State) -> Result<(), String> {
         address_bar: Some(address_bar),
         ..SettingsChange::default()
     };
-    let settings = state.db.update_settings(change)?;
-    ipc::broadcast_settings(state, &settings);
-    Ok(())
+    update(state, mt, change).map(drop)
 }
 
 /// Asks macOS whether Wren is the default browser, at startup and as it

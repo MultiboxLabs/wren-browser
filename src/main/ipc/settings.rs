@@ -14,11 +14,11 @@ use wren::{MainThread, WebView};
 use super::contract::{contract, on, send};
 use super::page::PageRef;
 use super::window::handle_page_window;
-use super::{WindowRef, broadcast_with_settings_window, default_browser, failed};
+use super::{WindowRef, broadcast_with_settings_window, default_browser};
 use crate::app::State;
 use crate::db::{Settings, SettingsChange};
-use crate::platform::{self, PageWindow};
-use crate::{settings, updates};
+use crate::platform::PageWindow;
+use crate::{quit_warning, settings, updates};
 
 contract! {
     call GetVersions = "settings.versions" {} -> Versions;
@@ -70,17 +70,16 @@ fn quit_warning_for(supported: bool, on: bool, managed: bool) -> QuitWarning {
 }
 
 fn quit_warning(mt: MainThread) -> QuitWarning {
-    if !platform::HAS_QUIT_WARNING {
-        return quit_warning_for(false, false, false);
+    match quit_warning::setting(mt) {
+        Some(warning) => quit_warning_for(true, warning.on, warning.managed),
+        None => quit_warning_for(false, false, false),
     }
-    let warning = mt.quit_warning();
-    quit_warning_for(true, warning.on, warning.managed)
 }
 
 /// A browser window's page: it reads the settings, and opens the Settings
 /// window.
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
-    handle_values(web_view, window);
+    handle_values(web_view, window, mt);
 
     on(web_view, window, move |page, _: ShowWindow| {
         settings::window::show(&page.app()?, mt);
@@ -92,8 +91,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 pub fn handle_settings_window(window: &Rc<PageWindow>, state: &Rc<State>, mt: MainThread) {
     let page = handle_page_window(window, state, mt);
     let web_view = &window.web_view;
-    handle_values(web_view, &page);
-    super::update::handle_settings(web_view, &page);
+    handle_values(web_view, &page, mt);
+    super::update::handle_settings(web_view, &page, mt);
     super::shortcuts::handle_settings(web_view, &page, mt);
     super::perf::handle_page(web_view, &page);
 
@@ -113,10 +112,7 @@ pub fn handle_settings_window(window: &Rc<PageWindow>, state: &Rc<State>, mt: Ma
     });
 
     on(web_view, &page, move |_, set: SetQuitWarning| {
-        if !platform::HAS_QUIT_WARNING {
-            return Ok(());
-        }
-        mt.set_quit_warning(set.on).map_err(failed)
+        quit_warning::set_enabled(mt, set.on)
     });
 
     on(web_view, &page, move |page, open: OpenLink| {
@@ -133,11 +129,11 @@ pub fn send_quit_warning(state: &State, mt: MainThread) {
 }
 
 // The settings as they are, and changing them, which both pages call.
-fn handle_values(web_view: &WebView, page: &impl PageRef) {
+fn handle_values(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     on(web_view, page, |page, _: Get| page.app()?.db.settings());
 
-    on(web_view, page, |page, update: Update| {
-        settings::update(&*page.app()?, update.change)
+    on(web_view, page, move |page, update: Update| {
+        settings::update(&*page.app()?, mt, update.change)
     });
 }
 

@@ -8,7 +8,6 @@ use ts_rs::TS;
 use wren::{MainThread, Profile, ProfileKind, WebView};
 
 use super::contract::{contract, on_later, send};
-use super::failed;
 use crate::app::State;
 use crate::extensions::ad_block::{self, AdBlock};
 
@@ -35,14 +34,14 @@ pub struct AdBlockChange {
 pub fn handle(web_view: &WebView, mt: MainThread) {
     on_later(web_view, &mt, |mt, of: GetAdBlock, answer| {
         ad_block::read(*mt, &of.profile_id, |result| {
-            answer.give(result.map_err(failed));
+            answer.give(result.map_err(|error| error.to_string()));
         });
     });
 
     // Every window is told by the change that follows (`broadcast_ad_block`).
     on_later(web_view, &mt, |mt, set: SetAdBlock, answer| {
         ad_block::set(*mt, &set.profile_id, set.enabled, |result| {
-            answer.give(result.map_err(failed));
+            answer.give(result.map_err(|error| error.to_string()));
         });
     });
 }

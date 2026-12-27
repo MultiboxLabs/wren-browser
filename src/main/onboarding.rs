@@ -23,7 +23,7 @@ use crate::ipc;
 use crate::menus;
 use crate::pages::ONBOARDING;
 use crate::platform::{PageWindow, WindowKind, WindowSize};
-use crate::profiles::filling::{self, Filler};
+use crate::settings;
 
 /// What `onboarding` keeps between calls: its window while open.
 #[derive(Default)]
@@ -100,21 +100,19 @@ pub(crate) fn finish(state: &Rc<State>, mt: MainThread, choices: Choices) {
         eprintln!("Wren could not give the first space what was chosen for it: {error}");
     }
     // Kept as the settings: the ad blocker's as the one a new profile
-    // starts with, the first run's too, as onboarding opens none.
+    // starts with, and the password manager applied to loaded profiles (and
+    // remaining profiles as they load) by `settings::update`.
     let change = SettingsChange {
         block_ads_in_new_profiles: Some(choices.ad_block),
         password_manager: Some(choices.password_manager),
         ..SettingsChange::default()
     };
-    if let Err(error) = state.db.update_settings(change) {
+    if let Err(error) = settings::update(state, mt, change) {
         eprintln!("Wren could not keep the settings chosen in onboarding: {error}");
     }
-    // The profiles there are already follow them: those brought over in
-    // onboarding, and every one after Reset Onboarding. The password
-    // manager is set in those loaded, and the rest follow it as they
-    // load (profiles/filling.rs).
+    // Profiles created before onboarding finished (imported or after Reset
+    // Onboarding) also follow the ad blocker choice.
     ad_block::set_in_every_profile(mt, choices.ad_block);
-    filling::set(state, mt, Filler::PasswordManager, choices.password_manager);
     if let Err(error) = state.db.set_onboarded(true) {
         eprintln!("Wren could not note that onboarding is done: {error}");
     }

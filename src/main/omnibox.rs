@@ -185,7 +185,7 @@ pub fn ask(window: &BrowserWindow, browser: &Browser, query: &Query) -> Result<(
     }
     browser
         .query_omnibox(&query.text, query.cursor, query.keyword.as_deref(), flags)
-        .map_err(failed)?;
+        .map_err(|error| error.to_string())?;
     window.omnibox.set_query(browser.clone());
     Ok(())
 }
@@ -254,10 +254,10 @@ pub fn open(
             .record(Event::OmniboxChose { kind, opens_in });
     }
     if matches!(disposition, Disposition::BackgroundTab) {
-        return opened.map_err(failed);
+        return opened.map_err(|error| error.to_string());
     }
     let _ = stop_query(window, browser);
-    opened.map_err(failed)?;
+    opened.map_err(|error| error.to_string())?;
     // A new tab gets it as it arrives in its element
     // (`tabs::input::active_page_moved`), and a new window as it is shown.
     if !matches!(disposition, Disposition::NewWindow) {
@@ -289,8 +289,9 @@ pub fn open_bang(
     state
         .analytics
         .record(Event::OmniboxChose { kind, opens_in });
-    let open_new =
-        |place, activate| tabs::open_new(state, mt, browser, url, place, activate).map_err(failed);
+    let open_new = |place, activate| {
+        tabs::open_new(state, mt, browser, url, place, activate).map_err(|error| error.to_string())
+    };
     let new_place = tabs::place_of_new(state, browser);
     if matches!(disposition, BangDisposition::BackgroundTab) {
         return open_new(new_place, false);
@@ -302,9 +303,9 @@ pub fn open_bang(
                 .active_tab()
                 .ok_or("There is no tab to open it in.")?;
             if replaces_page(window) {
-                tab.replace_page(url).map_err(failed)?;
+                tab.replace_page(url).map_err(|error| error.to_string())?;
             } else {
-                tab.navigate(url).map_err(failed)?;
+                tab.navigate(url).map_err(|error| error.to_string())?;
             }
         }
         BangDisposition::NewRow => open_new(NewPlace::TOP, true)?,
@@ -317,7 +318,7 @@ pub fn open_bang(
 /// The page's omnibox closed: the query stops, and the active tab's page has
 /// the keyboard back.
 pub fn closed(state: &State, window: &BrowserWindow, browser: &Browser) -> Result<(), String> {
-    stop_query(window, browser).map_err(failed)?;
+    stop_query(window, browser).map_err(|error| error.to_string())?;
     tabs::input::give_back_keyboard(state, browser);
     Ok(())
 }
@@ -353,8 +354,4 @@ fn give_page_keyboard(state: &State, window: &BrowserWindow, browser: &Browser) 
 fn stop_query(window: &BrowserWindow, browser: &Browser) -> Result<(), wren::Error> {
     window.omnibox.take_query();
     browser.stop_omnibox()
-}
-
-fn failed(error: wren::Error) -> String {
-    format!("{error:?}")
 }

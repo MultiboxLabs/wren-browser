@@ -23,7 +23,8 @@ use crate::onboarding;
 use crate::pages;
 use crate::peeks;
 use crate::pins;
-use crate::platform::{self, PageWindow, close_other_key_window};
+use crate::platform::{PageWindow, close_other_key_window};
+use crate::quit_warning;
 use crate::settings;
 use crate::shortcuts;
 use crate::tab_switcher;
@@ -129,12 +130,7 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
     match command {
         AppCommand::Fixed(FixedCommand::Quit) => return mt.quit(),
         AppCommand::Fixed(FixedCommand::ToggleQuitWarning) => {
-            if !platform::HAS_QUIT_WARNING {
-                return;
-            }
-            if let Err(error) = mt.set_quit_warning(!mt.quit_warning().on) {
-                eprintln!("Wren could not change Warn Before Quitting: {error:?}");
-            }
+            quit_warning::toggle(mt);
             return;
         }
         AppCommand::Fixed(FixedCommand::SetDefaultBrowser) => {
@@ -188,7 +184,7 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             return;
         }
         AppCommand::Fixed(FixedCommand::ToggleAddressBar) => {
-            let _ = settings::toggle_address_bar(state);
+            let _ = settings::toggle_address_bar(state, mt);
             return;
         }
         _ => {}

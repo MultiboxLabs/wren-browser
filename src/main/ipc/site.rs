@@ -7,7 +7,7 @@ use wren::unstable_ui::UIText;
 use wren::{Browser, Error, MainThread, PermissionSetting, SiteAction, SiteSecurity, WebView};
 
 use super::contract::{contract, on, on_later, send};
-use super::{WindowRef, failed, log_unshown, with_browser};
+use super::{WindowRef, log_unshown, with_browser};
 use crate::menus;
 use crate::page_info;
 use crate::windows::BrowserWindow;
@@ -80,12 +80,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on_later(web_view, window, move |page, at: PermissionMenu, answer| {
         log_unshown(with_browser(page, |window, browser| {
-            let site = browser.site().map_err(failed)?;
+            let site = browser.site().map_err(|error| error.to_string())?;
             let permission = site
                 .permissions
                 .iter()
                 .find(|permission| permission.id == at.id)
-                .ok_or_else(|| failed(Error::InvalidArgument))?;
+                .ok_or_else(|| Error::InvalidArgument.to_string())?;
             let items = menus::permission_menu_items(permission);
             let browser = browser.clone();
             let done = move |chosen: Option<String>| {

@@ -6,7 +6,7 @@ use wren::{MainThread, WebView, WindowState};
 
 use super::contract::{contract, on, send};
 use super::page::{PageRef, PageWindowRef};
-use super::{WindowRef, failed, with_window};
+use super::{WindowRef, with_window};
 use crate::app::State;
 use crate::db::SpaceId;
 use crate::platform::{self, PageWindow};
@@ -191,7 +191,13 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     });
 
     on(web_view, window, |page, _: TakeKeyboard| {
-        with_window(page, |window| window.page.web_view.focus().map_err(failed))
+        with_window(page, |window| {
+            window
+                .page
+                .web_view
+                .focus()
+                .map_err(|error| error.to_string())
+        })
     });
 
     on(web_view, window, |page, _: GiveBackKeyboard| {

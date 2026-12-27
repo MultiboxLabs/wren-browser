@@ -7,7 +7,7 @@ use wren::unstable_ui::UIText;
 use wren::{Browser, Popover, WebView};
 
 use super::contract::{contract, on, send};
-use super::{WindowRef, failed, with_browser};
+use super::{WindowRef, with_browser};
 use crate::app::State;
 use crate::popovers::toasts;
 use crate::windows::BrowserWindow;
@@ -50,13 +50,17 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, of: Press| {
         with_browser(page, |_, browser| {
-            named(browser, of.id)?.press_toast_button().map_err(failed)
+            named(browser, of.id)?
+                .press_toast_button()
+                .map_err(|error| error.to_string())
         })
     });
 
     on(web_view, window, |page, of: Close| {
         with_browser(page, |_, browser| {
-            named(browser, of.id)?.close().map_err(failed)
+            named(browser, of.id)?
+                .close()
+                .map_err(|error| error.to_string())
         })
     });
 }

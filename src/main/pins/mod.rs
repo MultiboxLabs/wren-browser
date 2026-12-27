@@ -117,14 +117,16 @@ pub fn pin_tab(
                 ratio,
             };
             let id = state.db.create_pin(&to, index, pin)?;
-            split.unsplit().map_err(failed)?;
+            split.unsplit().map_err(|error| error.to_string())?;
             let sides = vec![(first, page_of(first)), (second, page_of(second))];
-            open::link(state, browser, id, sides, Some((layout, ratio))).map_err(failed)?;
+            open::link(state, browser, id, sides, Some((layout, ratio)))
+                .map_err(|error| error.to_string())?;
             id
         }
         _ => {
             let id = state.db.create_pin(&to, index, NewPin::Tab(page_of(tab)))?;
-            open::link(state, browser, id, vec![(tab, page_of(tab))], None).map_err(failed)?;
+            open::link(state, browser, id, vec![(tab, page_of(tab))], None)
+                .map_err(|error| error.to_string())?;
             id
         }
     };
@@ -261,12 +263,15 @@ fn in_folder(rows: Vec<PinRow>, folder: PinId) -> Option<Vec<PinRow>> {
 pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Result<(), String> {
     let pin = pin_for(state, place, id)?;
     if let Some(tab) = bring(state, browser, id, true)? {
-        return tab.activate().map_err(failed);
+        return tab.activate().map_err(|error| error.to_string());
     }
     match pin.kind {
         PinKind::Tab(page) => {
-            let tab = browser.add_tab(&page.url, None, true).map_err(failed)?;
-            open::link(state, browser, id, vec![(tab, page)], None).map_err(failed)?;
+            let tab = browser
+                .add_tab(&page.url, None, true)
+                .map_err(|error| error.to_string())?;
+            open::link(state, browser, id, vec![(tab, page)], None)
+                .map_err(|error| error.to_string())?;
         }
         PinKind::Split {
             first,
@@ -274,13 +279,17 @@ pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Resul
             layout,
             ratio,
         } => {
-            let one = browser.add_tab(&first.url, None, true).map_err(failed)?;
-            let two = browser.add_tab(&second.url, None, false).map_err(failed)?;
+            let one = browser
+                .add_tab(&first.url, None, true)
+                .map_err(|error| error.to_string())?;
+            let two = browser
+                .add_tab(&second.url, None, false)
+                .map_err(|error| error.to_string())?;
             let split = Some((split_layout(layout), ratio));
             let sides = vec![(one, first), (two, second)];
             if let Err(error) = open::link(state, browser, id, sides, split) {
                 let _ = tabs::close(state, browser, &[one, two]);
-                return Err(failed(error));
+                return Err(error.to_string());
             }
         }
         PinKind::Folder { .. } => return Err("A folder does not open.".into()),
@@ -328,8 +337,8 @@ pub fn split_with(
     let split = Some((half.layout, 0.5));
     let linked = open::link(state, browser, id, sides, split);
     crate::ipc::broadcast_pins(state);
-    linked.map_err(failed)?;
-    tab.activate().map_err(failed)
+    linked.map_err(|error| error.to_string())?;
+    tab.activate().map_err(|error| error.to_string())
 }
 
 /// Opens pin `id` in `window`, as `open` does in its Browser; a place
@@ -399,7 +408,7 @@ fn bring(
     let tabs = opening.tabs();
     if from != *browser {
         tabs::move_here(state, browser, &tabs::with_peeks(state, &tabs), activate)
-            .map_err(failed)?;
+            .map_err(|error| error.to_string())?;
     }
     Ok(tabs.first().copied())
 }
@@ -427,8 +436,8 @@ pub fn back(state: &State, browser: &Browser, id: PinId, side: usize) -> Result<
     let tab = tab.ok_or("The pin's tab is gone.")?;
     let kept = open::kept(state, id).ok_or("That pin is not open.")?;
     let page = kept.pages.get(side).ok_or("The pin has no such side.")?;
-    tab.navigate(&page.url).map_err(failed)?;
-    tab.activate().map_err(failed)
+    tab.navigate(&page.url).map_err(|error| error.to_string())?;
+    tab.activate().map_err(|error| error.to_string())
 }
 
 /// A pin open in a Browser: its tabs, in its order, and whether each is
@@ -523,8 +532,8 @@ fn same_page(url: &str) -> String {
 // make it again.
 fn unsplit(tab: BrowserTab) -> Result<(SplitLayout, f64), String> {
     let split = tabs::split_of(tab).ok_or("The tabs are in no split.")?;
-    let state = split.state().map_err(failed)?;
-    split.unsplit().map_err(failed)?;
+    let state = split.state().map_err(|error| error.to_string())?;
+    split.unsplit().map_err(|error| error.to_string())?;
     Ok((state.layout, state.ratio))
 }
 
@@ -602,10 +611,5 @@ fn page_of(tab: BrowserTab) -> PinPage {
         favicon: tab.favicon_png(),
     }
 }
-
-fn failed(error: wren::Error) -> String {
-    format!("{error:?}")
-}
-
 #[cfg(test)]
 mod tests;

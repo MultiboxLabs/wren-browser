@@ -55,7 +55,7 @@ pub fn move_to_place(
                 if crosses && brought.is_ok() {
                     show_brought(&state, id, &place);
                 }
-                done(brought.map(|tabs| (browser, tabs)).map_err(failed));
+                done(brought.map(|tabs| (browser, tabs)).map_err(move_failed));
             });
         }
     });
@@ -136,9 +136,9 @@ fn unmoved(source: &Browser, browser: Browser, moving: &[BrowserTab]) -> Result<
 }
 
 // Why tabs did not come, as `move_to_place` says it.
-fn failed(error: Error) -> String {
+fn move_failed(error: Error) -> String {
     match error {
         Error::Cancelled => "A page kept its tab.".into(),
-        error => format!("{error:?}"),
+        error => error.to_string(),
     }
 }

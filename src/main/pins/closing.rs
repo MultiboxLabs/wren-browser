@@ -29,7 +29,7 @@ pub fn close_then(
         return Ok(());
     }
     let open = tabs::with_peeks(state, &opening.tabs());
-    tabs::placeholder::stand_in(state, browser, &open).map_err(failed)?;
+    tabs::placeholder::stand_in(state, browser, &open).map_err(|error| error.to_string())?;
     open::set_closing(state, browser, id, true);
     let kept = browser.clone();
     let roles = state.tabs.roles.clone();

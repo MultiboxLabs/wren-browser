@@ -797,11 +797,6 @@ fn next_group_number(titles: &[String]) -> usize {
         .find(|number| !titles.contains(&strings::sidebar::groups::numbered(number)))
         .unwrap_or(1)
 }
-
-fn failed(error: Error) -> String {
-    format!("{error:?}")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

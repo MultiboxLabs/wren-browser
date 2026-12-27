@@ -3,7 +3,7 @@ use ts_rs::TS;
 use wren::{Browser, WebView};
 
 use super::contract::{contract, on, send};
-use super::{WindowRef, failed, with_browser};
+use super::{WindowRef, with_browser};
 use crate::app::State;
 use crate::windows::{self, BrowserWindow};
 
@@ -48,13 +48,17 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, _: Close| {
         with_browser(page, |_, browser| {
-            browser.close_side_panel().map_err(failed)
+            browser
+                .close_side_panel()
+                .map_err(|error| error.to_string())
         })
     });
 
     on(web_view, window, |page, set: SetWidth| {
         with_browser(page, |_, browser| {
-            browser.set_side_panel_width(set.width).map_err(failed)
+            browser
+                .set_side_panel_width(set.width)
+                .map_err(|error| error.to_string())
         })
     });
 }

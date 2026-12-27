@@ -16,7 +16,7 @@ use wren::{
 
 use super::browser::window_tab;
 use super::contract::{contract, on, send};
-use super::{WindowRef, failed, with_window};
+use super::{WindowRef, with_window};
 use crate::app::State;
 use crate::pages::tab_images::TabImages;
 use crate::windows::{self, BrowserWindow};
@@ -120,7 +120,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_window(page, |window| {
             window_tab(mt, window, asked.tab)?
                 .control_media(asked.action.wren())
-                .map_err(failed)
+                .map_err(|error| error.to_string())
         })
     });
 
@@ -128,7 +128,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_window(page, |window| {
             window_tab(mt, window, asked.tab)?
                 .seek_media(asked.to)
-                .map_err(failed)
+                .map_err(|error| error.to_string())
         })
     });
 

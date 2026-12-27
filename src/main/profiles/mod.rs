@@ -45,7 +45,7 @@ pub fn create(
         let made = result.map(|profile| profile.id());
         state.db.sync_profiles(&mt.profile_list());
         spaces::changed(&state);
-        done(made.map_err(failed));
+        done(made.map_err(|error| error.to_string()));
     });
 }
 
@@ -65,7 +65,7 @@ pub fn rename(
         done(
             result
                 .and_then(|profile| profile.rename(&name))
-                .map_err(failed),
+                .map_err(|error| error.to_string()),
         );
     });
 }
@@ -82,12 +82,12 @@ pub fn delete(
     mt.open_profile(Some(id), move |result| {
         let profile = match result {
             Ok(profile) => profile,
-            Err(error) => return done(Err(failed(error))),
+            Err(error) => return done(Err(error.to_string())),
         };
         let id = profile.id();
         profile.delete(move |result| {
             if let Err(error) = result {
-                return done(Err(failed(error)));
+                return done(Err(error.to_string()));
             }
             if let Err(error) = state.db.forget_profile(&id) {
                 eprintln!("Wren could not forget a profile: {error}");
@@ -133,6 +133,3 @@ fn keep_session_data(profile: &Profile) {
 }
 
 // An error of Wren Runtime's, as a page is told of it.
-fn failed(error: Error) -> String {
-    format!("{error:?}")
-}

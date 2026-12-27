@@ -3,7 +3,7 @@ use ts_rs::TS;
 use wren::{Browser, WebView};
 
 use super::contract::{contract, on, send};
-use super::{WindowRef, failed, with_browser};
+use super::{WindowRef, with_browser};
 use crate::app::State;
 use crate::extensions;
 use crate::windows::BrowserWindow;
@@ -47,7 +47,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, of: Click| {
         with_browser(page, |_, browser| {
-            browser.click_extension_action(&of.id).map_err(failed)
+            browser
+                .click_extension_action(&of.id)
+                .map_err(|error| error.to_string())
         })
     });
 
@@ -59,7 +61,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, of: Menu| {
         with_browser(page, |_, browser| {
-            browser.show_extension_action_menu(&of.id).map_err(failed)
+            browser
+                .show_extension_action_menu(&of.id)
+                .map_err(|error| error.to_string())
         })
     });
 }

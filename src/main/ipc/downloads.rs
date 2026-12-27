@@ -8,7 +8,7 @@ use ts_rs::TS;
 use wren::{Browser, Download, MainThread, Profile, WebView};
 
 use super::contract::{contract, on, on_later, send};
-use super::{WindowRef, failed, log_unshown, with_browser};
+use super::{WindowRef, log_unshown, with_browser};
 use crate::app::State;
 use crate::downloads::{self, Action, Indicator, Item, shelf, thumbnails};
 use crate::menus;
@@ -102,7 +102,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, |page, perform: Perform| {
         with_browser(page, |_, browser| {
             let download = downloads::find(browser, &perform.id)?;
-            downloads::perform(download, perform.action).map_err(failed)
+            downloads::perform(download, perform.action).map_err(|error| error.to_string())
         })
     });
 
@@ -123,7 +123,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on_later(web_view, window, move |page, at: Menu, answer| {
         log_unshown(with_browser(page, |window, browser| {
-            let info = downloads::find(browser, &at.id)?.info().map_err(failed)?;
+            let info = downloads::find(browser, &at.id)?
+                .info()
+                .map_err(|error| error.to_string())?;
             let items = menus::download_menu_items(&info.state);
             let done = move |chosen: Option<String>| {
                 if let Some(chosen) = &chosen {

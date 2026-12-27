@@ -29,11 +29,15 @@ pub fn to_list(
     let listed = match (pin.kind, open.as_slice()) {
         (PinKind::Tab(_), [tab]) => {
             roles::release(state, *tab);
-            tabs::move_tab(state, mt, browser, *tab, index, group).map_err(failed)?;
+            tabs::move_tab(state, mt, browser, *tab, index, group)
+                .map_err(|error| error.to_string())?;
             vec![*tab]
         }
         (PinKind::Tab(page), _) => {
-            vec![tabs::add_at(state, mt, browser, &page.url, index, group, true).map_err(failed)?]
+            vec![
+                tabs::add_at(state, mt, browser, &page.url, index, group, true)
+                    .map_err(|error| error.to_string())?,
+            ]
         }
         (PinKind::Split { .. }, [first, second]) => {
             // Out of their split as they are unpinned, as Chromium ends a
@@ -41,9 +45,14 @@ pub fn to_list(
             let (layout, ratio) = unsplit(*first)?;
             roles::release(state, *first);
             roles::release(state, *second);
-            let split = first.split_with(*second, layout).map_err(failed)?;
-            split.set_ratio(ratio, false).map_err(failed)?;
-            tabs::move_split(state, mt, browser, split, index, group).map_err(failed)?;
+            let split = first
+                .split_with(*second, layout)
+                .map_err(|error| error.to_string())?;
+            split
+                .set_ratio(ratio, false)
+                .map_err(|error| error.to_string())?;
+            tabs::move_split(state, mt, browser, split, index, group)
+                .map_err(|error| error.to_string())?;
             vec![*first, *second]
         }
         (
@@ -57,10 +66,13 @@ pub fn to_list(
         ) => {
             let one = tabs::add_at(state, mt, browser, &first.url, index, group, true);
             let two = tabs::add_at(state, mt, browser, &second.url, index + 1, group, false);
-            let (one, two) = (one.map_err(failed)?, two.map_err(failed)?);
+            let (one, two) = (
+                one.map_err(|error| error.to_string())?,
+                two.map_err(|error| error.to_string())?,
+            );
             one.split_with(two, split_layout(layout))
                 .and_then(|split| split.set_ratio(ratio, false))
-                .map_err(failed)?;
+                .map_err(|error| error.to_string())?;
             vec![one, two]
         }
         (PinKind::Folder { .. }, _) => return Err(FOLDER_IS_NO_TAB.into()),
@@ -84,7 +96,7 @@ pub fn split_in_list(
     tab: BrowserTab,
     half: tabs::SplitHalf,
 ) -> Result<(), String> {
-    let now = tab.state().map_err(failed)?;
+    let now = tab.state().map_err(|error| error.to_string())?;
     if now.split.is_some() {
         return Err("A pin makes a split only with a tab alone.".into());
     }
@@ -94,7 +106,7 @@ pub fn split_in_list(
     let index = index.ok_or("That tab is not in the list.")?;
     let own = tab_pin_to_list(state, mt, browser, place, id, index, now.group)?;
     let (first, second) = half.order(own, tab);
-    tabs::split(first, second, half.layout).map_err(failed)
+    tabs::split(first, second, half.layout).map_err(|error| error.to_string())
 }
 
 /// Makes tab pin `target` a split pin with the page of tab pin `id`, in

@@ -3,7 +3,7 @@ use ts_rs::TS;
 use wren::{BrowserTab, MainThread, SplitLayout, TabSplit, TabSplitInfo, WebView};
 
 use super::contract::{contract, on};
-use super::{WindowRef, failed, with_browser};
+use super::{WindowRef, with_browser};
 use crate::tabs::divider;
 
 contract! {
@@ -48,7 +48,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 })
                 .ok_or("There is no such split.")?;
             let state = window.state()?;
-            divider::set_ratio(&state, split, to.ratio, to.dragging).map_err(failed)
+            divider::set_ratio(&state, split, to.ratio, to.dragging)
+                .map_err(|error| error.to_string())
         })
     });
 }

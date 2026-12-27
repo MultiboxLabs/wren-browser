@@ -103,7 +103,7 @@ impl Updates {
         let updater = Updater::start(
             mt,
             options(&settings),
-            Box::new(move |updater_state| changed(&weak, updater_state)),
+            Box::new(move |updater_state| changed(&weak, mt, updater_state)),
         );
         let Some(updater) = updater else {
             return;
@@ -320,8 +320,8 @@ fn options(settings: &Settings) -> UpdaterOptions {
 }
 
 // The updater's `changed`.
-fn changed(state: &Weak<State>, now: &UpdaterState) {
-    if let (Some(state), Some(mt)) = (state.upgrade(), MainThread::get()) {
+fn changed(state: &Weak<State>, mt: MainThread, now: &UpdaterState) {
+    if let Some(state) = state.upgrade() {
         state.updates.update(&state, mt, now);
     }
 }

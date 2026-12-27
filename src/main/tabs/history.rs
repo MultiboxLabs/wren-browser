@@ -12,7 +12,7 @@ use wren::{BrowserTab, NavigationEntry, NavigationEntryID, NavigationHistory};
 use crate::app::State;
 use crate::windows::BrowserWindow;
 
-use super::{back, failed, roles, rows};
+use super::{back, roles, rows};
 
 /// Which way from the page a tab is on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
@@ -55,7 +55,9 @@ pub fn pages(
     way: Way,
     done: impl FnOnce(Vec<Page>) + 'static,
 ) -> Result<(), String> {
-    let history = tab.navigation_history().map_err(failed)?;
+    let history = tab
+        .navigation_history()
+        .map_err(|error| error.to_string())?;
     let mut pages: Vec<Page> = entries(&history, way)
         .into_iter()
         .map(|entry| Page {
@@ -90,7 +92,9 @@ pub fn go_to(
     open_in: OpenIn,
 ) -> Result<(), String> {
     if open_in == OpenIn::Current || window.is_mini_wren() {
-        return tab.go_to_navigation_entry(entry).map_err(failed);
+        return tab
+            .go_to_navigation_entry(entry)
+            .map_err(|error| error.to_string());
     }
     let browser = tab.browser().ok_or("The tab has closed.")?;
     // After the tab. Chromium takes the place after a pin's or a peek's tab,
@@ -101,7 +105,7 @@ pub fn go_to(
         .map(|at| at + 1);
     let copy = tab
         .open_navigation_entry(entry, after, open_in == OpenIn::NewTab)
-        .map_err(failed)?;
+        .map_err(|error| error.to_string())?;
     // A peek is in the row of the tab behind it.
     rows::place(state, copy, Some(roles::behind(state, tab).unwrap_or(tab)));
     Ok(())

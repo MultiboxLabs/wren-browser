@@ -9,12 +9,36 @@ use std::rc::Rc;
 
 use serde::Deserialize;
 use ts_rs::TS;
-use wren::{MainThread, PopoverAnswer, QuitPrompt};
+use wren::{MainThread, PopoverAnswer, QuitPrompt, QuitWarningState};
 
 use crate::app::State;
 use crate::ipc;
+use crate::platform;
 use crate::tabs::input;
 use crate::windows::{Kind, WindowId};
+
+/// Reads the OS Warn Before Quitting state, or `None` on platforms without it.
+pub fn setting(mt: MainThread) -> Option<QuitWarningState> {
+    platform::HAS_QUIT_WARNING.then(|| mt.quit_warning())
+}
+
+/// Turns Warn Before Quitting on or off. A no-op on platforms without it.
+pub fn set_enabled(mt: MainThread, on: bool) -> Result<(), String> {
+    if !platform::HAS_QUIT_WARNING {
+        return Ok(());
+    }
+    mt.set_quit_warning(on).map_err(|error| error.to_string())
+}
+
+/// Toggles Warn Before Quitting from the main menu.
+pub fn toggle(mt: MainThread) {
+    let Some(current) = setting(mt) else {
+        return;
+    };
+    if let Err(error) = set_enabled(mt, !current.on) {
+        eprintln!("Wren could not change Warn Before Quitting: {error}");
+    }
+}
 
 /// The warning a window's page shows, if one does.
 #[derive(Default)]
@@ -104,9 +128,9 @@ pub fn answer(state: &State, mt: MainThread, id: WindowId, answer: Answer) -> Re
     // The quit goes on even if the warning stays: the dialog is gone either
     // way.
     if answer == Answer::Always
-        && let Err(error) = mt.set_quit_warning(false)
+        && let Err(error) = set_enabled(mt, false)
     {
-        eprintln!("Wren could not turn off Warn Before Quitting: {error:?}");
+        eprintln!("Wren could not turn off Warn Before Quitting: {error}");
     }
     let quit = answer != Answer::Cancel;
     if !quit && let Some(browser) = window.browser() {

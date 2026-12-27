@@ -13,7 +13,7 @@ use super::contract::{contract, on, on_later, send};
 use super::items::{MenuChoice, MenuOf, choose, menu_of};
 use super::page::PageRef;
 use super::sidebar::Hovered;
-use super::{WindowRef, failed, with_browser, with_window};
+use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
 use crate::peeks;
 use crate::perf::{self, Counts, PageCounts, RunData};
@@ -135,7 +135,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 .collect();
             tabs::new_group(mt, browser, &grouped)
                 .map(drop)
-                .map_err(failed)
+                .map_err(|error| error.to_string())
         })
     });
 
@@ -144,7 +144,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, |page, _: ReopenClosedTab| {
         run(page)?;
         with_browser(page, |_, browser| {
-            browser.reopen_closed_tab().map_err(failed)
+            browser
+                .reopen_closed_tab()
+                .map_err(|error| error.to_string())
         })
     });
 
@@ -209,7 +211,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_browser(page, |_, browser| {
             browser
                 .run_chromium_command(ChromiumCommand::Find)
-                .map_err(failed)
+                .map_err(|error| error.to_string())
         })
     });
 

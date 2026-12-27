@@ -266,7 +266,8 @@ pub fn add_address(
             windows::with_browser_of(state, mt, window, place, move |browser| {
                 done(browser.and_then(|browser| {
                     let group = group_of(mt, &browser, group.as_deref())?;
-                    tabs::open_at(&inner, mt, &browser, &url, index, group).map_err(failed)?;
+                    tabs::open_at(&inner, mt, &browser, &url, index, group)
+                        .map_err(|error| error.to_string())?;
                     Ok(Added::Tab)
                 }));
             })
@@ -429,7 +430,11 @@ fn brought_as(
         }
         Listed::Group(_) => {
             let first = brought.first().ok_or_else(gone)?;
-            let group = first.state().map_err(failed)?.group.ok_or_else(gone)?;
+            let group = first
+                .state()
+                .map_err(|error| error.to_string())?
+                .group
+                .ok_or_else(gone)?;
             Ok(Listed::Group(group))
         }
     }
@@ -457,8 +462,8 @@ fn listed(mt: MainThread, item: &ItemRef) -> Result<(Listed, Browser), String> {
 fn moving(source: &Browser, item: Listed) -> Result<Vec<BrowserTab>, String> {
     match item {
         Listed::Group(group) => Ok(tabs::in_group(source, group)),
-        Listed::Tab(tab) => match tab.state().map_err(failed)?.split {
-            Some(split) => tabs::in_split(split).map_err(failed),
+        Listed::Tab(tab) => match tab.state().map_err(|error| error.to_string())?.split {
+            Some(split) => tabs::in_split(split).map_err(|error| error.to_string()),
             None => Ok(vec![tab]),
         },
     }
@@ -492,7 +497,7 @@ fn land(
         Listed::Tab(tab) => tab,
         Listed::Group(group) => return land_group(state, browser, place, group, target),
     };
-    let now = tab.state().map_err(failed)?;
+    let now = tab.state().map_err(|error| error.to_string())?;
     let pin = |target, index| {
         pins::pin_tab(state, browser, place, tab, target, index).map(|_| Moved::Pinned(target))
     };
@@ -503,7 +508,7 @@ fn land(
                 Some(split) => tabs::move_split(state, mt, browser, split, index, group),
                 None => tabs::move_tab(state, mt, browser, tab, index, group),
             };
-            moved.map_err(failed)?;
+            moved.map_err(|error| error.to_string())?;
             Ok(Moved::Placed)
         }
         Target::Favorites { index } => pin(PinTarget::Favorites, index),
@@ -514,7 +519,7 @@ fn land(
         } => {
             let half = side.half();
             let (first, second) = half.order(tab, tab_of(mt, browser, with)?);
-            tabs::split(first, second, half.layout).map_err(failed)?;
+            tabs::split(first, second, half.layout).map_err(|error| error.to_string())?;
             Ok(Moved::Split { pin: false })
         }
         Target::Split {
@@ -545,7 +550,7 @@ fn land_group(
     }
     match target {
         Target::Tabs { index, .. } => {
-            tabs::move_group(state, browser, group, index).map_err(failed)?;
+            tabs::move_group(state, browser, group, index).map_err(|error| error.to_string())?;
             Ok(Moved::Placed)
         }
         Target::Pinned { folder, index } => {
@@ -588,11 +593,6 @@ fn group_of(
     let group = tabs::group(mt, browser, id).ok_or("There is no such group.")?;
     Ok(Some(group))
 }
-
-fn failed(error: wren::Error) -> String {
-    format!("{error:?}")
-}
-
 // Counts what each move did.
 fn count_moves(state: &State, moved: Vec<Moved>) {
     for moved in moved {

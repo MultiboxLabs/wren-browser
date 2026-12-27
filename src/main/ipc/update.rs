@@ -46,7 +46,7 @@ pub struct First {
     sweep: bool,
 }
 
-pub fn handle(web_view: &WebView, window: &WindowRef) {
+pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, |page, _: GetState| {
         let state = page.state()?;
         Ok(First {
@@ -55,7 +55,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
         })
     });
 
-    handle_actions(web_view, window);
+    handle_actions(web_view, window, mt);
 
     on(web_view, window, |page, _: Dismiss| {
         let state = page.state()?;
@@ -64,8 +64,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
     });
 }
 
-pub(super) fn handle_settings(web_view: &WebView, page: &impl PageRef) {
-    handle_actions(web_view, page);
+pub(super) fn handle_settings(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
+    handle_actions(web_view, page, mt);
 
     on(web_view, page, |page, _: GetInfo| {
         Ok(page.app()?.updates.info())
@@ -77,7 +77,7 @@ pub(super) fn handle_settings(web_view: &WebView, page: &impl PageRef) {
     });
 }
 
-fn handle_actions(web_view: &WebView, page: &impl PageRef) {
+fn handle_actions(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
     on(web_view, page, |page, _: Download| {
         let state = page.app()?;
         state.updates.download(&state);
@@ -86,8 +86,7 @@ fn handle_actions(web_view: &WebView, page: &impl PageRef) {
 
     // Quits, as Chrome's Relaunch does, and the updater installs the update
     // before it launches the app again (`Updates::quit_committed`).
-    on(web_view, page, |_, _: Restart| {
-        let mt = MainThread::get().ok_or("Not on the main thread.")?;
+    on(web_view, page, move |_, _: Restart| {
         mt.relaunch();
         Ok(())
     });

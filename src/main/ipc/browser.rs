@@ -9,7 +9,7 @@ use ts_rs::TS;
 use wren::{Browser, BrowserTab, Error, MainThread, TabStatus, WebView};
 
 use super::contract::{contract, on, on_later, send};
-use super::{WindowRef, failed, with_browser, with_window};
+use super::{WindowRef, with_browser, with_window};
 use crate::analytics::TabFrom;
 use crate::tabs;
 use crate::tabs::history::{self, OpenIn, Way};
@@ -108,14 +108,15 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on(web_view, window, |page, open: Open| {
         with_browser(page, |_, browser| {
-            tabs::open(&*page.state()?, browser, &open.url, Some(TabFrom::Sidebar)).map_err(failed)
+            tabs::open(&*page.state()?, browser, &open.url, Some(TabFrom::Sidebar))
+                .map_err(|error| error.to_string())
         })
     });
 
     on(web_view, window, |page, _: CopyLink| {
         with_browser(page, |_, browser| {
             let tab = browser.active_tab().ok_or("There is no tab.")?;
-            tabs::copy_link(browser, tab).map_err(failed)
+            tabs::copy_link(browser, tab).map_err(|error| error.to_string())
         })
     });
 
@@ -159,7 +160,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                     Ok(())
                 });
             })
-            .map_err(failed)
+            .map_err(|error| error.to_string())
         })
     });
 
@@ -172,7 +173,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on(web_view, window, move |page, of: Activate| {
         with_browser(page, |_, browser| {
-            tab(mt, browser, of.id)?.activate().map_err(failed)
+            tab(mt, browser, of.id)?
+                .activate()
+                .map_err(|error| error.to_string())
         })
     });
 
@@ -180,14 +183,15 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_window(page, |window| {
             window_tab(mt, window, set.id)?
                 .set_muted(set.muted)
-                .map_err(failed)
+                .map_err(|error| error.to_string())
         })
     });
 
     on(web_view, window, move |page, of: Close| {
         with_browser(page, |_, browser| {
             let tab = tab(mt, browser, of.id)?;
-            tabs::closes::close(&*page.state()?, browser, tab, TabFrom::Sidebar).map_err(failed)
+            tabs::closes::close(&*page.state()?, browser, tab, TabFrom::Sidebar)
+                .map_err(|error| error.to_string())
         })
     });
 
@@ -195,13 +199,13 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_browser(page, |_, browser| {
             let row = tabs::with_split(tab(mt, browser, of.id)?);
             tabs::closes::close_together(&*page.state()?, browser, &row, TabFrom::Sidebar)
-                .map_err(failed)
+                .map_err(|error| error.to_string())
         })
     });
 
     on(web_view, window, |page, _: Clear| {
         with_browser(page, |_, browser| {
-            tabs::clear(&*page.state()?, browser).map_err(failed)
+            tabs::clear(&*page.state()?, browser).map_err(|error| error.to_string())
         })
     });
 
@@ -259,7 +263,7 @@ fn in_active_tab(
     run: impl FnOnce(BrowserTab) -> Result<(), Error>,
 ) -> Result<(), String> {
     with_browser(page, |_, browser| {
-        run(browser.active_tab().ok_or("There is no tab.")?).map_err(failed)
+        run(browser.active_tab().ok_or("There is no tab.")?).map_err(|error| error.to_string())
     })
 }
 

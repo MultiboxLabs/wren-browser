@@ -9,7 +9,7 @@ use wren::unstable_ui::UIText;
 use wren::{Browser, PermissionAnswer, PermissionQuiet, WebView};
 
 use super::contract::{contract, on, send};
-use super::{WindowRef, failed, with_browser};
+use super::{WindowRef, with_browser};
 use crate::popovers::permission_prompt;
 use crate::windows::BrowserWindow;
 
@@ -81,7 +81,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
             };
             permission_prompt::named(browser, given.id)?
                 .answer_permission_prompt(chosen)
-                .map_err(failed)
+                .map_err(|error| error.to_string())
         })
     });
 
@@ -89,7 +89,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
         with_browser(page, |_, browser| {
             permission_prompt::named(browser, of.id)?
                 .show_full_permission_prompt()
-                .map_err(failed)
+                .map_err(|error| error.to_string())
         })
     });
 }

@@ -114,7 +114,7 @@ pub fn handle_ui(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     find::handle(web_view, window);
     toast::handle(web_view, window);
     permission::handle(web_view, window);
-    update::handle(web_view, window);
+    update::handle(web_view, window, mt);
     quit::handle(web_view, window, mt);
     perf::handle(web_view, window, mt);
     profiles::handle(web_view, window, mt);
@@ -204,8 +204,4 @@ fn broadcast_with_settings_window<E: Event>(state: &State, value: &E::Value) {
     if let Some(page) = crate::settings::window::current(state) {
         send::<E>(&page.web_view, value);
     }
-}
-
-fn failed(error: wren::Error) -> String {
-    format!("{error:?}")
 }

@@ -27,10 +27,8 @@ pub fn choose(browser: &Browser, page: PageToken, chosen: &str) {
 
 /// Acts on the active tab's page as it is now.
 pub fn act(browser: &Browser, action: SiteAction) -> Result<(), String> {
-    let site = browser.site().map_err(failed)?;
-    browser.site_action(site.state.page, action).map_err(failed)
-}
-
-fn failed(error: wren::Error) -> String {
-    format!("{error:?}")
+    let site = browser.site().map_err(|error| error.to_string())?;
+    browser
+        .site_action(site.state.page, action)
+        .map_err(|error| error.to_string())
 }

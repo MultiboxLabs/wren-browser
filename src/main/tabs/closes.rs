@@ -47,7 +47,8 @@ pub fn close_then(
 ) -> Result<(), String> {
     match super::roles::pin_of(state, tab) {
         Some(pin) => pins::close_then(state, browser, pin, gone),
-        None => close_together_then(state, browser, &[tab], from, gone).map_err(super::failed),
+        None => close_together_then(state, browser, &[tab], from, gone)
+            .map_err(|error| error.to_string()),
     }
 }
 

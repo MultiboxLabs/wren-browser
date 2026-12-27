@@ -75,8 +75,10 @@ pub fn open(state: &State, browser: &Browser, behind: BrowserTab, url: &str) -> 
     if !can_have_peek(state, behind) {
         return Err("That tab is a peek, or has one already.".into());
     }
-    let tab = browser.add_tab(url, None, true).map_err(failed)?;
-    roles::peek(state, tab, behind, pointer_over(state, browser)).map_err(failed)
+    let tab = browser
+        .add_tab(url, None, true)
+        .map_err(|error| error.to_string())?;
+    roles::peek(state, tab, behind, pointer_over(state, browser)).map_err(|error| error.to_string())
 }
 
 /// Closes peek `tab`, as its Close button, a click on its overlay, Close
@@ -86,7 +88,7 @@ pub fn open(state: &State, browser: &Browser, behind: BrowserTab, url: &str) -> 
 /// input again and is made active (settle.rs).
 pub fn close(state: &State, tab: BrowserTab) -> Result<(), String> {
     behind(state, tab)?;
-    tab.close().map_err(failed)
+    tab.close().map_err(|error| error.to_string())
 }
 
 /// Closes `browser`'s active tab if it is a peek, as Escape in its page
@@ -109,8 +111,8 @@ pub fn expand(
 ) -> Result<(), String> {
     behind(state, tab)?;
     to_list(state, tab);
-    tabs::move_tab(state, mt, browser, tab, 0, None).map_err(failed)?;
-    tab.activate().map_err(failed)
+    tabs::move_tab(state, mt, browser, tab, 0, None).map_err(|error| error.to_string())?;
+    tab.activate().map_err(|error| error.to_string())
 }
 
 /// Expands `browser`'s active tab if it is a peek, as the main menu's Open
@@ -146,11 +148,11 @@ pub fn split(
     to_list(state, tab);
     let split = behind
         .split_with(tab, SplitLayout::SideBySide)
-        .map_err(failed)?;
+        .map_err(|error| error.to_string())?;
     if pin.is_some() {
-        tabs::move_split(state, mt, browser, split, 0, None).map_err(failed)?;
+        tabs::move_split(state, mt, browser, split, 0, None).map_err(|error| error.to_string())?;
     }
-    tab.activate().map_err(failed)
+    tab.activate().map_err(|error| error.to_string())
 }
 
 // Where the pointer is over the page of `browser`'s window, in whole points,
@@ -176,8 +178,4 @@ fn behind(state: &State, tab: BrowserTab) -> Result<BrowserTab, String> {
 fn to_list(state: &State, tab: BrowserTab) {
     hold::let_go(state, tab);
     roles::release(state, tab);
-}
-
-fn failed(error: wren::Error) -> String {
-    format!("{error:?}")
 }

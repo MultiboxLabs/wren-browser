@@ -17,7 +17,7 @@ use wren::{Error, MainThread, Profile, ProfileKind};
 
 use crate::app::State;
 use crate::db::{Settings, SettingsChange};
-use crate::ipc;
+use crate::settings;
 
 /// What Chromium fills in a page, which a setting turns on or off.
 #[derive(Clone, Copy, Debug)]
@@ -169,15 +169,9 @@ pub fn autofill_changed(state: &State, mt: MainThread, profile: &Profile) {
         autofill: Some(now.on),
         ..SettingsChange::default()
     };
-    let settings = match state.db.update_settings(change) {
-        Ok(settings) => settings,
-        Err(error) => {
-            eprintln!("Wren could not keep the autofill setting: {error}");
-            return;
-        }
-    };
-    ipc::broadcast_settings(state, &settings);
-    set(state, mt, Filler::Autofill, now.on);
+    if let Err(error) = settings::update(state, mt, change) {
+        eprintln!("Wren could not keep the autofill setting: {error}");
+    }
 }
 
 // Turns `filler` on or off in the profile, as its setting is, unless it is

@@ -9,8 +9,8 @@ use serde::Serialize;
 use ts_rs::TS;
 use wren::{DefaultBrowserState, MainThread, WebView};
 
+use super::broadcast_with_settings_window;
 use super::contract::{contract, on_later};
-use super::{broadcast_with_settings_window, failed};
 use crate::app::State;
 
 contract! {
@@ -49,13 +49,21 @@ impl DefaultBrowser {
 pub fn handle(web_view: &WebView, mt: MainThread) {
     on_later(web_view, &(), move |(), _: Get, answer| {
         mt.default_browser_state(move |state| {
-            answer.give(state.map(DefaultBrowser::of).map_err(failed));
+            answer.give(
+                state
+                    .map(DefaultBrowser::of)
+                    .map_err(|error| error.to_string()),
+            );
         });
     });
 
     on_later(web_view, &(), move |(), _: Set, answer| {
         mt.set_default_browser(move |state| {
-            answer.give(state.map(DefaultBrowser::of).map_err(failed));
+            answer.give(
+                state
+                    .map(DefaultBrowser::of)
+                    .map_err(|error| error.to_string()),
+            );
         });
     });
 }

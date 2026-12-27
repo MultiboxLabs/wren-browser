@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use wren::{Browser, BrowserTab, MainThread, SplitLayout, TabGroup};
 
-use super::{Destination, ItemRef, Target, failed, move_items, tab_of};
+use super::{Destination, ItemRef, Target, move_items, tab_of};
 use crate::analytics::TabFrom;
 use crate::app::State;
 use crate::clipboard;
@@ -355,7 +355,7 @@ fn on_tab(tab: BrowserTab, chosen: &str) -> Result<bool, String> {
         }),
         _ => return Ok(false),
     };
-    done.map(|()| true).map_err(failed)
+    done.map(|()| true).map_err(|error| error.to_string())
 }
 
 fn on_listed(
@@ -401,7 +401,7 @@ fn on_listed(
             None => Ok(()),
         },
     };
-    done.map_err(failed)
+    done.map_err(|error| error.to_string())
 }
 
 fn on_kept(
@@ -416,7 +416,7 @@ fn on_kept(
             let page = page_of(pin, side).ok_or("The pin has no such side.")?;
             let off_the_record = subject.place.is_off_the_record();
             clipboard::copy_link(&page.url, Some(page.title.clone()), off_the_record)
-                .map_err(failed)?;
+                .map_err(|error| error.to_string())?;
         }
         command::GO_BACK => {
             for side in subject.away() {
@@ -488,7 +488,7 @@ fn on_group(
             None => Ok(()),
         },
     };
-    done.map_err(failed)
+    done.map_err(|error| error.to_string())
 }
 
 // What is done to marked rows at once. Each row goes whole, a split's two
@@ -513,7 +513,7 @@ fn on_marked(
             None => Ok(()),
         },
     };
-    done.map_err(failed)
+    done.map_err(|error| error.to_string())
 }
 
 // What is done to marked pinned tabs at once: their tabs closed, which

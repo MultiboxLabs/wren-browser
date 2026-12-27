@@ -23,6 +23,7 @@ use crate::commands::{self, FixedCommand, Front};
 use crate::db::SpaceId;
 use crate::onboarding;
 use crate::platform;
+use crate::quit_warning;
 use crate::settings;
 use crate::shortcuts;
 use crate::spaces;
@@ -84,11 +85,6 @@ fn take_front_items(items: Vec<MenuItem>, taken: &mut Vec<MenuItem>) {
     }
 }
 
-// Reads the quit warning state only on platforms that support it.
-fn quit_warning_state(mt: MainThread, has_quit_warning: bool) -> Option<QuitWarningState> {
-    has_quit_warning.then(|| mt.quit_warning())
-}
-
 // Applies the main menu on platforms with a native menu bar, and always
 // registers the shortcuts derived from it.
 fn apply_main_menu(state: &State, mt: MainThread, menu: &[MenuItem], spaces: &[(SpaceId, String)]) {
@@ -113,7 +109,7 @@ fn set_main_menu(
     updates: bool,
     default: Option<DefaultBrowserState>,
 ) {
-    let warning = quit_warning_state(mt, platform::HAS_QUIT_WARNING);
+    let warning = quit_warning::setting(mt);
     let menu = main_menu(spaces, front, updates, default, warning);
     apply_main_menu(state, mt, &menu, spaces);
 }
@@ -137,7 +133,7 @@ fn enable_front(mt: MainThread, spaces: &[(SpaceId, String)], front: Front) {
 // and the window's, and nothing of the browser's, which is not the user's
 // until they are through it.
 fn set_onboarding_menu(state: &State, mt: MainThread, default: Option<DefaultBrowserState>) {
-    let warning = quit_warning_state(mt, platform::HAS_QUIT_WARNING);
+    let warning = quit_warning::setting(mt);
     let menu = onboarding_menu(default, warning);
     apply_main_menu(state, mt, &menu, &[]);
 }

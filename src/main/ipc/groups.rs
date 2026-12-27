@@ -3,7 +3,7 @@ use ts_rs::TS;
 use wren::{Browser, MainThread, TabGroup, TabGroupInfo, WebView};
 
 use super::contract::{contract, on};
-use super::{WindowRef, failed, with_browser};
+use super::{WindowRef, with_browser};
 use crate::app::State;
 use crate::sidebar::items::carry;
 use crate::tabs;
@@ -44,13 +44,14 @@ impl Group {
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, move |window, of: Toggle| {
         with_browser(window, |_, browser| {
-            tabs::groups::toggle(group(mt, browser, &of.id)?).map_err(failed)
+            tabs::groups::toggle(group(mt, browser, &of.id)?).map_err(|error| error.to_string())
         })
     });
 
     on(web_view, window, move |window, rename: Rename| {
         with_browser(window, |_, browser| {
-            tabs::groups::rename(group(mt, browser, &rename.id)?, &rename.title).map_err(failed)
+            tabs::groups::rename(group(mt, browser, &rename.id)?, &rename.title)
+                .map_err(|error| error.to_string())
         })
     });
 }

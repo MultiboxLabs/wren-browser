@@ -6,7 +6,7 @@ use ts_rs::TS;
 use wren::{Browser, MainThread, OmniboxResult, SuggestionKind, WebView};
 
 use super::contract::{contract, on, on_later, send};
-use super::{WindowRef, failed, with_browser, with_window};
+use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
 use crate::omnibox::{self, BangDisposition, Disposition, Query, Target};
 use crate::windows::BrowserWindow;
@@ -175,7 +175,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_browser(page, |_, browser| {
             browser
                 .delete_suggestion(set_of(&chosen.result)?, chosen.index)
-                .map_err(failed)
+                .map_err(|error| error.to_string())
         })
     });
 
