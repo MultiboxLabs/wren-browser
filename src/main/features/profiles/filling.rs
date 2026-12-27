@@ -127,6 +127,15 @@ pub fn closed(state: &State, profile_id: &str) {
         .remove(profile_id);
 }
 
+/// Drops any loaded profile ID that is no longer in Chromium's profile list.
+pub(super) fn retain_listed(filling: &Filling, listed: &HashSet<String>) {
+    filling
+        .0
+        .loaded
+        .borrow_mut()
+        .retain(|id| listed.contains(id));
+}
+
 /// Keeps a setting as it changed, and tells every profile loaded.
 pub fn set(state: &State, mt: MainThread, filler: Filler, on: bool) {
     let filling = &state.profiles.filling;
@@ -190,5 +199,33 @@ fn follow(filling: &Filling, filler: Filler, profile: &Profile) {
             "Wren could not set a profile's {}: {error:?}",
             filler.name()
         ),
+    }
+}
+
+#[cfg(test)]
+impl Filling {
+    pub(super) fn mark_loaded(&self, id: &str) {
+        self.0.loaded.borrow_mut().insert(id.to_owned());
+    }
+
+    pub(super) fn is_loaded(&self, id: &str) -> bool {
+        self.0.loaded.borrow().contains(id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retain_listed_prunes_unlisted_loaded_profiles() {
+        let filling = Filling::new(&Settings::default());
+        filling.mark_loaded("a");
+        filling.mark_loaded("b");
+        let listed: HashSet<String> = ["a".to_owned(), "c".to_owned()].into_iter().collect();
+        retain_listed(&filling, &listed);
+        assert!(filling.is_loaded("a"));
+        assert!(!filling.is_loaded("b"));
+        assert!(!filling.is_loaded("c"));
     }
 }

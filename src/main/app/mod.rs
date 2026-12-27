@@ -31,7 +31,7 @@ use crate::features::import::Import;
 use crate::features::onboarding::{self, Onboarding};
 use crate::features::peeks::Peeks;
 use crate::features::pins::Pins;
-use crate::features::profiles::Profiles;
+use crate::features::profiles::{self, Profiles};
 use crate::features::quit_warning::QuitWarning;
 use crate::features::settings::{self, SettingsState};
 use crate::features::shortcuts::Shortcuts;
@@ -68,7 +68,8 @@ pub struct State {
     pub pins: Pins,
     /// The peeks in front of pins' tabs (peeks/).
     pub peeks: Peeks,
-    /// What `profiles/` keeps: filling settings and loaded profiles (profiles/).
+    /// What `profiles/` keeps: filling settings, loaded profiles and synced
+    /// profile IDs (profiles/).
     pub profiles: Profiles,
     /// What `downloads/` keeps: cached file kinds and thumbnails (downloads/).
     pub downloads: Downloads,
@@ -110,6 +111,7 @@ impl State {
         let db = Db::open(&data);
         let settings = db.settings().unwrap_or_default();
         let profiles = Profiles::new(&settings);
+        let onboarding = Onboarding::new(&db);
         let on = settings.share_usage_data;
         // The one place that notes the version: noting it forgets the last.
         let updated_from = db.note_version(updates::VERSION).unwrap_or_else(|error| {
@@ -137,7 +139,7 @@ impl State {
             quit_warning: QuitWarning::default(),
             tab_switcher: TabSwitcher::default(),
             commands: Commands::default(),
-            onboarding: Onboarding::default(),
+            onboarding,
             settings: SettingsState::default(),
             shortcuts: Shortcuts::default(),
             updates,
@@ -162,7 +164,7 @@ impl State {
         // The database has each profile, and the app a space, before anything
         // shows them. The list is read again once the first profile is open,
         // in case it was not filled yet.
-        self.db.sync_profiles(&mt.profile_list());
+        profiles::sync(self, &mt.profile_list());
         if !windows::open_saved(self, mt) {
             windows::open(self, mt, None);
         }
@@ -180,7 +182,7 @@ impl State {
         let state = self.clone();
         mt.open_profile(None, move |result| match result {
             Ok(profile) => {
-                if state.db.sync_profiles(&mt.profile_list()) {
+                if profiles::sync(&state, &mt.profile_list()) {
                     spaces::changed(&state);
                 }
                 // A kept window on a profile deleted since goes.

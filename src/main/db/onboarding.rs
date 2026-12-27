@@ -1,13 +1,14 @@
-// What onboarding keeps (onboarding.rs), beside the settings, as what the
-// page never sees as one: whether the user has been through it, and what
-// they chose for their first space until that space is made.
+// Onboarding persistence: whether the user has finished onboarding, what
+// they chose for their first space until it is made, and whether the
+// database holds any record of a prior run. Decisions on applying the first
+// space choice live in `features/onboarding.rs` and `features/profiles/`.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::Db;
 use super::settings::set;
-use super::spaces::{SpaceChange, checked_icon};
+use super::spaces::checked_icon;
 use super::theme::SpaceTheme;
 
 const ONBOARDED: &str = "onboarded";
@@ -22,8 +23,8 @@ pub struct FirstSpace {
 }
 
 impl FirstSpace {
-    // In range, or why it is not.
-    fn checked(self) -> Result<FirstSpace, String> {
+    /// Validates the chosen icon and theme, or explains why either is invalid.
+    pub fn checked(self) -> Result<FirstSpace, String> {
         Ok(FirstSpace {
             icon: self.icon.as_deref().map(checked_icon).transpose()?,
             theme: self.theme.map(SpaceTheme::checked).transpose()?,
@@ -50,30 +51,53 @@ impl Db {
         }
     }
 
-    /// Gives the first space what was chosen for it: the space used last,
-    /// if there is one, or else the first that is made
-    /// (`take_first_space`).
-    pub fn set_first_space(&self, chosen: FirstSpace) -> Result<(), String> {
-        let chosen = chosen.checked()?;
-        match self.most_recent_space()? {
-            Some(space) => {
-                let change = SpaceChange {
-                    name: None,
-                    icon: chosen.icon,
-                    theme: chosen.theme,
-                };
-                self.update_space(space.id, change).map(drop)
-            }
-            None => set(&self.conn, FIRST_SPACE, &chosen),
+    /// Whether the database has no record of a prior run: not an in-memory
+    /// fallback, no `lastVersion` recorded yet, and no stored profiles, spaces
+    /// or saved windows. Call before `note_version` writes `lastVersion`.
+    pub fn is_first_run(&self) -> bool {
+        if self.fell_back() {
+            return false;
         }
+        let prior_version = self
+            .setting::<String>("lastVersion")
+            .unwrap_or_else(|error| {
+                eprintln!("Wren could not read the last version: {error}");
+                Some(String::new())
+            })
+            .is_some();
+        if prior_version {
+            return false;
+        }
+        let has_profiles = self.has_profiles().unwrap_or(true);
+        let has_spaces = self.has_spaces().unwrap_or(true);
+        let has_windows = self
+            .saved_windows()
+            .map_or(true, |windows| !windows.is_empty());
+        !has_profiles && !has_spaces && !has_windows
     }
 
-    /// What was chosen for the first space before there was one, once: the
-    /// space made with it has it, and a later one does not.
-    pub(super) fn take_first_space(&self) -> FirstSpace {
-        let chosen: Option<FirstSpace> = self.setting(FIRST_SPACE).ok().flatten();
+    /// Reads the stored first-space choice without removing it.
+    pub fn get_first_space(&self) -> Result<Option<FirstSpace>, String> {
+        self.setting(FIRST_SPACE)
+    }
+
+    /// Stores the first-space choice after validating its icon and theme.
+    pub fn set_first_space(&self, chosen: FirstSpace) -> Result<(), String> {
+        let chosen = chosen.checked()?;
+        set(&self.conn, FIRST_SPACE, &chosen)
+    }
+
+    /// Clears any stored first-space choice.
+    pub fn clear_first_space(&self) -> Result<(), String> {
+        self.forget(FIRST_SPACE)
+    }
+
+    /// Returns and clears the stored first-space choice, or defaults if none
+    /// was stored.
+    pub fn take_first_space(&self) -> FirstSpace {
+        let chosen = self.get_first_space().ok().flatten();
         if chosen.is_some()
-            && let Err(error) = self.forget(FIRST_SPACE)
+            && let Err(error) = self.clear_first_space()
         {
             eprintln!("Wren could not forget what was chosen for the first space: {error}");
         }
@@ -84,18 +108,9 @@ impl Db {
 #[cfg(test)]
 mod tests {
     use super::FirstSpace;
-    use crate::db::DEFAULT_ICON;
     use crate::db::test_db as db;
     use crate::db::theme::SpaceTheme;
-    use wren::ProfileListEntry;
-
-    fn entry() -> ProfileListEntry {
-        ProfileListEntry {
-            id: "a".into(),
-            name: "Alpha".into(),
-            avatar: 0,
-        }
-    }
+    use crate::db::{DEFAULT_ICON, NewSpace};
 
     #[test]
     fn is_not_done_until_it_is_set_and_again_once_reset() {
@@ -108,37 +123,59 @@ mod tests {
     }
 
     #[test]
-    fn the_first_space_is_made_with_what_was_chosen_before_it() {
+    fn first_space_round_trips_and_take_clears_it() {
         let db = db();
+        assert_eq!(db.get_first_space().unwrap(), None);
         let chosen = FirstSpace {
             icon: Some("lucide:leaf".into()),
             theme: Some(SpaceTheme::default_for("#0a84ff")),
         };
-        assert!(db.most_recent_space().unwrap().is_none());
         db.set_first_space(chosen.clone()).unwrap();
-        db.sync_profiles(&[entry()]);
-        let space = db.most_recent_space().unwrap().unwrap();
-        assert_eq!(Some(space.icon), chosen.icon);
-        assert_eq!(Some(space.theme), chosen.theme);
-        // Only the first: the choice is used up.
+        assert_eq!(db.get_first_space().unwrap(), Some(chosen.clone()));
+        assert_eq!(db.take_first_space(), chosen);
+        assert_eq!(db.get_first_space().unwrap(), None);
         assert_eq!(db.take_first_space(), FirstSpace::default());
     }
 
     #[test]
-    fn a_space_there_already_takes_what_was_chosen_at_once() {
+    fn set_first_space_rejects_invalid_icon() {
         let db = db();
-        db.sync_profiles(&[entry()]);
-        // One whose hue comes back from the database to the last bit.
-        let theme = SpaceTheme::default_for("#0a84ff");
-        let chosen = FirstSpace {
-            icon: None,
-            theme: Some(theme.clone()),
+        let bad = FirstSpace {
+            icon: Some("not-an-icon".into()),
+            theme: None,
         };
-        db.set_first_space(chosen).unwrap();
-        // What was not chosen, it keeps.
-        let space = db.most_recent_space().unwrap().unwrap();
-        assert_eq!(space.icon, DEFAULT_ICON);
-        assert_eq!(space.theme, theme);
-        assert_eq!(db.take_first_space(), FirstSpace::default());
+        assert!(db.set_first_space(bad).is_err());
+        assert_eq!(db.get_first_space().unwrap(), None);
+    }
+
+    #[test]
+    fn is_first_run_detects_prior_version_profiles_spaces_and_windows() {
+        let fresh = db();
+        assert!(fresh.is_first_run());
+
+        let with_version = db();
+        with_version.note_version("1.0.0").unwrap();
+        assert!(!with_version.is_first_run());
+
+        let with_profile = db();
+        with_profile.add_profile("Default").unwrap();
+        assert!(!with_profile.is_first_run());
+
+        let with_space = db();
+        with_space
+            .create_space(
+                "Default",
+                NewSpace {
+                    name: "Personal".into(),
+                    icon: DEFAULT_ICON.into(),
+                    theme: SpaceTheme::default_for("#0a84ff"),
+                },
+            )
+            .unwrap();
+        assert!(!with_space.is_first_run());
+
+        let with_window = db();
+        with_window.add_window().unwrap();
+        assert!(!with_window.is_first_run());
     }
 }

@@ -18,7 +18,7 @@ use crate::testing::Perf;
 
 /// The name of the profile Chromium makes at the first launch, in place of
 /// the one Chromium would choose. The first space is named for it too
-/// (`default_space`).
+/// (`features::profiles::default_space`).
 const STARTUP_PROFILE_NAME: &str = strings::sidebar::spaces::PERSONAL;
 
 /// Chromium switches every launch passes. Wren has no account to sync to, so

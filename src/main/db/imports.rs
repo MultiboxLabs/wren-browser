@@ -6,10 +6,8 @@
 use std::collections::HashSet;
 
 use rusqlite::params;
-use wren::ProfileListEntry;
 
 use super::pins::{NewPin, PinKind, PinPlace, PinRow, insert_pin};
-use super::profiles::default_space;
 use super::spaces::{NewSpace, SpaceId, insert};
 use super::{Db, sql};
 
@@ -123,15 +121,6 @@ impl Db {
         let made = insert_pins(&transaction, space, None, pins)?;
         transaction.commit().map_err(sql)?;
         Ok(made)
-    }
-
-    /// The space pins brought over to `profile` go in: the one it used last,
-    /// or, if it has none, a new one, as the app gives a profile.
-    pub fn space_for_imports(&self, profile: &ProfileListEntry) -> Result<SpaceId, String> {
-        match self.recent_space(&profile.id)? {
-            Some(space) => Ok(space.id),
-            None => Ok(self.create_space(&profile.id, default_space(profile))?.id),
-        }
     }
 }
 

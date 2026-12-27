@@ -10,6 +10,7 @@ use wren::{Error, MainThread, Profile};
 use crate::app::State;
 use crate::db::{Db, NewSpace, SpaceChange, SpaceId, SpaceRow};
 use crate::features::analytics::{Event, SpaceField};
+use crate::features::profiles;
 use crate::features::windows::{self, Place};
 use crate::ipc;
 use crate::menus;
@@ -27,7 +28,7 @@ pub fn recent(state: &State, mt: MainThread, profile: &Profile) -> Option<SpaceI
         }
     };
     recent().or_else(|| {
-        if state.db.sync_profiles(&mt.profile_list()) {
+        if profiles::sync(state, &mt.profile_list()) {
             changed(state);
         }
         recent()
@@ -141,6 +142,23 @@ pub fn delete(state: &Rc<State>, space: SpaceId, done: impl FnOnce(Result<(), St
             Err(error) => Err(format!("Wren could not close the space's tabs: {error:?}")),
         })
     });
+}
+
+/// Deletes each space in `ids` that has no pins, then moves any window
+/// showing a deleted space to another of `profile`'s. Callers broadcast
+/// `spaces::changed` once their batch completes.
+pub fn prune_empty(state: &Rc<State>, profile: &str, ids: &[SpaceId]) -> Result<bool, String> {
+    let mut deleted = false;
+    for &id in ids {
+        if state.db.space_pins(id)?.is_empty() {
+            state.db.delete_space(id)?;
+            deleted = true;
+        }
+    }
+    if deleted {
+        windows::leave_gone_spaces(state, Some(profile));
+    }
+    Ok(deleted)
 }
 
 /// The space to go to from a deleted one: `profile`'s most recently

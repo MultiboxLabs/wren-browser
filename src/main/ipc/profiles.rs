@@ -7,7 +7,6 @@ use wren::{MainThread, WebView};
 
 use super::WindowRef;
 use super::contract::{contract, on, on_later};
-use crate::db::avatar;
 use crate::features::profiles;
 use crate::features::windows;
 
@@ -80,7 +79,7 @@ fn list(mt: MainThread) -> Vec<Entry> {
     mt.profile_list()
         .into_iter()
         .map(|entry| Entry {
-            color: avatar(&entry.id),
+            color: profiles::avatar(&entry.id),
             id: entry.id,
             name: entry.name,
         })

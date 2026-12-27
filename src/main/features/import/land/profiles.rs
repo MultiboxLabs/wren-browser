@@ -48,10 +48,7 @@ pub fn resolve(
                 "" => strings::import::names::IMPORTED_PROFILE,
                 name => name,
             };
-            let state = state.clone();
-            mt.create_profile(Some(name), move |result| {
-                state.db.sync_profiles(&mt.profile_list());
-                crate::features::spaces::changed(&state);
+            crate::features::profiles::create_profile(state, mt, name, move |result| {
                 done(result.map(|profile| (profile, true)).map_err(|error| {
                     strings::import::errors::could_not_make_profile(error.to_string())
                 }))

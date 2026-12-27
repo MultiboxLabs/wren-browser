@@ -9,7 +9,7 @@ use super::imported;
 use crate::app::State;
 use crate::db::{
     Added, Appearance, DEFAULT_ICON, Hsb, ImportedPin, ImportedSpace, NamedPin, NewSpace,
-    SpaceTheme,
+    SpaceTheme, is_valid_space_icon,
 };
 use crate::features::import::data::{Look, Pin, SpaceIcon, Spaces};
 use crate::ipc;
@@ -96,6 +96,7 @@ pub fn land(
         .list_spaces()?
         .into_iter()
         .filter(|space| space.profile == profile)
+        .map(|space| space.id)
         .collect();
     let imported = spaces
         .spaces
@@ -112,11 +113,7 @@ pub fn land(
     let favorites = flatten(spaces.favorites);
     let added = state.db.add_spaces(profile, imported, favorites)?;
     if made_for_them && added.spaces > 0 {
-        for space in before {
-            if state.db.space_pins(space.id)?.is_empty() {
-                state.db.delete_space(space.id)?;
-            }
-        }
+        crate::features::spaces::prune_empty(state, profile, &before)?;
     }
     crate::features::spaces::changed(state);
     ipc::broadcast_pins(state);
@@ -125,10 +122,7 @@ pub fn land(
 
 fn icon(icon: &SpaceIcon) -> String {
     match icon {
-        // An emoji, as `checked_icon` takes one: no ASCII, at most 32 bytes.
-        SpaceIcon::Emoji(emoji) if emoji.len() <= 32 && !emoji.is_empty() && !emoji.is_ascii() => {
-            emoji.clone()
-        }
+        SpaceIcon::Emoji(emoji) if is_valid_space_icon(emoji) => emoji.clone(),
         SpaceIcon::Named(name) => {
             let word = name
                 .split(['.', '-', '_'])
@@ -186,6 +180,11 @@ mod tests {
     #[test]
     fn maps_icons_to_wrens() {
         assert_eq!(icon(&SpaceIcon::Emoji("🏠".into())), "🏠");
+        // Keycap emojis contain an ASCII digit, so `is_valid_space_icon`
+        // rejects them and falls back to `DEFAULT_ICON` instead of failing
+        // the space import transaction.
+        assert_eq!(icon(&SpaceIcon::Emoji("1️⃣".into())), DEFAULT_ICON);
+        assert!(is_valid_space_icon(&icon(&SpaceIcon::Emoji("1️⃣".into()))));
         assert_eq!(icon(&SpaceIcon::Named("star.fill".into())), "lucide:star");
         assert_eq!(
             icon(&SpaceIcon::Named("graduationcap".into())),

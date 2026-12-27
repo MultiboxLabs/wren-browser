@@ -22,8 +22,6 @@ mod spaces;
 mod theme;
 mod windows;
 
-use std::cell::RefCell;
-use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
@@ -33,7 +31,6 @@ pub use analytics::{UsageCounts, UsageStore, record_crash};
 pub use imports::{Added, ImportedPin, ImportedSpace, NamedPin};
 pub use onboarding::FirstSpace;
 pub use pins::{NewPin, PinId, PinKind, PinLayout, PinPage, PinPlace, PinRow};
-pub use profiles::avatar;
 pub use rows::TabRow;
 pub use settings::{AddressBar, LayoutMode, LinksFromApps, Settings, SettingsChange};
 pub use shortcuts::{ChosenKeys, Keys, Preference, ShortcutChange, ShortcutChanges};
@@ -52,8 +49,6 @@ pub struct Db {
     /// Whether `Db::open` fell back to an in-memory database after failing to
     /// open or migrate `wren.sqlite`.
     fell_back: bool,
-    /// The profile IDs the last `sync_profiles` was told of.
-    listed: RefCell<HashSet<String>>,
 }
 
 impl Db {
@@ -69,11 +64,7 @@ impl Db {
                 (conn, true)
             }
         };
-        Db {
-            conn,
-            fell_back,
-            listed: RefCell::default(),
-        }
+        Db { conn, fell_back }
     }
 
     /// Whether `Db::open` fell back to an in-memory database after failing to
@@ -91,7 +82,6 @@ pub(crate) fn test_db() -> Db {
     Db {
         conn,
         fell_back: false,
-        listed: RefCell::default(),
     }
 }
 
