@@ -1,6 +1,7 @@
 // The favourites and pins a window's page draws, and what it changes of them
 // (pins/). The page reads them for a space, and hears `pins.onChanged` when
-// any window changes any, or `pins.onUsed` when only a pin's last use did.
+// any window changes any, `pins.onUsed` when only a pin's last use did, or
+// `pins.onLook` when only the look of one of its pages did.
 
 use serde::Serialize;
 use ts_rs::TS;
@@ -23,6 +24,9 @@ contract! {
     /// Only a pin's last use changed, as its tab was switched to or from:
     /// nothing need be read again.
     event LastUsed = "pins.used" (Used);
+    /// Only a pin's page's title or favicon changed, as its tab's did: nothing
+    /// need be read again.
+    event LookChanged = "pins.look" (Look);
     /// Makes a folder named "New Folder" among a space's pins, at the top or in
     /// `parent`, at `index` (null: last), and answers its ID.
     call NewFolder = "pins.newFolder" {
@@ -114,6 +118,17 @@ pub struct Used {
     last_active: i64,
 }
 
+/// A pin's page as its tab shows it now, whose title may change many times a
+/// minute.
+#[derive(Serialize, TS)]
+#[ts(rename = "PinLook")]
+pub struct Look {
+    pin: PinId,
+    /// Which of the pin's pages: 0, or 1 for a split's second.
+    side: usize,
+    page: Page,
+}
+
 pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, |page, of: List| {
         let state = page.state()?;
@@ -178,6 +193,15 @@ pub fn broadcast_pin_used(state: &State, pin: PinId, at: i64) {
         last_active: millis(at),
     };
     broadcast::<LastUsed>(state, &used);
+}
+
+/// Tells every window's page how open pin `pin`'s page on `side` looks now, when
+/// that is all that changed of it.
+pub fn broadcast_pin_look(state: &State, pin: PinId, side: usize) {
+    let page = pins::kept_page(state, pin, side);
+    if let Some(page) = page.map(|page| drawn(&state.pages.icons, page)) {
+        broadcast::<LookChanged>(state, &Look { pin, side, page });
+    }
 }
 
 fn pins(icons: &Icons, rows: Vec<PinRow>) -> Vec<Pin> {
@@ -332,6 +356,27 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&used).unwrap(),
             json!({ "pin": 7, "lastActive": 99000 })
+        );
+
+        let look = Look {
+            pin: 7,
+            side: 1,
+            page: drawn(
+                &icons,
+                PinPage {
+                    url: "https://mail.test".into(),
+                    title: "Inbox (2)".into(),
+                    favicon: None,
+                },
+            ),
+        };
+        assert_eq!(
+            serde_json::to_value(&look).unwrap(),
+            json!({
+                "pin": 7,
+                "side": 1,
+                "page": { "url": "https://mail.test", "title": "Inbox (2)", "favicon": null }
+            })
         );
     }
 

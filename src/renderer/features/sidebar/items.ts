@@ -13,6 +13,7 @@
 // opens it, so every space draws a favourite open while any space's Browser
 // has its tab. Only the space whose Browser has it can draw it selected.
 
+import { useMemo } from "react";
 import type { BrowserTab, Pin, PinLink, PinPage, TabGroup, TabSplit } from "@/ipc";
 import { type TabShape, useMarked, useSelected, useTab, useTabShape, useWindowLinks } from "@/stores/browser";
 import type { Key, SpaceLink } from "@/stores/tabs";
@@ -142,26 +143,20 @@ export function listItems(listed: TabShape[], groups: TabGroup[], splits: TabSpl
   return items;
 }
 
-/** Builds the sidebar item tree for one space from its pins, shape and window-wide open pin links. */
-export function buildItems({
+/** One space's favourites and pins as items, from its open pins' links and those of the window's every space. */
+export function keptItems({
   space,
   favorites,
   pinned,
-  listed,
-  groups,
-  splits,
   links,
   every
 }: {
   space: Key;
   favorites: Pin[];
   pinned: Pin[];
-  listed: TabShape[];
-  groups: TabGroup[];
-  splits: TabSplit[];
   links: PinLink[];
   every: SpaceLink[];
-}): Items {
+}): Pick<Items, "favorites" | "pinned"> {
   const own = (pin: number): Found | undefined => {
     const link = links.find((link) => link.pin === pin);
     return link && { link, elsewhere: null };
@@ -175,19 +170,21 @@ export function buildItems({
   };
   return {
     favorites: favoriteItems(favorites, anywhere),
-    pinned: pinned.map((pin) => keptItem(pin, "pinned", own)),
-    tabs: listItems(listed, groups, splits)
+    pinned: pinned.map((pin) => keptItem(pin, "pinned", own))
   };
 }
 
 /**
  * The items of the space whose Browser is around what calls it
- * (`BrowserOfSpace`), from its favourites and pins as they were read.
+ * (`BrowserOfSpace`), from its favourites and pins as they were read. The list's
+ * tabs are the same object while only the pins change, as an open pin's title
+ * may many times a minute, so its hundreds of rows are not gone through again.
  */
 export function useItems(favorites: Pin[], pinned: Pin[]): Items {
   const { space, listed, groups, splits, links } = useTabShape();
   const every = useWindowLinks();
-  return buildItems({ space, favorites, pinned, listed, groups, splits, links, every });
+  const tabs = useMemo(() => listItems(listed, groups, splits), [listed, groups, splits]);
+  return { ...keptItems({ space, favorites, pinned, links, every }), tabs };
 }
 
 /**

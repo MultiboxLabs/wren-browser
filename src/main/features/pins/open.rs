@@ -80,6 +80,11 @@ pub fn read_kept<R>(state: &State, pin: PinId, read: impl FnOnce(&Kept) -> R) ->
     state.pins.open.0.borrow().get(&pin).map(read)
 }
 
+/// The page open pin `pin` keeps for `side`; None for a pin with no tab open.
+pub fn kept_page(state: &State, pin: PinId, side: usize) -> Option<PinPage> {
+    read_kept(state, pin, |kept| kept.pages.get(side).cloned()).flatten()
+}
+
 /// Forgets what the pins with no tab open any more kept.
 pub fn forget_unopened(state: &State) {
     let open = roles::claimed_pins(state);
@@ -262,7 +267,16 @@ pub fn set_page(state: &State, pin: PinId, side: usize, page: &PinPage) -> Resul
     Ok(())
 }
 
-/// Keeps the title and favicon of the pin's page on `side`.
+/// Whether the pin's page on `side` keeps `favicon`.
+pub fn has_favicon(state: &State, pin: PinId, side: usize, favicon: &[u8]) -> bool {
+    read_kept(state, pin, |kept| {
+        let page = kept.pages.get(side);
+        page.and_then(|page| page.favicon.as_deref()) == Some(favicon)
+    }) == Some(true)
+}
+
+/// Keeps the title of the pin's page on `side`, and its favicon; None leaves
+/// the favicon it has.
 pub fn set_look(
     state: &State,
     pin: PinId,
@@ -270,6 +284,7 @@ pub fn set_look(
     title: String,
     favicon: Option<Vec<u8>>,
 ) -> Result<(), String> {
+    let favicon = favicon.or_else(|| kept_page(state, pin, side)?.favicon);
     state
         .db
         .set_pin_look(pin, side, &title, favicon.as_deref())?;

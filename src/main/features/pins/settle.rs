@@ -38,10 +38,14 @@ use crate::features::windows::Place;
 pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
     let structure = TabFields::PINNED | TabFields::SPLIT;
     if change.kind == ChangeKind::Tab && !change.tab_fields.intersects(structure) {
+        // Often, as a chat's title counts its messages, so the pages are told
+        // it alone, without reading every pin again.
         if change.tab_fields.intersects(look_fields())
-            && change.tab.is_some_and(|tab| keep_look_of(state, tab))
+            && let Some(tab) = change.tab
+            && let Role::Pin(claim) = roles::of(state, tab)
+            && keep_look(state, claim.pin, claim.side, tab, change)
         {
-            crate::ipc::broadcast_pins(state);
+            crate::ipc::broadcast_pin_look(state, claim.pin, claim.side);
         }
         return false;
     }
@@ -91,7 +95,7 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
             continue;
         };
         for (side, tab) in whole.iter().enumerate() {
-            kept_pins |= keep_look(state, opening.pin, side, *tab);
+            kept_pins |= keep_look(state, opening.pin, side, *tab, change);
         }
         // After its look, which is kept by side as the pin has them.
         if keep_split(state, browser, opening.pin, &whole) {
@@ -206,29 +210,31 @@ fn look_fields() -> TabFields {
     TabFields::TITLE | TabFields::URL | TabFields::FAVICON | TabFields::SHOWS_LOADING
 }
 
-// Keeps the look of the pin `tab` is open for, if it is a pin's
-// (`keep_look`). Whether it changed.
-fn keep_look_of(state: &State, tab: BrowserTab) -> bool {
-    match roles::of(state, tab) {
-        Role::Pin(claim) => keep_look(state, claim.pin, claim.side, tab),
-        _ => false,
-    }
-}
-
 // While `tab` is on its pin's page, keeps the page's title and favicon as
-// the tab shows them now. Whether they changed. A tab has no favicon until
-// Chromium has fetched it, after its page has loaded: until then, the page
-// keeps the one it had.
-fn keep_look(state: &State, pin: PinId, side: usize, tab: BrowserTab) -> bool {
-    let Some(page) = open::kept(state, pin).and_then(|kept| kept.pages.get(side).cloned()) else {
+// the tab shows them now, after `change`. Whether they changed. This runs for
+// every open pin as any tab comes, goes or is shown, and Chromium encodes a
+// favicon each time it is read, so it is read only if it may have changed.
+fn keep_look(state: &State, pin: PinId, side: usize, tab: BrowserTab, change: &Change) -> bool {
+    let (url, title) = (tab.url(), tab.title());
+    if title.is_empty() || tab.state().is_ok_and(|state| state.shows_loading) {
+        return false;
+    }
+    // Whether the tab is on the page, and whether the pin has its title, and a favicon.
+    let kept = open::read_kept(state, pin, |kept| {
+        let page = kept.pages.get(side)?;
+        let on_page = !is_away(&page.url, &url);
+        Some((on_page, page.title == title, page.favicon.is_some()))
+    });
+    let Some((true, same_title, has_favicon)) = kept.flatten() else {
         return false;
     };
-    if is_away(&page.url, &tab.url()) || tab.state().is_ok_and(|state| state.shows_loading) {
-        return false;
-    }
-    let title = tab.title();
-    let favicon = tab.favicon_png().or_else(|| page.favicon.clone());
-    if title.is_empty() || (title == page.title && favicon == page.favicon) {
+    // A tab has none until Chromium has fetched it, after its page has loaded:
+    // until then, the pin keeps the one it had.
+    let favicon = (!has_favicon || may_change_favicon(change, tab))
+        .then(|| tab.favicon_png())
+        .flatten()
+        .filter(|png| !open::has_favicon(state, pin, side, png));
+    if same_title && favicon.is_none() {
         return false;
     }
     if let Err(error) = open::set_look(state, pin, side, title, favicon) {
@@ -236,6 +242,14 @@ fn keep_look(state: &State, pin: PinId, side: usize, tab: BrowserTab) -> bool {
         return false;
     }
     true
+}
+
+// Whether `change` may leave `tab`'s pin with another favicon to keep: a new
+// one, or one that came while the tab was away from the pin's page or loading,
+// and so was not kept.
+fn may_change_favicon(change: &Change, tab: BrowserTab) -> bool {
+    let fields = TabFields::FAVICON | TabFields::URL | TabFields::SHOWS_LOADING;
+    change.tab == Some(tab) && change.tab_fields.intersects(fields)
 }
 
 // Keeps a whole split pin's split as the pin's, as the user swaps its sides,

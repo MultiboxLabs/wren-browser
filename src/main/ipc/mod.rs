@@ -72,7 +72,7 @@ pub use page::WindowRef;
 use page::{with_browser, with_window};
 pub use peeks::send_expand_peek;
 pub use permission::send_permission;
-pub use pins::{broadcast_pin_used, broadcast_pins};
+pub use pins::{broadcast_pin_look, broadcast_pin_used, broadcast_pins};
 pub use profile_move::send_profile_move_question;
 pub use quit::{send_hide_quit, send_show_quit};
 pub use recovery::broadcast_recovery_notice;

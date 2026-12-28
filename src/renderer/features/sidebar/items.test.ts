@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { BrowserTab, Pin, PinLink, PinPage, TabGroup, TabSplit } from "@/ipc";
 import {
-  buildItems,
   type DrawnSide,
   itemKey,
   itemTitle,
+  keptItems,
   listedTabs,
   listItems,
   markIds,
@@ -62,7 +62,7 @@ describe("listItems", () => {
   });
 });
 
-describe("buildItems", () => {
+describe("keptItems", () => {
   test("links favorites across spaces, ignores folders in favorites, and keeps pinned local to space", () => {
     const favorites: Pin[] = [
       { kind: "tab", id: 1, name: "Mail", page: page("https://mail.test", "Inbox"), lastActive: 1000 },
@@ -100,13 +100,10 @@ describe("buildItems", () => {
       { space: 2, link: otherLink }
     ];
 
-    const built = buildItems({
+    const built = keptItems({
       space: 1,
       favorites,
       pinned,
-      listed: [{ id: 50, group: null, split: null }],
-      groups: [],
-      splits: [],
       links: ownLinks,
       every
     });
@@ -134,8 +131,6 @@ describe("buildItems", () => {
         ]);
       }
     }
-
-    expect(built.tabs).toHaveLength(1);
   });
 });
 

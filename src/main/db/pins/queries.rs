@@ -160,7 +160,9 @@ impl Db {
     }
 
     /// Keeps the title and favicon a pin's page shows now, its address
-    /// unchanged. Answers whether they were not kept so already.
+    /// unchanged. Answers whether they were not kept so already. Kept prepared,
+    /// as is when a pin was last used: both change as the user goes from tab to
+    /// tab, and as an open pin's title does.
     pub fn set_pin_look(
         &self,
         id: PinId,
@@ -169,11 +171,11 @@ impl Db {
         favicon: Option<&[u8]>,
     ) -> Result<bool, String> {
         self.conn
-            .execute(
+            .prepare_cached(
                 "UPDATE pin_pages SET title = ?3, favicon = ?4
                  WHERE pin_id = ?1 AND side = ?2 AND (title IS NOT ?3 OR favicon IS NOT ?4)",
-                params![id, side as i64, title, favicon],
             )
+            .and_then(|mut update| update.execute(params![id, side as i64, title, favicon]))
             .map(|changed| changed > 0)
             .map_err(sql)
     }
@@ -181,10 +183,8 @@ impl Db {
     /// Keeps when a pin was last used, in Unix seconds.
     pub fn set_pin_active(&self, id: PinId, at: i64) -> Result<(), String> {
         self.conn
-            .execute(
-                "UPDATE pins SET last_active = ?2 WHERE id = ?1",
-                params![id, at],
-            )
+            .prepare_cached("UPDATE pins SET last_active = ?2 WHERE id = ?1")
+            .and_then(|mut update| update.execute(params![id, at]))
             .map(drop)
             .map_err(sql)
     }

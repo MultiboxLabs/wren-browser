@@ -2,17 +2,19 @@
 // (`Pins`). Every space's are read up front, so a space the window
 // switches to shows its own at once, however long the app takes to answer;
 // and all are read again whenever any window changes any. A pin's last use,
-// which changes as its tab is switched to or from, is changed where it is
-// kept, without reading anything again.
+// which changes as its tab is switched to or from, and its pages' looks, which
+// change with its tab's title, are changed where they are kept, without reading
+// anything again.
 
 import { createContext, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
-import { hasApp, type Pin, type Pins, type PinUsed, pins as pinsIpc, type WindowProfile } from "@/ipc";
+import { hasApp, type Pin, type PinLook, type Pins, type PinUsed, pins as pinsIpc, type WindowProfile } from "@/ipc";
 import { logFailure, logFailureThen } from "@/utils/log";
 import { useProvided } from "./provided";
 import { NEW_SPACE, type Space } from "./space-look";
 import { useSpaceList, useWindowSpace } from "./window-space";
 
 type PinFolder = Extract<Pin, { kind: "folder" }>;
+type PinOfPages = Exclude<Pin, PinFolder>;
 
 const NONE: Pins = { favorites: [], pinned: [] };
 
@@ -29,15 +31,15 @@ const withOpen = (items: Pin[], folder: number, open: boolean): Pin[] =>
         : { ...item, items: withOpen(item.items, folder, open) }
   );
 
-/** `items` with pin `used.pin`'s last use as `used` says, wherever it is among them; `items` itself if it isn't. */
-function withUsed(items: Pin[], used: PinUsed): Pin[] {
+/** `items` with pin `id` as `change` makes it, wherever it is among them; `items` itself if it isn't, or is the same. */
+export function withPin(items: Pin[], id: number, change: (pin: PinOfPages) => PinOfPages): Pin[] {
   let changed = false;
   const next = items.map((item) => {
     const updated =
       item.kind === "folder"
-        ? withFolderItems(item, withUsed(item.items, used))
-        : item.id === used.pin && item.lastActive !== used.lastActive
-          ? { ...item, lastActive: used.lastActive }
+        ? withFolderItems(item, withPin(item.items, id, change))
+        : item.id === id
+          ? change(item)
           : item;
     if (updated !== item) changed = true;
     return updated;
@@ -48,6 +50,17 @@ function withUsed(items: Pin[], used: PinUsed): Pin[] {
 /** `folder` with `items`, or itself if they are its own. */
 const withFolderItems = (folder: PinFolder, items: Pin[]): PinFolder =>
   items === folder.items ? folder : { ...folder, items };
+
+/** `pin` last used when `used` says. */
+export const withUsed = (pin: PinOfPages, { lastActive }: PinUsed): PinOfPages =>
+  pin.lastActive === lastActive ? pin : { ...pin, lastActive };
+
+/** `pin` with its page on `look.side` as `look` says. */
+export function withLook(pin: PinOfPages, { side, page }: PinLook): PinOfPages {
+  if (pin.kind === "tab") return side === 0 ? { ...pin, page } : pin;
+  const [first, second] = pin.pages;
+  return { ...pin, pages: side === 0 ? [page, second] : [first, page] };
+}
 
 /**
  * The pins read so far, by whose. Each part of the page hears only of its
@@ -67,12 +80,12 @@ class PinsStore {
     for (const listener of this.listeners) listener();
   }
 
-  /** Keeps a pin's last use, wherever it is read. */
-  setUsed(used: PinUsed) {
+  /** Keeps pin `id` as `change` makes it, wherever it is read. */
+  setPin(id: number, change: (pin: PinOfPages) => PinOfPages) {
     let changed = false;
     for (const [owner, pins] of this.read) {
-      const favorites = withUsed(pins.favorites, used);
-      const pinned = withUsed(pins.pinned, used);
+      const favorites = withPin(pins.favorites, id, change);
+      const pinned = withPin(pins.pinned, id, change);
       if (favorites === pins.favorites && pinned === pins.pinned) continue;
       this.read.set(owner, { favorites, pinned });
       changed = true;
@@ -132,7 +145,11 @@ export function PinsProvider({ children }: { children: ReactNode }) {
       reading = false;
     };
     void readAll();
-    const stops = [pinsIpc.onChanged(() => void readAll()), pinsIpc.onUsed((used) => store.setUsed(used))];
+    const stops = [
+      pinsIpc.onChanged(() => void readAll()),
+      pinsIpc.onUsed((used) => store.setPin(used.pin, (pin) => withUsed(pin, used))),
+      pinsIpc.onLook((look) => store.setPin(look.pin, (pin) => withLook(pin, look)))
+    ];
     return () => {
       live = false;
       stops.forEach((stop) => stop());

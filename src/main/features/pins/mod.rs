@@ -26,6 +26,7 @@ use closing::{close_where, let_go, remove};
 use list::{ListedGroup, split_again};
 pub use list::{split_in_list, split_pins, to_list};
 pub use moving::{goes_to_another_profile, move_by, move_pin};
+pub use open::kept_page;
 pub use settle::settle;
 
 use std::collections::HashMap;
@@ -497,7 +498,7 @@ pub fn split_with(
     let own = open::opening(state, browser, id)
         .and_then(|opening| opening.tabs().first().copied())
         .ok_or("The pin did not open.")?;
-    let kept = open::kept(state, id).and_then(|kept| kept.pages.first().cloned());
+    let kept = open::kept_page(state, id, 0);
     let own_page = kept.ok_or("The pin did not open.")?;
     let page = page_for(tab, captured);
     if tab.state().is_ok_and(|state| state.split.is_some()) {

@@ -685,6 +685,17 @@ export type PinLayout = "sideBySide" | "stacked";
  */
 export type PinLink = { pin: number; tabs: Array<number>; away: Array<boolean> };
 
+/**
+ * A pin's page as its tab shows it now, whose title may change many times a
+ * minute.
+ */
+export type PinLook = {
+  pin: number;
+  /** Which of the pin's pages: 0, or 1 for a split's second. */
+  side: number;
+  page: PinPage;
+};
+
 /** A page a pin opens on, as it was when last seen. */
 export type PinPage = {
   url: string;
@@ -1984,6 +1995,11 @@ export const pins = {
    * nothing need be read again.
    */
   onUsed: (listener: (value: PinUsed) => void) => appLink.on<PinUsed>("pins.used", listener),
+  /**
+   * Only a pin's page's title or favicon changed, as its tab's did: nothing
+   * need be read again.
+   */
+  onLook: (listener: (value: PinLook) => void) => appLink.on<PinLook>("pins.look", listener),
   /**
    * Makes a folder named "New Folder" among a space's pins, at the top or in
    * `parent`, at `index` (null: last), and answers its ID.
