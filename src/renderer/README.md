@@ -16,6 +16,15 @@ The React interface at `wren://`, styled with Tailwind CSS, rendered in Wren Run
 | `e2e/`        | End-to-end test suite (`runner.tsx`, `catalog.ts`, `harness.ts`, `scenarios/`) for `bun run test:e2e`, and the website's screenshots (`shots/`) for `bun run shots`; lazy-loaded in Dev, not in releases                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `utils/`      | Plain functions, with no hooks and no components: class merging (`cn.ts`), colours and themes (`theme/`), motion, shortcuts, URLs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
+Where a file goes, beyond the table:
+
+- **A helper that belongs to one thing sits beside it,** as `useDialogTurn` does to the dialog and `useCanvas` to the canvas.
+- **A general hook goes in `hooks/` from the start, even with one user.** Left beside that user, nobody finds it or remembers to move it, and the next one to need it writes a second.
+- **Generic props don't make a control.** The media player's `notes.tsx` takes only `playing`, `hidden` and `children`, but nothing else uses it, so it is the player's. A sample on the design page is not a use.
+- **In `components/ui/`, a control of more than one file has a folder,** its stylesheets counted. There are no index files.
+- **A feature with one main component names it after the folder.**
+- **`icons/icons.tsx` is Wren's icon set** and stays whole, though some icons have one user.
+
 Root files: `boot.tsx` sets `data-platform` and `data-system-scheme` and shows the window on uncaught errors, `index.css` holds design tokens and light/dark scheme rules, `strings.ts` is generated from `src/strings/en/` by `scripts/generate/strings.ts`, and `wren-view.d.ts` types `<wren-view>`.
 
 ## Rules
@@ -24,7 +33,7 @@ Root files: `boot.tsx` sets `data-platform` and `data-system-scheme` and shows t
 - **Import by `@/` across folders.** Use `@/` for anything outside the file's own folder and `./` within it, never `../`. `scripts/check/boundaries.ts` enforces this in `bun run check`.
 - **Keep Radix UI in `components/ui/`.** Never import `radix-ui` from anywhere else. Use or add a wrapper there (`scripts/check/boundaries.ts` enforces this).
 - **Keep tab updates off a single React context.** `stores/tabs.ts` (`TabsStore`) and `stores/browser.tsx` use `useSyncExternalStore` with per-tab and per-selection subscriptions so 200-tab updates re-render only the changed rows.
-- **Keep the sidebar and the stores React Compiler clean.** Every file in `features/sidebar/` and `stores/` must compile with zero React Compiler skips (`scripts/check/compiler.ts` fails `bun run check` on any skip).
+- **Write what React Compiler can compile.** A component or hook it skips draws more than it needs to, and no build says so. `scripts/check/compiler.ts` fails `bun run check` on any skip in `features/`, `components/`, `stores/` and `hooks/`, but for the files it lists, and that list only gets shorter.
 - **Read UI text by full path.** Import `strings` from `@/strings` and read `strings.file.group.key` directly without destructuring so `scripts/check/strings.ts` sees every key.
 - **Ask which platform this is only through `@/utils/platform`.** Its helpers take a platform for tests, and a new platform then changes one file.
 - **A call to the app that fails shows in the console.** An empty `.catch` hides a failure in the main process, so never write one. Today a call site that catches passes `logFailure` (`@/utils/log`), or `logFailureThen` if it also falls back or undoes something, and one that expects a failure handles it and says why. A promise that is no call to the app, such as an animation's `finished` or an image's `decode()`, may be let go.
