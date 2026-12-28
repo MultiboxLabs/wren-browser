@@ -11,8 +11,9 @@
 // What presses do with this is item-actions.tsx's, and a drag of marked
 // rows is drag/item-drag.ts's.
 
-import { createContext, useLayoutEffect, useState } from "react";
-import { useMarkSource } from "@/stores/browser";
+import { createContext, useEffect, useLayoutEffect, useState } from "react";
+import { useClearMarks, useMarkSource } from "@/stores/browser";
+import { MARKS_MARK } from "./drag/item";
 import { type Item, itemKey, type Items, markIds, type TabItem } from "./items";
 import type { Marks } from "@/stores/marks";
 import { useProvided } from "@/stores/provided";
@@ -126,4 +127,21 @@ export function useSpaceMarking(items: Items): Marking {
   const [marking] = useState(() => new SpaceMarking(marks));
   useLayoutEffect(() => marking.draws(items, selected, shown));
   return marking;
+}
+
+/**
+ * Leaves no row marked at Escape, or at a press on anything but a row that
+ * can be marked: such a row decides for itself (item-actions.tsx).
+ */
+export function useClearMarksOnPress() {
+  const clearMarks = useClearMarks();
+  useEffect(() => {
+    const over = new AbortController();
+    const pressed = (event: PointerEvent) => {
+      if (!(event.target as Element).closest(`[${MARKS_MARK}]`)) clearMarks();
+    };
+    window.addEventListener("pointerdown", pressed, { signal: over.signal, capture: true });
+    window.addEventListener("keydown", (event) => event.key === "Escape" && clearMarks(), { signal: over.signal });
+    return () => over.abort();
+  }, []);
 }

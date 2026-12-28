@@ -8,7 +8,7 @@
 // own button, and the site's bubbles and the rest below page info's. One
 // thing hangs off the page info button at a time: Chromium's bubble or the
 // popover. The sidebar draws the spaces beside the window's too
-// (sidebar.tsx), and only the window's field is `marked`.
+// (sidebar/space-content.tsx), and only the window's field is `marked`.
 
 import { Search } from "lucide-react";
 import type { Ref } from "react";

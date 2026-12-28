@@ -20,6 +20,8 @@ import type { SavedSidebar } from "./state";
 /** The docked sidebar's width, its left padding in it. */
 export const SIDEBAR_WIDTH = { min: 240, max: 480, initial: 320 };
 
+export type SidebarPresentation = ReturnType<typeof useSidebarPresentation>;
+
 /**
  * `omniboxOnAddress`: the omnibox is open over the address field, which
  * holds the floating sidebar out too. One in the middle of the window does

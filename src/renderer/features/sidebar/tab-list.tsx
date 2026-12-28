@@ -22,7 +22,7 @@ import { HEADING_MARK, TAB_LIST_MARK, TAB_ROWS_MARK } from "./drag/item";
 import { useItemDrop } from "./drag/item-drop";
 import { listLandingAt, pinnedFirst } from "./drag/item-landing";
 import type { ItemActions } from "./item-actions";
-import { useListEdges } from "./list-edge";
+import { ListHairline, useListEdges } from "./list-edge";
 import { useRevealActive } from "@/hooks/use-reveal-active";
 import { FoldingRows } from "./rows/folding";
 import { KeptRows, keptHoldout, ListRows } from "./rows/item-rows";
@@ -91,16 +91,8 @@ export function TabList({
           dropping={headingDrop.over || pinDrop.over}
         />
       </div>
-      {/* Over the list's top, where it is cut off, a hairline while any of
-          it is scrolled away above, as wide as the one at its bottom
-          (sidebar.tsx). */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div
-          className={cn(
-            "pointer-events-none absolute -inset-x-[7px] top-0 z-10 h-px bg-(--list-edge) transition-opacity duration-150",
-            above ? "opacity-100" : "opacity-0"
-          )}
-        />
+        <ListHairline shown={above} className="z-10" />
         <div
           {...listDrop.handlers}
           ref={scroller}

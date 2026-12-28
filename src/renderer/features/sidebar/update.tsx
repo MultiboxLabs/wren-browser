@@ -39,7 +39,7 @@ const REPOSITORY = "https://github.com/MultiboxLabs/wren-browser";
 
 /**
  * `cover`: how far up from its line it reaches over the content, as it opens
- * and closes; the content is cut off there (sidebar.tsx).
+ * and closes; the content is cut off there (list-edge.tsx).
  */
 export function UpdateCard({ cover }: { cover: MotionValue<number> }) {
   const update = useUpdate();

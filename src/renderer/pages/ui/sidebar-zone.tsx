@@ -95,11 +95,7 @@ export function SidebarZone({
                 onToggle={sidebar.toggle}
                 omnibox={omnibox}
                 address={address}
-                onOpenLibrary={() => sidebar.library.setOpen(true)}
-                onManageSpaces={() => sidebar.library.openAt({ section: "spaces" })}
-                onCloseLibrary={() => sidebar.library.setOpen(false)}
-                libraryOpen={sidebar.library.open}
-                librarySwipe={sidebar.library.motion.swipe}
+                library={sidebar.library}
                 swipeArea={swipeArea}
                 visible={sidebar.presentation !== "hidden" && !sidebar.library.open}
               />

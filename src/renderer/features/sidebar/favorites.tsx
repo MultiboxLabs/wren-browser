@@ -39,7 +39,7 @@ const COLUMNS: Record<FavoritesPerRow, string> = {
  * `read`: whether the favourites have been read, before which the box is
  * not shown, so it never flashes up before them; nor before the settings
  * are, which say whether it was put away. `settled`: whether the space's
- * content is read whole (sidebar.tsx), before which their room takes what
+ * content is read whole (space-content.tsx), before which their room takes what
  * comes in at once rather than easing to it.
  */
 export function Favorites({
