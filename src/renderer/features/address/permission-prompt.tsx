@@ -30,7 +30,7 @@ export function PermissionPromptContent({ prompt }: { prompt: PermissionPrompt }
         {/* A small filled circle, as the system's close buttons are: its fill
             shows where it ends, which a bare glyph would not. */}
         <Button
-          variant="faint"
+          variant="filled"
           icon={<Glyph icon={X} size={11} weight="medium" />}
           iconTone="dim"
           label={strings.common.buttons.close}

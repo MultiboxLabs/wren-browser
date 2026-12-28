@@ -115,9 +115,9 @@ export function TabList({
                     <div className="h-px flex-1 bg-separator" />
                     <Button
                       variant="bare"
-                      shape="none"
+                      shape="inline"
                       icon={<DownIcon />}
-                      className="-my-2.5 -mr-1.5 inline-flex h-5 items-center gap-1 px-1.5 text-subtitle font-semibold transition-colors duration-quick"
+                      className="-my-2.5 -mr-1.5 h-5 px-1.5 text-subtitle font-semibold transition-colors duration-quick"
                       onClick={() => browser.clear()}
                     >
                       {strings.sidebar.tabs.clear}

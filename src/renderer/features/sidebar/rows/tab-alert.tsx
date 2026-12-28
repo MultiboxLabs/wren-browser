@@ -83,14 +83,12 @@ export function TabAlert({ tab, trailing = false }: { tab?: BrowserTab; trailing
                 ) : (
                   <Button
                     icon={<SoundIcon muted={!!tab.muted} />}
-                    shape="none"
+                    shape="small"
                     label={tab.muted ? strings.sidebar.alerts.unmuteTab : strings.sidebar.alerts.muteTab}
-                    scale={0.9}
                     // Pressed alone, without the row around it.
                     propagate={{ tap: false }}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={() => void browser.setMuted(tab.id, !tab.muted)}
-                    className="grid size-5.5 place-items-center rounded-control"
                   />
                 )}
               </motion.span>

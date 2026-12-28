@@ -377,7 +377,7 @@ body,
    is a peek's colour under its page (peek/peek.css), so a peek's buttons
    match its card. In light mode it is white with a dark glyph. In dark mode
    it is a dark grey with a white glyph and the same edges as a peek's card.
-   A glass button (`glass`, components/ui/button/button-glass.css) takes its glyph. */
+   Drawn in glass (components/ui/button/button-glass.css), it keeps the glyph. */
 :root {
   --overlay: rgb(255 255 255);
   --overlay-fg: rgb(22 23 28);

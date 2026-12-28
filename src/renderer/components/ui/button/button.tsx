@@ -20,6 +20,7 @@ import { press } from "@/utils/press";
 import { restingBox } from "./resting-box";
 import { Tooltip, type TooltipSide } from "@/components/ui/tooltip/tooltip";
 import { cn } from "@/utils/cn";
+import { drawsGlass } from "@/utils/glass";
 import { glyphStroke, type Icon } from "@/components/ui/glyph";
 
 /** A Lucide icon, or one drawn the same way (in currentColor, sized by `size`). */
@@ -29,29 +30,29 @@ import { glyphStroke, type Icon } from "@/components/ui/glyph";
  * pointer (a toolbar's); `quiet`, as plain with a fainter fill, for a row of
  * large buttons side by side, such as the sidebar footer's, where plain's
  * would stand out as a block; `filled`, a fill of its own (the favourites);
- * `faint`, a fainter one, for items of a grid that are many (extensions);
  * `raised`, a bezel standing on a popover; `prominent`, the space's colour,
  * for the default button of a dialog; `bright`, white, for what a card on
  * the window asks to be done; `solid`, near black (near white in dark), for
  * the one thing a page in a tab asks, where colour is the page's own;
- * `overlay`, a peek's colour under its page, white in light and a dark grey
- * in dark with the system, for a control over a darkened page, which grows
- * under the pointer; `glass`, Liquid Glass, for the same where Wren Runtime
- * draws glass (`drawsGlass`), which grows and is tinted under the pointer
- * (button-glass.css); `bare`, no fill at all, its text dim and brightening
- * under the pointer, for a small action set in a line, such as the one on
- * the list's separator.
+ * `overlay`, for a control over a darkened page, which grows under the
+ * pointer: Liquid Glass, tinted under it (button-glass.css), or, where Wren
+ * Runtime draws none (`drawsGlass`), a peek's colour under its page, white in
+ * light and a dark grey in dark with the system; `bare`, no fill at all, its
+ * text dim and brightening under the pointer, for a small action set in a
+ * line, such as the one on the list's separator.
  */
 export type ButtonVariant =
-  "plain" | "quiet" | "filled" | "faint" | "raised" | "prominent" | "bright" | "solid" | "overlay" | "glass" | "bare";
+  "plain" | "quiet" | "filled" | "raised" | "prominent" | "bright" | "solid" | "overlay" | "bare";
 
 /**
- * Its size and corners: `square`, a toolbar's 28 points; `text`, as tall,
- * as wide as its text; `large`, a dialog's, 36 points tall and as round as a
- * text field; `tile`, the cell of a grid, which sets its size; or `none`,
- * laid out wholly by `className`.
+ * Its size and corners: `square`, a toolbar's 28 points; `small`, 22 points,
+ * for one on a row; `text`, as tall as `square`, as wide as its text;
+ * `large`, a dialog's, 36 points tall and as round as a text field;
+ * `inline`, its text alone, on a line of other text; `row`, across a list,
+ * from its start, which sets its height; `tile`, the cell of a grid, which
+ * sets its size; or `none`, laid out wholly by `className`.
  */
-export type ButtonShape = "square" | "text" | "large" | "tile" | "none";
+export type ButtonShape = "square" | "small" | "text" | "large" | "inline" | "row" | "tile" | "none";
 
 type ButtonProps = Omit<HTMLMotionProps<"button">, "children"> & {
   variant?: ButtonVariant;
@@ -64,7 +65,7 @@ type ButtonProps = Omit<HTMLMotionProps<"button">, "children"> & {
   /**
    * The icon's tone: the variant's (`plain` and `quiet` dim, as a toolbar's;
    * `bare` its text's, drawn solid and faded whole; `prominent`, `bright`,
-   * `solid`, `overlay` and `glass` their text's; the rest full), or the text's
+   * `solid` and `overlay` their text's; the rest full), or the text's
    * colour, for a coloured button.
    */
   iconTone?: "dim" | "full" | "inherit";
@@ -106,10 +107,6 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
     off: "bg-(--button-fill) [--button-fill:var(--fill)] enabled:not-data-[state=open]:hover:[--button-fill:var(--hover)] enabled:not-data-[state=open]:active:[--button-fill:var(--pressed)] data-[state=open]:[--button-fill:var(--pressed)]",
     on: "bg-(--button-fill) [--button-fill:var(--selected)]"
   },
-  faint: {
-    off: "bg-fill/60 enabled:not-data-[state=open]:hover:bg-hover enabled:not-data-[state=open]:active:bg-pressed data-[state=open]:bg-selected",
-    on: "bg-selected"
-  },
   raised: {
     off: "bg-raised shadow-raised enabled:not-data-[state=open]:hover:bg-raised-hover enabled:not-data-[state=open]:active:bg-pressed data-[state=open]:bg-selected",
     on: "bg-selected"
@@ -133,20 +130,21 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
     off: "bg-solid text-solid-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] enabled:active:brightness-90 disabled:text-solid-fg disabled:opacity-45",
     on: "bg-solid text-solid-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] brightness-90"
   },
-  // A peek's colour under its page, with the system (`--overlay*` in
-  // index.css), and edges that match a peek's card so it stands out of the
-  // darkened page behind it.
-  overlay: {
-    off: "bg-overlay text-overlay-fg shadow-overlay transition-[scale] duration-quick ease-out enabled:active:bg-overlay-pressed motion-safe:enabled:hover:scale-110",
-    on: "bg-overlay-pressed text-overlay-fg shadow-overlay"
-  },
-  // Its fill is its own element (`button-glass-fill`), which grows in
-  // place of the button, as glass drops under a scale. Its glyph is
-  // overlay's, light or dark with the system.
-  glass: {
-    off: "button-glass relative isolate text-overlay-fg",
-    on: "button-glass button-glass-pressed relative isolate text-overlay-fg"
-  },
+  // Its glyph is light or dark with the system.
+  overlay: drawsGlass
+    ? // Its fill is its own element (`button-glass-fill`), which grows in
+      // place of the button, as glass drops under a scale.
+      {
+        off: "button-glass relative isolate text-overlay-fg",
+        on: "button-glass button-glass-pressed relative isolate text-overlay-fg"
+      }
+    : // A peek's colour under its page (`--overlay*` in index.css), and edges
+      // that match a peek's card so it stands out of the darkened page behind
+      // it.
+      {
+        off: "bg-overlay text-overlay-fg shadow-overlay transition-[scale] duration-quick ease-out enabled:active:bg-overlay-pressed motion-safe:enabled:hover:scale-110",
+        on: "bg-overlay-pressed text-overlay-fg shadow-overlay"
+      },
   // Brightening to the glyphs' colour, solid: white (black in light).
   bare: {
     off: "text-fg-3 enabled:hover:text-(--glyph) data-[state=open]:text-(--glyph)",
@@ -156,8 +154,11 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
 
 const shapes: Record<ButtonShape, { className: string; scale: number }> = {
   square: { className: "inline-grid size-7 place-items-center rounded-control", scale: 0.94 },
+  small: { className: "inline-grid size-5.5 place-items-center rounded-control", scale: 0.9 },
   text: { className: "inline-flex h-7 items-center justify-center gap-1.5 rounded-control px-2.5", scale: 0.97 },
   large: { className: "inline-flex h-9 min-w-22 items-center justify-center gap-1.5 rounded-field px-4", scale: 0.97 },
+  inline: { className: "inline-flex items-center gap-1", scale: 0.97 },
+  row: { className: "flex w-full items-center gap-2.5 rounded-row px-1.5 text-left", scale: 0.985 },
   tile: { className: "grid place-items-center rounded-tile", scale: 0.95 },
   none: { className: "", scale: 0.97 }
 };
@@ -186,7 +187,6 @@ function variantTone(variant: ButtonVariant, pressed: boolean): keyof typeof ton
     case "bright":
     case "solid":
     case "overlay":
-    case "glass":
       return "inherit";
     default:
       return "full";
@@ -211,7 +211,7 @@ export function Button({
   const { ref: forwarded, ...rest } = props as { ref?: Ref<HTMLButtonElement> } & typeof props;
   const form = shape ?? (children === undefined ? "square" : "text");
   const inGlassGroup = useContext(InGlassGroup);
-  const glass = variant === "glass";
+  const glass = variant === "overlay" && drawsGlass;
   const fill = inGlassGroup && variant === "plain" ? "button-group-plain relative isolate" : variants[variant].off;
   // One that opens a popover or a menu (Radix marks its trigger so) still
   // scales, but reports the box it rests in: what hangs off it must not move

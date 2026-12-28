@@ -89,12 +89,7 @@ export type RowAction = {
 // the profile's name, and what it trails with under the profile's.
 function ActionRow({ label, icon: Icon, danger, disabled, trailing, onPress }: RowAction) {
   return (
-    <Button
-      shape="none"
-      onClick={onPress}
-      disabled={disabled}
-      className={cn("flex h-9 items-center gap-3 rounded-row pr-1.5 pl-1.5 text-left", danger && "text-danger")}
-    >
+    <Button shape="row" onClick={onPress} disabled={disabled} className={cn("h-9 gap-3", danger && "text-danger")}>
       <span className={cn("grid size-9 place-items-center", !danger && "glyph-2")}>
         <Glyph icon={Icon} size={16} />
       </span>

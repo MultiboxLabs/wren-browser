@@ -2,14 +2,11 @@
 // page, and one in page info's popover.
 
 import { Pin, Puzzle } from "lucide-react";
-import { motion } from "motion/react";
 import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
-import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { type ExtensionAction, extensions, iconUrl } from "@/ipc";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
-import { press } from "@/utils/press";
 import { Anchor } from "./anchor";
 
 /**
@@ -56,7 +53,7 @@ export function ExtensionTile({ action, onRun }: { action: ExtensionAction; onRu
   return (
     <div className="group/extension relative grid">
       <Button
-        variant="faint"
+        variant="filled"
         shape="tile"
         label={action.name}
         onClick={() => {
@@ -70,24 +67,22 @@ export function ExtensionTile({ action, onRun }: { action: ExtensionAction; onRu
       >
         <ExtensionIcon action={action} />
       </Button>
-      <Tooltip
+      <Button
+        variant="bare"
+        shape="small"
+        scale={0.85}
         label={pinned ? strings.pageInfo.popover.unpinFromAddressField : strings.pageInfo.popover.pinToAddressField}
+        aria-label={pinned ? strings.pageInfo.popover.unpin : strings.pageInfo.popover.pin}
+        aria-pressed={pinned}
+        disabled={action.forcePinned}
+        onClick={() => extensions.setPinned(action.id, !pinned)}
+        className={cn(
+          "absolute -right-1 -bottom-1 size-4 rounded-full bg-inverse text-on-inverse shadow-(--surface-drop-small) transition-opacity duration-fade ease-out enabled:hover:text-on-inverse disabled:text-on-inverse",
+          !pinned && "opacity-0 group-hover/extension:opacity-40 hover:opacity-70!"
+        )}
       >
-        <motion.button
-          {...press(0.85)}
-          type="button"
-          aria-label={pinned ? strings.pageInfo.popover.unpin : strings.pageInfo.popover.pin}
-          aria-pressed={pinned}
-          disabled={action.forcePinned}
-          onClick={() => extensions.setPinned(action.id, !pinned)}
-          className={cn(
-            "absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full bg-inverse text-on-inverse shadow-(--surface-drop-small) transition-opacity duration-fade ease-out",
-            !pinned && "opacity-0 group-hover/extension:opacity-40 hover:opacity-70!"
-          )}
-        >
-          <Glyph icon={Pin} size={9} fill="currentColor" className="rotate-45" />
-        </motion.button>
-      </Tooltip>
+        <Glyph icon={Pin} size={9} fill="currentColor" className="rotate-45" />
+      </Button>
     </div>
   );
 }

@@ -7,4 +7,8 @@
 
 import { chosenPlatform } from "./platform";
 
-export const drawsGlass = chosenPlatform !== "windows" && new URLSearchParams(location.search).has("glass");
+export const drawsGlass =
+  chosenPlatform !== "windows" &&
+  // A test has no page.
+  typeof location !== "undefined" &&
+  new URLSearchParams(location.search).has("glass");

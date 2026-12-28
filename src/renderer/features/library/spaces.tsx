@@ -116,20 +116,15 @@ function SpaceCard({
             // A press on an action is not one on the card, which would let it go.
             onPointerDown={(event) => event.stopPropagation()}
           >
+            <Button shape="small" icon={Pencil} iconSize={13} label={strings.library.spaces.edit} onClick={onEdit} />
             <Button
-              icon={Pencil}
-              iconSize={13}
-              label={strings.library.spaces.edit}
-              onClick={onEdit}
-              className="size-5.5"
-            />
-            <Button
+              shape="small"
               icon={Trash2}
               iconSize={13}
               iconTone="inherit"
               label={strings.library.spaces.delete}
               onClick={onDelete}
-              className="size-5.5 text-danger"
+              className="text-danger"
             />
           </motion.span>
         )}

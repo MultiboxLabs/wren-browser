@@ -218,13 +218,10 @@ function Row({
 }) {
   return (
     <Button
-      shape="none"
+      shape="row"
       icon={icon}
       iconTone="inherit"
-      className={cn(
-        "flex h-6.5 w-full items-center gap-2 rounded-[calc(var(--radius-field)-4px)] px-2 text-left",
-        className
-      )}
+      className={cn("h-6.5 gap-2 rounded-[calc(var(--radius-field)-4px)] px-2", className)}
       onClick={onClick}
     >
       <span className="truncate">{children}</span>

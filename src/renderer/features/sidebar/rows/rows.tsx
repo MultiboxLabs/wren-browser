@@ -252,16 +252,15 @@ export function CloseButton({
     <Button
       icon={icon}
       iconSize={18}
-      shape="none"
+      shape="small"
       label={label}
-      scale={0.9}
       // Pressed alone, without the row around it.
       propagate={{ tap: false }}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={onClose}
       // Hovered, a fill of its own over the row's, and the cross full. After
       // a control at the row's end, it takes back the row's gap (`ROW_END_MARK`).
-      className="hidden size-5.5 place-items-center rounded-control group-hover:grid hover:[&>span]:glyph-1 [[data-row-end]+&]:-ml-2.75"
+      className="hidden group-hover:grid hover:[&>span]:glyph-1 [[data-row-end]+&]:-ml-2.75"
     />
   );
 }

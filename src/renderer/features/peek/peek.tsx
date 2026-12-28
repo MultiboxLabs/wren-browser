@@ -168,7 +168,7 @@ function PeekButton({ icon, label, onClick }: { icon: Icon; label: string; onCli
   return (
     <span className="grid">
       <Button
-        variant={drawsGlass ? "glass" : "overlay"}
+        variant="overlay"
         icon={icon}
         iconSize={16}
         label={label}

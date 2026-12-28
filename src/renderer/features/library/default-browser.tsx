@@ -57,11 +57,10 @@ function Card({ onSet, onDismiss }: { onSet: () => void; onDismiss: () => void }
       </div>
       {/* Level with the title, close to the corner. */}
       <Button
-        shape="none"
         icon={X}
         iconSize={13}
         label={strings.common.buttons.close}
-        className="no-drag absolute top-2 right-1.5 grid size-6.5 place-items-center rounded-full"
+        className="absolute top-2 right-1.5 size-6.5 rounded-full"
         onClick={onDismiss}
       />
       <Button variant="bright" className="h-7 w-full rounded-full font-medium" onClick={onSet}>

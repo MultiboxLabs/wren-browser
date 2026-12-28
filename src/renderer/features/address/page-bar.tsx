@@ -84,9 +84,8 @@ export function PageAddressBar({
             <Button
               icon={GripVertical}
               iconSize={14}
-              shape="none"
               label={strings.address.field.moveTab}
-              className="grid h-7 w-4 cursor-grab place-items-center active:cursor-grabbing rounded-control"
+              className="w-4 cursor-grab active:cursor-grabbing"
             />
           </span>
         )}

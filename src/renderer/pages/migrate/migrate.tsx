@@ -222,8 +222,8 @@ function Choose({ state }: { state: MigrateState }) {
         {source && (
           <Button
             variant="solid"
-            shape="none"
-            className="-mt-0.5 h-11 w-full justify-center rounded-surface text-page-body"
+            shape="large"
+            className="-mt-0.5 h-11 w-full rounded-surface text-page-body"
             disabled={!state.canStart}
             onClick={() => void state.start()}
           >

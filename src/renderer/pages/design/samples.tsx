@@ -31,19 +31,18 @@ const VARIANTS: Record<ButtonVariant, string> = {
   plain: "A toolbar",
   quiet: "A row of large buttons",
   filled: "A grid",
-  faint: "A grid of many",
   raised: "On a popover",
   prominent: "A dialog’s default",
   bright: "A card on the window",
   solid: "A page in a tab",
-  overlay: "Over a page, no glass",
-  glass: "Over a page",
+  overlay: "Over a page",
   bare: "Set in a line"
 };
 
 // Every shape but `none`, which is laid out by what uses it.
 const SHAPES: Record<Exclude<ButtonShape, "none">, ReactNode> = {
   square: <Button variant="raised" shape="square" icon={Plus} label="New Tab" />,
+  small: <Button variant="raised" shape="small" icon={Plus} iconSize={14} label="New Tab" />,
   text: (
     <Button variant="raised" shape="text">
       Button
@@ -52,6 +51,16 @@ const SHAPES: Record<Exclude<ButtonShape, "none">, ReactNode> = {
   large: (
     <Button variant="raised" shape="large">
       Cancel
+    </Button>
+  ),
+  inline: (
+    <Button variant="bare" shape="inline">
+      Manage
+    </Button>
+  ),
+  row: (
+    <Button variant="filled" shape="row" icon={Settings} className="h-9 w-40">
+      Settings
     </Button>
   ),
   tile: <Button variant="filled" shape="tile" icon={Settings} label="Settings" className="size-11" />

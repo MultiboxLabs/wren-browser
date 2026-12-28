@@ -1,7 +1,7 @@
-/* A glass button (`Button`'s `glass`): Liquid Glass over a page, tinted
+/* A glass button (`Button`'s `overlay`): Liquid Glass over a page, tinted
    under the pointer and more while pressed. Its fill is the `glass`
-   utility's (index.css), which draws flat while glass stops for a time. On
-   a Mac that never draws glass, use `overlay` instead (utils/glass.ts).
+   utility's (index.css), which draws flat while glass stops for a time.
+   Where glass is never drawn (utils/glass.ts), `overlay` has none of this.
 
    Wren Runtime drops glass under a scale or an opacity, the button's own
    or an ancestor's, so the button itself never scales or fades. Its fill

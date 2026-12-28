@@ -84,7 +84,7 @@ export function PageInfo({
               <ExtensionTile key={action.id} action={action} onRun={onClose} />
             ))}
             <Button
-              variant="faint"
+              variant="filled"
               shape="tile"
               icon={Plus}
               iconSize={17}
@@ -159,13 +159,14 @@ function Section({
       <div className="mb-2 flex items-baseline justify-between px-0.5">
         <h2 className="font-semibold text-fg-2">{title}</h2>
         {action && (
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            shape="inline"
             onClick={action.onPress}
-            className="font-medium text-fg-3 opacity-0 transition-[opacity,color] duration-fade ease-out group-focus-within/section:opacity-100 group-hover/section:opacity-100 hover:text-fg-2"
+            className="font-medium opacity-0 transition-[opacity,color] duration-fade ease-out group-focus-within/section:opacity-100 group-hover/section:opacity-100"
           >
             {action.label}
-          </button>
+          </Button>
         )}
       </div>
       {children}
@@ -201,8 +202,7 @@ function PermissionRow({ permission }: { permission: SitePermission }) {
   const Icon = permissionIcon(permission.id);
   return (
     <Button
-      shape="none"
-      scale={0.985}
+      shape="row"
       disabled={permission.managed}
       onClick={(event) => {
         const row = event.currentTarget;
@@ -213,7 +213,7 @@ function PermissionRow({ permission }: { permission: SitePermission }) {
           logFailure
         );
       }}
-      className="flex h-10 items-center gap-2.5 rounded-tile p-1.5 text-left"
+      className="h-10 rounded-tile"
     >
       <span
         className={cn(
