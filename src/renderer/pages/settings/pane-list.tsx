@@ -7,6 +7,7 @@ import type { Channel } from "@/ipc";
 import {
   addressBarOptions,
   archiveAfterOptions,
+  favoritesPerRowOptions,
   layoutModeOptions,
   linksFromAppsOptions,
   updateChannels
@@ -60,6 +61,7 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Content: AppearancePane,
         settings: [
           { name: strings.settings.layoutMode.name, options: layoutModeOptions },
+          { ...strings.settings.favouritesPerRow, options: favoritesPerRowOptions },
           { ...strings.settings.windowMargins, needs: "marginsOptional" },
           { ...strings.settings.autoHideTopBar, needs: "topBar" },
           {
