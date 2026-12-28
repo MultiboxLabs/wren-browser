@@ -7,7 +7,8 @@
 - **Stage 2** is done, and the user has seen it. With it, the address on the omnibox's selected row went from 60% to 80% white, and a disabled field's placeholder takes `fg-4`.
 - **Stage 3** is done. `cn` reads the theme's sizes, corners and shadows from the CSS but not its durations, so its config takes any `duration-*`.
 - **Stage 4** is done. The large button on `wren://migrate`, the grip on the address bar atop a page and the close button on the default browser card also needed no layout of their own. 16 uses of `shape="none"` are left, each a drawing or a size of its own.
-- **Next step:** stage 5.
+- **Stage 5** is done. The bug was real: pressed in headless Chrome, Escape closed a popover with a search typed in it, and now clears the search first. Settings' search on macOS has this field's clear button in place of Chromium's.
+- **Next step:** stage 6.
 
 ## Goal and non-goals
 

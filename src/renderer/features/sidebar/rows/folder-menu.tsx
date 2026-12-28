@@ -20,6 +20,7 @@ import { useNow } from "@/hooks/use-now";
 import { HoverCard } from "@/components/ui/hover-card";
 import { useKeyboardWhile } from "@/hooks/use-keyboard-while";
 import { Glyph } from "@/components/ui/glyph";
+import { SearchInput } from "@/components/ui/search-field";
 import { strings } from "@/strings";
 import { SideIcon } from "@/features/sidebar/side-icon";
 import { matches, pinsIn } from "./folder-search";
@@ -119,14 +120,13 @@ function FolderMenuBody({ folder, onOpen: open }: { folder: FolderItem; onOpen: 
     <div className="flex w-56 flex-col p-px text-menu-item">
       <label className="flex h-11 shrink-0 items-center gap-2 border-b border-separator px-3">
         <Glyph icon={Search} size={14} className="glyph-3 shrink-0" aria-hidden />
-        <input
+        <SearchInput
           ref={search}
           value={query}
           placeholder={strings.sidebar.folders.search({ folder: folder.name })}
-          aria-label={strings.sidebar.folders.searchLabel({ folder: folder.name })}
-          spellCheck={false}
-          onChange={(event) => {
-            setQuery(event.target.value);
+          label={strings.sidebar.folders.searchLabel({ folder: folder.name })}
+          onChange={(text) => {
+            setQuery(text);
             setHighlight(0);
           }}
           onKeyDown={(event) => {
@@ -138,7 +138,6 @@ function FolderMenuBody({ folder, onOpen: open }: { folder: FolderItem; onOpen: 
               open(shown[at]);
             }
           }}
-          className="min-w-0 flex-1 bg-transparent outline-none select-text placeholder:text-fg-3"
         />
       </label>
       {shown.length === 0 ? (

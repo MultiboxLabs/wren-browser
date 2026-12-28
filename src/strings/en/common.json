@@ -9,7 +9,8 @@
     "delete": "Delete",
     "ok": "OK",
     "save": "Save",
-    "done": "Done"
+    "done": "Done",
+    "clearSearch": "Clear Search"
   },
   "states": {
     "loading": "Loading"

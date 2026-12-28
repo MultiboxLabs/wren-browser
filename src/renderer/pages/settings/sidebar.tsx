@@ -4,12 +4,12 @@
 // bar in the accent at its start on Windows (settings.css). Up and Down
 // choose the one above or below, as in the platform's sidebars.
 
-import { ArrowUpRight, Search, Settings, X } from "lucide-react";
+import { ArrowUpRight, Settings } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "react";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
-import { SearchInput } from "./search-input";
+import { SearchField } from "@/components/ui/search-field";
 
 /** The panes, in their sections; `shown` names them all, and the one chosen. */
 export function Sidebar({ shown, children }: { shown: string; children: ReactNode }) {
@@ -104,24 +104,16 @@ export function SidebarSearch({
   onSubmit: () => void;
 }) {
   return (
-    <label className="settings-search settings-sidebar-control no-drag gap-1.5 bg-(--settings-search) px-(--settings-control-padding) text-(--settings-label-2) inset-ring inset-ring-(--settings-edge)">
-      <Glyph icon={Search} size={14} className="shrink-0" />
-      <SearchInput value={value} onChange={onChange} onSubmit={onSubmit} label={strings.settings.window.search} />
-      {/* Windows' clear button, while the field has the keyboard and a search (settings.css). */}
-      {value && (
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={strings.settings.window.clearSearch}
-          // The keyboard stays in the field.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => onChange("")}
-          className="settings-search-clear"
-        >
-          <Glyph icon={X} size={12} />
-        </button>
-      )}
-    </label>
+    // Its glass, its text and its clear button are placed and coloured in
+    // each platform's settings file.
+    <SearchField
+      value={value}
+      onChange={onChange}
+      onKeyDown={(event) => event.key === "Enter" && onSubmit()}
+      label={strings.settings.window.search}
+      iconSize={14}
+      className="settings-search settings-sidebar-control gap-1.5 bg-(--settings-search) px-(--settings-control-padding) text-(--settings-label-2) inset-ring inset-ring-(--settings-edge)"
+    />
   );
 }
 

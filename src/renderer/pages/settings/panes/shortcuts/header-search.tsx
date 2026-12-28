@@ -76,7 +76,7 @@ export function HeaderSearch({
             <div className="flex min-w-0 flex-1 items-center self-stretch text-(--settings-label)">
               {children}
               {active && onClear ? (
-                <HeaderSearchButton icon={X} label={strings.settings.window.clearSearch} onClick={clear} />
+                <HeaderSearchButton icon={X} label={strings.common.buttons.clearSearch} onClick={clear} />
               ) : (
                 accessory
               )}
@@ -137,7 +137,7 @@ export function HeaderSearch({
             <div className="flex min-w-0 flex-1 items-center self-stretch transition-opacity duration-fade ease-(--ease-out-strong) starting:opacity-0">
               {children}
               {active && onClear ? (
-                <HeaderSearchButton icon={CircleX} label={strings.settings.window.clearSearch} onClick={clear} />
+                <HeaderSearchButton icon={CircleX} label={strings.common.buttons.clearSearch} onClick={clear} />
               ) : (
                 accessory
               )}

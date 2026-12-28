@@ -27,6 +27,7 @@ import { useWindowBlocked } from "@/stores/window";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT } from "@/utils/motion";
 import { Glyph } from "@/components/ui/glyph";
+import { clearsSearch } from "@/components/ui/search-field";
 
 /** The dialog's default button. */
 export type DialogAction = {
@@ -207,7 +208,7 @@ function Card({
             focus();
           }}
           onEscapeKeyDown={(event) => {
-            if (pending) return event.preventDefault();
+            if (pending || clearsSearch(event)) return event.preventDefault();
             if (cancel === null) {
               event.preventDefault();
               confirm();

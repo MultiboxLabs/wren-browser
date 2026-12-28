@@ -9,7 +9,7 @@
 import { Keyboard } from "lucide-react";
 import { useRef } from "react";
 import type { Keys } from "@/ipc";
-import { SearchInput } from "@/pages/settings/search-input";
+import { SearchInput } from "@/components/ui/search-field";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { formatKeys, formatModifiers, type Modifiers } from "@/utils/shortcut";
@@ -62,7 +62,6 @@ export function ShortcutSearch({
         // key. The search's clear button is in the keyboard button's place.
         <SearchInput
           autoFocus
-          ownClear
           value={query.text}
           onChange={(text) => onChange({ by: "name", text })}
           label={strings.settings.shortcuts.search}

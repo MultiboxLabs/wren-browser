@@ -299,23 +299,24 @@
 :root[data-platform="windows"] .settings-search {
   color: var(--settings-label-2);
 }
-:root[data-platform="windows"] .settings-search input::-webkit-search-cancel-button {
+:root[data-platform="windows"] .settings-search .search-field-clear {
   display: none;
 }
-:root[data-platform="windows"] .settings-search:focus-within .settings-search-clear {
+:root[data-platform="windows"] .settings-search:focus-within .search-field-clear {
   display: grid;
   place-items: center;
   width: var(--settings-search-button-size);
   height: var(--settings-search-button-size);
   flex-shrink: 0;
   border-radius: var(--settings-search-button-radius);
+  background: none;
   color: var(--settings-label-2);
 }
-:root[data-platform="windows"] .settings-search-clear:hover {
+:root[data-platform="windows"] .settings-search .search-field-clear:hover {
   background-color: var(--fluent-subtle-hover);
   color: var(--settings-label);
 }
-:root[data-platform="windows"] .settings-search-clear:active {
+:root[data-platform="windows"] .settings-search .search-field-clear:active {
   background-color: var(--fluent-subtle-pressed);
 }
 

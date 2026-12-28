@@ -191,8 +191,7 @@
   color: inherit;
 }
 
-/* A search field's clear button, shown only where a platform's file draws
-   one (settings.windows.css). */
-.settings-search-clear {
-  display: none;
+/* A search's text and its placeholder, as its rows' (components/ui/search-field.tsx). */
+[data-settings] input[type="search"]::placeholder {
+  color: var(--settings-label-2);
 }

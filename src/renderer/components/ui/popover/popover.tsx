@@ -25,6 +25,7 @@ import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT, scaleTo } from "@/utils/motion";
 import { isMac } from "@/utils/platform";
 import { useHoldWhile } from "@/hooks/hold";
+import { clearsSearch } from "@/components/ui/search-field";
 import { ARROW, popoverOutline, type PopoverSide } from "./popover-shape";
 
 /** An arrowed popover's box, its arrow in it, and its outline there. */
@@ -127,8 +128,11 @@ export function PopoverPanel<Props extends object>({
   arrow = false,
   className,
   children,
+  onEscapeKeyDown,
   ...content
-}: Omit<Props, "asChild" | "forceMount" | "aria-label" | "className" | "style" | "children"> & {
+}: Omit<Props, "asChild" | "forceMount" | "aria-label" | "className" | "style" | "children" | "onEscapeKeyDown"> & {
+  /** Escape is pressed, but for one that clears a search in it (search-field.tsx). */
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
   /** The primitive, as `radix-ui` exports it. */
   parts: RadixParts<Props>;
   open: boolean;
@@ -155,6 +159,10 @@ export function PopoverPanel<Props extends object>({
             asChild
             forceMount
             aria-label={label}
+            onEscapeKeyDown={(event: KeyboardEvent) => {
+              if (clearsSearch(event)) event.preventDefault();
+              else onEscapeKeyDown?.(event);
+            }}
           >
             <PopoverBox arrow={arrowed ? Arrow : undefined} className={className}>
               {children}

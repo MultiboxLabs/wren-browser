@@ -5,12 +5,12 @@
 // which one is in view and jumps to one. A category's sixteen fill two rows
 // of eight on a popover, and one row of sixteen across onboarding's step.
 
-import { Search, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
 import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { Glyph } from "@/components/ui/glyph";
+import { SearchField } from "@/components/ui/search-field";
 import { strings } from "@/strings";
 import { CATEGORIES, type IconChoice, search } from "./catalog";
 
@@ -63,37 +63,17 @@ export function IconPicker({
   return (
     <div className={cn("flex h-96 w-80 flex-col", className)}>
       <div className="flex flex-col gap-2 px-3 pt-3 pb-1.5">
-        <label className="flex h-7 items-center gap-1.5 rounded-tile bg-fill px-2">
-          <Glyph icon={Search} size={13} className="shrink-0 glyph-3" />
-          <input
-            autoFocus
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            // Return would press the default button of what the picker is
-            // in (New Space's Create); Escape clears a search before it
-            // closes the popover.
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.stopPropagation();
-              if (event.key === "Escape" && query) {
-                event.stopPropagation();
-                setQuery("");
-              }
-            }}
-            placeholder={strings.pickers.icons.search}
-            aria-label={strings.pickers.icons.searchLabel}
-            className="min-w-0 flex-1 bg-transparent text-menu-item text-fg outline-none placeholder:text-fg-3"
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label={strings.pickers.icons.clear}
-              onClick={() => setQuery("")}
-              className="grid size-4 place-items-center rounded-full bg-fg-3 text-(--surface)"
-            >
-              <Glyph icon={X} size={10} weight="bold" />
-            </button>
-          )}
-        </label>
+        <SearchField
+          autoFocus
+          value={query}
+          onChange={setQuery}
+          // Return would press the default button of what the picker is in
+          // (New Space's Create).
+          onKeyDown={(event) => event.key === "Enter" && event.stopPropagation()}
+          placeholder={strings.pickers.icons.search}
+          label={strings.pickers.icons.searchLabel}
+          className="h-7 gap-1.5 rounded-tile px-2 text-menu-item"
+        />
         {!found && (
           <div role="tablist" className="relative grid h-7 grid-cols-2 rounded-tile bg-fill p-0.5">
             {KINDS.map(({ kind: each, label }) => (

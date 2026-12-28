@@ -18,6 +18,7 @@ import { Menu } from "@/components/ui/menu/menu";
 import { Popover } from "@/components/ui/popover/popover";
 import { PopoverMenu } from "@/components/ui/popover-menu/popover-menu";
 import { Notes } from "@/features/media/notes";
+import { SearchField } from "@/components/ui/search-field";
 import { Slider } from "@/components/ui/slider/slider";
 import { Switch } from "@/components/ui/switch/switch";
 import { TextField } from "@/components/ui/text-field";
@@ -189,6 +190,7 @@ function Controls() {
   const [checked, setChecked] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [sort, setSort] = useState<Sort>("name");
+  const [search, setSearch] = useState("Work");
   return (
     <Section title="Controls">
       <div className="flex flex-wrap items-center gap-6">
@@ -232,7 +234,8 @@ function Controls() {
         />
       </div>
       <div className="flex flex-wrap gap-3">
-        <TextField placeholder="Search…" className="w-64" />
+        <SearchField value={search} onChange={setSearch} label="Search" placeholder="Search…" className="w-64" />
+        <TextField placeholder="Name" className="w-48" />
         <TextField defaultValue="Personal" className="w-48" />
         <TextField placeholder="Disabled" disabled className="w-40" />
       </div>
@@ -252,6 +255,7 @@ function Controls() {
 // light or dark as the system is, not as the page's theme.
 function Surfaces() {
   const [popover, setPopover] = useState(false);
+  const [search, setSearch] = useState("");
   const [card, setCard] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [toast, setToast] = useState<ToastContent | null>(null);
@@ -267,7 +271,10 @@ function Surfaces() {
           label="Popover"
           trigger={<Button variant="raised">Popover</Button>}
         >
-          <p className="w-56 p-4">Text and controls, on the one material.</p>
+          <div className="flex w-56 flex-col gap-3 p-4">
+            <p>Text and controls, on the one material.</p>
+            <SearchField value={search} onChange={setSearch} label="Search Icons" placeholder="Search…" />
+          </div>
         </Popover>
         <HoverCard
           open={card}

@@ -3,8 +3,7 @@
     "title": "Wren Settings",
     "panes": "Settings",
     "search": "Search Settings…",
-    "noResults": "No Results",
-    "clearSearch": "Clear Search"
+    "noResults": "No Results"
   },
   "sections": {
     "browsing": "Browsing"

@@ -21,7 +21,7 @@ import { FilterBar, FilterButton, useDownloadsFilter } from "./downloads-filter"
 import { LIBRARY_RAIL, type LibraryMotion, listClip, listShift } from "./motion";
 import { CreateDialog } from "./profile-dialogs";
 import { LibraryRail } from "./rail";
-import { LibrarySearch } from "./search";
+import { SearchField } from "@/components/ui/search-field";
 import { type Section, SectionList, sections } from "./sections";
 
 const DEFAULT_SECTION: Section = "spaces";
@@ -117,7 +117,7 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
         {/* As tall as the address field, and as far down as the window's
             buttons beside it (BUTTONS_ON_RAIL in motion.ts). */}
         <div className="@container/search flex shrink-0 gap-1.5 pt-2">
-          <LibrarySearch value={query} onChange={setQuery} placeholder={shown.search} />
+          <SearchField value={query} onChange={setQuery} label={shown.search} className="flex-1" />
           {section === "downloads" && <FilterButton filter={filter} />}
         </div>
         {section === "downloads" && <FilterBar filter={filter} />}
