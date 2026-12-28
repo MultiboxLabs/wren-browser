@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cardsOf, COME_AFTER, GO_AFTER, type Kept, nextKept, onScreen, positionAt } from "./media";
+import { cardsOf, COME_AFTER, GO_AFTER, type Kept, nextKept, onScreen, positionAt } from "./cards";
 
 const media = (tab: number, playing = true, pictureInPicture = false) => ({ tab, playing, pictureInPicture });
 const none = new Set<number>();

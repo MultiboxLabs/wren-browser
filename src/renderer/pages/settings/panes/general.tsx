@@ -4,7 +4,8 @@
 import { PushButton } from "@/pages/settings/controls";
 import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
 import type { PaneProps } from "@/pages/settings/pane";
-import { DEFAULT_SETTINGS, linksFromAppsOptions, useDefaultBrowser } from "@/stores/settings";
+import { DEFAULT_SETTINGS, useDefaultBrowser } from "@/stores/settings";
+import { linksFromAppsOptions } from "@/pages/settings/options";
 import { strings } from "@/strings";
 import { UpdateGroup } from "./updates";
 

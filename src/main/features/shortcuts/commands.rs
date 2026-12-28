@@ -1,6 +1,6 @@
 // The commands Settings' Shortcuts pane lists, each with the key Wren gives
 // it and who gets that key when a site uses it too. The page lists them by
-// the same IDs, under its own names (src/renderer/stores/shortcuts.ts). The
+// the same IDs, under its own names (src/renderer/pages/settings/panes/shortcuts/commands.ts). The
 // order is the one a command's keys go into Wren Runtime's list in, so of
 // two rows for one action, the first is the key its menu item shows.
 
@@ -476,7 +476,7 @@ mod tests {
     // command it leaves out has a key nobody can see or change there.
     #[test]
     fn the_pane_lists_every_command_once() {
-        let pane = include_str!("../../../renderer/stores/shortcuts.ts");
+        let pane = include_str!("../../../renderer/pages/settings/panes/shortcuts/commands.ts");
         // Each command of the pane's is written `{ id: "…", name: … }`.
         let listed: Vec<&str> = pane
             .split("{ id: \"")

@@ -11,8 +11,8 @@ import {
   layoutModeOptions,
   linksFromAppsOptions,
   updateChannels
-} from "@/stores/settings";
-import { preferenceOptions, SHORTCUT_GROUPS } from "@/stores/shortcuts";
+} from "@/pages/settings/options";
+import { preferenceOptions, SHORTCUT_GROUPS } from "@/pages/settings/panes/shortcuts/commands";
 import { strings } from "@/strings";
 import { aboutLinks, acknowledgementGroups } from "./links";
 import type { Pane, SettingNeeds } from "./pane";

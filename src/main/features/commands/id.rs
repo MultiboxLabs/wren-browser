@@ -1,7 +1,7 @@
 // Typed identifiers for Wren's own main-menu and shortcut commands.
 //
 // Command IDs are stored in the user's shortcuts database (db/shortcuts.rs)
-// and mirrored in the renderer (src/renderer/stores/shortcuts.ts), so
+// and mirrored in the renderer (src/renderer/pages/settings/panes/shortcuts/commands.ts), so
 // existing string values must never be renamed.
 
 use crate::db::SpaceId;

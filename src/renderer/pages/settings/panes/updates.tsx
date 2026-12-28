@@ -7,7 +7,7 @@ import { PushButton } from "@/pages/settings/controls";
 import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
 import { type Channel, follow, hasApp, type UpdateInfo, updates } from "@/ipc";
 import type { PaneProps } from "@/pages/settings/pane";
-import { updateChannels } from "@/stores/settings";
+import { updateChannels } from "@/pages/settings/options";
 import { strings } from "@/strings";
 import { logFailureThen } from "@/utils/log";
 

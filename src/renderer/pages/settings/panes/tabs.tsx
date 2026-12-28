@@ -2,7 +2,8 @@
 // another profile, and whether a video plays on in Picture in Picture.
 
 import { ChoiceRow, Group, SwitchRow } from "@/pages/settings/group";
-import { archiveAfterOptions, DEFAULT_SETTINGS } from "@/stores/settings";
+import { archiveAfterOptions } from "@/pages/settings/options";
+import { DEFAULT_SETTINGS } from "@/stores/settings";
 import { strings } from "@/strings";
 import type { PaneProps } from "@/pages/settings/pane";
 

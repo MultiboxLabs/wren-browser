@@ -12,7 +12,7 @@ import { TooltipProvider } from "@/components/ui/tooltip/tooltip";
 import { type AccessNeeded, iconUrl } from "@/ipc";
 import { relay } from "@/ipc/relay";
 import { type MigrateState, useMigrate } from "@/features/migrate/use-migrate";
-import { useSystemScheme } from "@/stores/window";
+import { useSystemScheme } from "@/hooks/use-system-scheme";
 import { ExtensionsDialog } from "@/features/migrate/extensions-dialog";
 import { strings } from "@/strings";
 import { Destination, Profiles } from "./profiles";

@@ -3,7 +3,8 @@
 
 import { type KeyboardEvent, type PointerEvent, useEffect, useState } from "react";
 import { media as calls } from "@/ipc";
-import { type HeardMedia, positionAt } from "@/stores/media";
+import type { HeardMedia } from "@/stores/media";
+import { positionAt } from "./cards";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";

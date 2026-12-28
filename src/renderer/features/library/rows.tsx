@@ -20,7 +20,6 @@ export type ListProps = { query: string; selected: string | null; onSelect: (id:
 
 export function Row({
   selected,
-  dim,
   onPress,
   tile,
   title,
@@ -28,8 +27,6 @@ export function Row({
   trailing
 }: {
   selected: boolean;
-  /** Off: its text is fainter (its tile shows it by itself). */
-  dim?: boolean;
   onPress: () => void;
   tile: ReactNode;
   title: string;
@@ -49,7 +46,7 @@ export function Row({
       )}
     >
       <span className="shrink-0">{tile}</span>
-      <span className={cn("flex min-w-0 flex-1 flex-col gap-0.5", dim && "opacity-70")}>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate">{title}</span>
         {subtitle && <span className="truncate text-subtitle text-fg-2">{subtitle}</span>}
       </span>

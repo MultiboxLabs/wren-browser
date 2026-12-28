@@ -8,7 +8,7 @@ import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
 import { TextField } from "@/components/ui/text-field";
 import type { AddressBar, ArchiveAfter, LinksFromApps } from "@/ipc";
 import { DebugIcon, TabsIcon } from "@/pages/settings/pane-icons";
-import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions } from "@/stores/settings";
+import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions } from "@/pages/settings/options";
 import { strings } from "@/strings";
 import { WindowPreview } from "./window-preview";
 

@@ -1,5 +1,5 @@
 // The Library, which takes the sidebar's place while it is open: a rail of
-// what it holds (profiles, spaces, boosts, downloads) under the window's
+// what it holds (profiles, spaces, downloads) under the window's
 // buttons, with the Settings window's button at its foot, and the list of
 // the one chosen, with a field to search it (and for the downloads, a filter
 // by profile), and the default browser's card under it (default-browser.tsx).
@@ -270,7 +270,6 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
                   startNewSpace(chosen?.profile);
                 }
                 if (section === "profiles") setNewProfile({ open: true, serial: ++serial.current });
-                // Boosts are not made yet.
               }}
             />
           )}

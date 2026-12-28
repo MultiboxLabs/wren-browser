@@ -1,7 +1,3 @@
-// What the Library shows: the profiles, their spaces and the boosts. The
-// profiles and the spaces are the app's; the boosts are not real yet, and
-// are made up here.
-
 import { useEffect, useRef, useState } from "react";
 import { type AdBlock, adBlock, hasApp } from "@/ipc";
 import { logFailureThen } from "@/utils/log";
@@ -47,21 +43,3 @@ export function useAdBlock(profileId: string | null) {
   };
   return { adBlock: shown, toggle };
 }
-
-/** A site's own styles and scripts, made by the user. */
-export type Boost = { id: string; name: string; host: string; on: boolean };
-
-export const boosts: Boost[] = [
-  { id: "slack-compact", name: "Compact Sidebar", host: "app.slack.com", on: true },
-  { id: "slack-quiet", name: "Hide Huddles", host: "app.slack.com", on: false },
-  { id: "wikipedia", name: "Wider Articles", host: "en.wikipedia.org", on: true },
-  { id: "gemini", name: "My Boost", host: "gemini.google.com", on: true },
-  { id: "mail", name: "Calm Inbox", host: "mail.google.com", on: true },
-  { id: "youtube", name: "Hide Shorts", host: "music.youtube.com", on: false },
-  { id: "x", name: "Focus Mode", host: "x.com", on: true },
-  { id: "apple", name: "My Boost", host: "www.apple.com", on: false },
-  { id: "disney", name: "Auto Login To Profile", host: "www.disneyplus.com", on: true },
-  { id: "dark", name: "Dark Mode", host: "news.ycombinator.com", on: true },
-  { id: "roblox", name: "My Roblox Boost", host: "www.roblox.com", on: true },
-  { id: "github", name: "Bigger Diffs", host: "github.com", on: false }
-];

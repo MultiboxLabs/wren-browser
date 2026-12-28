@@ -3,7 +3,8 @@
 // (panes/).
 
 import type { ComponentType } from "react";
-import type { QuitWarningState, SettingsState } from "@/stores/settings";
+import type { QuitWarningState } from "@/pages/settings/quit-warning";
+import type { SettingsState } from "@/stores/settings";
 
 /**
  * What a pane's content is given: the settings, as the window reads and

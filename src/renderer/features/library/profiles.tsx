@@ -6,7 +6,7 @@ import { AppWindow, Pencil, ShieldCheck, ShieldOff, Trash2 } from "lucide-react"
 import { AnimatePresence } from "motion/react";
 import { useRef, useState } from "react";
 import type { AdBlock, ProfileEntry, SpaceEntry } from "@/ipc";
-import { useAdBlock } from "@/stores/library";
+import { useAdBlock } from "./ad-block";
 import { strings } from "@/strings";
 import { cssColor } from "@/utils/theme/color";
 import { DeleteDialog, RenameDialog } from "./profile-dialogs";

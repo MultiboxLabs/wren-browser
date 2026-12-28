@@ -18,7 +18,9 @@ import { onTitleBarContextMenu, WindowControls } from "@/features/window/window-
 import { hasApp, migrate as migrateIpc, onboarding, type SpaceTheme } from "@/ipc";
 import { type MigrateState, useMigrate } from "@/features/migrate/use-migrate";
 import { NEW_SPACE, neutralSpace, personal, type Space } from "@/stores/space";
-import { useShowWindow, useSystemScheme, useWindowTheme } from "@/stores/window";
+import { useShowWindow } from "@/hooks/use-show-window";
+import { useSystemScheme } from "@/hooks/use-system-scheme";
+import { useWindowTheme } from "@/features/window/theme";
 import { logFailureThen } from "@/utils/log";
 import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme/theme";
 import type { Choices, Step } from "./step";

@@ -29,10 +29,9 @@ import {
   type ShortcutCommand,
   type ShortcutGroup,
   searchShortcuts,
-  shortcutsHolding,
-  useShortcut,
-  useShortcuts
-} from "@/stores/shortcuts";
+  shortcutsHolding
+} from "@/pages/settings/panes/shortcuts/commands";
+import { useShortcut, useShortcuts } from "@/stores/shortcuts";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure, logFailureThen } from "@/utils/log";

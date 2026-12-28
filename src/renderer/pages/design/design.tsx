@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button/button";
 import { TooltipProvider } from "@/components/ui/tooltip/tooltip";
 import type { SpaceTheme } from "@/ipc";
 import { NEW_SPACE, personal, type Space } from "@/stores/space";
-import { useWindowTheme } from "@/stores/window";
+import { useWindowTheme } from "@/features/window/theme";
 import { useWindowAspect } from "@/hooks/use-aspect";
 import { contentScheme, primaryHex } from "@/utils/theme/theme";
 import { Samples } from "./samples";

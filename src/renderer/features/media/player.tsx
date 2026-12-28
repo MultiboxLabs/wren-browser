@@ -1,5 +1,5 @@
 // The media player, at the bottom of the sidebar, above the update: a card for
-// each tab out of sight that plays something (stores/media.ts). They are piled
+// each tab out of sight that plays something (cards.ts). They are piled
 // up, the one that last started to play in front, with the edges of the others
 // above it (pile.ts). A rest of the pointer on the pile, or the keyboard's
 // focus, fans it out upward, over the list, into a card each with all its
@@ -8,7 +8,8 @@
 import { AnimatePresence, motion, type MotionValue, useIsPresent, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef } from "react";
 import { useHoldWhile } from "@/hooks/hold";
-import { type HeardMedia, useMediaCards } from "@/stores/media";
+import type { HeardMedia } from "@/stores/media";
+import { useMediaCards } from "./cards";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { MediaCard } from "./card";
