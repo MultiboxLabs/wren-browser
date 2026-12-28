@@ -24,6 +24,7 @@
   --separator: var(--fluent-divider);
   --raised: var(--fluent-control);
   --raised-hover: var(--fluent-control-hover);
+  --raised-pressed: var(--fluent-control-pressed);
   /* Round the fill and not over it, where the two would add up to a bright
      outline. */
   --raised-edge:

@@ -115,6 +115,7 @@ body,
   --color-menu-highlight-fg: contrast-color(color-mix(in srgb, var(--system-accent, black) 80%, black));
   --color-raised: var(--raised);
   --color-raised-hover: var(--raised-hover);
+  --color-raised-pressed: var(--raised-pressed);
   --color-prominent: var(--prominent);
   --color-bright-fg: var(--bright-fg);
   --color-solid: var(--solid);
@@ -292,7 +293,11 @@ body,
   /* A button standing on the popover (Button's raised): its own fill, a
      light top edge and a shadow below, as macOS draws a bezel. */
   --raised: rgb(255 255 255);
-  --raised-hover: rgb(250 250 250);
+  /* Under the pointer and pressed, a light grey with none of the space's
+     colour, as white is at rest: tinted, it would seem to change colour. It
+     stays solid: see-through, it would seem to sink into what it stands on. */
+  --raised-hover: rgb(246 246 246);
+  --raised-pressed: rgb(236 236 236);
   --raised-edge: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.1);
   /* A text field (components/ui/text-field.tsx): sunk into what it is on,
      where a raised button stands out of it, so the two are never taken for
@@ -327,7 +332,8 @@ body,
   --inverse: rgb(255 255 255 / 0.92);
   --on-inverse: rgb(28 28 30);
   --raised: rgb(255 255 255 / 0.1);
-  --raised-hover: rgb(255 255 255 / 0.14);
+  --raised-hover: rgb(255 255 255 / 0.15);
+  --raised-pressed: rgb(255 255 255 / 0.21);
   --raised-edge: inset 0 0.5px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.35);
   --field: rgb(0 0 0 / 0.22);
   --field-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.12), inset 0 1px 2px rgb(0 0 0 / 0.3);

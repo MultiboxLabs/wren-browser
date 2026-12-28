@@ -108,8 +108,8 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
     on: "bg-(--button-fill) [--button-fill:var(--selected)]"
   },
   raised: {
-    off: "bg-raised shadow-raised enabled:not-data-[state=open]:hover:bg-raised-hover enabled:not-data-[state=open]:active:bg-pressed data-[state=open]:bg-selected",
-    on: "bg-selected"
+    off: "bg-raised shadow-raised enabled:not-data-[state=open]:hover:bg-raised-hover enabled:not-data-[state=open]:active:bg-raised-pressed data-[state=open]:bg-raised-pressed",
+    on: "bg-raised-pressed shadow-raised"
   },
   // Pressed, it darkens, as a native default button does. Disabled, it
   // fades but keeps its colour: grey, it would pass for the Cancel beside it.

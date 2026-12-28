@@ -22,6 +22,7 @@ export const COLOURS = [
   "bg-solid-fg",
   "bg-raised",
   "bg-raised-hover",
+  "bg-raised-pressed",
   "bg-field",
   "bg-overlay",
   "bg-overlay-fg",
