@@ -22,6 +22,7 @@ use serde_json::{Value, json};
 use wren::{BrowserTab, Change, MainThread, MediaActions, NativePort, TabAlerts, TabFields};
 
 use crate::app::State;
+use crate::features::analytics::{self, Event};
 use crate::features::windows::BrowserWindow;
 
 /// How much of a window is covered as its video goes in Picture in Picture,
@@ -327,8 +328,11 @@ pub fn follow(state: &State, change: &Change) {
         return;
     };
     match next(entry, is_playing(tab), Instant::now()) {
-        Next::Keep(entry) => {
-            entries(state).insert(tab, entry);
+        Next::Keep(kept) => {
+            entries(state).insert(tab, kept);
+            if entry != Entry::Playing && kept == Entry::Playing {
+                analytics::record(state, Event::AutoPipEntered);
+            }
         }
         Next::Exit => exit(tab),
         Next::Forget => {}

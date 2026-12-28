@@ -10,7 +10,7 @@ use wren::MainThread;
 use super::mini_wren::MINI_WREN_MIN_SIZE;
 use super::session::unkept_window_key;
 use crate::app::{State, strings};
-use crate::features::analytics::{self, Event};
+use crate::features::analytics::{self, Event, UiPage};
 use crate::features::commands;
 use crate::features::omnibox;
 use crate::features::sidebar::items;
@@ -155,7 +155,7 @@ pub(super) fn open_page_window(
             ipc::check_top_bar_hover(&window);
         }
     });
-    analytics::watch_page_crashes(state, &page);
+    analytics::watch_page_crashes(state, &page, UiPage::Browser);
     let weak = Rc::downgrade(state);
     page.watch_page_gone(move || {
         let Some(state) = weak.upgrade() else { return };

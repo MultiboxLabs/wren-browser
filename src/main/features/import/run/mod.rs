@@ -27,6 +27,7 @@ use super::land::profiles::{self, Landing};
 use super::source::{ReadError, Source, SourceProfile, SpaceSurvey, Survey};
 use super::spawn_worker;
 use crate::app::{State, strings};
+use crate::features::analytics::{self, Event, ImportEnd, ThingEnd};
 use crate::features::extensions::bridge::Here;
 use crate::ipc;
 
@@ -481,7 +482,39 @@ fn fail_all(state: &State, id: u64, why: &str) {
         run.progress.fail_all(why);
         run.steps.clear();
     });
+    finished(state, id);
+}
+
+// The run is over: counts how it went, and tells the pages.
+fn finished(state: &State, id: u64) {
+    let ended = with(state, id, |run| {
+        (run.source.about().id, run.progress.view.clone())
+    });
+    if let Some((source, view)) = ended {
+        for event in ends(source, &view) {
+            analytics::record(state, event);
+        }
+    }
     tell(state, id);
+}
+
+// What is counted of a run that is over. One that stopped tried none of its
+// things, though each shows as failed.
+fn ends(source: &'static str, view: &RunState) -> Vec<Event> {
+    if view.stopped {
+        let end = ImportEnd::Stopped;
+        return vec![Event::ImportFinished { source, end }];
+    }
+    let end = ImportEnd::Finished;
+    let mut events = vec![Event::ImportFinished { source, end }];
+    events.extend(view.things.iter().map(|progress| Event::ImportThing {
+        thing: progress.thing,
+        end: match progress.state {
+            Stage::Landed => ThingEnd::Landed,
+            Stage::Waiting | Stage::Flying | Stage::Failed => ThingEnd::Failed,
+        },
+    }));
+    events
 }
 
 // The next step, or the run is over.
@@ -491,7 +524,7 @@ fn next(app: &Rc<State>, mt: MainThread, id: u64) {
     };
     let Some((route, thing)) = next else {
         with(app, id, |run| run.progress.view.finished = true);
-        return tell(app, id);
+        return finished(app, id);
     };
     let step = Step {
         run: id,
@@ -752,5 +785,30 @@ mod tests {
         let item = &progress.view.things[0];
         assert_eq!(item.state, Stage::Landed);
         assert_eq!(item.note.as_deref(), Some("profile gone"));
+    }
+
+    #[test]
+    fn a_run_that_stopped_counts_none_of_its_things() {
+        let counted = |view: &RunState| -> Vec<String> {
+            ends("chrome", view)
+                .iter()
+                .map(|event| event.tally().0)
+                .collect()
+        };
+        let things = [Thing::History, Thing::Cookies];
+        let mut progress = Progress::new("chrome".into(), &things);
+        progress.view.things[0].state = Stage::Landed;
+        progress.view.things[1].state = Stage::Failed;
+        progress.view.finished = true;
+        assert_eq!(
+            counted(&progress.view),
+            [
+                "import_finished.finished.chrome",
+                "import_thing.landed.history",
+                "import_thing.failed.cookies",
+            ]
+        );
+        progress.fail_all("why");
+        assert_eq!(counted(&progress.view), ["import_finished.stopped.chrome"]);
     }
 }

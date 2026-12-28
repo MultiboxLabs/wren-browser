@@ -14,6 +14,7 @@ use wren::MainThread;
 
 use crate::app::{State, strings};
 use crate::db::Cause;
+use crate::features::analytics::{self, Event};
 use crate::features::windows;
 use crate::ipc;
 use crate::platform;
@@ -163,10 +164,14 @@ fn go_on(state: &Rc<State>, mt: MainThread) {
     state.start(mt);
 }
 
-/// Startup is done: shows where the newest Wren is, if the user asked.
+/// Startup is done: shows where the newest Wren is, if the user asked, and
+/// counts a backup that was restored.
 pub fn started(state: &Rc<State>, mt: MainThread) {
     if state.recovery.shows_latest.take() {
         windows::show_page(state, mt, LATEST);
+    }
+    if state.db.restored().is_some() {
+        analytics::record(state, Event::DatabaseRestored);
     }
 }
 

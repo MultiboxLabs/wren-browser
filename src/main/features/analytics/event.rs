@@ -14,14 +14,42 @@ use serde_json::Value;
 use ts_rs::TS;
 use wren::{SuggestionKind, TabCrash};
 
+use crate::features::import::run::Thing;
+
 #[derive(Debug, Serialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
     /// A window's page crashed, and was reloaded.
-    PageCrashed,
+    PageCrashed {
+        page: UiPage,
+    },
     /// A tab's page crashed.
     TabCrashed {
         reason: Crash,
+    },
+
+    /// A check for updates failed, as it does offline, or a download did.
+    UpdateFailed {
+        stage: UpdateStage,
+    },
+    /// A backup took the place of a damaged database. A run without the
+    /// database can't be counted, as it can't read whether the user shares
+    /// usage data.
+    DatabaseRestored,
+
+    // The first run.
+    OnboardingFinished,
+    /// An import from another browser, `source` by its ID (import/sources.rs),
+    /// is over.
+    ImportFinished {
+        source: &'static str,
+        end: ImportEnd,
+    },
+    /// One thing of an import that went on to its end, from every profile
+    /// chosen.
+    ImportThing {
+        thing: Thing,
+        end: ThingEnd,
     },
 
     // Wren's own features.
@@ -34,6 +62,19 @@ pub enum Event {
     SpaceCustomized {
         field: SpaceField,
     },
+    /// A link or a page opened a peek.
+    PeekOpened,
+    /// The user opened a Mini Wren. One a page opened as a popup is not
+    /// counted.
+    MiniWrenOpened {
+        on: MiniWrenOn,
+    },
+    /// The user made a group of tabs.
+    TabGroupCreated,
+    /// Wren put a video in Picture in Picture as its page went out of sight.
+    AutoPipEntered,
+    /// The user gave a command another key, or none.
+    ShortcutChanged,
     /// Tabs left unused long enough were archived (Archive Tabs After).
     TabsArchived {
         count: usize,
@@ -214,6 +255,48 @@ pub enum LibrarySection {
     Downloads,
 }
 
+/// The page of Wren's own that crashed.
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UiPage {
+    /// A browser window's or a Mini Wren's.
+    Browser,
+    Settings,
+    Onboarding,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateStage {
+    Check,
+    Download,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ImportEnd {
+    /// It went through everything chosen, whether or not each landed.
+    Finished,
+    /// It stopped before bringing anything.
+    Stopped,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThingEnd {
+    Landed,
+    Failed,
+}
+
+/// What a Mini Wren opened on.
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MiniWrenOn {
+    Link,
+    /// The New Tab page.
+    Empty,
+}
+
 /// What caught a crash of the app, as `app_crashed` has it.
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -264,15 +347,29 @@ mod tests {
             json!({ "event": "tab_crashed", "reason": "out_of_memory" })
         );
         assert_eq!(
-            serde_json::to_value(Event::PageCrashed).unwrap(),
-            json!({ "event": "page_crashed" })
+            serde_json::to_value(Event::DatabaseRestored).unwrap(),
+            json!({ "event": "database_restored" })
         );
     }
 
     #[test]
     fn tallies_by_the_event_and_its_names() {
         let tally = |event: Event| event.tally();
-        assert_eq!(tally(Event::PageCrashed), ("page_crashed".into(), 1));
+        assert_eq!(tally(Event::PeekOpened), ("peek_opened".into(), 1));
+        assert_eq!(
+            tally(Event::ImportThing {
+                thing: Thing::History,
+                end: ThingEnd::Landed,
+            }),
+            ("import_thing.landed.history".into(), 1)
+        );
+        assert_eq!(
+            tally(Event::ImportFinished {
+                source: "chrome",
+                end: ImportEnd::Stopped,
+            }),
+            ("import_finished.stopped.chrome".into(), 1)
+        );
         assert_eq!(
             tally(Event::OmniboxChose {
                 kind: OmniboxPick::Bang,

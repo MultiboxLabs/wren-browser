@@ -20,6 +20,7 @@ use wren::{MainThread, UpdateState, UpdateStatus};
 
 use crate::app::State;
 use crate::db::Settings;
+use crate::features::analytics::{self, Event, UpdateStage};
 use crate::features::commands;
 use crate::features::popovers::toasts::{self, OwnToast};
 use crate::features::windows::{Kind, WindowId};
@@ -74,6 +75,8 @@ pub struct Updates {
     installed: RefCell<Option<String>>,
     /// The download under way shows in the card.
     shown: Cell<bool>,
+    /// The last state heard was of a download, so a failure now is its.
+    downloading: Cell<bool>,
     /// The window Check for Updates… was chosen in, until the check ends.
     asked: Cell<Option<WindowId>>,
     /// The windows that opened with the app, on a version just installed:
@@ -260,6 +263,15 @@ fn update(state: &State, mt: MainThread, now: &UpdaterState) {
         UpdaterState::Downloading { .. } | UpdaterState::Ready { .. } => {}
         UpdaterState::Available { .. } => state.updates.shown.set(true),
         _ => state.updates.shown.set(false),
+    }
+    let downloading = matches!(now, UpdaterState::Downloading { .. });
+    let was_downloading = state.updates.downloading.replace(downloading);
+    if matches!(now, UpdaterState::Failed { .. }) {
+        let stage = match was_downloading {
+            true => UpdateStage::Download,
+            false => UpdateStage::Check,
+        };
+        analytics::record(state, Event::UpdateFailed { stage });
     }
     set_about(mt, now);
     answer(state, now);

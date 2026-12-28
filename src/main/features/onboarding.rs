@@ -15,7 +15,7 @@ use wren::{MainThread, ProfileListEntry};
 
 use crate::app::{State, strings};
 use crate::db::{Db, FirstSpace, SettingsChange, SpaceChange};
-use crate::features::analytics;
+use crate::features::analytics::{self, Event, UiPage};
 use crate::features::commands;
 use crate::features::extensions::ad_block;
 use crate::features::import::Landing;
@@ -100,7 +100,7 @@ pub(crate) fn open(state: &Rc<State>, mt: MainThread) -> bool {
     ));
     ipc::handle_onboarding(&page, state, mt);
     ipc::watch_page_active(&page, mt);
-    analytics::watch_page_crashes(state, &page);
+    analytics::watch_page_crashes(state, &page, UiPage::Onboarding);
     *state.onboarding.window.borrow_mut() = Some(page);
     commands::update_main_menu(state, mt);
     true
@@ -151,6 +151,7 @@ pub(crate) fn finish(state: &Rc<State>, mt: MainThread, choices: Choices) {
     if let Err(error) = state.db.set_onboarded(true) {
         eprintln!("Wren could not note that onboarding is done: {error}");
     }
+    analytics::record(state, Event::OnboardingFinished);
     let weak = Rc::downgrade(state);
     mt.later(move |mt| {
         let Some(state) = weak.upgrade() else { return };

@@ -26,6 +26,7 @@ pub use rows::Row;
 
 use crate::app::State;
 use crate::db::{ChosenKeys, Keys, Preference, ShortcutChanges, SpaceId};
+use crate::features::analytics::{self, Event};
 use crate::features::commands::{self as app_commands, FixedCommand};
 use crate::features::windows::mini_wren;
 use crate::ipc;
@@ -123,7 +124,8 @@ fn keys_changed(before: Option<&Keys>, after: Option<&Keys>, platform: Platform)
 
 /// Gives command `id` `keys`, or no key, unless another command has them or
 /// Wren keeps them. Fails for a command the table doesn't have, or keys
-/// that can't be a shortcut, which the page never asks for.
+/// that can't be a shortcut, which the page never asks for. A key that is not
+/// the one it had is counted.
 pub fn record(
     state: &Rc<State>,
     mt: MainThread,
@@ -142,6 +144,7 @@ pub fn record(
             return Ok(refused);
         }
     }
+    let before = keys_of(state, id);
     // Its default's keys take it back to its default.
     changes.entry(id.to_owned()).or_default().keys = match keys {
         Some(keys) if keys::same(&keys, &command.keys, platform) => None,
@@ -149,6 +152,9 @@ pub fn record(
         None => Some(ChosenKeys::None),
     };
     save(state, mt, changes)?;
+    if keys_changed(before.as_ref(), keys_of(state, id).as_ref(), platform) {
+        analytics::record(state, Event::ShortcutChanged);
+    }
     Ok(Recorded::Set)
 }
 

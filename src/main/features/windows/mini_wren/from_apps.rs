@@ -34,6 +34,7 @@ use wren::{Browser, MainThread, Profile};
 use super::{MiniWrenPosition, PAGE_SIZE, TOOLBAR};
 use crate::app::State;
 use crate::db::SpaceId;
+use crate::features::analytics::{self, Event, MiniWrenOn};
 use crate::features::commands::FixedCommand;
 use crate::features::shortcuts;
 use crate::features::windows::{self, BrowserWindow, Place, WindowId};
@@ -193,7 +194,7 @@ fn open(state: &Rc<State>, mt: MainThread, held: HeldMiniWren, place: Place) {
 }
 
 // Opens `url` in a Mini Wren on `profile`, from `space`, at the user's
-// kept size and centred on the pointer.
+// kept size and centred on the pointer, and counts it.
 fn open_on(
     state: &Rc<State>,
     mt: MainThread,
@@ -204,6 +205,10 @@ fn open_on(
 ) {
     // No page asks for a size, so it gets the one the user last gave.
     let page_size = kept_page_size(state);
+    let on = match url {
+        NEW_TAB_PAGE => MiniWrenOn::Empty,
+        _ => MiniWrenOn::Link,
+    };
     let state = state.clone();
     profile.create_popup_browser(url, None, move |browser| match browser {
         Ok(browser) => {
@@ -211,6 +216,7 @@ fn open_on(
             let Some(window) = super::show(&state, mt, browser, space, position) else {
                 return;
             };
+            analytics::record(&state, Event::MiniWrenOpened { on });
             keep_page_size(&state, window);
             if let Some(app) = return_to {
                 state

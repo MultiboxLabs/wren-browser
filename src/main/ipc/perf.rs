@@ -134,7 +134,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 .iter()
                 .filter_map(|id| tabs::find_in_browser(mt, browser, *id))
                 .collect();
-            tabs::new_group(mt, browser, &grouped)
+            tabs::new_group(&*page.state()?, mt, browser, &grouped)
                 .map(drop)
                 .map_err(|error| error.to_string())
         })

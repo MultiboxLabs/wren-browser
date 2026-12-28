@@ -7,6 +7,7 @@ use wren::{Browser, BrowserTab, Change, ChangeKind, TabFields, TabOpenedAs};
 
 use super::{can_have_peek, hold, navigation, opens_peeks, pointer_over, shift_click, to_list};
 use crate::app::State;
+use crate::features::analytics::{self, Event};
 use crate::features::tabs::roles;
 
 /// Settles the Browser's peeks after `change`, one of its tabs' changes,
@@ -72,7 +73,10 @@ fn judge_new(state: &State, browser: &Browser, tabs: &[BrowserTab]) -> bool {
             continue;
         };
         match roles::peek(state, tab, behind, pointer_over(state, browser)) {
-            Ok(()) => changed = true,
+            Ok(()) => {
+                analytics::record(state, Event::PeekOpened);
+                changed = true;
+            }
             Err(error) => eprintln!("Wren could not make a peek: {error:?}"),
         }
     }

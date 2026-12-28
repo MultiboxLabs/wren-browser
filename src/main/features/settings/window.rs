@@ -10,7 +10,7 @@ use wren::MainThread;
 
 use super::SettingsWindow;
 use crate::app::{State, strings};
-use crate::features::analytics;
+use crate::features::analytics::{self, UiPage};
 use crate::features::shortcuts;
 use crate::ipc;
 use crate::pages::SETTINGS;
@@ -96,7 +96,7 @@ pub fn show(state: &Rc<State>, mt: MainThread) {
             shortcuts::set_recording(&state, mt, false);
         }
     });
-    analytics::watch_page_crashes(state, &page);
+    analytics::watch_page_crashes(state, &page, UiPage::Settings);
     let previous = state
         .settings
         .window

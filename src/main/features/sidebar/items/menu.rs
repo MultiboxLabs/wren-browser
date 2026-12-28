@@ -391,7 +391,7 @@ fn on_listed(
     let done = match chosen {
         command::COPY_LINK => tabs::copy_link(browser, tab),
         command::DUPLICATE => tabs::duplicate(state, tab),
-        command::NEW_GROUP => tabs::new_group(mt, browser, &row).map(drop),
+        command::NEW_GROUP => tabs::new_group(state, mt, browser, &row).map(drop),
         command::LEAVE_GROUP => tabs::groups::ungroup(mt, &row),
         command::SPLIT => tabs::split_with_active(state, browser, tab, SplitLayout::SideBySide),
         command::UNSPLIT => tabs::unsplit(tab),
@@ -482,7 +482,7 @@ fn on_marked(
 ) -> Result<(), String> {
     let all: Vec<BrowserTab> = tabs.iter().flat_map(|tab| tabs::with_split(*tab)).collect();
     let done = match chosen {
-        command::NEW_GROUP => tabs::new_group(mt, browser, &all).map(drop),
+        command::NEW_GROUP => tabs::new_group(state, mt, browser, &all).map(drop),
         command::CLOSE => tabs::closes::try_close(
             state,
             browser,

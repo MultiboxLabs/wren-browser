@@ -48,7 +48,7 @@ Every event carries `app_version`, `channel`, `os`, `os_version`, `arch` and `bu
 **Counts added:**
 
 - First run: `onboarding_finished`; `import_finished` by source and by `finished` or `stopped`; `import_thing` by thing and by `landed` or `failed`.
-- Health: `update_failed`; `database_recovered` by `temporary` or `restored`; `page_crashed` by page (`browser`, `settings`, `onboarding`).
+- Health: `update_failed` by `check` or `download`, as a check also fails offline; `database_restored`, a backup in a damaged file's place. A run without the database sends nothing, as it cannot read whether the user shares usage data; `page_crashed` by page (`browser`, `settings`, `onboarding`).
 - Features: `peek_opened`, `mini_wren_opened` (`link`, `empty`), `tab_group_created`, `auto_pip_entered`, `shortcut_changed`.
 
 A count's name is still made only from Wren's own enums, so the set of names is fixed. Crash locations leave the names.

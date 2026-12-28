@@ -7,6 +7,7 @@ use ts_rs::TS;
 use wren::{Browser, BrowserTab, Error, MainThread, TabGroup, TabGroupColor};
 
 use crate::app::{State, strings};
+use crate::features::analytics::{self, Event};
 
 /// Gives a group the colour at `at` in `COLORS`, which the Colour menu names
 /// it by; any other text changes nothing.
@@ -109,8 +110,9 @@ pub fn name(group: TabGroup) -> String {
 
 /// Puts `tabs` in a new group, which is named "Group 1", "Group 2" and so on
 /// and takes the colour the Browser's groups use least, so it is never left
-/// untitled and grey.
+/// untitled and grey. The user asked for it, so it is counted.
 pub fn new_group(
+    state: &State,
     mt: MainThread,
     browser: &Browser,
     tabs: &[BrowserTab],
@@ -125,6 +127,7 @@ pub fn new_group(
         least_used_color(&used),
         false,
     )?;
+    analytics::record(state, Event::TabGroupCreated);
     Ok(group)
 }
 

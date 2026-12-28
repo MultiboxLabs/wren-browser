@@ -6,19 +6,20 @@ use std::panic;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use super::{Event, record, sends};
+use super::{Event, UiPage, record, sends};
 use crate::app::State;
 use crate::app::channel::Channel;
 use crate::db::{self, PendingCrash};
 use crate::features::updates::VERSION;
 use crate::platform::PageWindow;
 
-/// Records `Event::PageCrashed` if the UI page hosted by `page` crashes.
-pub fn watch_page_crashes(state: &Rc<State>, page: &PageWindow) {
+/// Records `Event::PageCrashed` if the UI page hosted by `page`, which is
+/// `of`, crashes.
+pub fn watch_page_crashes(state: &Rc<State>, page: &PageWindow, of: UiPage) {
     let weak = Rc::downgrade(state);
     page.watch_crash(move || {
         if let Some(state) = weak.upgrade() {
-            record(&state, Event::PageCrashed);
+            record(&state, Event::PageCrashed { page: of });
         }
     });
 }

@@ -36,8 +36,8 @@ use wren::MainThread;
 
 pub use crashes::{catch_panics, watch_page_crashes};
 pub use event::{
-    Crash, Event, LibrarySection, OmniboxPick, OpensIn, PinKind, PinTo, Setting, SpaceField,
-    SplitFrom,
+    Crash, Event, ImportEnd, LibrarySection, MiniWrenOn, OmniboxPick, OpensIn, PinKind, PinTo,
+    Setting, SpaceField, SplitFrom, ThingEnd, UiPage, UpdateStage,
 };
 
 use crate::app::channel::Channel;
