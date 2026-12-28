@@ -2,10 +2,10 @@
 
 ## Progress and current state
 
-- **Status:** approved by the user on 28 December 2026. Not started, and no code has changed. The second of two plans, after [renderer-layout.md](renderer-layout.md), whose folders and paths this one uses from stage 2 on.
+- **Status:** in progress, approved by the user on 28 December 2026. Stage 1 is done, in `c80d710f` to `2bf7059d`. The second of two plans, after [renderer-layout.md](completed/renderer-layout.md), which is done, and whose folders and paths this one uses from stage 2 on.
 - **Written against:** `957765a3`. Line numbers are that commit's, with the paths of that commit.
-- **Order of work:** the baseline, stage 1 here, the whole layout plan, then stages 2 to 7.
-- **Next step:** ask the user before running `bun run test:e2e` and `bun run test:perf` for the baseline, as both open Wren. Write the results under Verification, then start stage 1. Check with the user again before the layout plan moves any file.
+- **Order of work:** the baseline, stage 1 here and the whole layout plan, all done, then stages 2 to 7.
+- **Next step:** 2a. Unmerged branches aren't waited for: the user said to ignore them. The Windows laptop is not up, so its checks wait.
 
 ## Goal and non-goals
 
@@ -25,7 +25,7 @@ Out of scope: `pages/game/`, pages in tabs' relay, and generating the settings' 
 
 ## Settled with the user
 
-- **The baseline and the last run** of `test:e2e` and `test:perf` are approved in principle. Ask right before each.
+- **The baseline and the last run** of `test:e2e` and `test:perf` are approved. The user let runs go without asking for the session of 28 December 2026 only. In another, ask right before each.
 - **The import rule in 3d** is adopted, in the words given there.
 - **A folded folder's menu searches both titles,** the live one it shows and the kept one (fix 11).
 - **Boosts go from the interface.** Their name in the analytics of `src/main/` stays.
@@ -37,19 +37,9 @@ Each lettered item is one commit, or more where it has several parts. **Tests co
 
 ### 1. Fixes, one commit each, before any file moves
 
-All were found by reading, and none has been reproduced. Reproduce each first where that is possible, and tell the user which could not be. Those marked * were also checked against the code by the plan's author.
+**Done.** All eleven were reproduced before their fix, and gone after it, in the built pages run in headless Chrome with a stand-in for the app. None was seen in Wren itself.
 
-1. **Return starts the import early.\*** `useAnswerKeys` (`components/ui/answer-keys.ts:17`) listens on the window and ignores `defaultPrevented`, so Return in onboarding's extensions dialog also presses Import behind it. ⌘. goes back in the same way. Return at once if the event was handled, then check that Return still works on the icon and colour steps.
-2. **The window's drag regions return in the middle of a drag.\*** `space-reorder.ts:191` runs `cancel` as the spaces drawn change, which deletes `data-reordering` though a tab's drag holds it (`drag-hold.ts:47`). Give the flag one owner that counts who holds it. It needs so many spaces that some show as dots.
-3. **Folded pins unfold.\*** `tab-list.tsx:51` keeps what is folded in a page that goes once the window is two spaces away. Keep it above the pages.
-4. **A folder's row that stays goes early.\*** In `folding.tsx:97`, two folders opened within 260 ms share the first one's timer, as the effect depends on one boolean.
-5. **Settings' search can't find Favourites per Row.\*** It is missing from `pane-list.tsx:61`. 5a stops this happening again.
-6. **A failed drop of a link says nothing.\*** `addAll` (`item-drop.ts:44`) swallows it. Use `logFailure`.
-7. **A peek that can't become a tab stays grown,\*** its buttons dead. `peek.tsx:154` only logs it, and `peeks::expand` can fail.
-8. **The Library counts a section nobody opened.** `library.tsx:95` records the last section before the effect at 118 goes to the one asked for.
-9. **One icon that fails hides the next.\*** `migrate/source-icon.tsx:24` and `profile-avatar.tsx:10` still say it failed when the source changes. Keep the address that failed.
-10. **An omnibox closed as it is being prepared opens anyway\*** (`omnibox/shown.ts:62`).
-11. **A folder's menu can't find a tab by the title it shows\*** (`folder-menu.tsx:47`). Search the live title too.
+They left three things that later stages build on: `utils/drag-regions.ts` counts who holds the window still, `rows/folder-search.ts` has the rules of a folder menu's search, and `drawnSides` (`state/items.ts`) is `useSides` as a plain function. Which spaces' pins are folded is kept in `sidebar.tsx`, and moves to `space-strip.tsx` in 4d.
 
 ### 2. One owner for each value the app keeps
 
@@ -114,7 +104,8 @@ All were found by reading, and none has been reproduced. Reproduce each first wh
 ## Verification
 
 - **Each commit:** `bun run check && bun run test:ts && bun run format`, with exit codes, and `bun run test:cargo` if `src/main/` changed.
-- **Baseline and end:** results go here. Every budget holds, and work per update and dropped frames are no worse than the baseline beyond the spread between runs. **Baseline: not run yet.**
+- **Baseline and end:** results go here. Every budget holds, and work per update and dropped frames are no worse than the baseline beyond the spread between runs.
+- **Baseline at `d423ed70`, on this Mac.** End to end, all 207 checks of `sidebar-drags` pass and all 29 of the other six scenarios. Run in one go, the suite stops between the two (see below). Performance, 200 tabs at 179 Hz, every budget held: selecting 14.1 ms p95, work per update 0.4 ms p50 and 0.9 ms p95, latency 2.1 ms p95, dropped frames 0 of 540 scrolling, 13 of 1,219 gliding, 2 of 869 hiding the sidebar, 2 of 866 floating it, 1 of 360 dragging a divider, 0 of 720 loading. Heap 53.7 MB.
 - **Structure:** offer the user a review by another model after stage 3 and after stage 6.
 - **The user tries,** where only stage 1's fixes should show:
   - After 2: change settings with two windows open, drag the Window Radius Offset slider, and make a profile in the New Space form, then find it in the Library.
