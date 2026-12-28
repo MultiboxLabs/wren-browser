@@ -1,81 +1,67 @@
 // What wren://design shows of Wren's look (design.tsx has the page): each
 // of the shared controls (components/ui) in each of its kinds, the icons at
-// each weight (ui/glyph.tsx), then the palette, the type and the corners
-// index.css names. They are drawn on the
-// window, so they take its scheme and its space's colour as the page's
-// theme changes.
+// each weight (ui/glyph.tsx), then the theme's names (theme-names.ts). They
+// are drawn on the window, so they take its scheme and its space's colour as
+// the page's theme changes.
 
-import { Bookmark, Check, Music, Plus, Search, Settings, Star } from "lucide-react";
-import { Fragment, type ReactNode, useState } from "react";
-import { Button, type ButtonVariant } from "@/components/ui/button/button";
+import { Bookmark, Check, Link, Music, Plus, Search, Settings, Star } from "lucide-react";
+import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { Button, type ButtonShape, type ButtonVariant } from "@/components/ui/button/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button/button-group";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog } from "@/components/ui/dialog/dialog";
 import { Glyph, type GlyphWeight } from "@/components/ui/glyph";
+import { HoverCard } from "@/components/ui/hover-card";
+import { Keycap } from "@/components/ui/keycap";
+import { Loading } from "@/components/ui/loading";
 import { Menu } from "@/components/ui/menu/menu";
+import { Popover } from "@/components/ui/popover/popover";
+import { PopoverMenu } from "@/components/ui/popover-menu/popover-menu";
 import { Notes } from "@/features/media/notes";
 import { Slider } from "@/components/ui/slider/slider";
 import { Switch } from "@/components/ui/switch/switch";
 import { TextField } from "@/components/ui/text-field";
+import { Toast, type ToastContent } from "@/components/ui/toast/toast";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
+import { cn } from "@/utils/cn";
+import { COLOURS, CORNERS, nameOf, SHADOWS, TYPE } from "./theme-names";
 
-const VARIANTS: ButtonVariant[] = [
-  "plain",
-  "quiet",
-  "filled",
-  "faint",
-  "raised",
-  "prominent",
-  "bright",
-  "solid",
-  "bare"
-];
+// Every variant, with what it is for: one left out fails to type check.
+const VARIANTS: Record<ButtonVariant, string> = {
+  plain: "A toolbar",
+  quiet: "A row of large buttons",
+  filled: "A grid",
+  faint: "A grid of many",
+  raised: "On a popover",
+  prominent: "A dialog’s default",
+  bright: "A card on the window",
+  solid: "A page in a tab",
+  overlay: "Over a page, no glass",
+  glass: "Over a page",
+  bare: "Set in a line"
+};
+
+// Every shape but `none`, which is laid out by what uses it.
+const SHAPES: Record<Exclude<ButtonShape, "none">, ReactNode> = {
+  square: <Button variant="raised" shape="square" icon={Plus} label="New Tab" />,
+  text: (
+    <Button variant="raised" shape="text">
+      Button
+    </Button>
+  ),
+  large: (
+    <Button variant="raised" shape="large">
+      Cancel
+    </Button>
+  ),
+  tile: <Button variant="filled" shape="tile" icon={Settings} label="Settings" className="size-11" />
+};
 
 // Icons of a few shapes, a line, a curve, a closed outline, at each weight
 // and at the sizes Wren draws them most.
 const GLYPH_WEIGHTS: GlyphWeight[] = ["light", "regular", "medium", "bold"];
 const GLYPH_SIZES = [12, 14, 17, 22];
 const GLYPHS = [Plus, Check, Search, Star];
-
-// The palette's named colours, as Tailwind has them (index.css), and the
-// space's colour as what is drawn of it alone shows it.
-const COLOURS = [
-  { name: "fg", className: "bg-fg" },
-  { name: "fg-2", className: "bg-fg-2" },
-  { name: "fg-3", className: "bg-fg-3" },
-  { name: "fg-4", className: "bg-fg-4" },
-  { name: "fill", className: "bg-fill" },
-  { name: "hover", className: "bg-hover" },
-  { name: "pressed", className: "bg-pressed" },
-  { name: "selected", className: "bg-selected" },
-  { name: "separator", className: "bg-separator" },
-  { name: "accent", className: "bg-accent" },
-  { name: "prominent", className: "bg-prominent" },
-  { name: "raised", className: "bg-raised shadow-raised" },
-  { name: "field", className: "bg-field shadow-field" },
-  { name: "solid", className: "bg-solid" },
-  { name: "danger", className: "bg-danger" },
-  { name: "space-shown", className: "bg-(--space-shown)" }
-];
-
-const TYPE = [
-  { name: "text-ui", size: "13.5px", className: "text-ui" },
-  { name: "text-menu-item", size: "13px", className: "text-menu-item" },
-  { name: "text-subtitle", size: "12px", className: "text-subtitle" },
-  { name: "text-caption", size: "11px", className: "text-caption" }
-];
-
-const CORNERS = [
-  { name: "favicon", className: "rounded-favicon" },
-  { name: "card", className: "rounded-card" },
-  { name: "tooltip", className: "rounded-tooltip" },
-  { name: "control", className: "rounded-control" },
-  { name: "tile", className: "rounded-tile" },
-  { name: "tab", className: "rounded-tab" },
-  { name: "row", className: "rounded-row" },
-  { name: "panel", className: "rounded-panel" },
-  { name: "field", className: "rounded-field" },
-  { name: "surface-small", className: "rounded-surface-small" },
-  { name: "surface", className: "rounded-surface" },
-  { name: "surface-large", className: "rounded-surface-large" }
-];
 
 type Sort = "name" | "date" | "size";
 
@@ -90,33 +76,42 @@ export function Samples() {
     <>
       <Buttons />
       <Controls />
+      <Surfaces />
       <Icons />
       <Section title="Colours">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-3">
-          {COLOURS.map(({ name, className }) => (
-            <Labelled key={name} name={name}>
-              <span className={`block h-10 w-full rounded-control ${className}`} />
+          {COLOURS.map((className) => (
+            <Labelled key={className} name={nameOf(className)}>
+              <span className={cn("block h-10 w-full rounded-control", className)} />
             </Labelled>
           ))}
+          {/* The space's colour, as what is drawn of it alone shows it. */}
+          <Labelled name="space-shown">
+            <span className="block h-10 w-full rounded-control bg-(--space-shown)" />
+          </Labelled>
         </div>
       </Section>
       <Section title="Type">
         <div className="flex flex-col gap-3">
-          {TYPE.map(({ name, size, className }) => (
-            <div key={name} className="flex items-baseline justify-between gap-4">
-              <span className={className}>Spaces keep separate sets of tabs.</span>
-              <span className="shrink-0 text-caption text-fg-3">
-                {name} · {size}
-              </span>
-            </div>
+          {TYPE.map((className) => (
+            <TypeSample key={className} className={className} />
           ))}
         </div>
       </Section>
       <Section title="Corners">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-3">
-          {CORNERS.map(({ name, className }) => (
-            <Labelled key={name} name={name}>
-              <span className={`block size-14 bg-fill ${className}`} />
+          {CORNERS.map((className) => (
+            <Labelled key={className} name={nameOf(className)}>
+              <span className={cn("block size-14 bg-fill", className)} />
+            </Labelled>
+          ))}
+        </div>
+      </Section>
+      <Section title="Shadows">
+        <div className="flex flex-wrap gap-6">
+          {SHADOWS.map((className) => (
+            <Labelled key={className} name={nameOf(className)}>
+              <span className={cn("block size-14 rounded-control bg-raised", className)} />
             </Labelled>
           ))}
         </div>
@@ -129,8 +124,8 @@ function Buttons() {
   return (
     <Section title="Buttons">
       <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-5">
-        {VARIANTS.map((variant) => (
-          <Labelled key={variant} name={variant}>
+        {(Object.keys(VARIANTS) as ButtonVariant[]).map((variant) => (
+          <Labelled key={variant} name={variant} use={VARIANTS[variant]}>
             <div className="flex items-center gap-1.5">
               <Button variant={variant}>Button</Button>
               <Button variant={variant} icon={Plus} label="New Tab" />
@@ -141,15 +136,22 @@ function Buttons() {
           </Labelled>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="prominent" shape="large">
-          Done
-        </Button>
-        <Button variant="raised" shape="large">
-          Cancel
-        </Button>
-        <Button variant="plain" icon={Bookmark} label="Bookmark" pressed />
-        <Button variant="filled" shape="tile" icon={Settings} label="Settings" className="size-11" />
+      <div className="flex flex-wrap items-end gap-6">
+        {Object.entries(SHAPES).map(([shape, sample]) => (
+          <Labelled key={shape} name={shape}>
+            {sample}
+          </Labelled>
+        ))}
+        <Labelled name="pressed">
+          <Button icon={Bookmark} label="Bookmark" pressed />
+        </Labelled>
+        <Labelled name="group">
+          <ButtonGroup>
+            <Button icon={Plus} label="New Tab" />
+            <ButtonGroupSeparator />
+            <Button icon={Search} label="Search" />
+          </ButtonGroup>
+        </Labelled>
       </div>
     </Section>
   );
@@ -168,6 +170,7 @@ function Controls() {
           <Switch checked={on} onCheckedChange={setOn} />
           Block Ads
         </label>
+        <Switch label="Disabled" checked={false} onCheckedChange={() => {}} disabled />
         <div className="w-50">
           <Slider
             label="Offset"
@@ -207,6 +210,88 @@ function Controls() {
         <TextField defaultValue="Personal" className="w-48" />
         <TextField placeholder="Disabled" disabled className="w-40" />
       </div>
+      <div className="flex items-center gap-6">
+        <span className="flex items-center gap-1.5">
+          Open <Keycap>⌘O</Keycap>
+        </span>
+        <span className="-mt-10">
+          <Loading />
+        </span>
+      </div>
+    </Section>
+  );
+}
+
+// What shows over the window, each from the button that opens it. They are
+// light or dark as the system is, not as the page's theme.
+function Surfaces() {
+  const [popover, setPopover] = useState(false);
+  const [card, setCard] = useState(false);
+  const [dialog, setDialog] = useState(false);
+  const [toast, setToast] = useState<ToastContent | null>(null);
+  return (
+    <Section title="Over the Window">
+      <div className="flex flex-wrap items-center gap-3">
+        <Tooltip label="A tooltip">
+          <span className="px-2.5">Tooltip</span>
+        </Tooltip>
+        <Popover
+          open={popover}
+          onOpenChange={setPopover}
+          label="Popover"
+          trigger={<Button variant="raised">Popover</Button>}
+        >
+          <p className="w-56 p-4">Text and controls, on the one material.</p>
+        </Popover>
+        <HoverCard
+          open={card}
+          onOpenChange={setCard}
+          label="Hover Card"
+          trigger={<Button variant="raised">Hover Card</Button>}
+        >
+          <p className="w-48 p-4">Shown while the pointer rests on it.</p>
+        </HoverCard>
+        <PopoverMenu
+          label="Popover Menu"
+          load={() =>
+            Promise.resolve([
+              { id: "one", label: "First Page", mark: <Glyph icon={Link} size={14} /> },
+              { id: "two", label: "Second Page", mark: <Glyph icon={Link} size={14} /> }
+            ])
+          }
+          onSelect={() => {}}
+        >
+          <Button variant="raised">Hold for a Menu</Button>
+        </PopoverMenu>
+        <Button variant="raised" onClick={() => setDialog(true)}>
+          Dialog
+        </Button>
+        <Button
+          variant="raised"
+          onClick={() =>
+            setToast({
+              key: "copied",
+              // Another each time, so a toast that shows jumps.
+              request: Date.now(),
+              text: "Copied current URL",
+              icon: <Glyph icon={Link} size={16} />,
+              action: { label: "Undo", onPress: () => setToast(null) },
+              onClose: () => setToast(null)
+            })
+          }
+        >
+          Toast
+        </Button>
+      </div>
+      <Dialog
+        open={dialog}
+        onOpenChange={setDialog}
+        title="Delete “Work”?"
+        description="Its tabs are closed, and can’t be brought back."
+        action={{ label: "Delete", onPress: () => {} }}
+        keys
+      />
+      <Toast toast={toast} className="fixed top-4.5 right-4.5 z-30" />
     </Section>
   );
 }
@@ -247,12 +332,33 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// A sample with its name under it, as index.css or the component names it.
-function Labelled({ name, children }: { name: string; children: ReactNode }) {
+// A size of type, with how large the theme makes it here.
+function TypeSample({ className }: { className: string }) {
+  const sample = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState("");
+  useLayoutEffect(() => setSize(getComputedStyle(sample.current!).fontSize), []);
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <span ref={sample} className={className}>
+        Spaces keep separate sets of tabs.
+      </span>
+      <span className="shrink-0 text-caption text-fg-3">
+        {nameOf(className)} · {size}
+      </span>
+    </div>
+  );
+}
+
+// A sample with its name under it, as the CSS or the component names it, and
+// what it is for.
+function Labelled({ name, use, children }: { name: string; use?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-1.5">
       {children}
-      <span className="text-caption text-fg-3">{name}</span>
+      <span className="text-caption text-fg-3">
+        {name}
+        {use && ` · ${use}`}
+      </span>
     </div>
   );
 }
