@@ -15,6 +15,8 @@
 //   platform `cfg` elsewhere but the crate's entry points;
 // - `radix-ui` stays in `src/renderer/components/ui/`;
 // - `src/renderer/` imports across folders with `@/`, never `../`;
+// - its folders import one way: `pages/`, `features/`, `components/`,
+//   `stores/`, `hooks/`, then `ipc/` and `utils/`, and no page imports another;
 // - a web view's calls and messages, and Wren Components', are registered and
 //   sent in `src/main/ipc/contract.rs` alone, and `src/renderer/ipc/` alone
 //   touches `wren.invoke` and `wren.on`;
@@ -389,6 +391,24 @@ export function ipcIssues(file: string, source: string): Issue[] {
   return issues;
 }
 
+// The renderer's folders, each of which may import from its own and any after
+// it. `perf/` and `e2e/` are outside the order: pages mount them, and the
+// stores are timed by perf/measure.ts.
+const RENDERER_LAYERS = [["pages"], ["features"], ["components"], ["stores"], ["hooks"], ["ipc", "utils"]];
+const layerOf = (folder: string) => RENDERER_LAYERS.findIndex((layer) => layer.includes(folder));
+
+/** What importing `from`, a path in `src/renderer/`, from its file `file` breaks, if anything. */
+function importIssue(file: string, from: string): string | undefined {
+  const [folder, page] = file.split("/").slice(2);
+  const [importedFolder, importedPage] = from.split("/");
+  const [layer, imported] = [layerOf(folder), layerOf(importedFolder)];
+  if (layer < 0 || imported < 0) return undefined;
+  if (imported < layer) return `${folder}/ never imports ${importedFolder}/, which may import it`;
+  if (folder === "pages" && importedFolder === "pages" && page !== importedPage)
+    return "a page never imports another page";
+  return undefined;
+}
+
 /** What a file of `src/renderer/` breaks. */
 export function rendererIssues(file: string, source: string): Issue[] {
   const issues: Issue[] = [];
@@ -401,6 +421,10 @@ export function rendererIssues(file: string, source: string): Issue[] {
   }
   for (const match of code.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["']\.\.\//g)) {
     at(match.index, "use @/ instead of ../ across src/renderer/ folders");
+  }
+  for (const match of code.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)["']@\/([^"']+)["']/g)) {
+    const issue = importIssue(file, match[1]);
+    if (issue) at(match.index, issue);
   }
   if (!file.startsWith("src/renderer/ipc/")) {
     for (const match of code.matchAll(/\bwren\s*\.\s*(?:invoke|on)\b/g)) {

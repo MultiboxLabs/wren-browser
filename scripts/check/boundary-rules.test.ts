@@ -256,6 +256,51 @@ describe("the renderer's imports", () => {
   });
 });
 
+describe("the order of the renderer's folders", () => {
+  const imports = (file: string, from: string) => renderer(`src/renderer/${file}`, `import { a } from "@/${from}";`);
+
+  test("each folder imports from its own and any after it", () => {
+    for (const [file, from] of [
+      ["pages/ui/app.tsx", "features/sidebar/sidebar"],
+      ["pages/ui/app.tsx", "pages/ui/top-bar"],
+      ["features/peek/peek.tsx", "features/tab-view/placement"],
+      ["features/peek/peek.tsx", "ipc"],
+      ["components/ui/dialog/dialog.tsx", "stores/window"],
+      ["stores/tabs.ts", "utils/settle"],
+      ["hooks/hold.ts", "utils/log"],
+      ["ipc/follow.ts", "utils/log"],
+      ["utils/fill.ts", "ipc"]
+    ])
+      expect(imports(file, from)).toEqual([]);
+  });
+
+  test("one before it fails, however it is imported", () => {
+    expect(imports("stores/pins.tsx", "features/space/space-icon")).toEqual([
+      "stores/ never imports features/, which may import it"
+    ]);
+    expect(imports("features/library/library.tsx", "pages/settings/group")).toHaveLength(1);
+    expect(imports("components/ui/button/button.tsx", "features/address/field")).toHaveLength(1);
+    expect(imports("hooks/hold.ts", "stores/window")).toHaveLength(1);
+    expect(imports("utils/url.ts", "hooks/use-now")).toHaveLength(1);
+    const file = "src/renderer/stores/pins.tsx";
+    expect(renderer(file, 'import type {\n  A\n} from "@/features/peek/peek";')).toHaveLength(1);
+    expect(renderer(file, 'const { a } = await import("@/features/peek/peek");')).toHaveLength(1);
+    expect(renderer(file, 'import "@/features/peek/peek";')).toHaveLength(1);
+    expect(renderer(file, 'export * from "@/features/peek/peek";')).toHaveLength(1);
+  });
+
+  test("a page never imports another page", () => {
+    expect(imports("pages/onboarding/steps/icon.tsx", "pages/migrate/profiles")).toEqual([
+      "a page never imports another page"
+    ]);
+  });
+
+  test("the test runs are outside it", () => {
+    expect(imports("stores/tabs.ts", "perf/measure")).toEqual([]);
+    expect(imports("e2e/dragging.ts", "features/sidebar/items")).toEqual([]);
+  });
+});
+
 describe("calls and messages", () => {
   const messages = (file: string, source: string) =>
     ipcIssues(file, source).map(({ line, message }) => (line ? `${line}: ${message}` : message));
