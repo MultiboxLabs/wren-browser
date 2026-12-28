@@ -12,16 +12,15 @@
 
 import { Search } from "lucide-react";
 import type { Ref } from "react";
-import { type BrowserTab, type ExtensionAction, extensions } from "@/ipc";
-import { Anchor } from "./anchor";
-import { Button } from "@/components/ui/button/button";
+import type { BrowserTab } from "@/ipc";
 import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 import { address, isNewTab } from "@/utils/url";
 import { useExtensionActions, useShowing } from "@/stores/page";
 import { useButtonPlaces } from "@/features/window/window-buttons";
 import { strings } from "@/strings";
-import { ExtensionIcon, PageInfoButton } from "./page-info";
+import { PinnedAction } from "./extension-button";
+import { PageInfoButton } from "./page-info";
 
 export function AddressField({
   tab,
@@ -84,38 +83,7 @@ export function AddressField({
             showing={marked && showing.includes(`extension:${action.id}`)}
           />
         ))}
-      <PageInfoButton tab={tab} actions={actions} marked={marked} />
+      <PageInfoButton tab={tab} marked={marked} />
     </div>
-  );
-}
-
-// A shown extension's button, here and atop the page (page-bar.tsx): a click
-// runs it, as in Chrome's toolbar, and a right click is Chromium's menu for
-// it, where it is unpinned. One only popped out leaves as its popup closes.
-// `marked`: it carries the mark its popup hangs off.
-export function PinnedAction({
-  action,
-  marked,
-  showing
-}: {
-  action: ExtensionAction;
-  marked: boolean;
-  showing: boolean;
-}) {
-  return (
-    <Anchor name={marked ? `extension:${action.id}` : null}>
-      <Button
-        label={action.name}
-        shape="square"
-        pressed={showing}
-        onClick={() => extensions.click(action.id)}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          extensions.menu(action.id);
-        }}
-      >
-        <ExtensionIcon action={action} />
-      </Button>
-    </Anchor>
   );
 }

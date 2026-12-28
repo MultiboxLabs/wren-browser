@@ -2,7 +2,7 @@
 // the sidebar's toolbar, or in the address bar atop the page while the
 // Address Bar setting puts it there (page-bar.tsx). A Mini Wren's toolbar
 // has back and forward with icons of its own, and reload in its field
-// (pages/ui/mini-wren.tsx). Each acts on the active tab, as the main menu's do.
+// (features/mini-wren/toolbar.tsx). Each acts on the active tab, as the main menu's do.
 // Back and forward, held or right-clicked, list the pages they lead to.
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";

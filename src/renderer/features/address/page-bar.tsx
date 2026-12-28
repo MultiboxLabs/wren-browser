@@ -27,7 +27,7 @@ import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 import { address, isNewTab } from "@/utils/url";
 import { barInk } from "./bar-ink";
-import { PinnedAction } from "./field";
+import { PinnedAction } from "./extension-button";
 import { Navigation } from "./navigation";
 import { PageInfoButton } from "./page-info";
 
@@ -119,7 +119,7 @@ export function PageAddressBar({
             showing={active && showing.includes(`extension:${action.id}`)}
           />
         ))}
-        <PageInfoButton tab={tab} actions={actions} marked={active} />
+        <PageInfoButton tab={tab} marked={active} />
         {closable && (
           <Button
             ref={close}

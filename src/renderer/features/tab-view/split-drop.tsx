@@ -34,6 +34,7 @@ import { splitOf } from "@/stores/tabs";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 import { EASE_OUT, scaleTo } from "@/utils/motion";
+import { sideAt } from "./split-drop-side";
 import { useHalfSlide } from "./split-drop-frame";
 
 /** The split a drop would make: of `tab`, the page shown, and the dragged tab, whose `face` it shows, on `side`. */
@@ -44,9 +45,6 @@ export type HalfOf = (side: SplitSide) => { style: CSSProperties; join: string |
 
 /** How long the split a drop makes may take to be drawn, before the page goes back to the whole box. */
 const LANDING_MS = 1000;
-
-/** How far in from each edge of the page a drop makes a split on that side, as a share of its width or height. */
-const EDGE = 0.25;
 
 const samePreview = (a: SplitPreview | null, b: SplitPreview | null) =>
   a === b || (!!a && !!b && a.tab === b.tab && a.side === b.side && a.face === b.face);
@@ -155,34 +153,16 @@ function Cover({ tab, shown, onPreview, onLand, carried, face }: CoverProps & { 
   useEffect(() => () => onPreview(null), []);
   if (!takes) return null;
 
-  // The side a drop makes the split on: the edge of the page the drag is
-  // near, the nearest, by its share of the page's width or height; or past
-  // the edges, the side shown while the drag is in its half.
-  const sideAt = (event: DragEvent<HTMLElement>): SplitSide | null => {
+  const sideOf = (event: DragEvent<HTMLElement>) => {
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-    const [x, y] = [(event.clientX - left) / width, (event.clientY - top) / height];
-    const near = (
-      [
-        ["left", x],
-        ["right", 1 - x],
-        ["top", y],
-        ["bottom", 1 - y]
-      ] as const
-    ).reduce((nearest, each) => (each[1] < nearest[1] ? each : nearest));
-    if (near[1] < EDGE) return near[0];
-    const inShownHalf =
-      (shown === "left" && x < 0.5) ||
-      (shown === "right" && x > 0.5) ||
-      (shown === "top" && y < 0.5) ||
-      (shown === "bottom" && y > 0.5);
-    return inShownHalf ? shown : null;
+    return sideAt((event.clientX - left) / width, (event.clientY - top) / height, shown);
   };
   return (
     <div
       className="no-drag absolute inset-0 z-5"
       onDragOver={(event) => {
         event.preventDefault();
-        const side = sideAt(event);
+        const side = sideOf(event);
         event.dataTransfer.dropEffect = side ? "move" : "none";
         // Not split with the dragged tab itself while the page goes back.
         onPreview(showsDragged || !side ? null : { tab, side, face });
@@ -197,7 +177,7 @@ function Cover({ tab, shown, onPreview, onLand, carried, face }: CoverProps & { 
         event.preventDefault();
         // Dropped before the page has gone back, there is nothing to split
         // with yet; in its middle, nothing is asked for.
-        const side = sideAt(event);
+        const side = sideOf(event);
         if (showsDragged || !side) return onPreview(null);
         onLand();
         const to = { space: dropSpace(space.id), to: "split", with: target, side } as const;
