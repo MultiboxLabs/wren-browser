@@ -21,7 +21,7 @@ describe("ink on any colour", () => {
 
   test("inkOn gives the light palette's tones on white, and stronger ones where they would fade", () => {
     // `--glyph-2` and `--glyph-3` in index.css.
-    expect(inkOn("#ffffff")).toMatchObject({ scheme: "light", second: 0.57, third: 0.45 });
+    expect(inkOn("#ffffff")).toMatchObject({ scheme: "light", second: 0.68, third: 0.58 });
     expect(inkOn("#000000").scheme).toBe("dark");
     expect(inkOn("#000000").second).toBeGreaterThan(0.75);
     // White falls short on a mid-grey, so it is solid.

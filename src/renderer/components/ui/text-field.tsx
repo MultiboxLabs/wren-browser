@@ -13,7 +13,7 @@ export function TextField({ className, ...props }: ComponentProps<"input">) {
       spellCheck={false}
       {...props}
       className={cn(
-        "no-drag h-9 min-w-0 rounded-field bg-field px-3 text-fg shadow-field placeholder:text-fg-3 disabled:text-fg-4",
+        "no-drag h-9 min-w-0 rounded-field bg-field px-3 text-fg shadow-field placeholder:text-fg-3 disabled:text-fg-4 disabled:placeholder:text-fg-4",
         className
       )}
     />

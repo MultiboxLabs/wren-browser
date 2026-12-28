@@ -73,7 +73,7 @@ export function OmniboxRow({
       {/* A long title is kept to two thirds of the row. */}
       <span className="max-w-[64%] min-w-0 truncate">
         {title}
-        {address && <span className={selected ? "text-white/60" : "text-palette-dim"}> — {address}</span>}
+        {address && <span className={selected ? "text-white/80" : "text-palette-dim"}> — {address}</span>}
       </span>
       <span className="flex-1" />
       {item.type === "bang" && (

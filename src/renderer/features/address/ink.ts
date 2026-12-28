@@ -6,7 +6,7 @@ import { channelsOf, schemeFor } from "@/utils/theme/color";
 // How clearly each tone of text and icons reads (`--fg-2` to `--fg-4`), in
 // `legibility`: the first two as the light palette's do on white (index.css),
 // and what is disabled a little fainter, to stay apart from the rest on dark.
-const TONES = { second: 75, third: 60, fourth: 35 };
+const TONES = { second: 87, third: 76, fourth: 35 };
 
 // How much lighter than a grey a blue, a purple, a pink or a red may be and
 // still have white on it, as a site's own header mostly has: black reads a

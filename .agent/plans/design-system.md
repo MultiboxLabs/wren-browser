@@ -4,7 +4,8 @@
 
 - **Status:** approved on 28 December 2026, with every decision as recommended. It starts from `5d8679f1`, where `bun run check` passes.
 - **Done:** stage 1. The fuller design page showed a disabled `solid` button with no readable label, fixed on its own.
-- **Next step:** stage 2, which stays uncommitted until the user has looked at it.
+- **Stage 2** is done, and the user has seen it. With it, the address on the omnibox's selected row went from 60% to 80% white, and a disabled field's placeholder takes `fg-4`.
+- **Next step:** stage 3.
 
 ## Goal and non-goals
 

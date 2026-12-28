@@ -106,7 +106,7 @@
 :root[data-system-scheme="light"] .surface[data-scheme="system"] {
   --menu-fg: rgb(0 0 0 / 0.9);
   --glyph-2: 0.76;
-  --glyph-3: 0.54;
+  --glyph-3: 0.6;
   --fill: rgb(0 0 0 / 0.07);
   --hover: rgb(0 0 0 / 0.12);
   --pressed: rgb(0 0 0 / 0.17);
@@ -119,7 +119,7 @@
 :root[data-system-scheme="dark"] .surface[data-scheme="system"] {
   --menu-fg: rgb(255 255 255 / 0.92);
   --glyph-2: 0.68;
-  --glyph-3: 0.52;
+  --glyph-3: 0.57;
   --fill: rgb(255 255 255 / 0.1);
   --hover: rgb(255 255 255 / 0.15);
   --pressed: rgb(255 255 255 / 0.22);
@@ -201,6 +201,11 @@
   :root[data-scheme="dark"],
   :root[data-system-scheme="dark"] [data-scheme="system"] {
     --surface-edge: rgb(255 255 255 / 0.36);
+  }
+  :root[data-scheme] .surface,
+  :root[data-system-scheme] .surface[data-scheme="system"] {
+    --glyph-2: 1;
+    --glyph-3: 1;
   }
   .surface {
     --surface-fill: var(--surface);

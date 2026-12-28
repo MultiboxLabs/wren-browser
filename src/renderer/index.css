@@ -236,7 +236,9 @@ body,
    space's title colour: solid, and tinted toward the space rather than pure
    white or black. The rest is white (or black) at fixed opacities: icons
    and the address (fg-2), headings and placeholders (fg-3), and what is
-   disabled (fg-4). They are the same focused or not; the window pales by
+   disabled (fg-4). Headings and placeholders are small, so they keep a
+   contrast of 4.5:1 on all but the middling colours, and icons stand a
+   step above them. They are the same focused or not; the window pales by
    itself when unfocused (see --space-shown). */
 :root[data-scheme="light"],
 [data-content-scheme="light"],
@@ -248,13 +250,13 @@ body,
   --ink: oklch(from var(--space) 0.22 calc(c * 0.8) h);
   --fg: var(--ink);
   --glyph: rgb(0 0 0);
-  --glyph-2: 0.57;
-  --glyph-3: 0.45;
+  --glyph-2: 0.68;
+  --glyph-3: 0.58;
   --glyph-4: 0.3;
   /* A faint emoji (features/sidebar/spaces/faint.tsx): in the space's ink, as the glyphs
      beside it are, and as faint to the eye. */
   --faint-emoji: url(#faint-emoji);
-  --faint-emoji-opacity: 0.6;
+  --faint-emoji-opacity: 0.7;
   --fill: color(display-p3 0.055 0.059 0.063 / 0.05);
   --hover: color(display-p3 0.055 0.059 0.063 / 0.08);
   --pressed: color(display-p3 0.055 0.059 0.063 / 0.12);
@@ -290,8 +292,8 @@ body,
   --ink: color-mix(in srgb, var(--space) 15%, white);
   --fg: var(--ink);
   --glyph: rgb(255 255 255);
-  --glyph-2: 0.6;
-  --glyph-3: 0.45;
+  --glyph-2: 0.68;
+  --glyph-3: 0.55;
   --glyph-4: 0.3;
   --faint-emoji: grayscale(1);
   --faint-emoji-opacity: var(--glyph-2);
@@ -324,6 +326,18 @@ body,
   --fg-2: rgb(from var(--glyph) r g b / var(--glyph-2));
   --fg-3: rgb(from var(--glyph) r g b / var(--glyph-3));
   --fg-4: rgb(from var(--glyph) r g b / var(--glyph-4));
+}
+
+/* With Increase Contrast, what can be used or read is solid, and only what is
+   disabled stays faint. A surface's are in components/ui/surface.css. */
+@media (prefers-contrast: more) {
+  :root[data-scheme],
+  [data-content-scheme],
+  :root[data-system-scheme] [data-scheme="system"] {
+    --glyph-2: 1;
+    --glyph-3: 1;
+    --faint-emoji-opacity: 1;
+  }
 }
 
 /* Over the window, text is neutral, as the system's, not the space's title

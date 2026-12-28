@@ -21,7 +21,7 @@
   --palette-typed: rgb(255 255 255 / 0.9);
   --palette-glyph: rgb(255 255 255 / 0.72);
   --palette-placeholder: rgb(255 255 255 / 0.55);
-  --palette-dim: rgb(255 255 255 / 0.33);
+  --palette-dim: rgb(255 255 255 / 0.55);
   --palette-separator: rgb(255 255 255 / 0.1);
   --palette-hover: rgb(255 255 255 / 0.04);
   --palette-tile: rgb(255 255 255 / 0.05);
@@ -32,11 +32,21 @@
   --palette-fg: rgb(0 0 0 / 0.82);
   --palette-typed: rgb(0 0 0 / 0.88);
   --palette-glyph: rgb(0 0 0 / 0.6);
-  --palette-placeholder: rgb(0 0 0 / 0.4);
-  --palette-dim: rgb(0 0 0 / 0.38);
+  --palette-placeholder: rgb(0 0 0 / 0.58);
+  --palette-dim: rgb(0 0 0 / 0.58);
   --palette-separator: rgb(0 0 0 / 0.08);
   --palette-hover: rgb(0 0 0 / 0.04);
   --palette-tile: rgb(0 0 0 / 0.05);
   --palette-arrow: rgb(0 0 0 / 0.6);
   --palette-text-selection: rgb(0 0 0 / 0.15);
+}
+
+/* With Increase Contrast, what is dim is as strong as the rest, as on any
+   surface (surface.css). */
+@media (prefers-contrast: more) {
+  :root[data-system-scheme] .palette {
+    --palette-glyph: var(--palette-typed);
+    --palette-placeholder: var(--palette-typed);
+    --palette-dim: var(--palette-typed);
+  }
 }
