@@ -4,10 +4,10 @@
 // the labels that show a command's key. The main process decides whether a
 // command may have a key, and the pane asks it as it records one.
 
-import { useSyncExternalStore } from "react";
-import { follow, hasApp, type Preference, type Shortcut, shortcuts } from "@/ipc";
+import { type Preference, type Shortcut, shortcuts } from "@/ipc";
 import { strings } from "@/strings";
 import type { Modifiers } from "@/utils/shortcut";
+import { appValue, useKept } from "./app-value";
 
 /** Who can get a command's key, as the menu names each. */
 export const preferenceOptions: { id: Preference; label: string }[] = [
@@ -150,31 +150,16 @@ export const groupOf = (id: string): ShortcutGroup[] => groupsKeeping((command) 
 export const commandName = (id: string) =>
   SHORTCUT_GROUPS.flatMap(({ commands }) => commands).find((command) => command.id === id)?.name ?? id;
 
-// The commands as the main process said last, by ID, followed while any
-// component reads them; none until it says.
-let known: ReadonlyMap<string, Shortcut> | undefined;
-let stopFollowing: (() => void) | undefined;
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  if (hasApp && !stopFollowing) {
-    stopFollowing = follow(shortcuts.get, shortcuts.onChanged, (all) => {
-      known = new Map(all.map((shortcut) => [shortcut.id, shortcut]));
-      for (const listener of listeners) listener();
-    });
-  }
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) {
-      stopFollowing?.();
-      stopFollowing = undefined;
-    }
-  };
-}
+// The commands as the main process said last, by ID.
+const byId = (all: Shortcut[]): ReadonlyMap<string, Shortcut> => new Map(all.map((each) => [each.id, each]));
+const known = appValue<ReadonlyMap<string, Shortcut> | undefined>({
+  ask: () => shortcuts.get().then(byId),
+  listen: (listener) => shortcuts.onChanged((all) => listener(byId(all))),
+  initial: undefined
+});
 
 /** Command `id` as it is now: its key, its preference and whether either differs from its default. None until the main process says. */
-export const useShortcut = (id: string) => useSyncExternalStore(subscribe, () => known?.get(id));
+export const useShortcut = (id: string) => useKept(known, (all) => all?.get(id));
 
 /** Every command as it is now, by ID. None until the main process says. */
-export const useShortcuts = () => useSyncExternalStore(subscribe, () => known);
+export const useShortcuts = () => useKept(known);

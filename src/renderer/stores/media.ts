@@ -5,8 +5,9 @@
 // screen or closed, or a moment after its media stops. Media paused before its
 // tab was left has none, or every tab with a video half watched would leave one.
 
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { follow, hasApp, media, type TabMedia } from "@/ipc";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { media, type TabMedia } from "@/ipc";
+import { appValue, useKept } from "./app-value";
 import { type BrowserShape, useTabShape, useWindowTabIds } from "./browser";
 
 /** What a tab plays, and when the page heard so, by `performance.now()`: where its position moves on from. */
@@ -25,20 +26,19 @@ export const COME_AFTER = 200;
  */
 export const GO_AFTER = 1000;
 
-let heard: HeardMedia[] = [];
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
+const heardNow = (list: TabMedia[]): HeardMedia[] => {
+  const heardAt = performance.now();
+  return list.map((each) => ({ ...each, heardAt }));
 };
 
-if (hasApp) {
-  follow(media.state, media.onState, (list) => {
-    const heardAt = performance.now();
-    heard = list.map((each) => ({ ...each, heardAt }));
-    listeners.forEach((listener) => listener());
-  });
-}
+const heard = appValue<HeardMedia[]>({
+  ask: () => media.state().then(heardNow),
+  listen: (listener) => media.onState((list) => listener(heardNow(list))),
+  initial: []
+});
+// From the start, not from when the player first shows, so a card knows when
+// its media was heard.
+heard.start();
 
 /** The tabs on screen: the active one or, while that is a peek, the tab behind it too; and the other of either's split. */
 export function onScreen({ active, selected, splits }: Pick<BrowserShape, "active" | "selected" | "splits">) {
@@ -119,7 +119,7 @@ export function positionAt({ position, heardAt }: Pick<HeardMedia, "position" | 
 
 /** The media with a card in the window's sidebar, the one that last started to play at the end. */
 export function useMediaCards(): HeardMedia[] {
-  const list = useSyncExternalStore(subscribe, () => heard);
+  const list = useKept(heard);
   // By its fields: the shape is a new object at each draw until the tabs are said.
   const { active, selected, splits } = useTabShape();
   const ids = useWindowTabIds();
