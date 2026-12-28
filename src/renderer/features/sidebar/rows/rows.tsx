@@ -198,17 +198,22 @@ export function SplitHalf({
  * its list's order (`listOrder`), a row that changes place in its list
  * slides there as that changes: Motion measures it each time it does, so
  * only for a short list (the pins'), not the tabs'.
+ * Given its `height`, as a list of hundreds gives, it is always that high and is
+ * never measured, which lays the page out twice more for each row that comes.
  * Going, it no longer takes the pointer: a second click, as a tab closed by a
  * middle click is shrinking out, is the row's sliding up in its place.
  */
 export function Appear({
   identities = [],
   reorders,
+  height = "auto",
   className,
   children
 }: {
   identities?: string[];
   reorders?: string;
+  /** How high it is, in pixels, if that never changes. */
+  height?: number | "auto";
   className?: string;
   children: ReactNode;
 }) {
@@ -219,9 +224,9 @@ export function Appear({
     <motion.div
       layout={reorders !== undefined && !still ? "position" : undefined}
       layoutDependency={reorders}
-      initial={{ height: still ? "auto" : 0, opacity: moving ? 1 : 0 }}
-      animate={{ height: "auto", opacity: 1, transition: ROW_IN }}
-      exit={{ height: still ? "auto" : 0, opacity: 0, transition: ROW_OUT }}
+      initial={{ height: still ? height : 0, opacity: moving ? 1 : 0 }}
+      animate={{ height, opacity: 1, transition: ROW_IN }}
+      exit={{ height: still ? height : 0, opacity: 0, transition: ROW_OUT }}
       transition={{ layout: REORDER }}
       className={cn("shrink-0", !present && "pointer-events-none", className)}
     >

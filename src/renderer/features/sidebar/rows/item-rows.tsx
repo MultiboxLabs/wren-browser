@@ -36,7 +36,7 @@ import { useRowKeys } from "./keys";
 import { usePinHoldout } from "./pin-holdouts";
 import { listOrder, useStrike } from "./row-motion";
 import { Appear, IconSlot, Row, TitleField, useRenameClick } from "./rows";
-import { NESTED_INDENT } from "./metrics";
+import { NESTED_INDENT, ROW_GAP, ROW_HEIGHT } from "./metrics";
 
 type RowsProps = {
   indent?: number;
@@ -221,7 +221,11 @@ const UnitRow = memo(
   }) {
     const drag = useItemDrag();
     return (
-      <Appear identities={item.sides.flatMap((side) => (side.tab === null ? [] : [tabIdentity(side.tab)]))}>
+      <Appear
+        identities={item.sides.flatMap((side) => (side.tab === null ? [] : [tabIdentity(side.tab)]))}
+        // With the gap above it (`className`).
+        height={ROW_GAP + ROW_HEIGHT}
+      >
         <div {...drag(item)} className={className}>
           <ItemRow item={item} actions={actions} indent={indent} />
         </div>

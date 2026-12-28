@@ -23,10 +23,10 @@ import { type CSSProperties, type ReactNode, type Ref, useLayoutEffect, useRef, 
 import { cn } from "@/utils/cn";
 import { ArrivalScope } from "./arrival";
 import { FOLD, ROW_IN, ROW_OUT } from "./row-motion";
-import { ROW_GAP } from "./metrics";
+import { ROW_GAP, ROW_HEIGHT } from "./metrics";
 
-// What a holdout takes: the gap its row brings, and the row (`h-9`).
-const HOLDOUT_HEIGHT = ROW_GAP + 36;
+// What a holdout takes: the gap its row brings, and the row.
+const HOLDOUT_HEIGHT = ROW_GAP + ROW_HEIGHT;
 
 // How much of the fold a holdout takes to come out of its row's indent, eased
 // in and out: the first part as the rows fold up, the last as they unfold.
