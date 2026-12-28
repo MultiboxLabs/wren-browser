@@ -1,28 +1,21 @@
 // The Settings window (src/main/settings/window.rs): a sidebar of panes
 // (pane-list.tsx) under a search field, and the one chosen beside it, drawn
-// as the platform's own settings are (components/settings/). A search keeps
+// as the platform's own settings are. A search keeps
 // the panes it finds by section, pane name or setting. It is light or dark
 // as the system is, with its controls in the system's accent colour, and
 // opens on General. A pane can open a page of its own in its place, such as
 // About's Acknowledgements, and Back and Forward go through both.
 
 import { useState } from "react";
-import { type PageMotion, SettingsFrame } from "@/components/settings/frame";
-import {
-  MoreSettings,
-  Sidebar,
-  SidebarEmpty,
-  SidebarItem,
-  SidebarSearch,
-  SidebarSection
-} from "@/components/settings/sidebar";
+import { type PageMotion, SettingsFrame } from "./frame";
+import { MoreSettings, Sidebar, SidebarEmpty, SidebarItem, SidebarSearch, SidebarSection } from "./sidebar";
 import { HistoryButtons } from "@/components/ui/history-buttons";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useQuitWarning, useSettings } from "@/state/settings";
-import { partsOf } from "@/state/layout-mode";
-import { canHaveTopBar } from "@/state/window-buttons";
-import { useShowWindow, useSystemWindowTheme } from "@/state/window";
-import { useWindowCorner } from "@/state/window-corner";
+import { useQuitWarning, useSettings } from "@/stores/settings";
+import { partsOf } from "@/stores/layout-mode";
+import { canHaveTopBar } from "@/stores/window-buttons";
+import { useShowWindow, useSystemWindowTheme } from "@/stores/window";
+import { useWindowCorner } from "@/stores/window-corner";
 import { SettingsPerf } from "@/perf/mount";
 import { strings } from "@/strings";
 import { openSettingsLink } from "./links";

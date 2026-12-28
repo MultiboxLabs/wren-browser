@@ -3,11 +3,11 @@
 // which versions Wren accepts. About shows the build already installed.
 
 import { useEffect, useState } from "react";
-import { PushButton } from "@/components/settings/controls";
-import { ChoiceRow, Group, Row, SwitchRow } from "@/components/settings/group";
+import { PushButton } from "@/pages/settings/controls";
+import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
 import { type Channel, follow, hasApp, type UpdateInfo, updates } from "@/ipc";
 import type { PaneProps } from "@/pages/settings/pane";
-import { updateChannels } from "@/state/settings";
+import { updateChannels } from "@/stores/settings";
 import { strings } from "@/strings";
 import { logFailureThen } from "@/utils/log";
 

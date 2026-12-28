@@ -3,18 +3,18 @@
 // dialogs, the tab switcher, the omnibox, and the light as Wren has updated.
 
 import { motion, type MotionValue, useTransform } from "motion/react";
-import { Omnibox } from "@/components/omnibox/omnibox";
-import type { OmniboxState } from "@/components/omnibox/shown";
-import { TabSwitcher } from "@/components/tab-switcher/tab-switcher";
-import { ProfileMoveDialog } from "@/components/window/profile-move-dialog";
-import { QuitDialog } from "@/components/window/quit-dialog";
-import { RecoveryNoticeToast } from "@/components/window/recovery-notice";
-import { BrowserToast } from "@/components/window/toast";
-import { Updated } from "@/components/window/updated";
-import { useAddressBar } from "@/state/address-bar";
-import { useTabShape } from "@/state/browser";
-import { pageInset, useWindowMargins } from "@/state/margins";
-import { useButtonPlaces } from "@/state/window-buttons";
+import { Omnibox } from "@/features/omnibox/omnibox";
+import type { OmniboxState } from "@/features/omnibox/shown";
+import { TabSwitcher } from "@/features/tab-switcher/tab-switcher";
+import { ProfileMoveDialog } from "@/features/window/profile-move-dialog";
+import { QuitDialog } from "@/features/window/quit-dialog";
+import { RecoveryNoticeToast } from "@/features/window/recovery-notice";
+import { BrowserToast } from "@/features/window/toast";
+import { Updated } from "@/features/window/updated";
+import { useAddressBar } from "@/stores/address-bar";
+import { useTabShape } from "@/stores/browser";
+import { pageInset, useWindowMargins } from "@/stores/margins";
+import { useButtonPlaces } from "@/stores/window-buttons";
 
 export function Overlay({
   pageTop,

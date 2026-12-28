@@ -1,7 +1,7 @@
 // Acknowledgements, a page of About: whose work inspired Wren, then what
 // Wren ships from others, each opening its page in a browser tab.
 
-import { Group, LinkRow } from "@/components/settings/group";
+import { Group, LinkRow } from "@/pages/settings/group";
 import type { Page } from "@/pages/settings/pane";
 import { acknowledgementGroups, openSettingsLink } from "@/pages/settings/links";
 import { strings } from "@/strings";

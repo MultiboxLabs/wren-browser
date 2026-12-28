@@ -4,7 +4,7 @@
 // will be, so the picker's controls sit on it bare, with no box of their own.
 
 import { motion } from "motion/react";
-import { ThemePicker } from "@/components/theme-picker/theme-picker";
+import { ThemePicker } from "@/features/theme-picker/theme-picker";
 import { rise } from "@/pages/onboarding/rise";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";

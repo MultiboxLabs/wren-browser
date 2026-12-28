@@ -56,7 +56,7 @@ const TOOLBAR: f64 = CAPTION + 40.0;
 const PAGE_SIZE: (f64, f64) = (800.0, 600.0);
 
 /// A Mini Wren's window on the New Tab page: the omnibox's size in the
-/// middle of a window (`sizes.center`, components/omnibox/omnibox.tsx).
+/// middle of a window (`sizes.center`, features/omnibox/omnibox.tsx).
 /// Change the two together.
 const NEW_TAB_PAGE_SIZE: (f64, f64) = (763.0, 326.0);
 

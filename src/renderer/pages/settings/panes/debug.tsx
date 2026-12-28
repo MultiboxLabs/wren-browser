@@ -3,12 +3,12 @@
 
 import { type Ref, useRef, useState } from "react";
 import { KeyIcon, LaterIcon, ShieldIcon } from "@/components/icons/option-icons";
-import { PreviewChoices, PushButton } from "@/components/settings/controls";
-import { ChoiceRow, Group, Row, SwitchRow } from "@/components/settings/group";
+import { PreviewChoices, PushButton } from "@/pages/settings/controls";
+import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
 import { TextField } from "@/components/ui/text-field";
 import type { AddressBar, ArchiveAfter, LinksFromApps } from "@/ipc";
 import { DebugIcon, TabsIcon } from "@/pages/settings/pane-icons";
-import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions } from "@/state/settings";
+import { addressBarOptions, archiveAfterOptions, linksFromAppsOptions } from "@/stores/settings";
 import { strings } from "@/strings";
 import { WindowPreview } from "./window-preview";
 

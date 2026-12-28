@@ -197,7 +197,7 @@ mod tests {
     // Each is one the space's icon picker has, so it draws.
     #[test]
     fn maps_only_to_icons_wren_has() {
-        let catalog = include_str!("../../../../renderer/components/icon-picker/catalog.ts");
+        let catalog = include_str!("../../../../renderer/features/icon-picker/catalog.ts");
         for (_, lucide) in NAMED {
             assert!(
                 catalog.contains(&format!("\"{lucide}\"")),

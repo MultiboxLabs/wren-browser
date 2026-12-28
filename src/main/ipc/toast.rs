@@ -1,4 +1,4 @@
-// The toast the page draws (components/window/toast.tsx), and its calls.
+// The toast the page draws (features/window/toast.tsx), and its calls.
 // popovers/toasts.rs says which show.
 
 use serde::Serialize;

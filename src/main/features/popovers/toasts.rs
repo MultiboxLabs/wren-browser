@@ -1,7 +1,7 @@
 // Toasts: Chromium's ("Link copied") and the app's own (Copy URL's, the zoom
 // level's), which come through the Browser's toast queue alike. The app
 // answers their requests with its own (`App::popover`), which the page draws
-// (ipc/toast.rs, components/window/toast.tsx); Chromium still decides when each
+// (ipc/toast.rs, features/window/toast.tsx); Chromium still decides when each
 // goes.
 
 use std::rc::Rc;

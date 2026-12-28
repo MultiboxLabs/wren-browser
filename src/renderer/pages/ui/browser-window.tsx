@@ -3,14 +3,14 @@
 //   top bar              The top bar is across the window while it is fixed,
 //   ────────┬──────────  and over the view area alone while it hides by
 //   sidebar │ view area  itself. There is none where the page's address bar has
-//                        the window's buttons (state/window-buttons.ts). The overlay
+//                        the window's buttons (stores/window-buttons.ts). The overlay
 //                        is over all three, and takes no room of its own.
 //
-// A stack (Layout Mode in Settings, state/layout-mode.ts) has no sidebar: it is
+// A stack (Layout Mode in Settings, stores/layout-mode.ts) has no sidebar: it is
 // not in the page at all, and a narrow strip of the tabs is in its place
-// (components/strip/strip.tsx). There the top bar is across the window even as
+// (features/strip/strip.tsx). There the top bar is across the window even as
 // it hides by itself, and pushes the strip down with the view area. The canvas
-// of its pages (components/canvas/canvas.ts) is all the rest of the window.
+// of its pages (features/canvas/canvas.ts) is all the rest of the window.
 //
 // The window and its other zones are the same ones in either layout, so its
 // pages stay as they are when it changes. What differs may be a component for
@@ -24,23 +24,23 @@
 
 import { motion, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { useCanvas } from "@/components/canvas/canvas";
-import { useOpenWithoutActiveTab, useShownOmnibox } from "@/components/omnibox/shown";
-import type { SavedSidebar } from "@/components/sidebar/state";
-import { SpaceBackground } from "@/components/space/space-background";
-import { Strip } from "@/components/strip/strip";
-import { CAPTION_HEIGHT, useAutoHideCaption } from "@/components/window/auto-hide-caption";
-import { useNativeButtonsInTopBar } from "@/components/window/native-buttons";
-import { BarButtons } from "@/components/window/window-caption";
+import { useCanvas } from "@/features/canvas/canvas";
+import { useOpenWithoutActiveTab, useShownOmnibox } from "@/features/omnibox/shown";
+import type { SavedSidebar } from "@/features/sidebar/state";
+import { SpaceBackground } from "@/features/space/space-background";
+import { Strip } from "@/features/strip/strip";
+import { CAPTION_HEIGHT, useAutoHideCaption } from "@/features/window/auto-hide-caption";
+import { useNativeButtonsInTopBar } from "@/features/window/native-buttons";
+import { BarButtons } from "@/features/window/window-caption";
 import type { LayoutMode } from "@/ipc";
-import { useTabShape } from "@/state/browser";
-import { DownloadsProvider } from "@/state/downloads";
-import { partsOf } from "@/state/layout-mode";
-import { pageInset, useWindowMargins } from "@/state/margins";
-import { useSpace } from "@/state/space";
-import { useSpaceBlend } from "@/state/space-blend";
-import { useButtonPlaces } from "@/state/window-buttons";
-import { useFullScreen, useShowWindow, useWindowBlocked, useWindowTheme } from "@/state/window";
+import { useTabShape } from "@/stores/browser";
+import { DownloadsProvider } from "@/stores/downloads";
+import { partsOf } from "@/stores/layout-mode";
+import { pageInset, useWindowMargins } from "@/stores/margins";
+import { useSpace } from "@/stores/space";
+import { useSpaceBlend } from "@/stores/space-blend";
+import { useButtonPlaces } from "@/stores/window-buttons";
+import { useFullScreen, useShowWindow, useWindowBlocked, useWindowTheme } from "@/stores/window";
 import { cn } from "@/utils/cn";
 import { hasNativeWindowButtons } from "@/utils/platform";
 import { Overlay } from "./overlay";

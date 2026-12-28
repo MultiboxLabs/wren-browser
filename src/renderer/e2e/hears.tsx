@@ -3,8 +3,8 @@
 
 import { useLayoutEffect, useEffect, useState } from "react";
 import { type Pins, pins } from "@/ipc";
-import { BrowserOfSpace, useBrowser } from "@/state/browser";
-import { type Item, useItems } from "@/state/items";
+import { BrowserOfSpace, useBrowser } from "@/stores/browser";
+import { type Item, useItems } from "@/stores/items";
 import { onSpaceAdded } from "./drag-steps";
 import { hear } from "./dragging";
 

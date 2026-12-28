@@ -1,5 +1,5 @@
 // A page's request for permissions, as the page draws it: a prompt off the
-// page info button (components/address/permission-prompt.tsx), or a dot on
+// page info button (features/address/permission-prompt.tsx), or a dot on
 // the button for a quiet request; and its answer. popovers/permission_prompt.rs says
 // when it shows.
 

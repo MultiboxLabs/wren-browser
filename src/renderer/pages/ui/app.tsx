@@ -1,26 +1,26 @@
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
-import { AppleSignIn } from "@/components/apple-sign-in/apple-sign-in";
-import { useSavedSidebar } from "@/components/sidebar/state";
+import { AppleSignIn } from "@/features/apple-sign-in/apple-sign-in";
+import { useSavedSidebar } from "@/features/sidebar/state";
 import { TabInputLockContext } from "@/components/ui/tab-input-lock";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Perf } from "@/perf/mount";
-import { AddressBarContext, useAddressBarSetting } from "@/state/address-bar";
-import { BrowserProvider, useTabShape } from "@/state/browser";
-import { useLayoutModeSetting } from "@/state/layout-mode";
-import { useWindowMarginsSetting, WindowMarginsContext } from "@/state/margins";
-import { PinsProvider } from "@/state/pins";
-import { SpaceProvider } from "@/state/space";
-import { lockTabInput } from "@/state/tab-input-lock";
-import { useWindowMiniWren } from "@/state/window";
+import { AddressBarContext, useAddressBarSetting } from "@/stores/address-bar";
+import { BrowserProvider, useTabShape } from "@/stores/browser";
+import { useLayoutModeSetting } from "@/stores/layout-mode";
+import { useWindowMarginsSetting, WindowMarginsContext } from "@/stores/margins";
+import { PinsProvider } from "@/stores/pins";
+import { SpaceProvider } from "@/stores/space";
+import { lockTabInput } from "@/stores/tab-input-lock";
+import { useWindowMiniWren } from "@/stores/window";
 import {
   ButtonPlacesContext,
   type ButtonsMode,
   buttonsModeShowing,
   placesOf,
   useButtonsModeSetting
-} from "@/state/window-buttons";
-import { useWindowCorner, useWindowRadiusOffsetSetting } from "@/state/window-corner";
+} from "@/stores/window-buttons";
+import { useWindowCorner, useWindowRadiusOffsetSetting } from "@/stores/window-corner";
 import { BrowserWindow } from "./browser-window";
 import { MiniWrenWindow } from "./mini-wren";
 

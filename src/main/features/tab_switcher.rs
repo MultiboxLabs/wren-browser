@@ -5,7 +5,7 @@
 // goes to the tab selected, and Escape leaves it. The app hears the keys
 // (shortcuts/) and the release (platform/keyboard.rs), and tells the page
 // (ipc/tab_switcher.rs); the page keeps the order the tabs were used in, and
-// draws the switcher (components/tab-switcher/), each card with its tab's
+// draws the switcher (features/tab-switcher/), each card with its tab's
 // picture (`tabs.preview`).
 
 use std::cell::{Cell, RefCell};

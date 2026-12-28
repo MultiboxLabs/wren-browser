@@ -1,6 +1,6 @@
 /* Windows 11's own control palette, as WinUI 3's theme resources have it,
    for what Wren draws as the platform's controls on Windows: Settings
-   (components/settings/settings.css), menus (menu.css), switches
+   (pages/settings/settings.css), menus (menu.css), switches
    (switch.css) and sliders (slider.css). Each is named for the resource it
    copies: --fluent-text-2 is TextFillColorSecondary, --fluent-card
    CardBackgroundFillColorDefault. Light or dark as what it is drawn on is,

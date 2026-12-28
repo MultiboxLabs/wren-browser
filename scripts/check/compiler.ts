@@ -1,6 +1,6 @@
 // Checks that React Compiler compiles every component and hook of the
-// sidebar and of the window's state (src/renderer/components/sidebar/,
-// src/renderer/state/). A function the compiler can't follow, such as one
+// sidebar and of the window's state (src/renderer/features/sidebar/,
+// src/renderer/stores/). A function the compiler can't follow, such as one
 // that writes a ref while it renders, is left as written, unmemoised, and
 // the build says nothing of it: the sidebar then renders more than it
 // needs to, unnoticed until the perf run. This runs the compiler as the
@@ -14,7 +14,7 @@ import { fileURLToPath } from "url";
 import { transformSync } from "oxc-transform-react";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
-const folders = ["src/renderer/components/sidebar", "src/renderer/state"];
+const folders = ["src/renderer/features/sidebar", "src/renderer/stores"];
 
 const files = folders.flatMap((folder) =>
   readdirSync(join(root, folder), { recursive: true, encoding: "utf8" })

@@ -6,18 +6,18 @@
 
 import { motion, type MotionValue } from "motion/react";
 import { type ComponentProps, type RefObject, useLayoutEffect, useRef } from "react";
-import { Library, MakesWay } from "@/components/library/library";
-import type { OmniboxState } from "@/components/omnibox/shown";
-import { SIDEBAR_WIDTH, useSidebarPresentation } from "@/components/sidebar/presentation";
-import { Sidebar } from "@/components/sidebar/sidebar";
-import type { SavedSidebar } from "@/components/sidebar/state";
-import { SpaceBackground } from "@/components/space/space-background";
+import { Library, MakesWay } from "@/features/library/library";
+import type { OmniboxState } from "@/features/omnibox/shown";
+import { SIDEBAR_WIDTH, useSidebarPresentation } from "@/features/sidebar/presentation";
+import { Sidebar } from "@/features/sidebar/sidebar";
+import type { SavedSidebar } from "@/features/sidebar/state";
+import { SpaceBackground } from "@/features/space/space-background";
 import { HoldContext } from "@/components/ui/hold";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { hasApp } from "@/ipc";
 import { cn } from "@/utils/cn";
 
-/** What the sidebar takes of the window, for the other zones to make way for (components/sidebar/motion.ts). */
+/** What the sidebar takes of the window, for the other zones to make way for (features/sidebar/motion.ts). */
 export type SidebarRoom = {
   slot: MotionValue<number>;
   pushed: MotionValue<number>;
@@ -62,7 +62,7 @@ export function SidebarZone({
   useLayoutEffect(() => () => onRoom(null), []);
   return (
     <>
-      {/* Where the pointer brings the hidden sidebar out, with no app to watch it (components/sidebar/hover.ts). */}
+      {/* Where the pointer brings the hidden sidebar out, with no app to watch it (features/sidebar/hover.ts). */}
       {!hasApp && !sidebar.open && !fullScreen && (
         <div className="no-drag absolute inset-y-0 left-0 w-2.5" onPointerEnter={sidebar.enter} />
       )}
@@ -73,7 +73,7 @@ export function SidebarZone({
         style={sidebar.motion.box}
         // Floating too, it moves the window by what of it is not a control,
         // as docked: the app, not the page's own events, sees the pointer
-        // leave it (components/sidebar/hover.ts). A layer of its own, so
+        // leave it (features/sidebar/hover.ts). A layer of its own, so
         // that as it slides (by `left`, sidebar/motion.ts) Chromium moves
         // what it drew rather than drawing it again each frame.
         className={cn("absolute pl-2 will-change-transform", fullScreen && "hidden")}

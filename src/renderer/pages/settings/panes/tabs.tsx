@@ -1,8 +1,8 @@
 // Tabs sets when unused tabs close, whether Wren asks before moving tabs to
 // another profile, and whether a video plays on in Picture in Picture.
 
-import { ChoiceRow, Group, SwitchRow } from "@/components/settings/group";
-import { archiveAfterOptions, DEFAULT_ARCHIVE_AFTER } from "@/state/settings";
+import { ChoiceRow, Group, SwitchRow } from "@/pages/settings/group";
+import { archiveAfterOptions, DEFAULT_ARCHIVE_AFTER } from "@/stores/settings";
 import { strings } from "@/strings";
 import type { PaneProps } from "@/pages/settings/pane";
 

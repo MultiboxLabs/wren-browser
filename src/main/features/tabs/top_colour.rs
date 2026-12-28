@@ -1,5 +1,5 @@
 // The colour along the top of a tab's page, which the address bar atop the
-// page is drawn in (components/address/page-bar.tsx). A window's page asks
+// page is drawn in (features/address/page-bar.tsx). A window's page asks
 // for that of each tab it shows such a bar for, and hears it as the page
 // scrolls, loads or changes. Wren Runtime watches the page's pixels, which
 // costs nothing while the page is idle or hidden.

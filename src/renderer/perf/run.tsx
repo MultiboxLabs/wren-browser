@@ -17,7 +17,7 @@
 import { useEffect, useLayoutEffect } from "react";
 import { browser, perf } from "@/ipc";
 import { type PerfConfig, report } from "./run-data";
-import { useBrowser } from "@/state/browser";
+import { useBrowser } from "@/stores/browser";
 import type { PerfResults } from "./budgets";
 import { countFrames, frameIntervals, framePainted, median, sleep, stats } from "./frames";
 import { observeFrames, startMeasuring, takeCommits, takeLongestFrame, takeUpdates } from "./measure";

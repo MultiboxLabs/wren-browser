@@ -1,4 +1,4 @@
-// The dialog a window's page shows before a quit (components/window/quit-dialog.tsx),
+// The dialog a window's page shows before a quit (features/window/quit-dialog.tsx),
 // and its answer. quit_warning.rs decides when it asks.
 
 use serde::Serialize;

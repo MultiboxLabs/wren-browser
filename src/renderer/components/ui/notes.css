@@ -11,7 +11,7 @@
   animation-fill-mode: both;
 }
 /* Stopped in the air while hidden, and while the window is out of use
-   (state/window.ts). */
+   (stores/window.ts). */
 .note[data-hidden],
 :root[data-active="false"] .note {
   animation-play-state: paused;

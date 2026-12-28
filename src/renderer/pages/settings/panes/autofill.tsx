@@ -1,7 +1,7 @@
 // Autofill & Passwords: Chromium's password manager and its autofill, in
 // every profile.
 
-import { Group, SwitchRow } from "@/components/settings/group";
+import { Group, SwitchRow } from "@/pages/settings/group";
 import { strings } from "@/strings";
 import type { PaneProps } from "@/pages/settings/pane";
 

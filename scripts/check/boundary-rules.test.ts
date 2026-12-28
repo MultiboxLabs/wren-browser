@@ -236,22 +236,20 @@ describe("code for one platform", () => {
 
 describe("the renderer's imports", () => {
   test("radix-ui outside components/ui fails, and inside it passes", () => {
-    expect(renderer("src/renderer/components/sidebar/row.tsx", 'import { Dialog } from "radix-ui";')).toEqual([
+    expect(renderer("src/renderer/features/sidebar/row.tsx", 'import { Dialog } from "radix-ui";')).toEqual([
       "import radix-ui only inside src/renderer/components/ui/"
     ]);
     expect(renderer("src/renderer/components/ui/dialog.tsx", 'import { Dialog } from "radix-ui";')).toEqual([]);
   });
 
   test("a ../ import fails, and @/ and ./ pass", () => {
-    expect(renderer("src/renderer/components/sidebar/row.tsx", 'import { cn } from "../../utils/cn";')).toEqual([
+    expect(renderer("src/renderer/features/sidebar/row.tsx", 'import { cn } from "../../utils/cn";')).toEqual([
       "use @/ instead of ../ across src/renderer/ folders"
     ]);
-    expect(renderer("src/renderer/components/sidebar/row.tsx", 'const m = await import("../perf/run");')).toHaveLength(
-      1
-    );
+    expect(renderer("src/renderer/features/sidebar/row.tsx", 'const m = await import("../perf/run");')).toHaveLength(1);
     expect(
       renderer(
-        "src/renderer/components/sidebar/row.tsx",
+        "src/renderer/features/sidebar/row.tsx",
         'import { cn } from "@/utils/cn";\nimport { Row } from "./row";'
       )
     ).toEqual([]);
@@ -311,7 +309,7 @@ describe("calls and messages", () => {
 
   test("wren itself fails outside src/renderer/ipc", () => {
     const source = 'wren.invoke<null>("tabs.close", { id });\nwren.on<number>("tabs.closed", heard);';
-    expect(renderer("src/renderer/state/tabs.ts", source)).toHaveLength(2);
+    expect(renderer("src/renderer/stores/tabs.ts", source)).toHaveLength(2);
     expect(renderer("src/renderer/ipc/client.ts", source)).toEqual([]);
   });
 });

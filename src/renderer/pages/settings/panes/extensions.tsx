@@ -1,7 +1,7 @@
 // Extensions: the way to Chromium's page that manages them, and to the Chrome
 // Web Store. Each profile has its own, so the pane lists none.
 
-import { Group, LinkRow } from "@/components/settings/group";
+import { Group, LinkRow } from "@/pages/settings/group";
 import { openSettingsLink } from "@/pages/settings/links";
 import { strings } from "@/strings";
 

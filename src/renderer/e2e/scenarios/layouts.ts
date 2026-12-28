@@ -6,7 +6,7 @@
 import { browser, canvas, type LayoutMode, omnibox, settings } from "@/ipc";
 import { tabsOf, until } from "@/e2e/dragging";
 import { type E2EScenario } from "@/e2e/harness";
-import { rowsOf } from "@/state/rows";
+import { rowsOf } from "@/stores/rows";
 
 const viewOf = (tab: number) => document.querySelector<HTMLElement>(`wren-view[data-id="tab-${tab}"]`);
 const slotOf = (tab: number) => viewOf(tab)?.closest<HTMLElement>(".tab-slot") ?? null;

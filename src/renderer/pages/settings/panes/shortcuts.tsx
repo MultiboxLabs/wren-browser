@@ -1,6 +1,6 @@
 // Shortcuts lists the commands with keys by what they act on (the groups in
-// state/shortcuts.ts), with a search in the title bar that opens from its
-// button, by name or by key (components/settings/shortcut-search.tsx). Each
+// stores/shortcuts.ts), with a search in the title bar that opens from its
+// button, by name or by key (pages/settings/shortcut-search.tsx). Each
 // row has what changes it at its end: a button that restores its default once
 // it differs, its keys, which a press records again, and who gets them when a
 // site uses them too, a globe for the site and the wren for Wren, whose menu
@@ -11,10 +11,10 @@
 import { Globe, RotateCcw } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { WrenMark } from "@/components/icons/icons";
-import { PaneToolbar } from "@/components/settings/frame";
-import { Group, Row } from "@/components/settings/group";
-import { ShortcutField } from "@/components/settings/shortcut-field";
-import { NO_QUERY, type ShortcutQuery, ShortcutSearch } from "@/components/settings/shortcut-search";
+import { PaneToolbar } from "@/pages/settings/frame";
+import { Group, Row } from "@/pages/settings/group";
+import { ShortcutField } from "@/pages/settings/shortcut-field";
+import { NO_QUERY, type ShortcutQuery, ShortcutSearch } from "@/pages/settings/shortcut-search";
 import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
@@ -31,7 +31,7 @@ import {
   shortcutsHolding,
   useShortcut,
   useShortcuts
-} from "@/state/shortcuts";
+} from "@/stores/shortcuts";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure, logFailureThen } from "@/utils/log";

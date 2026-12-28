@@ -25,7 +25,7 @@ Goal: bootstrap Windows development, fix Windows build/test blockers, implement 
 - [x] Fix `src/main/import/snapshot.rs` unit test (`glances_sqlite_db_with_uri_special_characters_in_filename`): `?` is illegal in Windows filenames; use a Windows-valid filename (`history #1 100%.sqlite`) for the live `glance()` test and keep `?` coverage in pure `immutable_uri()` tests
 - [x] Fix `src/main/windows/open_urls.rs` unit test (`takes_the_sending_app_only_from_an_app_with_an_id`): `RunningApp::from_sender()` returns `None` on Windows (Wren Runtime reports `OpenURLsSource::Unknown`), so gate or split the test so `bun run test:cargo` passes on Windows
 - [x] Fix `src/main/analytics/crashpad.rs` to also scan `Crashpad/reports` (where Crashpad writes `.dmp` files on Windows) alongside `pending` and `completed`
-- [x] Fix `src/renderer/components/sidebar/drag/dropped-address.ts` (`fileAddress`) to convert Windows drive paths (`C:\...`) and UNC paths (`\\server\share\...`) into valid `file:///` / `file://` URLs when dropping files from File Explorer
+- [x] Fix `src/renderer/features/sidebar/drag/dropped-address.ts` (`fileAddress`) to convert Windows drive paths (`C:\...`) and UNC paths (`\\server\share\...`) into valid `file:///` / `file://` URLs when dropping files from File Explorer
 
 ### Crate & platform wiring
 
@@ -118,10 +118,10 @@ Goal: build the Windows-specific UI surfaces (Window Control buttons and menu ba
 
 ### Windows shortcuts UI, visual & interaction polish
 
-- [x] Widen `ShortcutField` (`src/renderer/components/settings/shortcut-field.tsx` uses `--settings-shortcut-width`: `72px` macOS / `132px` Windows, fitting `Ctrl+Shift+I` and `Alt+Shift+Down`)
+- [x] Widen `ShortcutField` (`src/renderer/pages/settings/shortcut-field.tsx` uses `--settings-shortcut-width`: `72px` macOS / `132px` Windows, fitting `Ctrl+Shift+I` and `Alt+Shift+Down`)
 - [x] Fix `keyOfCode` in `src/renderer/utils/shortcut.ts` so Windows shortcut recording matches Wren Runtime's US-layout physical key mapping (`WrenKeyboard.h`) rather than applying `getLayoutMap()` on non-US Windows layouts
 - [x] Define `--window-corner` for Windows in `src/renderer/index.css` (rounded on Windows 11 when restored; generalize `[data-full-screen]` and add `[data-maximized]` -> `0px` outside macOS too)
-- [x] Replace or adapt hardcoded macOS traffic-light circles in `src/renderer/pages/settings/panes/window-preview.tsx` and audit unnecessary top-left traffic-light clearance in `src/renderer/components/library/library.tsx` and `src/renderer/components/settings/frame.tsx` when `hasNativeWindowButtons()` is false
+- [x] Replace or adapt hardcoded macOS traffic-light circles in `src/renderer/pages/settings/panes/window-preview.tsx` and audit unnecessary top-left traffic-light clearance in `src/renderer/features/library/library.tsx` and `src/renderer/pages/settings/frame.tsx` when `hasNativeWindowButtons()` is false
 - [x] Tune backdrop / space background and `:root:not([data-glass])` CSS fallback in light & dark mode, active & inactive windows (`WS_EX_NOREDIRECTIONBITMAP` + `DWMWA_SYSTEMBACKDROP_TYPE` without `-1` extended frame margins preserves real Mica/Acrylic while eliminating DWM ghost caption buttons; WinUI 3 Fluent palette in `src/renderer/components/ui/fluent.css` and Settings/Menu/Switch variants)
 - [x] Audit Windows typography (`Segoe UI` weights/sizing/smoothing), scrollbars, `.drag` / `.no-drag` regions (including title bar double-click to maximize), and DPI scaling (`100%`, `125%`, `150%`, `200%`, mixed-DPI multi-monitor)
 - [x] Review macOS-only acknowledgements and copy (`src/renderer/pages/settings/links.ts` Sparkle hidden on Windows, `src/strings/en/onboarding.json` `makeBodyWindows`, and `HAS_QUIT_WARNING = false` hiding macOS `(⌘Q)` row)
@@ -146,7 +146,7 @@ Goal: replace every Plan 1 stub (except `updater.rs`) with full native Windows i
 
 - [x] Fix `Snapshot::drop` in `src/main/import/snapshot.rs`: drop `db: Connection` _before_ `fs::remove_dir_all(&self.folder)` so Windows does not fail with `ERROR_SHARING_VIOLATION` and leak `%TEMP%\wren-import-*` copies
 - [x] Design locked-database and unreadable-profile handling for Windows in `src/main/import/source.rs`, `src/main/import/listing.rs`, and `src/strings/en/import.json` (open Chromium browsers lock `Cookies`/`History` on Windows; surface a clear "close the browser and retry" message instead of silently dropping browsers or showing raw OS errors / macOS Full Disk Access prompts)
-- [x] Gate macOS `1024 / 824` squircle icon padding compensation in `src/renderer/components/migrate/source-icon.tsx` to macOS so Windows browser icons are not scaled up ~1.24x
+- [x] Gate macOS `1024 / 824` squircle icon padding compensation in `src/renderer/features/migrate/source-icon.tsx` to macOS so Windows browser icons are not scaled up ~1.24x
 - [x] Add `aes-gcm` dependency in `Cargo.toml` matching the existing `aes 0.9` / `cipher 0.5` versions in `Cargo.lock`
 - [x] `src/main/platform/windows/installed_apps.rs`: implement `is_app_installed(id)` and `installed_app_icon(id, size, scale)` (App Paths registry / known install paths / MSIX package lookup + high-res icon extraction to PNG)
 - [x] `src/main/platform/windows/secrets.rs`: read Chromium `Local State` `os_crypt.encrypted_key`, unwrap via DPAPI (`CryptUnprotectData`), and decrypt `v10` AES-256-GCM cookies (returning `None` cleanly for undecryptable / `v20` App-Bound Encrypted cookies so left-out counts report accurately)

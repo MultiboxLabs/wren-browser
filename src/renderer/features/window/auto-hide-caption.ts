@@ -1,0 +1,91 @@
+// The caption bar that hides by itself (window-caption.tsx): whether it is
+// out, as the app sees the pointer at the window's top edge
+// (stores/edge-hover.ts), and how it comes and goes.
+//
+// It is no panel over the page. It is on the window itself, as the fixed bar
+// is, and pushes the view area down as it comes out. The view area keeps its
+// size, its bottom past the window's edge meanwhile, so Chromium never lays its
+// pages out again (pages/ui/view-area.tsx).
+
+import { animate, type MotionValue, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { appWindow, type HoverRegions } from "@/ipc";
+import { BEYOND, hoverBox, NO_REGIONS, useEdgeHover, useRevealEdge, useWindowExtent } from "@/stores/edge-hover";
+import { EASE_SLIDE } from "@/utils/motion";
+
+/** The caption bar's height, as `h-10`. */
+export const CAPTION_HEIGHT = 40;
+
+// As brisk as the sidebar (sidebar/motion.ts).
+const transition = { duration: 0.15, ease: EASE_SLIDE } as const;
+
+// How far above the window the pointer still brings the bar out, for one that
+// overshoots its top edge. No further, as what is there is another window's.
+const ABOVE = 10;
+
+const calls = { setRegions: appWindow.setTopBarRegions, onHovered: appWindow.onTopBarHovered };
+
+export type AutoHideCaption = {
+  /** How far down from the window's top it reaches, from 0 to `CAPTION_HEIGHT`, in whole points, as a page placed at a fraction blurs its text. */
+  reach: MotionValue<number>;
+  /** It is out, or still on its way back. */
+  present: boolean;
+  /** Where it starts: the right edge of the sidebar beside it. */
+  left: number;
+  /** How far in from the window's top edge the pointer brings it out. */
+  edge: number;
+  /** The pointer came to the edge, by the page's own events (no app only). */
+  enter: () => void;
+  /** It left the bar, by the page's own events (no app only). */
+  leave: () => void;
+};
+
+/**
+ * `left`: the right edge of the sidebar beside it, 0 with none. `enabled`:
+ * false while nothing may bring it out: the setting is off, or a page is full
+ * screen.
+ */
+export function useAutoHideCaption({ left, enabled }: { left: number; enabled: boolean }): AutoHideCaption {
+  const width = useWindowExtent("innerWidth");
+  const edge = useRevealEdge();
+  const regions = useMemo(
+    () => (enabled ? captionRegions(left, width, edge) : NO_REGIONS),
+    [left, width, edge, enabled]
+  );
+  const { over, enter, leave } = useEdgeHover(calls, regions);
+
+  const out = over && enabled;
+  const moving = useMotionValue(0);
+  const reach = useTransform(moving, Math.round);
+  const [present, setPresent] = useState(false);
+  if (out && !present) setPresent(true);
+  const still = useReducedMotion();
+  useLayoutEffect(() => {
+    const moved = animate(moving, out ? CAPTION_HEIGHT : 0, still ? { duration: 0 } : transition);
+    if (out) return;
+    // Once it is back, unless it came out again meanwhile.
+    let cancelled = false;
+    moved.then(() => cancelled || setPresent(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [out]);
+
+  return { reach, present, left, edge, enter, leave };
+}
+
+/**
+ * Regions for the bar from `left` to the right of a window `width` wide. The
+ * window's top edge brings it out, from just above the window too. Once out,
+ * it stays for a pointer that slips off the window's top or right edge. A drag
+ * or a selection that reaches the edge brings nothing out, as the page would
+ * move under it.
+ */
+export function captionRegions(left: number, width: number, edge: number): HoverRegions {
+  return {
+    reveal: [hoverBox(left, width, -ABOVE, edge)],
+    keep: [hoverBox(left, width + BEYOND, -BEYOND, CAPTION_HEIGHT)],
+    revealWhilePressed: false,
+    out: false
+  };
+}

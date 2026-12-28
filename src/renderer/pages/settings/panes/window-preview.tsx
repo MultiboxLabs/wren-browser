@@ -6,11 +6,11 @@
 // under, the page clipped to the window so it never spills past its frame.
 // With that bar hidden (Auto-Hide Window Top Bar), the page reaches up to
 // where it was, and the sidebar's field stays below the sidebar's own row. So
-// it does where the page's own bar has the buttons (state/window-buttons.ts).
+// it does where the page's own bar has the buttons (stores/window-buttons.ts).
 
 import { useId } from "react";
 import type { AddressBar } from "@/ipc";
-import { type ButtonsMode, placesOf } from "@/state/window-buttons";
+import { type ButtonsMode, placesOf } from "@/stores/window-buttons";
 import { strings } from "@/strings";
 import { isMac } from "@/utils/platform";
 

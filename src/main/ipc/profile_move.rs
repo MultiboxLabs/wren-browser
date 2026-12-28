@@ -1,6 +1,6 @@
 // The question a window's page puts before tabs go to another profile, where
 // they are made again without their history: a drop of tabs of the list, or a
-// Mini Wren's page opened as a tab (components/window/profile-move-dialog.tsx).
+// Mini Wren's page opened as a tab (features/window/profile-move-dialog.tsx).
 // sidebar/items/crossing.rs decides when it asks, and has the move wait.
 
 use wren::WebView;

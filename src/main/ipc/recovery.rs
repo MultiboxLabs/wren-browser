@@ -1,5 +1,5 @@
 // What a window says of the database when it did not open as the user left it
-// (components/window/recovery-notice.tsx).
+// (features/window/recovery-notice.tsx).
 
 use wren::WebView;
 

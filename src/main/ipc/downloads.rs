@@ -1,4 +1,4 @@
-// Downloads, as the page draws them (components/downloads/): the indicator
+// Downloads, as the page draws them (features/downloads/): the indicator
 // on the Library button while they run, the shelf of the latest above it,
 // and the Library's Downloads. A window shows the downloads downloads/ lists
 // for its Browser in front.

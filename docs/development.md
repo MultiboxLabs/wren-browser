@@ -6,11 +6,11 @@ This page is for working on Wren Browser. It covers how Wren is built, running i
 
 Wren Browser is built on Wren Runtime, a library that wraps a prebuilt Chromium. The main process is written in Rust. It owns the windows, the profiles and what Wren keeps of its own, and calls Wren Runtime for everything Chromium does. Wren's interface, such as the sidebar, the omnibox and the dialogs, is React pages at `wren://`, styled with Tailwind CSS. They call the main process through pairs of IPC modules, one in Rust and one in TypeScript.
 
-| Path            | What lives there                                                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main/`     | The main process. [Its README](../src/main/README.md) says where its code goes, and each folder has one of its own               |
-| `src/renderer/` | The interface ([its README](../src/renderer/README.md)): `pages/`, `components/`, `state/`, `ipc/`, `perf/`, `e2e/` and `utils/` |
-| `scripts/`      | Running, building, checking and publishing                                                                                       |
+| Path            | What lives there                                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main/`     | The main process. [Its README](../src/main/README.md) says where its code goes, and each folder has one of its own                             |
+| `src/renderer/` | The interface ([its README](../src/renderer/README.md)): `pages/`, `features/`, `components/`, `stores/`, `ipc/`, `utils/`, `e2e/` and `perf/` |
+| `scripts/`      | Running, building, checking and publishing                                                                                                     |
 
 ## Run from source
 

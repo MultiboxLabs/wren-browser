@@ -1,7 +1,7 @@
 // What a browser window has as Layout Mode in Settings lays it out. The rest of
 // the app asks for the one thing it goes by, and never which layout it is, so a
 // new layout is a new arm here. The page has its own table, of what it draws
-// (src/renderer/state/layout-mode.ts). A Mini Wren has none of it.
+// (src/renderer/stores/layout-mode.ts). A Mini Wren has none of it.
 
 use crate::app::State;
 use crate::db::LayoutMode;

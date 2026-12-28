@@ -1,10 +1,10 @@
 // General groups the default browser, links from other apps and the quit
 // warning. Updates follow in a group of their own.
 
-import { PushButton } from "@/components/settings/controls";
-import { ChoiceRow, Group, Row, SwitchRow } from "@/components/settings/group";
+import { PushButton } from "@/pages/settings/controls";
+import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
 import type { PaneProps } from "@/pages/settings/pane";
-import { DEFAULT_LINKS_FROM_APPS, linksFromAppsOptions, useDefaultBrowser } from "@/state/settings";
+import { DEFAULT_LINKS_FROM_APPS, linksFromAppsOptions, useDefaultBrowser } from "@/stores/settings";
 import { strings } from "@/strings";
 import { UpdateGroup } from "./updates";
 

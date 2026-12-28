@@ -11,14 +11,14 @@
 
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useMemo, useState } from "react";
-import { SpaceBackground } from "@/components/space/space-background";
-import { DEFAULT_ICON } from "@/components/space/space-icon";
+import { SpaceBackground } from "@/features/space/space-background";
+import { DEFAULT_ICON } from "@/features/space/space-icon";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { onTitleBarContextMenu, WindowControls } from "@/components/window/window-controls";
+import { onTitleBarContextMenu, WindowControls } from "@/features/window/window-controls";
 import { hasApp, migrate as migrateIpc, onboarding, type SpaceTheme } from "@/ipc";
-import { type MigrateState, useMigrate } from "@/state/migrate";
-import { NEW_SPACE, neutralSpace, personal, type Space } from "@/state/space";
-import { useShowWindow, useSystemScheme, useWindowTheme } from "@/state/window";
+import { type MigrateState, useMigrate } from "@/stores/migrate";
+import { NEW_SPACE, neutralSpace, personal, type Space } from "@/stores/space";
+import { useShowWindow, useSystemScheme, useWindowTheme } from "@/stores/window";
 import { logFailureThen } from "@/utils/log";
 import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme/theme";
 import type { Choices, Step } from "./step";

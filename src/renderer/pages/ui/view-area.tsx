@@ -3,16 +3,16 @@
 // their top right corner the window's buttons, where they go there.
 
 import { motion, type MotionStyle, type MotionValue, useMotionTemplate, useTransform } from "motion/react";
-import type { Canvas } from "@/components/canvas/canvas";
-import { CanvasOver } from "@/components/canvas/over";
-import type { OmniboxState } from "@/components/omnibox/shown";
-import { SidePanel } from "@/components/tab-view/side-panel";
-import { TabView } from "@/components/tab-view/tab-view";
-import { type Corner, PageControls } from "@/components/window/page-controls";
-import { useSidePanel, useTabShape } from "@/state/browser";
-import { pageInset, useWindowMargins } from "@/state/margins";
-import { splitOf } from "@/state/tabs";
-import { useButtonPlaces } from "@/state/window-buttons";
+import type { Canvas } from "@/features/canvas/canvas";
+import { CanvasOver } from "@/features/canvas/over";
+import type { OmniboxState } from "@/features/omnibox/shown";
+import { SidePanel } from "@/features/tab-view/side-panel";
+import { TabView } from "@/features/tab-view/tab-view";
+import { type Corner, PageControls } from "@/features/window/page-controls";
+import { useSidePanel, useTabShape } from "@/stores/browser";
+import { pageInset, useWindowMargins } from "@/stores/margins";
+import { splitOf } from "@/stores/tabs";
+import { useButtonPlaces } from "@/stores/window-buttons";
 
 export function ViewArea({
   insetTop,
@@ -43,7 +43,7 @@ export function ViewArea({
   // than the room left of the window's edge.
   const marginRight = useTransform(() => -past.get());
   // The window's buttons stay at its edge meanwhile, so the bar under them
-  // leaves as much more room (components/window/page-controls.tsx).
+  // leaves as much more room (features/window/page-controls.tsx).
   const controlsRoom = useMotionTemplate`calc(var(--window-controls) + ${past}px)`;
   const buttonsHere = useButtonPlaces().windows === "page";
   const { id: browser, splits, peeks, active, fullScreen: fullScreenTab } = useTabShape();

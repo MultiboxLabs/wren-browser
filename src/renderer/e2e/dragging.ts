@@ -12,11 +12,11 @@
 // Where to press and to let go is measured in the page just before each
 // event: rows move as a pin or a favourite comes.
 
-import { ITEM_MARK, rowBox } from "@/components/sidebar/drag/item-drag";
-import { ZONE_MARK } from "@/components/sidebar/drag/item-landing";
-import { HOLDOUT_MARK } from "@/components/sidebar/rows/folding";
-import { MARKED_MARK, NESTED_INDENT } from "@/components/sidebar/rows/rows";
-import { AHEAD_MARK } from "@/components/sidebar/sidebar";
+import { ITEM_MARK, rowBox } from "@/features/sidebar/drag/item-drag";
+import { ZONE_MARK } from "@/features/sidebar/drag/item-landing";
+import { HOLDOUT_MARK } from "@/features/sidebar/rows/folding";
+import { MARKED_MARK, NESTED_INDENT } from "@/features/sidebar/rows/rows";
+import { AHEAD_MARK } from "@/features/sidebar/sidebar";
 import {
   appWindow,
   type BrowserTab,
@@ -58,8 +58,8 @@ export async function until<A>(ready: () => A | Promise<A>, otherwise: () => str
 // What the app says the run's spaces hold.
 
 /**
- * A space's tabs, as the page has them (`useBrowser`, state/browser.tsx),
- * and the pins its sidebar draws open (`useItems`, state/items.ts).
+ * A space's tabs, as the page has them (`useBrowser`, stores/browser.tsx),
+ * and the pins its sidebar draws open (`useItems`, stores/items.ts).
  */
 export type Heard = {
   tabs: BrowserTab[];
@@ -314,7 +314,7 @@ export async function menuRef(what: What): Promise<{ item: ItemRef; side: number
   throw new Error(`No pin is ${what === "folder" ? "a folder" : `on page ${what.pin}`}.`);
 }
 
-/** The key an item's element is marked with (`itemKey` in state/items.ts). */
+/** The key an item's element is marked with (`itemKey` in stores/items.ts). */
 function keyOf(said: Said, what: What): string {
   if (isHoldout(what)) return keyOf(said, pin(what.holdout));
   if (what === "folder" || "pin" in what) {
@@ -608,7 +608,7 @@ export const pressEscape = () =>
 
 // The selection.
 
-/** The keys of the items whose rows the sidebar draws as the selected tab's (`itemKey` in state/items.ts). */
+/** The keys of the items whose rows the sidebar draws as the selected tab's (`itemKey` in stores/items.ts). */
 export const selectedKeys = () =>
   inSight("[data-active-tab]").map((row) => row.closest(`[${ITEM_MARK}]`)?.getAttribute(ITEM_MARK) ?? "none");
 

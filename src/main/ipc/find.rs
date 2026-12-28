@@ -1,4 +1,4 @@
-// The find bar the page draws (components/tab-view/find-bar.tsx), and its
+// The find bar the page draws (features/tab-view/find-bar.tsx), and its
 // calls. popovers/find_bar.rs says when it opens and what a find is on.
 
 use serde::Serialize;

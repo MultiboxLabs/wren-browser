@@ -117,7 +117,7 @@ body,
 
 /* The space's colour is a colour, not text, so it tweens from the last one,
    and every colour made from it does with it; but not as the user picks it,
-   which is drawn at once (state/window.ts marks it). */
+   which is drawn at once (stores/window.ts marks it). */
 @property --space {
   syntax: "<color>";
   inherits: true;
@@ -149,9 +149,9 @@ body,
 
 :root {
   transition: --space 0.2s ease-out;
-  /* The window's space's colour (state/window.ts), mixed with the one the
+  /* The window's space's colour (stores/window.ts), mixed with the one the
      sidebar's content moves toward by how far it has got
-     (state/space-blend.ts). */
+     (stores/space-blend.ts). */
   --space: color-mix(
     in oklab,
     var(--space-own, transparent),
@@ -159,13 +159,13 @@ body,
   );
   /* The space's colour as the window shows it, for what is drawn of it
      alone (the window itself is drawn with the whole theme, in
-     components/space/space-background.tsx). To calm a saturated one, lower its
+     features/space/space-background.tsx). To calm a saturated one, lower its
      chroma here: oklch(from var(--space) l calc(c * 0.8) h). */
   --space-shown: oklch(from var(--space) l calc(c * 0.92) h);
   /* Room the window's own buttons take at the top left. */
   --window-buttons: 0px;
   /* How round the window's corners are: what Wren expects on the platform,
-     with Window Radius Offset from Settings (state/window-corner.ts) added,
+     with Window Radius Offset from Settings (stores/window-corner.ts) added,
      are those of the window in its normal state (`-restored`).
      `--window-corner` is what they are now: square in full screen, and
      maximised on Windows. */
@@ -251,7 +251,7 @@ body,
   --glyph-2: 0.57;
   --glyph-3: 0.45;
   --glyph-4: 0.3;
-  /* A faint emoji (components/sidebar/spaces/faint.tsx): in the space's ink, as the glyphs
+  /* A faint emoji (features/sidebar/spaces/faint.tsx): in the space's ink, as the glyphs
      beside it are, and as faint to the eye. */
   --faint-emoji: url(#faint-emoji);
   --faint-emoji-opacity: 0.6;
@@ -534,9 +534,9 @@ body,
 /* What a component draws, each beside it. They come after the theme above,
    whose palette they draw from. Their order is the cascade's: a later rule
    wins a tie, so a file moves only with care. */
-@import "./components/space/space-background.css";
-@import "./components/sidebar/sidebar.css";
-@import "./components/sidebar/favorite.css";
+@import "./features/space/space-background.css";
+@import "./features/sidebar/sidebar.css";
+@import "./features/sidebar/favorite.css";
 @import "./components/ui/button-group.css";
 @import "./components/ui/button-glass.css";
 @import "./components/ui/fluent.css";
@@ -548,36 +548,36 @@ body,
 @import "./components/ui/popover-menu.windows.css";
 @import "./components/ui/popover.css";
 @import "./components/ui/popover.windows.css";
-@import "./components/downloads/flight.css";
+@import "./features/downloads/flight.css";
 @import "./components/ui/dialog.css";
-@import "./components/omnibox/omnibox.css";
-@import "./components/tab-switcher/tab-switcher.css";
-@import "./components/tab-view/link-status.css";
-@import "./components/tab-view/card.css";
-@import "./components/address/page-bar.css";
-@import "./components/peek/peek.css";
-@import "./components/tab-view/split-drop.css";
-@import "./components/tab-view/loading-bar.css";
-@import "./components/tab-view/loading-line.css";
+@import "./features/omnibox/omnibox.css";
+@import "./features/tab-switcher/tab-switcher.css";
+@import "./features/tab-view/link-status.css";
+@import "./features/tab-view/card.css";
+@import "./features/address/page-bar.css";
+@import "./features/peek/peek.css";
+@import "./features/tab-view/split-drop.css";
+@import "./features/tab-view/loading-bar.css";
+@import "./features/tab-view/loading-line.css";
 @import "./components/ui/toast.css";
 @import "./components/ui/notes.css";
-@import "./components/window/updated.css";
-@import "./components/window/window-controls.css";
+@import "./features/window/updated.css";
+@import "./features/window/window-controls.css";
 
 /* Only colours and sizes, which nothing else sets. */
-@import "./components/sidebar/rows/folder-icon.css";
-@import "./components/sidebar/rows/tab-alert.css";
-@import "./components/sidebar/update.css";
-@import "./components/media/media.css";
+@import "./features/sidebar/rows/folder-icon.css";
+@import "./features/sidebar/rows/tab-alert.css";
+@import "./features/sidebar/update.css";
+@import "./features/media/media.css";
 @import "./components/ui/switch.css";
 @import "./components/ui/switch.mac.css";
 @import "./components/ui/switch.windows.css";
 @import "./components/ui/slider.css";
 @import "./components/ui/slider.mac.css";
 @import "./components/ui/slider.windows.css";
-@import "./components/settings/settings.css";
-@import "./components/settings/settings.mac.css";
-@import "./components/settings/settings.windows.css";
-@import "./components/space/theme-swatch.css";
-@import "./components/theme-picker/theme-picker.css";
+@import "./pages/settings/settings.css";
+@import "./pages/settings/settings.mac.css";
+@import "./pages/settings/settings.windows.css";
+@import "./features/space/theme-swatch.css";
+@import "./features/theme-picker/theme-picker.css";
 @import "./pages/onboarding/onboarding.css";

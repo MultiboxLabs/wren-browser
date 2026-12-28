@@ -6,11 +6,11 @@
 // (src/main/onboarding.rs).
 
 import { useState } from "react";
-import { ExtensionsDialog } from "@/components/migrate/extensions-dialog";
-import { ProfileAvatar } from "@/components/migrate/profile-avatar";
-import { ThingIcon } from "@/components/migrate/thing-icons";
-import { detail, NAMES } from "@/components/migrate/thing-text";
-import { Loading } from "@/components/library/rows";
+import { ExtensionsDialog } from "@/features/migrate/extensions-dialog";
+import { ProfileAvatar } from "@/features/migrate/profile-avatar";
+import { ThingIcon } from "@/features/migrate/thing-icons";
+import { detail, NAMES } from "@/features/migrate/thing-text";
+import { Loading } from "@/features/library/rows";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { migrate as migrateIpc } from "@/ipc";

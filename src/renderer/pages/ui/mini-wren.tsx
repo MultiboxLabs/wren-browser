@@ -8,7 +8,7 @@
 // beside it of every space to move it to instead. Then the page, edge to
 // edge. A click on the address, Open Command Bar or New Tab opens the omnibox
 // for the page, in the middle of the window. A page the button moves to
-// another profile asks first (components/window/profile-move-dialog.tsx). The
+// another profile asks first (features/window/profile-move-dialog.tsx). The
 // window is light or dark as the system is.
 //
 // On the New Tab page, as an empty one opens, it is the omnibox alone
@@ -24,26 +24,26 @@
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect } from "react";
-import { ReloadButton, WayButton } from "@/components/address/navigation";
-import { PageInfoButton } from "@/components/address/page-info";
+import { ReloadButton, WayButton } from "@/features/address/navigation";
+import { PageInfoButton } from "@/features/address/page-info";
 import { Favicon } from "@/components/icons/favicon";
-import { Omnibox } from "@/components/omnibox/omnibox";
-import { useShownOmnibox } from "@/components/omnibox/shown";
-import { WINDOW_BUTTONS } from "@/components/window/native-buttons";
-import { SpaceIcon } from "@/components/space/space-icon";
-import { TabView } from "@/components/tab-view/tab-view";
+import { Omnibox } from "@/features/omnibox/omnibox";
+import { useShownOmnibox } from "@/features/omnibox/shown";
+import { WINDOW_BUTTONS } from "@/features/window/native-buttons";
+import { SpaceIcon } from "@/features/space/space-icon";
+import { TabView } from "@/features/tab-view/tab-view";
 import { Button } from "@/components/ui/button";
 import { Keycap } from "@/components/ui/keycap";
 import { Menu, type MenuItem } from "@/components/ui/menu";
-import { ProfileMoveDialog } from "@/components/window/profile-move-dialog";
-import { QuitDialog } from "@/components/window/quit-dialog";
-import { BrowserToast } from "@/components/window/toast";
-import { onTitleBarContextMenu, WindowControls } from "@/components/window/window-controls";
+import { ProfileMoveDialog } from "@/features/window/profile-move-dialog";
+import { QuitDialog } from "@/features/window/quit-dialog";
+import { BrowserToast } from "@/features/window/toast";
+import { onTitleBarContextMenu, WindowControls } from "@/features/window/window-controls";
 import { appWindow, type BrowserTab, hasApp, type WindowMiniWren } from "@/ipc";
-import { useBrowser, useTabShape } from "@/state/browser";
-import { useShortcut } from "@/state/shortcuts";
-import { useSpace } from "@/state/space";
-import { useMiniWrenTheme, useShowWindow, useWindowBlocked, useWindowOnNewTabPage } from "@/state/window";
+import { useBrowser, useTabShape } from "@/stores/browser";
+import { useShortcut } from "@/stores/shortcuts";
+import { useSpace } from "@/stores/space";
+import { useMiniWrenTheme, useShowWindow, useWindowBlocked, useWindowOnNewTabPage } from "@/stores/window";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";

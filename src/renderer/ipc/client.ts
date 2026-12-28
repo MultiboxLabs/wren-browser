@@ -777,7 +777,7 @@ export type Settings = {
   favoritesTipDismissed: boolean;
   /**
    * How many favourites the sidebar puts in a row
-   * (components/sidebar/favorites.tsx).
+   * (features/sidebar/favorites.tsx).
    */
   favoritesPerRow: FavoritesPerRow;
   /**
@@ -826,7 +826,7 @@ export type Settings = {
   windowMargins: boolean;
   /**
    * The window's top bar hides until its top edge is pointed at, and its
-   * buttons but the window's own are in the sidebar (state/window-buttons.ts).
+   * buttons but the window's own are in the sidebar (stores/window-buttons.ts).
    * Settings shows it only where the window has that bar: in a stack, and
    * on Windows.
    */
@@ -834,13 +834,13 @@ export type Settings = {
   /**
    * How much rounder, in CSS pixels, the window's corners are than Wren
    * expects on this platform, or less round below 0. The page's corners
-   * follow it (state/window-corner.ts).
+   * follow it (stores/window-corner.ts).
    */
   windowRadiusOffset: number;
   /**
    * Where the page's address shows: atop the sidebar, or atop the page,
-   * in its card (components/tab-view/tab-slot.tsx). In a stack it is always
-   * atop the page (state/address-bar.ts).
+   * in its card (features/tab-view/tab-slot.tsx). In a stack it is always
+   * atop the page (stores/address-bar.ts).
    */
   addressBar: AddressBar;
   /**

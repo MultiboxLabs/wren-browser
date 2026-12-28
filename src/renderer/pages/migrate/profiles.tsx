@@ -7,10 +7,10 @@ import { ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { Switch } from "@/components/ui/switch";
-import { ProfileAvatar } from "@/components/migrate/profile-avatar";
+import { ProfileAvatar } from "@/features/migrate/profile-avatar";
 import { Glyph } from "@/components/ui/glyph";
 import type { Landing, MigrateContext, SourceProfile } from "@/ipc";
-import type { ProfileChoice } from "@/state/migrate";
+import type { ProfileChoice } from "@/stores/migrate";
 import { strings } from "@/strings";
 import { Group, Row } from "./group";
 

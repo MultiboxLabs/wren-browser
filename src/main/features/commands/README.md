@@ -17,7 +17,7 @@ Main-menu and shortcut commands, front-window enablement, main-menu orchestratio
 
 ## Invariants
 
-- **Command IDs are persisted data.** `id.rs::FixedCommand::id` strings are stored in `db/shortcuts.rs` and matched by `src/renderer/state/shortcuts.ts`. Never rename an existing ID; add a new variant instead (enforced by unit tests in `id.rs` and `shortcuts/commands.rs`).
+- **Command IDs are persisted data.** `id.rs::FixedCommand::id` strings are stored in `db/shortcuts.rs` and matched by `src/renderer/stores/shortcuts.ts`. Never rename an existing ID; add a new variant instead (enforced by unit tests in `id.rs` and `shortcuts/commands.rs`).
 - **One front-gate table.** `front.rs::gate` is the sole source of truth for `acts_on_front`, `is_allowed` and `is_layout_gated`, and `Front.blocked` comes from the key browser window (`active(Kind::Any)`) so a dialog in a background window never blocks Settings, DevTools or Mini Wren (enforced by unit tests in `front.rs`).
 - **Live front checks.** `mod.rs::shortcut` computes `front::compute(state)` live rather than reading cached `state.commands.front`, and `mod.rs::run` checks `front::is_allowed` for layout-gated commands.
 - **Single dispatch entry point.** Menu bar items, shortcuts and the Windows popup menu all run through `mod.rs::menu_command`; shared window-local and app-wide commands live here, not duplicated in Mini Wren.

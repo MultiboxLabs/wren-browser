@@ -87,7 +87,7 @@ settings! {
     /// are none.
     favorites_tip_dismissed: bool = false, in "favoritesTipDismissed";
     /// How many favourites the sidebar puts in a row
-    /// (components/sidebar/favorites.tsx).
+    /// (features/sidebar/favorites.tsx).
     favorites_per_row: FavoritesPerRow = FavoritesPerRow::default(), in "favoritesPerRow";
     /// The user closed the card under the Library's list that offers to
     /// make Wren the default browser.
@@ -118,17 +118,17 @@ settings! {
     /// the page fills the window (pages/ui/view-area.tsx).
     window_margins: bool = true, in "windowMargins";
     /// The window's top bar hides until its top edge is pointed at, and its
-    /// buttons but the window's own are in the sidebar (state/window-buttons.ts).
+    /// buttons but the window's own are in the sidebar (stores/window-buttons.ts).
     /// Settings shows it only where the window has that bar: in a stack, and
     /// on Windows.
     auto_hide_top_bar: bool = false, in AUTO_HIDE_TOP_BAR;
     /// How much rounder, in CSS pixels, the window's corners are than Wren
     /// expects on this platform, or less round below 0. The page's corners
-    /// follow it (state/window-corner.ts).
+    /// follow it (stores/window-corner.ts).
     window_radius_offset: i8 = 0, in "windowRadiusOffset";
     /// Where the page's address shows: atop the sidebar, or atop the page,
-    /// in its card (components/tab-view/tab-slot.tsx). In a stack it is always
-    /// atop the page (state/address-bar.ts).
+    /// in its card (features/tab-view/tab-slot.tsx). In a stack it is always
+    /// atop the page (stores/address-bar.ts).
     address_bar: AddressBar = AddressBar::default(), in "addressBar";
     /// The address bar atop the page takes the colour along the page's top
     /// (tabs/top_colour.rs); off, it has the space's light or dark look.

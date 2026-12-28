@@ -1,5 +1,5 @@
 // The tab switcher's call and messages: tab_switcher.rs hears its keys, and
-// the page draws it (components/tab-switcher/).
+// the page draws it (features/tab-switcher/).
 
 use wren::WebView;
 

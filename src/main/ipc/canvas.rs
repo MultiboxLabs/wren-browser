@@ -1,6 +1,6 @@
 // The canvas of a window laid out as a stack: the main menu's items that act on
 // it, which the page carries out, as it has the rows and what shows of them
-// (components/canvas/canvas.ts), the widths it gives its tabs' pages, and where a
+// (features/canvas/canvas.ts), the widths it gives its tabs' pages, and where a
 // tab dragged in the strip goes (tabs/rows.rs).
 
 use serde::{Deserialize, Serialize};

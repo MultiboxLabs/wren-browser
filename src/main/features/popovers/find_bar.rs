@@ -1,5 +1,5 @@
 // Find in page: Chromium finds, and the page draws the bar (ipc/find.rs,
-// components/tab-view/find-bar.tsx), which the app answers its request with
+// features/tab-view/find-bar.tsx), which the app answers its request with
 // (`App::popover`). Chromium decides when a find opens, by ⌘F or by Find Next,
 // and when it ends, as when its tab is switched away from; the page's field
 // sets the string, steps through the matches, and closes it.

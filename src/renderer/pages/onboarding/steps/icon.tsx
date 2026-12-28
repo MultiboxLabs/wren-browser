@@ -1,9 +1,9 @@
 // The user's first space's icon, with the picker every place that chooses
-// one has (components/icon-picker), straight on the step, as the colour
+// one has (features/icon-picker), straight on the step, as the colour
 // step's picker is.
 
 import { motion } from "motion/react";
-import { IconPicker } from "@/components/icon-picker/icon-picker";
+import { IconPicker } from "@/features/icon-picker/icon-picker";
 import { rise } from "@/pages/onboarding/rise";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";

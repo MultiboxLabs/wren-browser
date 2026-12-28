@@ -4,7 +4,7 @@
 // What fires the events and reads the sidebar is dragging.ts, and what runs
 // the scenes is drags.tsx.
 
-import type { ItemPlace } from "@/components/sidebar/drag/item-landing";
+import type { ItemPlace } from "@/features/sidebar/drag/item-landing";
 import {
   appWindow,
   browser,

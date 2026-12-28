@@ -2,7 +2,7 @@
 // committed, when the message it committed for came, and the run's waits
 // on it.
 
-import type { useBrowser } from "@/state/browser";
+import type { useBrowser } from "@/stores/browser";
 import { receivedAt } from "./measure";
 
 export type BrowserState = ReturnType<typeof useBrowser>;

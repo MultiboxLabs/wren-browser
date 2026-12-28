@@ -4,8 +4,8 @@
 // as when the browser could not be read or a profile could not be made, the
 // user may try again from the import step, or skip it and start fresh.
 
-import { ThingIcon } from "@/components/migrate/thing-icons";
-import { landedText, NAMES } from "@/components/migrate/thing-text";
+import { ThingIcon } from "@/features/migrate/thing-icons";
+import { landedText, NAMES } from "@/features/migrate/thing-text";
 import type { ThingProgress } from "@/ipc";
 import { cn } from "@/utils/cn";
 import { Group, GroupRow } from "@/pages/onboarding/group";

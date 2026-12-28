@@ -1,5 +1,5 @@
 // The omnibox: Wren's page draws the field and its list
-// (components/omnibox/), and Chromium has the suggestions for what is typed
+// (features/omnibox/), and Chromium has the suggestions for what is typed
 // in it. Opening one goes through Chromium, as Chrome does it, so history and
 // search engines learn from it. What is here is when it opens and closes,
 // where what is chosen opens, and which page has the keyboard after it. Its

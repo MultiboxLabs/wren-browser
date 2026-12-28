@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { FreshIcon } from "@/components/icons/option-icons";
-import { SourceIcon } from "@/components/migrate/source-icon";
+import { SourceIcon } from "@/features/migrate/source-icon";
 import { Row } from "@/pages/onboarding/row";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";

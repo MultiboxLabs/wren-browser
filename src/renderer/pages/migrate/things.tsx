@@ -2,11 +2,11 @@
 // switch, and says how much of it there is; once it flies, each says how far
 // it has come, then what landed.
 
-import { ThingIcon } from "@/components/migrate/thing-icons";
-import { detail, landedText, NAMES } from "@/components/migrate/thing-text";
+import { ThingIcon } from "@/features/migrate/thing-icons";
+import { detail, landedText, NAMES } from "@/features/migrate/thing-text";
 import { Switch } from "@/components/ui/switch";
 import type { Thing, ThingProgress } from "@/ipc";
-import type { ThingSummary } from "@/state/migrate";
+import type { ThingSummary } from "@/stores/migrate";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
 import { Group, Row } from "./group";

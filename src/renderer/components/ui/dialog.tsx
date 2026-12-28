@@ -23,7 +23,7 @@ import { useDialogTurn } from "./dialog-turn";
 import { useHoldWhile } from "./hold";
 import { Keycap } from "./keycap";
 import { useTabInputLockWhile } from "./tab-input-lock";
-import { useWindowBlocked } from "@/state/window";
+import { useWindowBlocked } from "@/stores/window";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT } from "@/utils/motion";
 import { Glyph } from "./glyph";

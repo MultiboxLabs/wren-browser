@@ -1,4 +1,4 @@
-// The theme picker's preset colours (components/theme-picker/preset-row.tsx):
+// The theme picker's preset colours (features/theme-picker/preset-row.tsx):
 // five pages of nine. The first page's colours each make a theme of one
 // colour. The second has the same colours, each with two more either side of
 // it on the analogous wheel. Then come pages of soft colours, deep colours

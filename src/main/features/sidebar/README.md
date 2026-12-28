@@ -9,7 +9,7 @@ Sidebar persistence, dock/undock analytics and sidebar drag/drop and item-menu r
 
 ## Does not own
 
-- Rendering the sidebar, in `src/renderer/components/sidebar/`.
+- Rendering the sidebar, in `src/renderer/features/sidebar/`.
 - Floating-sidebar pointer hover detection, in `features/windows/window/hover.rs`.
 - Executing tab moves or pin updates, in `features/tabs/` and `features/pins/`.
 - Writing sidebar state to disk, in `db/`.

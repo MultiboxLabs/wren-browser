@@ -378,7 +378,7 @@ fn first_of(tab: BrowserTab) -> BrowserTab {
     super::with_split(tab).first().copied().unwrap_or(tab)
 }
 
-// The rows as the page draws them (src/renderer/state/rows.ts), a split's two by
+// The rows as the page draws them (src/renderer/stores/rows.ts), a split's two by
 // its first.
 fn drawn(state: &State, browser: &Browser) -> Vec<Vec<BrowserTab>> {
     let mut rows: Vec<(String, Vec<BrowserTab>)> = Vec::new();

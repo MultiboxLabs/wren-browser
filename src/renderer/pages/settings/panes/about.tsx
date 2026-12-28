@@ -2,7 +2,7 @@
 // opens the Acknowledgements page.
 
 import { useEffect, useState } from "react";
-import { Group, LinkRow, PageRow, Row } from "@/components/settings/group";
+import { Group, LinkRow, PageRow, Row } from "@/pages/settings/group";
 import { hasApp, settings, type Versions } from "@/ipc";
 import type { PaneProps } from "@/pages/settings/pane";
 import { aboutLinks, openSettingsLink } from "@/pages/settings/links";
