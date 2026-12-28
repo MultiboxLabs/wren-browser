@@ -11,7 +11,7 @@
 
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { appWindow, hasApp, omnibox, type OmniboxTarget } from "@/ipc";
-import { logFailure } from "@/utils/log";
+import { logFailure, logFailureThen } from "@/utils/log";
 import type { OmniboxPlace } from "./omnibox";
 
 export type ShownOmnibox = {
@@ -40,17 +40,25 @@ export function useShownOmnibox(address: RefObject<HTMLElement | null> | null, h
     browser.current = hasBrowser;
   }, [hasBrowser]);
   const opened = useRef(0);
+  // The one waiting for the app to make the space a Browser, if one is.
+  const preparing = useRef<OmniboxTarget | null>(null);
 
-  const hide = () => {
-    omnibox.close();
+  // One still being prepared is no longer to open.
+  const done = () => {
+    opened.current++;
+    preparing.current = null;
     setShown(null);
+  };
+  const hide = () => {
+    if (latest.current) omnibox.close();
+    done();
   };
   const show = (asked: OmniboxTarget, toggles: boolean, centered = false) => {
     // With no Browser, there is no tab to open in: it is for a new tab, and
     // the app makes the space a Browser for it to ask first.
     const unready = hasApp && !browser.current;
     const target = unready && asked === "current" ? "new-tab" : asked;
-    if (latest.current?.target === target) return toggles ? hide() : undefined;
+    if ((preparing.current ?? latest.current?.target) === target) return toggles ? hide() : undefined;
     const field = address?.current;
     // The Library keeps the address mounted, but its sidebar is inert.
     const box = field && !centered && !field.closest("[inert]") ? field.getBoundingClientRect() : undefined;
@@ -58,13 +66,22 @@ export function useShownOmnibox(address: RefObject<HTMLElement | null> | null, h
     const place: OmniboxPlace =
       target === "current" && box && box.right > 0 ? { left: box.left, top: box.top } : "center";
     const key = ++opened.current;
+    preparing.current = unready ? target : null;
     const open = () => setShown({ target, place, key });
     if (!unready) return open();
-    // Unless another opening came in the meantime.
-    omnibox.prepare().then(() => opened.current === key && open(), logFailure);
+    // Unless it was closed in the meantime, or another opened.
+    const prepared = (ready: boolean) => {
+      if (opened.current !== key) return;
+      preparing.current = null;
+      if (ready) open();
+    };
+    omnibox.prepare().then(
+      () => prepared(true),
+      logFailureThen(() => prepared(false))
+    );
   };
   useEffect(() => (hasApp ? omnibox.onShow(({ target, toggles }) => show(target, toggles)) : undefined), []);
-  useEffect(() => (hasApp ? omnibox.onHide(() => latest.current && hide()) : undefined), []);
+  useEffect(() => (hasApp ? omnibox.onHide(() => (latest.current || preparing.current) && hide()) : undefined), []);
   // The app is told which is open, for ⌘W.
   const target = shown?.target ?? null;
   useEffect(() => {
@@ -80,7 +97,7 @@ export function useShownOmnibox(address: RefObject<HTMLElement | null> | null, h
      */
     toggle: (target: OmniboxTarget, centered?: boolean) => show(target, true, centered),
     /** It closed by itself, or opened what was chosen. */
-    done: () => setShown(null)
+    done
   };
 }
 
