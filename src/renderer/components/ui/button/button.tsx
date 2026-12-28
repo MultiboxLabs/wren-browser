@@ -137,7 +137,7 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
   // index.css), and edges that match a peek's card so it stands out of the
   // darkened page behind it.
   overlay: {
-    off: "bg-overlay text-overlay-fg shadow-overlay transition-[scale] duration-120 ease-out enabled:active:bg-overlay-pressed motion-safe:enabled:hover:scale-110",
+    off: "bg-overlay text-overlay-fg shadow-overlay transition-[scale] duration-quick ease-out enabled:active:bg-overlay-pressed motion-safe:enabled:hover:scale-110",
     on: "bg-overlay-pressed text-overlay-fg shadow-overlay"
   },
   // Its fill is its own element (`button-glass-fill`), which grows in
@@ -169,7 +169,7 @@ const tones = {
   // Bare's text tone, fg-3 brightening to solid, but drawn solid and faded
   // whole, so a glyph's crossing strokes don't show brighter (index.css).
   faded:
-    "glyph-3 group-enabled/button:group-hover/button:opacity-100 group-data-[state=open]/button:opacity-100 transition-opacity duration-100"
+    "glyph-3 group-enabled/button:group-hover/button:opacity-100 group-data-[state=open]/button:opacity-100 transition-opacity duration-quick"
 };
 
 // The icon's tone, by the variant's: dim in a toolbar's, the text's where

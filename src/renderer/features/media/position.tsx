@@ -17,7 +17,7 @@ const EVERY = 500;
 const STEP = 5000;
 
 // In line with the icons at the bar's ends.
-const ROW = "mx-1.5 flex h-3.5 items-center gap-2 text-[10px] leading-none font-medium text-fg-3 tabular-nums";
+const ROW = "mx-1.5 flex h-3.5 items-center gap-2 text-mini leading-none font-medium text-fg-3 tabular-nums";
 
 /** Where the media is, kept up as it plays while it is `shown`; null if that isn't known. */
 function usePlayed(media: HeardMedia, shown: boolean) {
@@ -120,7 +120,7 @@ export function PositionLine({ media, shown }: { media: HeardMedia; shown: boole
       >
         <div
           className={cn(
-            "h-0.5 w-full overflow-hidden rounded-full bg-pressed transition-[height] duration-120 ease-out",
+            "h-0.5 w-full overflow-hidden rounded-full bg-pressed transition-[height] duration-quick ease-out",
             "group-hover/line:h-1 group-focus-visible/line:h-1",
             dragging && "h-1"
           )}

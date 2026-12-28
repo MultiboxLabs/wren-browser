@@ -42,7 +42,7 @@ const SIZE = 15;
 // A button's icon and dot fade and scale into each other. Each is shown or
 // hidden, and a dot's pair swap while the pointer is over the button
 // (`group/button`, components/ui/button/button.tsx).
-const GLYPH = "grid place-items-center transition-[opacity,scale] duration-100 motion-reduce:transition-none";
+const GLYPH = "grid place-items-center transition-[opacity,scale] duration-quick motion-reduce:transition-none";
 const SHOWN = "opacity-100 scale-100";
 const HIDDEN = "opacity-0 scale-50";
 const REVEAL = "group-hover/button:opacity-100 group-hover/button:scale-100";
@@ -189,7 +189,7 @@ function SpaceButton({ icon, label, current, dot, pressed, onClick }: SpaceButto
       label={label}
       pressed={pressed}
       className={cn(
-        "inline-grid place-items-center transition-[width,height] duration-180 motion-reduce:transition-none",
+        "inline-grid place-items-center transition-[width,height] duration-move motion-reduce:transition-none",
         FOOTER_BUTTON,
         dot && (pressed ? "size-6" : "size-5 hover:size-6")
       )}

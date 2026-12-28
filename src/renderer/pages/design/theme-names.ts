@@ -34,10 +34,23 @@ export const COLOURS = [
   "bg-menu-highlight-fg"
 ];
 
-export const TYPE = ["text-dialog-title", "text-ui", "text-menu-item", "text-subtitle", "text-tooltip", "text-caption"];
+export const TYPE = [
+  "text-page-title",
+  "text-page-heading",
+  "text-dialog-title",
+  "text-page-body",
+  "text-page-detail",
+  "text-ui",
+  "text-menu-item",
+  "text-subtitle",
+  "text-tooltip",
+  "text-caption",
+  "text-mini"
+];
 
 export const CORNERS = [
   "rounded-favicon",
+  "rounded-mark",
   "rounded-menu-item",
   "rounded-control",
   "rounded-tooltip",
@@ -56,6 +69,8 @@ export const CORNERS = [
 ];
 
 export const SHADOWS = ["shadow-raised", "shadow-field", "shadow-overlay"];
+
+export const DURATIONS = ["duration-quick", "duration-fade", "duration-move", "duration-slow"];
 
 /** A class's name in the theme: `text-ui`'s is `ui`. */
 export const nameOf = (className: string) => className.slice(className.indexOf("-") + 1);

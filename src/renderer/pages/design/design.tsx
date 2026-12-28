@@ -52,7 +52,7 @@ export function Design() {
       <main className="relative mx-auto flex max-w-180 flex-col gap-10 px-6 py-12">
         <header className="flex items-end justify-between gap-6">
           <div className="flex flex-col gap-1">
-            <h1 className="text-[22px] font-semibold">Design</h1>
+            <h1 className="text-page-title font-semibold">Design</h1>
             <p className="text-fg-2">Wren’s controls, drawn on a space’s theme. Pick one to see them on it.</p>
           </div>
           <ThemePopover

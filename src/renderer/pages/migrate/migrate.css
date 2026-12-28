@@ -100,7 +100,14 @@ body {
 
 .migrate-mono {
   font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 13px;
   letter-spacing: 0.02em;
+}
+
+.migrate-title {
+  font-size: 44px;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
 }
 
 /* The heading's flourish: about 1.2 times the size, to look even with Geist

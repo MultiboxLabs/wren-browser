@@ -112,7 +112,7 @@ function LandingMenu({
     <Menu
       disabled={disabled}
       trigger={
-        <Button variant="plain" className="text-[13px] text-(--fg-faint)">
+        <Button variant="plain" className="text-(--fg-faint)">
           {label}
           <Glyph icon={ChevronsUpDown} size={12} />
         </Button>

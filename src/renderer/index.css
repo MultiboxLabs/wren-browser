@@ -33,6 +33,8 @@ body,
    are in its own file. */
 @theme {
   --radius-favicon: 4px;
+  /* The smallest marks: a checkbox, a keycap, a badge's box. */
+  --radius-mark: 4px;
   /* A menu's item, nested in the menu's corners (ui/surface.css) at its
      padding. */
   --radius-menu-item: 5px;
@@ -68,6 +70,23 @@ body,
   --text-tooltip: 12px;
   /* A row's second line: a permission's state. */
   --text-subtitle: 12px;
+  /* What is beside or inside something small: a keycap, a song's time. */
+  --text-mini: 10px;
+  /* A page that is read more than worked in, such as onboarding and
+     wren://migrate: its title and what it says under it, and the heading of
+     something in it and the sentence under that. */
+  --text-page-title: 34px;
+  --text-page-heading: 17px;
+  --text-page-body: 15px;
+  --text-page-detail: 14px;
+
+  /* How long a CSS transition takes: an answer to the pointer, a fade,
+     something moving or changing size, and a large or slow change. Motion's
+     are with what they move. */
+  --transition-duration-quick: 120ms;
+  --transition-duration-fade: 150ms;
+  --transition-duration-move: 200ms;
+  --transition-duration-slow: 300ms;
 
   /* Curves, as utils/motion.ts has them for Motion: what comes or goes,
      and a fade away. Not --ease-out, which would change Tailwind's own

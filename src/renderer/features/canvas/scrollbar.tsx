@@ -49,7 +49,7 @@ export function CanvasScrollbar({ row, scrollTo }: { row: ScrolledRow; scrollTo:
       }}
     >
       <motion.div style={{ left, width: `${thumb * 100}%` }} className="absolute inset-y-0 grid items-end pb-px">
-        <div className="h-0.75 rounded-full bg-fg-3 opacity-50 transition-opacity duration-150 group-hover:opacity-100 group-active:opacity-100" />
+        <div className="h-0.75 rounded-full bg-fg-3 opacity-50 transition-opacity duration-fade group-hover:opacity-100 group-active:opacity-100" />
       </motion.div>
     </div>
   );

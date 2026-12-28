@@ -47,13 +47,10 @@ export function Split({
   return (
     <div className="flex h-full">
       <div className="flex w-88 shrink-0 flex-col px-11 pt-20 pb-10">
-        <motion.h1
-          {...rise(0)}
-          className="text-onboarding-title leading-tight font-bold tracking-[-0.02em] text-balance"
-        >
+        <motion.h1 {...rise(0)} className="text-page-title leading-tight font-bold tracking-[-0.02em] text-balance">
           {title}
         </motion.h1>
-        <motion.p {...rise(1)} className="mt-3 text-onboarding-body leading-relaxed text-pretty text-fg-2">
+        <motion.p {...rise(1)} className="mt-3 text-page-body leading-relaxed text-pretty text-fg-2">
           {body}
         </motion.p>
         <motion.div {...rise(2)} className="mt-auto flex flex-col gap-2">

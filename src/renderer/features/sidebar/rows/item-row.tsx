@@ -262,7 +262,7 @@ function AwayTitle({
       </button>
       <span
         aria-hidden
-        className="pointer-events-none -ml-2.75 shrink-0 text-[17px] font-light text-fg-3 peer-hover/back:hidden"
+        className="pointer-events-none -ml-2.75 shrink-0 text-side-slash font-light text-fg-3 peer-hover/back:hidden"
       >
         /
       </span>

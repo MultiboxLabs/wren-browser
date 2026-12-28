@@ -67,7 +67,7 @@ const drift = (seconds: number) => ({ "--drift": `${seconds}s` }) as CSSProperti
 export function Sky({ source, flight }: { source?: MigrateSource; flight: Flight }) {
   const flying = typeof flight === "number";
   return (
-    <div className="migrate-sky relative mx-4 mt-4 h-[300px] shrink-0 self-stretch overflow-hidden rounded-[22px]">
+    <div className="migrate-sky relative mx-4 mt-4 h-[300px] shrink-0 self-stretch overflow-hidden rounded-surface-large">
       <div className="migrate-day absolute -top-10 right-[90px] size-[120px] rounded-full bg-[radial-gradient(circle_at_42%_40%,#fffdf2_0%,#fff7dc_62%,#ffefc4_100%)] shadow-[0_0_60px_30px_rgb(255_240_205/0.6)]" />
       <Night />
       <Scene>
@@ -125,7 +125,7 @@ function Perch({ at, label, children }: { at: { x: number; y: number }; label: s
   return (
     <div className="absolute flex flex-col items-center gap-3.5" style={{ left: at.x, top: at.y, width: TILE }}>
       <div style={{ width: TILE, height: TILE }}>{children}</div>
-      <span className="migrate-mono text-[13px] whitespace-nowrap text-(--label-on-sky)">{label}</span>
+      <span className="migrate-mono whitespace-nowrap text-(--label-on-sky)">{label}</span>
     </div>
   );
 }

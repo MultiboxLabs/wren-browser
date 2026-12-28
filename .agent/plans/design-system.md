@@ -5,7 +5,8 @@
 - **Status:** approved on 28 December 2026, with every decision as recommended. It starts from `5d8679f1`, where `bun run check` passes.
 - **Done:** stage 1. The fuller design page showed a disabled `solid` button with no readable label, fixed on its own.
 - **Stage 2** is done, and the user has seen it. With it, the address on the omnibox's selected row went from 60% to 80% white, and a disabled field's placeholder takes `fg-4`.
-- **Next step:** stage 3.
+- **Stage 3** is done. `cn` reads the theme's sizes, corners and shadows from the CSS but not its durations, so its config takes any `duration-*`.
+- **Next step:** stage 4.
 
 ## Goal and non-goals
 

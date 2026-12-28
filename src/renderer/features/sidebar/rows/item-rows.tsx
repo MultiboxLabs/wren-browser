@@ -268,7 +268,7 @@ function GroupRows({
     <div className="flex flex-col gap-1.25">
       <Row onClick={() => actions.onToggle(item)} onMenu={(x, y) => actions.onMenu(item, 0, x, y)}>
         <IconSlot>
-          <span className="size-3 rounded-[3.5px]" style={{ background: groupColors[group.color] }} />
+          <span className="size-3 rounded-mark" style={{ background: groupColors[group.color] }} />
         </IconSlot>
         {actions.renaming === itemKey(item) ? (
           <TitleField

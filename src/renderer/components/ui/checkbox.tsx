@@ -31,19 +31,19 @@ export function Checkbox({
         checked={checked}
         onCheckedChange={(state) => onCheckedChange(state === true)}
         className={cn(
-          "relative block size-3.5 shrink-0 rounded-[4px]",
+          "relative block size-3.5 shrink-0 rounded-mark",
           checked ? "bg-prominent text-white group-active/checkbox:brightness-90" : "group-active/checkbox:bg-pressed"
         )}
       >
         {!checked && (
-          <span className="absolute inset-0 rounded-[inherit] opacity-(--glyph-3) shadow-[inset_0_0_0_1px_var(--fg)] transition-opacity duration-150 group-hover/checkbox:opacity-100" />
+          <span className="absolute inset-0 rounded-[inherit] opacity-(--glyph-3) shadow-[inset_0_0_0_1px_var(--fg)] transition-opacity duration-fade group-hover/checkbox:opacity-100" />
         )}
         {/* Positioned out of flow so checking it never shifts the row's baseline. */}
         <Radix.Indicator className="pointer-events-none absolute inset-0 grid place-items-center">
           <Glyph icon={Check} size={10} weight="bold" />
         </Radix.Indicator>
       </Radix.Root>
-      <span className="opacity-(--glyph-2) transition-opacity duration-150 group-hover/checkbox:opacity-100">
+      <span className="opacity-(--glyph-2) transition-opacity duration-fade group-hover/checkbox:opacity-100">
         {children}
       </span>
     </label>

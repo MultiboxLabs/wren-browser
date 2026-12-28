@@ -26,15 +26,15 @@ export function Choice({
     <Option
       chosen={chosen}
       onChoose={onChoose}
-      className="flex w-full items-start gap-4.5 rounded-[20px] px-5.5 py-5.5"
+      className="flex w-full items-start gap-4.5 rounded-surface-large px-5.5 py-5.5"
     >
       <span className="mt-0.5">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="flex items-baseline gap-2">
-          <span className="text-onboarding-option font-semibold tracking-[-0.01em]">{title}</span>
+          <span className="text-page-heading font-semibold tracking-[-0.01em]">{title}</span>
           {note && <span className="text-subtitle font-medium text-fg-3">{note}</span>}
         </span>
-        <span className="text-onboarding-option-body leading-relaxed text-pretty text-fg-2">{body}</span>
+        <span className="text-page-detail leading-relaxed text-pretty text-fg-2">{body}</span>
       </span>
       <RadioMark chosen={chosen} size={22} className="mt-0.5" />
     </Option>

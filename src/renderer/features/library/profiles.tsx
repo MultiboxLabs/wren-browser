@@ -110,7 +110,7 @@ function SpaceCount({ count }: { count: number }) {
 function ProfileTile({ name, color }: { name: string; color: string }) {
   return (
     <span
-      className="grid size-9 place-items-center rounded-full text-[15px] font-semibold text-white"
+      className="grid size-9 place-items-center rounded-full text-ui font-semibold text-white"
       style={{ background: cssColor(color) }}
     >
       {name.trim()[0]?.toUpperCase()}

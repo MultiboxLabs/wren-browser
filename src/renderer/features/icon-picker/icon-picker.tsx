@@ -63,7 +63,7 @@ export function IconPicker({
   return (
     <div className={cn("flex h-96 w-80 flex-col", className)}>
       <div className="flex flex-col gap-2 px-3 pt-3 pb-1.5">
-        <label className="flex h-7 items-center gap-1.5 rounded-[8px] bg-fill px-2">
+        <label className="flex h-7 items-center gap-1.5 rounded-tile bg-fill px-2">
           <Glyph icon={Search} size={13} className="shrink-0 glyph-3" />
           <input
             autoFocus
@@ -95,7 +95,7 @@ export function IconPicker({
           )}
         </label>
         {!found && (
-          <div role="tablist" className="relative grid h-7 grid-cols-2 rounded-[8px] bg-fill p-0.5">
+          <div role="tablist" className="relative grid h-7 grid-cols-2 rounded-tile bg-fill p-0.5">
             {KINDS.map(({ kind: each, label }) => (
               <button
                 key={each}
@@ -112,7 +112,7 @@ export function IconPicker({
                   <motion.span
                     layoutId="icon-picker-kind"
                     transition={{ type: "spring", duration: 0.3, bounce: 0.15 }}
-                    className="absolute inset-0 rounded-[6px] bg-raised shadow-raised"
+                    className="absolute inset-0 rounded-control bg-raised shadow-raised"
                   />
                 )}
                 <span className="relative">{label}</span>
@@ -176,7 +176,7 @@ export function IconPicker({
                 aria-label={label}
                 aria-current={index === inView}
                 onClick={() => jump(index)}
-                className={cn("group grid size-7 place-items-center rounded-[7px]", index === inView && "bg-pressed")}
+                className={cn("group grid size-7 place-items-center rounded-control", index === inView && "bg-pressed")}
               >
                 <Glyph
                   icon={glyph}
@@ -223,7 +223,7 @@ function Section({
               aria-pressed={chosen}
               onClick={() => onChange(choice.value)}
               className={cn(
-                "grid aspect-square place-items-center rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-fg-3",
+                "grid aspect-square place-items-center rounded-tile outline-none focus-visible:ring-2 focus-visible:ring-fg-3",
                 chosen ? "bg-inverse text-on-inverse" : "text-fg-2 hover:bg-hover hover:text-fg"
               )}
             >

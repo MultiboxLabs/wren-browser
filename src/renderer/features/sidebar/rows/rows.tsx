@@ -79,7 +79,7 @@ export function Row({
       // A percentage of padding is of the list's width, not this row's.
       style={{ marginLeft: indent, "--indent": `${indent}px` } as CSSProperties}
       className={cn(
-        "no-drag group flex h-9 shrink-0 items-center gap-2.75 rounded-tab pr-1.25 pl-2.5 transition-[padding] duration-120 motion-reduce:transition-none",
+        "no-drag group flex h-9 shrink-0 items-center gap-2.75 rounded-tab pr-1.25 pl-2.5 transition-[padding] duration-quick motion-reduce:transition-none",
         // A tab dragged to its left or right half has the other half left to
         // it, past the row's own padding: its title shortens, as the tab's would in a split.
         "in-data-[drop-side=left]:pl-[calc(50%-var(--indent)/2+var(--spacing)*2.5)] in-data-[drop-side=right]:pr-[calc(50%-var(--indent)/2+var(--spacing)*1.25)]",

@@ -42,7 +42,7 @@ export function ScrollArea({
         forceMount
         orientation="vertical"
         style={{ top: scrollbarTop, bottom: scrollbarBottom }}
-        className="z-1 flex w-3 touch-none p-0.75 select-none data-[state=hidden]:pointer-events-none data-[state=hidden]:opacity-0 data-[state=hidden]:transition-opacity data-[state=hidden]:duration-200 data-[state=hidden]:ease-out"
+        className="z-1 flex w-3 touch-none p-0.75 select-none data-[state=hidden]:pointer-events-none data-[state=hidden]:opacity-0 data-[state=hidden]:transition-opacity data-[state=hidden]:duration-move data-[state=hidden]:ease-out"
       >
         <Radix.Thumb className="flex-1 rounded-full bg-(--scroll-thumb)" />
       </Radix.Scrollbar>

@@ -101,14 +101,14 @@ export function Switch({
     >
       <span
         className={cn(
-          "absolute inset-0 rounded-[inherit] bg-(--switch-on) transition-opacity duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+          "absolute inset-0 rounded-[inherit] bg-(--switch-on) transition-opacity duration-slow ease-[cubic-bezier(0.4,0,0.2,1)]",
           on ? "opacity-100" : "opacity-0"
         )}
       />
       <Radix.Thumb
         ref={knob}
         className={cn(
-          "relative block h-(--switch-knob-height) w-(--switch-knob-width) rounded-full bg-(--switch-knob) shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+          "relative block h-(--switch-knob-height) w-(--switch-knob-width) rounded-full bg-(--switch-knob) shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-slow ease-[cubic-bezier(0.4,0,0.2,1)]",
           on
             ? "translate-x-[calc(var(--switch-width)_-_var(--switch-knob-width)_-_var(--switch-inset))]"
             : "translate-x-(--switch-inset)"
@@ -116,7 +116,7 @@ export function Switch({
       >
         <span
           className={cn(
-            "absolute inset-0 rounded-[inherit] bg-(--switch-knob-on) transition-opacity duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+            "absolute inset-0 rounded-[inherit] bg-(--switch-knob-on) transition-opacity duration-slow ease-[cubic-bezier(0.4,0,0.2,1)]",
             on ? "opacity-100" : "opacity-0"
           )}
         />

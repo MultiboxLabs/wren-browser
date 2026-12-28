@@ -50,7 +50,7 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
           ) : (
             <Glyph icon={Building2} size={40} weight="light" className="glyph-2" />
           )}
-          <p className="text-onboarding-body text-fg-2">
+          <p className="text-page-body text-fg-2">
             {already ? strings.onboarding.defaultBrowser.already : strings.settings.defaultBrowser.managed}
           </p>
         </div>

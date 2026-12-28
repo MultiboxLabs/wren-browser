@@ -20,7 +20,7 @@ export function Loading() {
         icon={LoaderCircle}
         size={18}
         aria-hidden
-        className={cn("animate-spin glyph-3 transition-opacity duration-150", !shown && "opacity-0")}
+        className={cn("animate-spin glyph-3 transition-opacity duration-fade", !shown && "opacity-0")}
       />
     </div>
   );

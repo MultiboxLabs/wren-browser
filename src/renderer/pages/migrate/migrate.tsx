@@ -164,10 +164,10 @@ function Content({ state }: { state: MigrateState }) {
 function Heading({ title, flourish, body }: { title: string; flourish: string; body: ReactNode }) {
   return (
     <header className="mt-10 flex flex-col items-center gap-3 text-center">
-      <h1 className="text-[44px] leading-[1.06] tracking-[-0.03em] text-balance">
+      <h1 className="migrate-title text-balance">
         {title} <em className="migrate-serif">{flourish}</em>
       </h1>
-      <p className="max-w-[520px] text-[16px] leading-[1.45] text-(--fg-quiet)">{body}</p>
+      <p className="max-w-[520px] text-page-body leading-[1.45] text-(--fg-quiet)">{body}</p>
     </header>
   );
 }
@@ -215,7 +215,7 @@ function Choose({ state }: { state: MigrateState }) {
           />
         )}
         {state.surveyed && !state.access && state.summaries.length === 0 && (
-          <p className="py-3 text-center text-[13px] text-(--fg-faint)">
+          <p className="py-3 text-center text-(--fg-faint)">
             {strings.import.page.nothing({ browser: source?.name ?? "" })}
           </p>
         )}
@@ -223,7 +223,7 @@ function Choose({ state }: { state: MigrateState }) {
           <Button
             variant="solid"
             shape="none"
-            className="-mt-0.5 h-11 w-full justify-center rounded-[12px] text-[15px]"
+            className="-mt-0.5 h-11 w-full justify-center rounded-surface text-page-body"
             disabled={!state.canStart}
             onClick={() => void state.start()}
           >
@@ -246,7 +246,7 @@ function Choose({ state }: { state: MigrateState }) {
 function AccessNotice({ access, browser, onRetry }: { access: AccessNeeded; browser: string; onRetry: () => void }) {
   if (access === "browserOpen") {
     return (
-      <div className="flex items-center gap-3 rounded-[12px] bg-(--group) px-3.5 py-3 text-[13px]">
+      <div className="flex items-center gap-3 rounded-surface bg-(--group) px-3.5 py-3">
         <span className="flex-1 text-(--fg-quiet)">{strings.import.page.browserOpen({ browser })}</span>
         <Button variant="filled" onClick={onRetry}>
           {strings.import.things.tryAgain}
@@ -255,7 +255,7 @@ function AccessNotice({ access, browser, onRetry }: { access: AccessNeeded; brow
     );
   }
   return (
-    <div className="flex items-center gap-3 rounded-[12px] bg-(--group) px-3.5 py-3 text-[13px]">
+    <div className="flex items-center gap-3 rounded-surface bg-(--group) px-3.5 py-3">
       <span className="flex-1 text-(--fg-quiet)">{strings.import.page.needsAccess}</span>
       <Button variant="filled" onClick={() => void relay.migrate.openAccessSettings()}>
         {strings.import.things.openSettings}

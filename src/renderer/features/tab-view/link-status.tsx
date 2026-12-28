@@ -47,7 +47,7 @@ export function LinkStatus({ tab }: { tab: number }) {
         aria-hidden
         className={cn(
           "link-status flex h-6 min-w-0 items-center px-2 text-subtitle font-medium whitespace-nowrap transition-[opacity,max-width] ease-out",
-          visible ? "opacity-100 duration-100" : "opacity-0 duration-150",
+          visible ? "opacity-100 duration-quick" : "opacity-0 duration-fade",
           expanded ? "max-w-full" : "max-w-[min(360px,max(33%,120px))]"
         )}
       >

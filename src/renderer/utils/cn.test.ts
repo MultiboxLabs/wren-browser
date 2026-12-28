@@ -8,6 +8,7 @@ test("the theme's sizes, corners and shadows each give way to a later one", () =
   expect(cn("text-ui", "text-dialog-title")).toBe("text-dialog-title");
   expect(cn("rounded-control", "rounded-surface-small")).toBe("rounded-surface-small");
   expect(cn("rounded-tab", "rounded-[7px]")).toBe("rounded-[7px]");
+  expect(cn("duration-150", "duration-quick")).toBe("duration-quick");
   expect(cn("shadow-raised", "shadow-lifted")).toBe("shadow-lifted");
 });
 

@@ -28,11 +28,14 @@ export function ChooseThings({
       {summaries.map((summary) => (
         <Row key={summary.thing} icon={<ThingIcon thing={summary.thing} size={26} />} name={NAMES[summary.thing]}>
           {summary.thing === "extensions" ? (
-            <button className="text-[13px] text-(--fg-faint) tabular-nums hover:underline" onClick={extensions.choose}>
+            <button
+              className="text-subtitle text-(--fg-faint) tabular-nums hover:underline"
+              onClick={extensions.choose}
+            >
               {strings.import.things.chooseExtensions({ chosen: extensions.chosen, total: extensions.of })}
             </button>
           ) : (
-            <span className="text-[13px] text-(--fg-faint) tabular-nums">{detail(summary)}</span>
+            <span className="text-subtitle text-(--fg-faint) tabular-nums">{detail(summary)}</span>
           )}
           <Switch
             label={NAMES[summary.thing]}
@@ -59,12 +62,12 @@ export function FlyingThings({ things }: { things: ThingProgress[] }) {
 
 function Progress({ progress: { state, done, total, note, thing } }: { progress: ThingProgress }) {
   if (state === "waiting")
-    return <span className="text-[13px] text-(--fg-faint)">{strings.import.things.waiting}</span>;
+    return <span className="text-subtitle text-(--fg-faint)">{strings.import.things.waiting}</span>;
   if (state === "flying") {
     return (
       <span className="h-1 w-30 overflow-hidden rounded-full bg-(--fill)">
         <span
-          className="block h-full rounded-full bg-(--space) transition-[width] duration-300"
+          className="block h-full rounded-full bg-(--space) transition-[width] duration-slow"
           style={{ width: `${shareOf({ state, done, total }) * 100}%` }}
         />
       </span>
@@ -72,11 +75,11 @@ function Progress({ progress: { state, done, total, note, thing } }: { progress:
   }
   const failed = state === "failed";
   return (
-    <span className="flex min-w-0 flex-col items-end text-[13px] leading-tight">
+    <span className="flex min-w-0 flex-col items-end text-subtitle leading-tight">
       <span className={cn("tabular-nums", failed ? "text-danger" : "text-(--landed)")}>
         {failed ? strings.import.things.didntLand : landedText(thing, done)}
       </span>
-      {note && <span className="truncate text-[12px] text-(--fg-faint)">{note}</span>}
+      {note && <span className="truncate text-(--fg-faint)">{note}</span>}
     </span>
   );
 }

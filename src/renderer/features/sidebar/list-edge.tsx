@@ -98,7 +98,7 @@ export function ListHairline({ shown, y, className }: { shown: boolean; y?: Moti
     <motion.div
       style={{ y }}
       className={cn(
-        "pointer-events-none absolute -inset-x-[7px] top-0 h-px bg-(--list-edge) transition-opacity duration-150",
+        "pointer-events-none absolute -inset-x-[7px] top-0 h-px bg-(--list-edge) transition-opacity duration-fade",
         shown ? "opacity-100" : "opacity-0",
         className
       )}

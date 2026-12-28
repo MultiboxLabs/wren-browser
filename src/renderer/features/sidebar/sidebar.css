@@ -1,3 +1,8 @@
+/* The slash between a pinned tab's icon and the page it has gone to. */
+@theme {
+  --text-side-slash: 17px;
+}
+
 /* The sidebar while it floats over the page: the space's theme (a
    SpaceBackground in it) over the page blurred, with a hairline for an edge,
    drawn over the theme: light on a dark space's panel, which is mostly its

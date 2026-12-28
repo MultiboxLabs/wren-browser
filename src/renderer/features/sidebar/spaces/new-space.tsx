@@ -63,7 +63,7 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
           {/* Only a picture of it: the Icon row below chooses it. */}
           <span
             aria-hidden
-            className="mb-3 grid size-16 place-items-center rounded-[18px] bg-fill text-fg shadow-raised"
+            className="mb-3 grid size-16 place-items-center rounded-surface-large bg-fill text-fg shadow-raised"
           >
             <SpaceIcon icon={draft.icon} size={30} />
           </span>

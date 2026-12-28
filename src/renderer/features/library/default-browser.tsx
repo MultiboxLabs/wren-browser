@@ -46,7 +46,7 @@ export function DefaultBrowserCard() {
 
 function Card({ onSet, onDismiss }: { onSet: () => void; onDismiss: () => void }) {
   return (
-    <div className="relative flex flex-col gap-3 rounded-[14px] bg-fill p-3 shadow-[inset_0_0.5px_0_rgb(255_255_255/0.12)]">
+    <div className="relative flex flex-col gap-3 rounded-surface bg-fill p-3 shadow-[inset_0_0.5px_0_rgb(255_255_255/0.12)]">
       <div className="flex items-center gap-2.5">
         <WrenTile size={32} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

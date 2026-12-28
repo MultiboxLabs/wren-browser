@@ -7,7 +7,7 @@ export function Keycap({ children }: { children: string }) {
   return (
     <kbd
       aria-hidden
-      className="grid h-4 place-items-center rounded-[4px] bg-current/12 px-1 font-sans text-[10px] leading-none font-semibold tracking-wide uppercase"
+      className="grid h-4 place-items-center rounded-mark bg-current/12 px-1 font-sans text-mini leading-none font-semibold tracking-wide uppercase"
     >
       {children}
     </kbd>

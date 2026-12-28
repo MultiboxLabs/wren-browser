@@ -117,7 +117,7 @@ export function TabList({
                       variant="bare"
                       shape="none"
                       icon={<DownIcon />}
-                      className="-my-2.5 -mr-1.5 inline-flex h-5 items-center gap-1 px-1.5 text-subtitle font-semibold transition-colors duration-100"
+                      className="-my-2.5 -mr-1.5 inline-flex h-5 items-center gap-1 px-1.5 text-subtitle font-semibold transition-colors duration-quick"
                       onClick={() => browser.clear()}
                     >
                       {strings.sidebar.tabs.clear}
@@ -233,7 +233,7 @@ function SpaceHeading({
             weight="medium"
             aria-label={open ? strings.sidebar.tabs.collapse : strings.sidebar.tabs.expand}
             className={cn(
-              "invisible absolute glyph-3 transition-[rotate] duration-120 group-hover:visible motion-reduce:transition-none",
+              "invisible absolute glyph-3 transition-[rotate] duration-quick group-hover:visible motion-reduce:transition-none",
               !open && "-rotate-90"
             )}
           />

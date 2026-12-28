@@ -88,7 +88,7 @@ function Progress({ progress: { state, done, total, note, thing } }: { progress:
     return (
       <span className="h-1 w-30 overflow-hidden rounded-full bg-fill">
         <span
-          className="block h-full rounded-full bg-fg-2 transition-[width] duration-300"
+          className="block h-full rounded-full bg-fg-2 transition-[width] duration-slow"
           style={{ width: `${shareOf({ state, done, total }) * 100}%` }}
         />
       </span>

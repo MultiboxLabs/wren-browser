@@ -94,7 +94,7 @@ export function Favorites({
         {...drop.handlers}
         {...{ [FAVORITES_MARK]: "" }}
         className={cn(
-          "relative -m-1 mt-1 grid shrink-0 gap-2 rounded-[calc(var(--radius-favorite)+4px)] p-1 transition-colors duration-120",
+          "relative -m-1 mt-1 grid shrink-0 gap-2 rounded-[calc(var(--radius-favorite)+4px)] p-1 transition-colors duration-quick",
           COLUMNS[settings.values.favoritesPerRow],
           drop.over && "bg-hover"
         )}
@@ -162,7 +162,7 @@ function FavoritesTip({ onDismiss, dropping }: { onDismiss: () => void; dropping
   return (
     <div
       className={cn(
-        "relative mt-2 flex shrink-0 flex-col items-center rounded-favorite border border-dashed border-fg-4 px-5 pt-3 pb-2.5 text-center transition-colors duration-120",
+        "relative mt-2 flex shrink-0 flex-col items-center rounded-favorite border border-dashed border-fg-4 px-5 pt-3 pb-2.5 text-center transition-colors duration-quick",
         dropping && "border-fg-3 bg-hover"
       )}
     >

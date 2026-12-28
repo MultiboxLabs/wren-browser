@@ -12,7 +12,7 @@ import { cn } from "@/utils/cn";
 // and are never square, as they would be in the small ones of Windows'.
 const BUTTON = cn(
   "h-8 flex-1 rounded-[max(calc(var(--radius-surface-large)-8px),4px)] font-medium outline-none",
-  "transition-[background-color,color] duration-100 ease-out",
+  "transition-[background-color,color] duration-quick ease-out",
   "focus-visible:ring-2 focus-visible:ring-(--picker-foreground)"
 );
 

@@ -64,7 +64,7 @@ export function PresetRow({
         }}
       >
         <div
-          className="absolute inset-y-0 left-0 flex items-center transition-transform duration-350 motion-reduce:transition-none"
+          className="absolute inset-y-0 left-0 flex items-center transition-transform duration-slow motion-reduce:transition-none"
           style={{
             gap: GAP,
             transform: `translateX(${GAP + HEADROOM - PAGE_STEP * page}px)`,
@@ -85,7 +85,7 @@ export function PresetRow({
                     aria-hidden={!shown}
                     tabIndex={shown ? 0 : -1}
                     onClick={() => edit(withPreset(doc, preset))}
-                    className="relative grid size-6 shrink-0 place-items-center rounded-full outline-none transition-[scale] duration-200 hover:scale-[1.075] focus-visible:ring-2 focus-visible:ring-(--picker-foreground)"
+                    className="relative grid size-6 shrink-0 place-items-center rounded-full outline-none transition-[scale] duration-move hover:scale-[1.075] focus-visible:ring-2 focus-visible:ring-(--picker-foreground)"
                   >
                     <span aria-hidden className="absolute inset-0 rounded-full" style={fill(preset)} />
                     {/* A ring that darkens the swatch's edge, as a bezel. */}

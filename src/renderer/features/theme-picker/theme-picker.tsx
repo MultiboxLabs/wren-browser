@@ -108,7 +108,7 @@ export function ThemePicker({
     <ThemeSwatch
       as="div"
       theme={doc.theme}
-      className={cn("rounded-[16px] backdrop-blur-2xl", className)}
+      className={cn("rounded-surface backdrop-blur-2xl", className)}
       contentClassName="flex max-h-[inherit] w-full flex-col"
     >
       <div className="picker-scroll min-h-0 overflow-y-auto scrollbar-none">{controls}</div>

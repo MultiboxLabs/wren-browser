@@ -78,7 +78,7 @@ export function ResizeHandle({
       {grip && (
         <div
           className={cn(
-            "rounded-full bg-fg-3 opacity-25 transition-opacity duration-150 group-hover:opacity-100 group-active:opacity-100",
+            "rounded-full bg-fg-3 opacity-25 transition-opacity duration-fade group-hover:opacity-100 group-active:opacity-100",
             vertical ? "h-0.75 w-7" : "h-7 w-0.75"
           )}
         />

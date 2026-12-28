@@ -152,8 +152,8 @@ function IconButton({ icon, theme, onChange }: { icon: string; theme: SpaceTheme
       icon={icon}
       onChange={onChange}
       trigger={
-        <Button shape="none" label={strings.library.editSpace.icon} className="size-9 rounded-[9px]">
-          <ThemeSwatch theme={theme} className="size-9 rounded-[9px]">
+        <Button shape="none" label={strings.library.editSpace.icon} className="size-9 rounded-row">
+          <ThemeSwatch theme={theme} className="size-9 rounded-row">
             <SpaceIcon icon={icon} />
           </ThemeSwatch>
         </Button>

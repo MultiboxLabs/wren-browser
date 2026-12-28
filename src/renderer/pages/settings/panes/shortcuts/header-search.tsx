@@ -111,7 +111,7 @@ export function HeaderSearch({
         // (components/ui/button/button-group.tsx), whose glass is its button:
         // it lights up whole under the pointer, and grows and whitens as it
         // is pressed. Open, it is a field, ringed while it has the keyboard.
-        open ? "settings-search w-56 duration-220" : [glassGroup({ single: true }), "w-9 duration-160"]
+        open ? "settings-search w-56 duration-move" : [glassGroup({ single: true }), "w-9 duration-fade"]
       )}
     >
       {/* The glass, drawn as the navigation group draws its own. Closed, the
@@ -134,7 +134,7 @@ export function HeaderSearch({
           // grows as the search opens, and the button at its end stays by
           // the trailing edge. Both fade in.
           <div className="flex size-full items-center pr-1.5 pl-8.25 text-(--settings-label)">
-            <div className="flex min-w-0 flex-1 items-center self-stretch transition-opacity duration-150 ease-(--ease-out-strong) starting:opacity-0">
+            <div className="flex min-w-0 flex-1 items-center self-stretch transition-opacity duration-fade ease-(--ease-out-strong) starting:opacity-0">
               {children}
               {active && onClear ? (
                 <HeaderSearchButton icon={CircleX} label={strings.settings.window.clearSearch} onClick={clear} />

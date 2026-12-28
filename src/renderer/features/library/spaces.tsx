@@ -147,19 +147,19 @@ function SpaceWindow({ space }: { space: SpaceEntry }) {
       as="div"
       theme={space.theme}
       lifted
-      className="aspect-[16/10] w-full rounded-[7px]"
+      className="aspect-[16/10] w-full rounded-control"
       contentClassName="absolute inset-0 block"
     >
       <span aria-hidden className="absolute top-1.5 bottom-1.5 left-1.5 flex w-[28%] flex-col gap-[3px]">
         {[0.5, 0.28, 0.28, 0.28].map((opacity, index) => (
-          <span key={index} className="h-[5px] rounded-[2px] bg-current" style={{ opacity }} />
+          <span key={index} className="h-1.25 rounded-full bg-current" style={{ opacity }} />
         ))}
       </span>
       {/* A dark theme's page is dimmed, so the card isn't a white block on a dark grid. */}
       <span
         aria-hidden
         className={cn(
-          "absolute top-1.25 right-1.25 bottom-1.25 left-[calc(28%+11px)] rounded-[4px]",
+          "absolute top-1.25 right-1.25 bottom-1.25 left-[calc(28%+11px)] rounded-mark",
           light ? "bg-white/80" : "bg-white/15"
         )}
       />

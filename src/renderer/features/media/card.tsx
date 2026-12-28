@@ -117,7 +117,7 @@ function Details({ media, open, instant }: CardProps) {
       className={cn(
         "absolute inset-x-1.5 pt-[9.5px]",
         !instant && "transition-[opacity,translate] ease-out-strong",
-        open ? "delay-30 duration-180" : "opacity-0 duration-120",
+        open ? "delay-30 duration-move" : "opacity-0 duration-quick",
         !open && !instant && "translate-y-1.5"
       )}
       style={{ bottom: CARD.closed, height: CARD.open - CARD.closed }}

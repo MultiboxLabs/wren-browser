@@ -43,7 +43,7 @@ export function PickerButton({
         disabled={disabled}
         onClick={onClick}
         className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-lg outline-none transition-[background-color] duration-100 ease-out",
+          "grid size-8 shrink-0 place-items-center rounded-tile outline-none transition-[background-color] duration-quick ease-out",
           "focus-visible:ring-2 focus-visible:ring-(--picker-foreground) disabled:opacity-33",
           chosen && "bg-(--picker-hover)",
           !quiet && "enabled:hover:bg-(--picker-hover)",

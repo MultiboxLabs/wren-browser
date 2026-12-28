@@ -121,7 +121,7 @@ function Available({ update, cover }: { update: Update; cover: MotionValue<numbe
             scale={downloading ? 1 : 0.98}
             aria-disabled={downloading}
             style={{ backgroundImage: "linear-gradient(rgb(255 255 255 / 0.12), transparent)" }}
-            className="relative h-6 w-full overflow-hidden rounded-[7px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12),0_1px_2px_rgb(0_0_0/0.2)]"
+            className="relative h-6 w-full overflow-hidden rounded-[calc(var(--radius-field)-4px)] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12),0_1px_2px_rgb(0_0_0/0.2)]"
             onClick={downloading ? undefined : phase === "available" ? update.download : update.restart}
           >
             <motion.span
@@ -178,7 +178,7 @@ function Complete({ update, cover }: { update: Update; cover: MotionValue<number
           icon={X}
           iconSize={12}
           label={strings.common.buttons.close}
-          className="absolute right-0.75 size-5 rounded-[8px]"
+          className="absolute right-0.75 size-5 rounded-[calc(var(--radius-field)-3px)]"
           onClick={update.dismiss}
         />
       </div>
@@ -221,7 +221,10 @@ function Row({
       shape="none"
       icon={icon}
       iconTone="inherit"
-      className={cn("flex h-6.5 w-full items-center gap-2 rounded-[7px] px-2 text-left", className)}
+      className={cn(
+        "flex h-6.5 w-full items-center gap-2 rounded-[calc(var(--radius-field)-4px)] px-2 text-left",
+        className
+      )}
       onClick={onClick}
     >
       <span className="truncate">{children}</span>
@@ -285,8 +288,9 @@ function Shell({
             onPointerEnter={onPointerEnter}
             onPointerLeave={onPointerLeave}
             className={cn(
-              "no-drag absolute inset-x-0 bottom-0 text-subtitle transition-[border-radius] duration-200",
-              open ? "rounded-[11px]" : "rounded-[13px]"
+              "no-drag absolute inset-x-0 bottom-0 text-subtitle transition-[border-radius] duration-move",
+              // Closed, a pill: half its height.
+              open ? "rounded-field" : "rounded-[calc(--spacing(6.5)/2)]"
             )}
           >
             {/* The pill's fill and the card's, one fading into the other. Not a

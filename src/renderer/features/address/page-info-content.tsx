@@ -162,7 +162,7 @@ function Section({
           <button
             type="button"
             onClick={action.onPress}
-            className="font-medium text-fg-3 opacity-0 transition-[opacity,color] duration-150 ease-out group-focus-within/section:opacity-100 group-hover/section:opacity-100 hover:text-fg-2"
+            className="font-medium text-fg-3 opacity-0 transition-[opacity,color] duration-fade ease-out group-focus-within/section:opacity-100 group-hover/section:opacity-100 hover:text-fg-2"
           >
             {action.label}
           </button>

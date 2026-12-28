@@ -22,7 +22,7 @@ export function CanvasOver({ canvas: { row, arranged, cut, scrollTo } }: { canva
       <motion.div
         aria-hidden
         style={{ opacity: cut }}
-        className="pointer-events-none absolute inset-y-0 left-0 z-1 w-px bg-separator transition-opacity duration-100"
+        className="pointer-events-none absolute inset-y-0 left-0 z-1 w-px bg-separator transition-opacity duration-quick"
       />
       {row.tabs.map(
         (tab, at) =>

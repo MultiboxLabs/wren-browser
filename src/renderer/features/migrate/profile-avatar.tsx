@@ -20,7 +20,9 @@ export function ProfileAvatar({ name, picture, className }: { name: string; pict
       />
     );
   return (
-    <span className={cn("grid size-6.5 shrink-0 place-items-center rounded-full text-[12px] font-semibold", className)}>
+    <span
+      className={cn("grid size-6.5 shrink-0 place-items-center rounded-full text-subtitle font-semibold", className)}
+    >
       {name[0]}
     </span>
   );

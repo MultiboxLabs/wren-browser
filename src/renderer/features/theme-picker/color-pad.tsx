@@ -36,7 +36,7 @@ const STEP = 0.02;
 // A knob lifting under the pointer, and a knob going where it is put while it
 // isn't held: a press off the knobs, a preset, an arrow key, undo.
 const LIFT = `200ms ${cssEase(EASE_SLIDE)}`;
-const SLIDE = `350ms ${cssEase(EASE_SLIDE)}`;
+const SLIDE = `var(--transition-duration-slow) ${cssEase(EASE_SLIDE)}`;
 
 export function ColorPad({ doc, edit, end }: EditProps) {
   const { theme, editor } = doc;
@@ -129,7 +129,7 @@ export function ColorPad({ doc, edit, end }: EditProps) {
       {/* The panel of dots the knobs sit over. The knobs may stand out of it. */}
       <div
         aria-hidden
-        className="absolute inset-0 rounded-lg bg-(--picker-panel)"
+        className="absolute inset-0 rounded-tile bg-(--picker-panel)"
         style={{
           backgroundImage: "radial-gradient(circle, var(--picker-dots) 0.53px, transparent 0.75px)",
           backgroundSize: "4.25px 4.25px"

@@ -136,7 +136,7 @@ function PiledCard({ media, at, of, moment }: { media: HeardMedia; at: number; o
           !instant && "transition-opacity ease-out-strong",
           // One that comes to the front shows what is on it once the card that
           // left has faded, or both would be seen at once.
-          open || behind ? "duration-120" : "delay-60 duration-140",
+          open || behind ? "duration-quick" : "delay-60 duration-quick",
           behind && "opacity-0"
         )}
       >

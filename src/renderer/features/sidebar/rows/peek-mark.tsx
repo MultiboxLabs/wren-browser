@@ -32,8 +32,8 @@ type Look = { size: number; icon: number; fill: string };
 
 // In a row, the favicon on the row's own faint fill. On a tile, over its
 // corner, the favicon filling most of a near black square.
-const ROW_BADGE: Look = { size: 24, icon: 14, fill: "rounded-[7px] bg-hover" };
-const TILE_BADGE: Look = { size: 20, icon: 16, fill: "rounded-[5px] bg-badge" };
+const ROW_BADGE: Look = { size: 24, icon: 14, fill: "rounded-control bg-hover" };
+const TILE_BADGE: Look = { size: 20, icon: 16, fill: "rounded-mark bg-badge" };
 // How far past the tile's top right corner the badge sits, on both sides.
 const TILE_OVERHANG = 6;
 // How much of the way from its corner to the tile's middle the badge starts

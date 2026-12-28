@@ -26,10 +26,10 @@ export function GetStarted({ next, finishing }: StepProps) {
         >
           <WrenMark size={88} />
         </motion.div>
-        <motion.h1 {...rise(1, START)} className="mt-6 text-onboarding-title font-bold tracking-[-0.02em]">
+        <motion.h1 {...rise(1, START)} className="mt-6 text-page-title font-bold tracking-[-0.02em]">
           {strings.onboarding.getStarted.title}
         </motion.h1>
-        <motion.p {...rise(2, START)} className="mt-2 text-onboarding-body text-fg-2">
+        <motion.p {...rise(2, START)} className="mt-2 text-page-body text-fg-2">
           {strings.onboarding.getStarted.body}
         </motion.p>
       </div>

@@ -13,7 +13,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-const FADE = "transition-opacity duration-150 motion-reduce:transition-none";
+const FADE = "transition-opacity duration-fade motion-reduce:transition-none";
 
 /** `children`, faint while `faint` is; `emoji` for an emoji, which is crossfaded. */
 export function Faint({ faint, emoji = false, children }: { faint: boolean; emoji?: boolean; children: ReactNode }) {

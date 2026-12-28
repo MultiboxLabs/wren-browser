@@ -24,7 +24,7 @@ import { TextField } from "@/components/ui/text-field";
 import { Toast, type ToastContent } from "@/components/ui/toast/toast";
 import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { cn } from "@/utils/cn";
-import { COLOURS, CORNERS, nameOf, SHADOWS, TYPE } from "./theme-names";
+import { COLOURS, CORNERS, DURATIONS, nameOf, SHADOWS, TYPE } from "./theme-names";
 
 // Every variant, with what it is for: one left out fails to type check.
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -103,6 +103,23 @@ export function Samples() {
           {CORNERS.map((className) => (
             <Labelled key={className} name={nameOf(className)}>
               <span className={cn("block size-14 bg-fill", className)} />
+            </Labelled>
+          ))}
+        </div>
+      </Section>
+      <Section title="Durations">
+        {/* Under the pointer, all four fill together. */}
+        <div className="group flex flex-col gap-3">
+          {DURATIONS.map((className) => (
+            <Labelled key={className} name={nameOf(className)}>
+              <span className="block h-2 w-50 overflow-hidden rounded-full bg-fill">
+                <span
+                  className={cn(
+                    "block size-full origin-left scale-x-10 rounded-full bg-accent transition-[scale] ease-out-strong group-hover:scale-x-100",
+                    className
+                  )}
+                />
+              </span>
             </Labelled>
           ))}
         </div>

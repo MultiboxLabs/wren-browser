@@ -293,7 +293,7 @@ function Key({ name }: { name: "escape" | "return" }) {
 // cross through a slight blur, which reads as one thing changing rather than
 // one laid over the other. The spinner turns only while it shows.
 function Working({ slow, children }: { slow: boolean; children: ReactNode }) {
-  const swap = "col-start-1 row-start-1 transition-[opacity,filter] duration-150 ease-out";
+  const swap = "col-start-1 row-start-1 transition-[opacity,filter] duration-fade ease-out";
   return (
     <span className="grid place-items-center">
       <span className={cn(swap, "inline-flex items-center gap-1.5", slow && "opacity-0 blur-[2px]")}>{children}</span>
