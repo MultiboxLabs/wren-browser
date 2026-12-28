@@ -1,8 +1,9 @@
 // A popover, as macOS draws one: a frosted blurred card merged with its arrow
-// into one continuous silhouette, with a beveled specular inner rim and
-// downward depth shadow; on Windows, a flyout, with no arrow, which slides
-// where macOS' grows (popover.windows.css). Light or dark as the system is,
-// not the space. Closes on Escape or a click elsewhere.
+// into one continuous silhouette, with a light rim inside, lit from above
+// and below, and downward depth shadow (popover.mac.css); on Windows, a
+// flyout, with no arrow, which slides where macOS' grows
+// (popover.windows.css). Light or dark as the system is, not the space.
+// Closes on Escape or a click elsewhere.
 //
 // `PopoverPanel` is what every popover is made of: this one, a menu that
 // looks as one (components/ui/popover-menu/popover-menu.tsx) and a card shown
@@ -15,7 +16,6 @@ import {
   type ComponentType,
   type ReactNode,
   useCallback,
-  useId,
   useLayoutEffect,
   useRef,
   useState
@@ -26,10 +26,8 @@ import { EASE_LEAVE, EASE_OUT, scaleTo } from "@/utils/motion";
 import { isMac } from "@/utils/platform";
 import { useHoldWhile } from "@/hooks/hold";
 import { clearsSearch } from "@/components/ui/search-field";
-import { ARROW, popoverOutline, type PopoverSide } from "./popover-shape";
-
-/** An arrowed popover's box, its arrow in it, and its outline there. */
-type Shape = { w: number; h: number; outline: string };
+import { PopoverRim } from "./popover-rim";
+import { ARROW, popoverOutline, type PopoverShape, type PopoverSide } from "./popover-shape";
 
 /** A Radix primitive's `Arrow`, as each kind of content has its own. */
 type RadixArrow = ComponentType<{ asChild?: boolean; width?: number; height?: number; children?: ReactNode }>;
@@ -41,21 +39,42 @@ type RadixParts<Props> = {
   Arrow: RadixArrow;
 };
 
-// Critically damped spring for interruptible, origin-anchored entry; fast
-// ease-out exit back into the trigger.
-const POPOVER_IN = {
-  scale: { type: "spring", duration: 0.22, bounce: 0 },
-  opacity: { duration: 0.12, ease: EASE_OUT }
+// How a popover comes and goes: the size it grows from and the one it shrinks
+// to, and the motion of each. One without an arrow grows a little, on a
+// critically damped spring that can be interrupted, and fades out fast.
+const GROW = {
+  from: 0.94,
+  to: 0.95,
+  enter: {
+    scale: { type: "spring", duration: 0.22, bounce: 0 },
+    opacity: { duration: 0.12, ease: EASE_OUT }
+  },
+  leave: {
+    scale: { duration: 0.12, ease: EASE_OUT },
+    opacity: { duration: 0.1, ease: EASE_LEAVE }
+  }
 } as const;
-const POPOVER_OUT = {
-  scale: { duration: 0.12, ease: EASE_OUT },
-  opacity: { duration: 0.1, ease: EASE_LEAVE }
+// One with an arrow does as measured from an NSPopover: it grows out of the
+// arrow's tip from next to nothing, a little past its size, and shrinks back
+// into it, as opaque at each moment as it is large. Not from 0, at which its
+// arrow's place can't be measured (ArrowedPopover).
+const ZOOM = {
+  from: 0.05,
+  to: 0.05,
+  enter: { type: "spring", stiffness: 400, damping: 32, mass: 1 },
+  leave: { duration: 0.27, ease: [0.25, 0.1, 0.25, 1] }
 } as const;
 
-/** Whether a popover keeps its size as it comes and goes: with Reduced Motion, and on Windows, where it slides (popover.windows.css). */
-function useKeepsSize(): boolean {
-  const reduced = useReducedMotion();
-  return reduced === true || !isMac();
+// Motion's props for a popover's box. It only fades with Reduced Motion, and
+// on Windows, where it slides (popover.windows.css).
+function usePopoverMotion(arrowed: boolean) {
+  const still = useReducedMotion() === true || !isMac();
+  const { from, to, enter, leave } = arrowed && !still ? ZOOM : GROW;
+  return {
+    initial: { opacity: 0, ...scaleTo(still, from) },
+    animate: { opacity: 1, ...scaleTo(still, 1), transition: enter },
+    exit: { opacity: 0, ...scaleTo(still, to), transition: leave }
+  };
 }
 
 export function Popover({
@@ -88,8 +107,8 @@ export function Popover({
   label: string;
   /** Which side of the trigger it opens on, if there is room; below by default. */
   side?: PopoverSide;
-  /** As `PopoverPanel` has it. False for full-bleed cards such as the theme picker. */
-  arrow?: boolean;
+  /** False for a full-bleed card, such as the theme picker (`PopoverPanel`). */
+  arrow?: false;
   children: ReactNode;
 }) {
   return (
@@ -126,7 +145,7 @@ export function PopoverPanel<Props extends object>({
   parts: { Portal, Content, Arrow },
   open,
   label,
-  arrow = isMac(),
+  arrow,
   className,
   children,
   onEscapeKeyDown,
@@ -140,23 +159,23 @@ export function PopoverPanel<Props extends object>({
   /** What it is, for assistive technology. */
   label: string;
   /**
-   * Draws an arrow pointing to the trigger. Leave it out for the platform's
-   * own look, an arrow on macOS and none on Windows; false is for one that
-   * has none anywhere.
+   * False for one that never has an arrow to its trigger. Left out, it has the
+   * platform's own look: an arrow on macOS, and none on Windows.
    */
-  arrow?: boolean;
+  arrow?: false;
   /** Its own classes: say, its size and fill (components/ui/surface.css). */
   className?: string;
   children: ReactNode;
 }) {
+  const arrowed = arrow ?? isMac();
   useHoldWhile(open);
   return (
     <AnimatePresence>
       {open && (
         <Portal key="popover" forceMount>
           <Content
-            // From the tip of its arrow, or its box.
-            sideOffset={arrow ? 3 : 5}
+            // From its box, which holds the arrow's room (popover-shape.ts).
+            sideOffset={arrowed ? 2 : 5}
             // The least room it keeps from the window's sides.
             collisionPadding={8}
             {...(content as unknown as Props)}
@@ -168,7 +187,7 @@ export function PopoverPanel<Props extends object>({
               else onEscapeKeyDown?.(event);
             }}
           >
-            <PopoverBox arrow={arrow ? Arrow : undefined} className={className}>
+            <PopoverBox arrow={arrowed ? Arrow : undefined} className={className}>
               {children}
             </PopoverBox>
           </Content>
@@ -191,11 +210,11 @@ function PopoverBox({
   arrow?: RadixArrow;
   children: ReactNode;
 }) {
-  const still = useKeepsSize();
+  const comesAndGoes = usePopoverMotion(arrow !== undefined);
   const present = useIsPresent();
-  const [shape, setShape] = useState<Shape | null>(null);
+  const [shape, setShape] = useState<PopoverShape | null>(null);
   const showShape = useCallback(
-    (next: Shape) =>
+    (next: PopoverShape) =>
       setShape((prev) =>
         prev && prev.w === next.w && prev.h === next.h && prev.outline === next.outline ? prev : next
       ),
@@ -204,6 +223,7 @@ function PopoverBox({
   return (
     <motion.div
       {...props}
+      {...comesAndGoes}
       data-scheme="system"
       style={
         {
@@ -213,9 +233,6 @@ function PopoverBox({
         } as ComponentProps<typeof motion.div>["style"]
       }
       inert={!present}
-      initial={{ opacity: 0, ...scaleTo(still, 0.94) }}
-      animate={{ opacity: 1, ...scaleTo(still, 1), transition: POPOVER_IN }}
-      exit={{ opacity: 0, ...scaleTo(still, 0.95), transition: POPOVER_OUT }}
       // Over the window's title bar too: a press in it is the popover's, not a
       // drag of the window.
       className={cn(
@@ -238,9 +255,9 @@ function PopoverBox({
 }
 
 // Measures the popover's box and where its arrow goes for its outline
-// (popover.css), and draws the rims along it. The box holds the arrow, as a
-// background paints only within its box. Never cut it with `clip-path` or
-// `mask`: either turns off glass in the window.
+// (popover.css), and draws the lines along it (popover-rim.tsx). The box
+// holds the arrow, as a background paints only within its box. Never cut it
+// with `clip-path` or `mask`: either turns off glass in the window.
 function ArrowedPopover({
   arrow: Arrow,
   shape,
@@ -248,8 +265,8 @@ function ArrowedPopover({
   children
 }: {
   arrow: RadixArrow;
-  shape: Shape | null;
-  onShape: (shape: Shape) => void;
+  shape: PopoverShape | null;
+  onShape: (shape: PopoverShape) => void;
   children: ReactNode;
 }) {
   const arrowRef = useRef<SVGSVGElement | null>(null);
@@ -273,7 +290,7 @@ function ArrowedPopover({
         const scale = (across ? box.height / h : box.width / w) || 1;
         center = across ? (tip.top + tip.height / 2 - box.top) / scale : (tip.left + tip.width / 2 - box.left) / scale;
       }
-      onShape({ w, h, outline: popoverOutline(w, h, radius, side, center) });
+      onShape({ w, h, radius, side, outline: popoverOutline(w, h, radius, side, center) });
     };
     measure();
     // Drawn before the next frame, or a popover that changes sides shows for
@@ -301,42 +318,5 @@ function ArrowedPopover({
         <svg ref={arrowRef} aria-hidden className="pointer-events-none invisible" />
       </Arrow>
     </>
-  );
-}
-
-// Draws the outer dark hairline strictly outside the silhouette and the
-// beveled specular rim strictly inside it so neither softens the other.
-function PopoverRim({ w: width, h: height, outline }: Shape) {
-  const id = useId().replace(/[^\w-]/g, "");
-  const clipId = `popover-clip-${id}`;
-  const outerMaskId = `popover-outer-${id}`;
-  const rimId = `popover-rim-${id}`;
-  const maskPad = 4;
-  return (
-    <svg aria-hidden width={width} height={height} className="pointer-events-none absolute inset-0 overflow-visible">
-      <defs>
-        <clipPath id={clipId}>
-          <path d={outline} />
-        </clipPath>
-        <mask
-          id={outerMaskId}
-          maskUnits="userSpaceOnUse"
-          x={-maskPad}
-          y={-maskPad}
-          width={width + maskPad * 2}
-          height={height + maskPad * 2}
-        >
-          <rect x={-maskPad} y={-maskPad} width={width + maskPad * 2} height={height + maskPad * 2} fill="white" />
-          <path d={outline} fill="black" />
-        </mask>
-        <linearGradient id={rimId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--surface-rim-top)" />
-          <stop offset="45%" stopColor="var(--surface-rim-mid)" />
-          <stop offset="100%" stopColor="var(--surface-rim-bottom)" />
-        </linearGradient>
-      </defs>
-      <path d={outline} fill="none" stroke="var(--surface-edge)" strokeWidth="1.5" mask={`url(#${outerMaskId})`} />
-      <path d={outline} fill="none" stroke={`url(#${rimId})`} strokeWidth="2" clipPath={`url(#${clipId})`} />
-    </svg>
   );
 }

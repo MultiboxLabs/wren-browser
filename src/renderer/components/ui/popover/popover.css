@@ -17,8 +17,9 @@
 
 /* With an arrow, the box is as large as the body and the arrow together, and
    cut to the outline of both (popover.tsx), so the fill, the blur and the
-   shadow are one round them. The rim and the edge are drawn along that
-   outline too, so the box draws its shadow alone. */
+   shadow are one round them. The dark line round it and the light rim inside
+   are drawn along that outline too (popover-rim.tsx), so the box draws its
+   shadow alone. */
 .popover-shell {
   border-shape: var(--popover-outline);
   box-shadow: var(--surface-shadow);

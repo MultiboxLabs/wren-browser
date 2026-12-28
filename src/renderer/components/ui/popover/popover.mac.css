@@ -1,0 +1,46 @@
+/* A popover on macOS, as measured from an NSPopover on macOS 27 over the same
+   backgrounds: a lighter fill than other surfaces', with more of the colour
+   behind it, focused or not; a shadow that stays close; and, along the
+   outline (popover-rim.tsx), a thin dark line, near black in dark, and a light
+   rim inside, brightest at the top and bottom. In dark the blur is narrow,
+   which also keeps what shows sharp near the box's edges, where Wren
+   Runtime's blur fades out, closer to them. The system's fill levels off over
+   a bright page, which a CSS fill can't, so in dark this one is a little
+   lighter than it there.
+
+   It only sets tokens, a surface's (surface.css) and the lines', so that
+   Reduce Transparency still makes it solid. Each rule is more specific than
+   surface.css's solid fills for an unfocused window. Half of each line is cut
+   away, so it shows half as wide as it says. */
+:root[data-platform="mac"][data-system-scheme] .popover[data-scheme="system"]:where(.surface-large) {
+  --surface-blur-unfocused: var(--surface-blur);
+  --surface-drop-large: 0 4px 16px rgb(0 0 0 / 0.27);
+  --popover-edge-width: 1.5px;
+  --popover-rim: rgb(255 255 255 / 0.1);
+}
+:root[data-platform="mac"][data-system-scheme="light"] .popover[data-scheme="system"]:where(.surface-large) {
+  --surface-glass: rgb(255 255 255 / 0.55);
+  --surface-blur: blur(14px) saturate(2);
+  --popover-rim-lit: rgb(255 255 255 / 0.4);
+  --popover-rim-width: 1px;
+}
+:root[data-platform="mac"][data-system-scheme="dark"] .popover[data-scheme="system"]:where(.surface-large) {
+  --surface-glass: rgb(84 84 84 / 0.62);
+  --surface-blur: blur(9px) saturate(2.1);
+  --surface-highlight: rgb(255 255 255 / 0.1);
+  --popover-rim-lit: rgb(255 255 255 / 0.28);
+  --popover-rim-width: 2px;
+}
+/* On a solid fill the rim's light reads as a glow: only its even line stays. */
+@media (prefers-reduced-transparency: reduce) or (prefers-contrast: more) {
+  :root[data-platform="mac"][data-system-scheme] .popover[data-scheme="system"]:where(.surface-large) {
+    --popover-rim-lit: transparent;
+  }
+}
+/* Increase Contrast has a light line of its own. */
+@media not (prefers-contrast: more) {
+  :root[data-platform="mac"][data-system-scheme="dark"] .popover[data-scheme="system"]:where(.surface-large) {
+    --surface-edge: rgb(0 0 0 / 0.85);
+    --popover-edge-width: 1.2px;
+  }
+}

@@ -1,0 +1,9 @@
+/* Page info's raised buttons on macOS: flat, as its extension tiles and an
+   NSPopover's buttons are. */
+:root[data-platform="mac"] .page-info {
+  --raised: var(--fill);
+  --raised-hover: var(--hover);
+  --raised-pressed: var(--pressed);
+  /* Part of a list of shadows, where `none` would drop them all. */
+  --raised-edge: 0 0 #0000;
+}

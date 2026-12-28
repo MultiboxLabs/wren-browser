@@ -44,8 +44,8 @@ test("the design page shows every shared control", () => {
   const page = inFolder("pages/design", ".tsx").map(read).join("\n");
   const missing = inFolder("components/ui", ".tsx")
     .map((file) => file.replace(/\.tsx$/, ""))
-    // What draws the tooltip, for `Tooltip`.
-    .filter((file) => file !== "components/ui/tooltip/tooltip-surface")
+    // What draws the tooltip, for `Tooltip`, and a popover's lines, for `Popover`.
+    .filter((file) => !["components/ui/tooltip/tooltip-surface", "components/ui/popover/popover-rim"].includes(file))
     .filter((file) => !page.includes(`"@/${file}"`));
   expect(missing).toEqual([]);
 });

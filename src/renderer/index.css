@@ -579,6 +579,7 @@ body,
 @import "./components/ui/popover-menu/popover-menu.css";
 @import "./components/ui/popover-menu/popover-menu.windows.css";
 @import "./components/ui/popover/popover.css";
+@import "./components/ui/popover/popover.mac.css";
 @import "./components/ui/popover/popover.windows.css";
 @import "./features/downloads/flight.css";
 @import "./components/ui/dialog/dialog.css";
@@ -587,6 +588,7 @@ body,
 @import "./features/tab-view/link-status.css";
 @import "./features/tab-view/card.css";
 @import "./features/address/page-bar.css";
+@import "./features/address/page-info.mac.css";
 @import "./features/peek/peek.css";
 @import "./features/tab-view/split-drop.css";
 @import "./features/tab-view/loading-bar.css";

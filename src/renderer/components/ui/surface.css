@@ -37,8 +37,7 @@
    a page in a tab (its own view, under Wren's), and a busy page would show
    through; it is blurred less and saturated more, so that the sidebar's colour
    still shows bright through the denser fill. A tooltip's is its own,
-   between glass and over a page: small, it may lie over either. Rims, a
-   gradient along an arrowed popover's outline (components/ui/popover/popover.tsx). */
+   between glass and over a page: small, it may lie over either. */
 :root[data-scheme="light"],
 :root[data-system-scheme="light"] [data-scheme="system"] {
   --surface: rgb(246 246 246);
@@ -49,9 +48,6 @@
   --surface-over-page-blur: blur(10px) saturate(1.6);
   --surface-edge: rgb(0 0 0 / 0.22);
   --surface-highlight: rgb(255 255 255 / 0.45);
-  --surface-rim-top: rgb(255 255 255 / 0.55);
-  --surface-rim-mid: rgb(255 255 255 / 0.22);
-  --surface-rim-bottom: rgb(255 255 255 / 0.35);
   /* Each a near shadow, which sets the edge on what is under it, and a far
      one, which lifts it: one blur alone reads as a glow. How far the small
      one reaches is --spacing-surface-shadow-small. */
@@ -71,9 +67,6 @@
   --surface-over-page-blur: blur(10px) saturate(1.6);
   --surface-edge: rgb(0 0 0 / 0.55);
   --surface-highlight: rgb(255 255 255 / 0.16);
-  --surface-rim-top: rgb(255 255 255 / 0.26);
-  --surface-rim-mid: rgb(255 255 255 / 0.14);
-  --surface-rim-bottom: rgb(255 255 255 / 0.18);
   /* Only a little darker than in light: a heavy shadow over a dark window
      reads as a smudge. */
   --surface-drop-small: 0 0.5px 1.5px rgb(0 0 0 / 0.18), 0 6px 18px rgb(0 0 0 / 0.22);
@@ -86,7 +79,9 @@
 }
 
 /* Unfocused, the blur behind a surface is not live, so what showed through
-   would be flat and muddy: each fill is solid. */
+   would be flat and muddy: each fill is solid. One that keeps its fill sets
+   --surface-blur-unfocused too, as a popover does on macOS
+   (components/ui/popover/popover.mac.css). */
 :root[data-system-scheme="light"][data-active="false"] [data-scheme="system"] {
   --surface-glass: rgb(242 242 242);
   --surface-deep: rgb(238 238 238);
@@ -185,7 +180,7 @@
     backdrop-filter: none;
   }
   :root[data-active="false"] .surface {
-    backdrop-filter: none;
+    backdrop-filter: var(--surface-blur-unfocused, none);
   }
 }
 

@@ -41,7 +41,7 @@ export function PageInfo({
   const actions = useExtensionActions();
   const openPanel = useSidePanel()?.id;
   return (
-    <div className="flex w-66 flex-col p-2.5">
+    <div className="page-info flex w-66 flex-col p-2.5">
       <div className="grid grid-cols-4 grid-rows-[40px] gap-2">
         <CopyLinkTile disabled={!tab || isNewTab(tab.url)} onCopied={onClose} />
         {!miniWren &&
