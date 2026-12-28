@@ -19,6 +19,7 @@ import {
   useReducedMotion
 } from "motion/react";
 import { type MouseEvent, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { holdDragRegions } from "@/utils/drag-regions";
 import { logFailureThen } from "@/utils/log";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";
 
@@ -158,7 +159,7 @@ export function useSpaceReorder(
   const carriedX = useMotionValue(0);
   // The space pressed, and where along the row, until it is let go.
   const press = useRef<{ id: number; start: number } | null>(null);
-  // Ends the listening to the press.
+  // Ends the listening to the press, and the hold on the drag regions if it became a drag.
   const listening = useRef<AbortController | null>(null);
   const settleAnim = useRef<AnimationPlaybackControls | null>(null);
   const trail = useRef<Sample[]>([]);
@@ -175,8 +176,9 @@ export function useSpaceReorder(
     listening.current?.abort();
     listening.current = null;
     press.current = null;
-    delete document.documentElement.dataset.reordering;
   };
+  // Over a drag region, the window would take the pointer.
+  const holdWindow = () => listening.current?.signal.addEventListener("abort", holdDragRegions(), { once: true });
   const cancel = () => {
     release();
     stopSettle();
@@ -219,8 +221,7 @@ export function useSpaceReorder(
     trail.current = [{ at, x: offset }];
     setDrag({ id, order: shown, slots, from, to: targetFor(slots, from, offset), dropped: false });
     dragged.current = true;
-    // Over a drag region, the window would take the pointer (index.css).
-    document.documentElement.dataset.reordering = "";
+    holdWindow();
   };
 
   // Let go, or given up (`back` to its own place): it springs there from its
@@ -276,13 +277,13 @@ export function useSpaceReorder(
       trail.current = [{ at: event.timeStamp, x: live }];
       setDrag({ ...catching, dropped: false });
       dragged.current = true;
-      document.documentElement.dataset.reordering = "";
       slot.setPointerCapture(pointer);
     } else {
       press.current = { id, start: event.clientX };
     }
     listening.current = new AbortController();
     const { signal } = listening.current;
+    if (catching) holdWindow();
 
     window.addEventListener(
       "pointermove",

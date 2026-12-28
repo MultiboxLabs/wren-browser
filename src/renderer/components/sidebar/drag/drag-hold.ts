@@ -1,9 +1,8 @@
 // The press of an item of the sidebar, and the drag it may become
 // (item-drag.ts). While it lasts, the page does not move the window
-// (`data-reordering` in index.css): the drag would not reach what is under
-// a drag region. What lasts as long as the drag waits for its end
-// (`whenDragEnds`): what it carries (item-drag.ts), and the space's button
-// it is over (space-drop.ts).
+// (`holdDragRegions`): the drag would not reach what is under a drag region.
+// What lasts as long as the drag waits for its end (`whenDragEnds`): what it
+// carries (item-drag.ts), and the space's button it is over (space-drop.ts).
 //
 // The end is heard here, and more ways than one, as a missed end leaves the
 // window unmovable. A press that does not become a drag ends at its
@@ -16,6 +15,8 @@
 // with its button up, ends either. A drag outlasts the window losing focus:
 // the tab a press selects takes the keyboard as its page comes, which may be
 // after the drag has begun.
+
+import { holdDragRegions } from "@/utils/drag-regions";
 
 let held: AbortController | null = null;
 let ends: (() => void)[] = [];
@@ -44,7 +45,7 @@ function holdUntil(releases: (keyof WindowEventMap)[]) {
   held?.abort();
   held = new AbortController();
   const { signal } = held;
-  document.documentElement.dataset.reordering = "";
+  signal.addEventListener("abort", holdDragRegions(), { once: true });
   for (const type of ["dragend", "drop", ...releases]) window.addEventListener(type, releaseDrag, { signal });
   // Before what is pressed, which may hold again.
   window.addEventListener("pointerdown", releaseDrag, { signal, capture: true });
@@ -56,7 +57,6 @@ function holdUntil(releases: (keyof WindowEventMap)[]) {
 function releaseDrag() {
   held?.abort();
   held = null;
-  delete document.documentElement.dataset.reordering;
   const ending = ends;
   ends = [];
   for (const end of ending) end();

@@ -525,8 +525,8 @@ body,
 .no-drag {
   -webkit-app-region: no-drag;
 }
-/* Not while a tab is dragged in the sidebar: over a drag region it would
-   lose the pointer. */
+/* Not while a tab or a space is dragged in the sidebar: over a drag region
+   it would lose the pointer (utils/drag-regions.ts). */
 :root[data-reordering] .drag {
   -webkit-app-region: no-drag;
 }
