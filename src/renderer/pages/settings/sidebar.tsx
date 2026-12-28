@@ -9,17 +9,19 @@ import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "rea
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
+import { SearchInput } from "./search-input";
 
-/** The panes, in their sections. */
-export function Sidebar({ children }: { children: ReactNode }) {
+/** The panes, in their sections; `shown` names them all, and the one chosen. */
+export function Sidebar({ shown, children }: { shown: string; children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
-  // A shorter window or a cleared search can put the selection below the fold.
+  // A shorter window or a cleared search can put the selection below the
+  // fold. Drawn again for anything else, the list stays where it was scrolled.
   useLayoutEffect(() => {
     const reveal = () => list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
     reveal();
     window.addEventListener("resize", reveal);
     return () => window.removeEventListener("resize", reveal);
-  }, [children]);
+  }, [shown]);
 
   // Up and Down move to the next pane and choose it.
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -104,24 +106,7 @@ export function SidebarSearch({
   return (
     <label className="settings-search settings-sidebar-control no-drag gap-1.5 bg-(--settings-search) px-(--settings-control-padding) text-(--settings-label-2) inset-ring inset-ring-(--settings-edge)">
       <Glyph icon={Search} size={14} className="shrink-0" />
-      <input
-        type="search"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && value) {
-            event.preventDefault();
-            onChange("");
-          }
-          if (event.key === "Enter") onSubmit();
-        }}
-        placeholder={strings.settings.window.search}
-        aria-label={strings.settings.window.search}
-        spellCheck={false}
-        // Without the search field's own look, whose padding sets its text
-        // off the middle of the capsule.
-        className="min-w-0 flex-1 appearance-none self-stretch bg-transparent p-0 text-(--settings-label) outline-none placeholder:text-(--settings-label-2) [&::-webkit-search-decoration]:hidden"
-      />
+      <SearchInput value={value} onChange={onChange} onSubmit={onSubmit} label={strings.settings.window.search} />
       {/* Windows' clear button, while the field has the keyboard and a search (settings.css). */}
       {value && (
         <button

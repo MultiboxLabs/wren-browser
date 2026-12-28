@@ -61,12 +61,13 @@ export function SettingsWindow() {
     sidebar: partsOf(settings.values.layoutMode).sidebar,
     marginsOptional: partsOf(settings.values.layoutMode).marginsOptional
   });
-  const first = sections[0]?.panes[0];
+  const listed = sections.flatMap(({ panes }) => panes);
+  const first = listed[0];
   const submit = () => {
     if (first) choose(first);
     else if (matchesMore) openMoreSettings();
   };
-  const visible = (item: Pane) => sections.some((section) => section.panes.some((each) => each.id === item.id));
+  const visible = (item: Pane) => listed.some((each) => each.id === item.id);
 
   // Going somewhere new after Back replaces the visits ahead of it.
   const visit = (next: Visit) => {
@@ -109,7 +110,7 @@ export function SettingsWindow() {
           !first && !matchesMore ? (
             <SidebarEmpty />
           ) : (
-            <Sidebar>
+            <Sidebar shown={[pane, ...listed].map(({ id }) => id).join()}>
               {sections.map((section) => (
                 <SidebarSection key={section.label ?? FIRST_PANE.id} label={section.label}>
                   {section.panes.map((each) => (

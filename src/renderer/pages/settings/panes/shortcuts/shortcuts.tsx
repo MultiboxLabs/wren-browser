@@ -14,6 +14,7 @@ import { type ReactElement, useState } from "react";
 import { WrenMark } from "@/components/icons/icons";
 import { PaneToolbar } from "@/pages/settings/frame";
 import { Group, Row } from "@/pages/settings/group";
+import type { PaneSetting } from "@/pages/settings/pane";
 import { ShortcutField } from "./shortcut-field";
 import { NO_QUERY, type ShortcutQuery, ShortcutSearch } from "./shortcut-search";
 import { Button } from "@/components/ui/button/button";
@@ -49,6 +50,12 @@ const PREFERENCE_ICONS: Record<Preference, { icon: Icon } | { mark: ReactElement
   site: { icon: Globe },
   wren: { mark: <WrenMark size={ICON} /> }
 };
+
+/** Its rows, for the search. */
+export const shortcutsSettings: PaneSetting[] = [
+  ...SHORTCUT_GROUPS.flatMap(({ commands }) => commands.map(({ name }) => ({ name, options: preferenceOptions }))),
+  { name: strings.settings.shortcuts.restoreDefault }
+];
 
 export function ShortcutsPane() {
   const { query, search, found } = useSearch();

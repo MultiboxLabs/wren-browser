@@ -6,10 +6,18 @@ import { useEffect, useState } from "react";
 import { PushButton } from "@/pages/settings/controls";
 import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
 import { type Channel, follow, hasApp, type UpdateInfo, updates } from "@/ipc";
-import type { PaneProps } from "@/pages/settings/pane";
+import type { PaneProps, PaneSetting } from "@/pages/settings/pane";
 import { updateChannels } from "@/pages/settings/options";
 import { strings } from "@/strings";
 import { logFailureThen } from "@/utils/log";
+
+/** Its rows, for General's search. */
+export const updateSettings: PaneSetting[] = [
+  { name: strings.settings.updates.title },
+  { name: strings.menus.app.checkForUpdates },
+  { name: strings.settings.updateChannel.name, options: updateChannels },
+  strings.settings.automaticUpdates
+];
 
 export function UpdateGroup({ settings: { values, ready, update } }: Pick<PaneProps, "settings">) {
   const [info, setInfo] = useState<UpdateInfo | null>();

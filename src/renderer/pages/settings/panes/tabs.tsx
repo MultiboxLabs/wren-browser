@@ -5,7 +5,14 @@ import { ChoiceRow, Group, SwitchRow } from "@/pages/settings/group";
 import { archiveAfterOptions } from "@/pages/settings/options";
 import { DEFAULT_SETTINGS } from "@/stores/settings";
 import { strings } from "@/strings";
-import type { PaneProps } from "@/pages/settings/pane";
+import type { PaneProps, PaneSetting } from "@/pages/settings/pane";
+
+/** Its rows, for the search. */
+export const tabsSettings: PaneSetting[] = [
+  { ...strings.settings.archiveTabsAfter, options: archiveAfterOptions },
+  strings.settings.askBeforeMovingTabs,
+  strings.settings.autoPictureInPicture
+];
 
 export function TabsPane({ settings: { values, update } }: PaneProps) {
   return (

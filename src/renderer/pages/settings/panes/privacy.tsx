@@ -3,7 +3,13 @@
 
 import { Group, SwitchRow } from "@/pages/settings/group";
 import { strings } from "@/strings";
-import type { PaneProps } from "@/pages/settings/pane";
+import type { PaneProps, PaneSetting } from "@/pages/settings/pane";
+
+/** Its rows, for the search. */
+export const privacySettings: PaneSetting[] = [
+  strings.settings.adBlockerInNewProfiles,
+  strings.settings.helpImproveWren
+];
 
 export function PrivacyPane({ settings: { values, update } }: PaneProps) {
   return (

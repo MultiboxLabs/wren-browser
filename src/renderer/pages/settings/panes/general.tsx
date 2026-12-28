@@ -3,11 +3,20 @@
 
 import { PushButton } from "@/pages/settings/controls";
 import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
-import type { PaneProps } from "@/pages/settings/pane";
+import type { PaneProps, PaneSetting } from "@/pages/settings/pane";
 import { DEFAULT_SETTINGS, useDefaultBrowser } from "@/stores/settings";
 import { linksFromAppsOptions } from "@/pages/settings/options";
 import { strings } from "@/strings";
-import { UpdateGroup } from "./updates";
+import { UpdateGroup, updateSettings } from "./updates";
+
+/** Its rows, for the search. */
+export const generalSettings: PaneSetting[] = [
+  strings.settings.defaultBrowser,
+  { name: strings.settings.defaultBrowser.makeDefault },
+  { ...strings.settings.openUrlsIn, options: linksFromAppsOptions },
+  { name: strings.menus.app.warnBeforeQuitting, needs: "quitWarning" },
+  ...updateSettings
+];
 
 export function GeneralPane({ settings, quitWarning }: PaneProps) {
   return (

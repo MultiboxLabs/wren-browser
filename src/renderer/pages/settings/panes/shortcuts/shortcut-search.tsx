@@ -9,6 +9,7 @@
 import { Keyboard } from "lucide-react";
 import { useRef } from "react";
 import type { Keys } from "@/ipc";
+import { SearchInput } from "@/pages/settings/search-input";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { formatKeys, formatModifiers, type Modifiers } from "@/utils/shortcut";
@@ -57,35 +58,18 @@ export function ShortcutSearch({
           onLeave={() => onChange(NO_QUERY)}
         />
       ) : (
-        <NameQuery text={query.text} onText={(text) => onChange({ by: "name", text })} />
+        // It takes the keyboard as the search opens, or back from searching by
+        // key. The search's clear button is in the keyboard button's place.
+        <SearchInput
+          autoFocus
+          ownClear
+          value={query.text}
+          onChange={(text) => onChange({ by: "name", text })}
+          label={strings.settings.shortcuts.search}
+          placeholder={strings.settings.shortcuts.searchPlaceholder}
+        />
       )}
     </HeaderSearch>
-  );
-}
-
-// The text field, which takes the keyboard as it shows: as the search
-// opens, or back from searching by key. Esc empties it.
-function NameQuery({ text, onText }: { text: string; onText: (text: string) => void }) {
-  return (
-    <input
-      type="search"
-      autoFocus
-      value={text}
-      onChange={(event) => onText(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && text) {
-          event.preventDefault();
-          onText("");
-        }
-      }}
-      placeholder={strings.settings.shortcuts.searchPlaceholder}
-      aria-label={strings.settings.shortcuts.search}
-      spellCheck={false}
-      // Without the search field's own look, whose padding sets its text off
-      // the middle of the capsule, or its own clear button: the search's is
-      // in the keyboard button's place.
-      className="min-w-0 flex-1 appearance-none self-stretch bg-transparent p-0 text-(--settings-label) outline-none placeholder:text-(--settings-label-2) [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
-    />
   );
 }
 

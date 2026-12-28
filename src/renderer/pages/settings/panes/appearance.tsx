@@ -10,7 +10,7 @@
 import { PreviewChoices } from "@/pages/settings/controls";
 import { ChoiceRow, Group, SliderRow, SwitchRow } from "@/pages/settings/group";
 import type { SliderTick } from "@/components/ui/slider/slider";
-import type { PaneProps } from "@/pages/settings/pane";
+import type { PaneProps, PaneSetting } from "@/pages/settings/pane";
 import { addressBarOptions, favoritesPerRowOptions, layoutModeOptions } from "@/pages/settings/options";
 import { DEFAULT_SETTINGS } from "@/stores/settings";
 import { addressBarFor } from "@/features/address/address-bar";
@@ -38,6 +38,20 @@ function offsetTicks(min: number, max: number): SliderTick[] {
   for (let value = min; value <= max; value += TICK_STEP) ticks.push({ value, label: labels.get(value) });
   return ticks;
 }
+
+/** Its rows, for the search. */
+export const appearanceSettings: PaneSetting[] = [
+  { name: strings.settings.layoutMode.name, options: layoutModeOptions },
+  { ...strings.settings.favouritesPerRow, options: favoritesPerRowOptions },
+  { ...strings.settings.windowMargins, needs: "marginsOptional" },
+  { ...strings.settings.autoHideTopBar, needs: "topBar" },
+  {
+    name: strings.settings.windowRadiusOffset.name,
+    about: strings.settings.windowRadiusOffset.about({ radius: "" })
+  },
+  { name: strings.settings.addressBar.name, options: addressBarOptions, needs: "sidebar" },
+  strings.settings.matchPageColour
+];
 
 export function AppearancePane({ settings: { values, update } }: PaneProps) {
   const radius = expectedWindowRadius();

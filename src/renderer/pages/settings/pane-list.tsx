@@ -1,20 +1,11 @@
 // The Settings window's panes, in the sidebar's order and sections: each
 // with its icon (pane-icons.tsx), its name, what it shows (panes/), and the
-// names, descriptions and choices that the sidebar searches.
+// names, descriptions and choices that the sidebar searches, which each pane
+// lists beside its rows.
 
 import { KeyIcon, ShieldIcon } from "@/components/icons/option-icons";
 import type { Channel } from "@/ipc";
-import {
-  addressBarOptions,
-  archiveAfterOptions,
-  favoritesPerRowOptions,
-  layoutModeOptions,
-  linksFromAppsOptions,
-  updateChannels
-} from "@/pages/settings/options";
-import { preferenceOptions, SHORTCUT_GROUPS } from "@/pages/settings/panes/shortcuts/commands";
 import { strings } from "@/strings";
-import { aboutLinks, acknowledgementGroups } from "./links";
 import type { Pane, SettingNeeds } from "./pane";
 import {
   AboutIcon,
@@ -25,15 +16,15 @@ import {
   ShortcutsIcon,
   TabsIcon
 } from "./pane-icons";
-import { AboutPane } from "./panes/about";
-import { AppearancePane } from "./panes/appearance";
-import { AutofillPane } from "./panes/autofill";
-import { DebugPane } from "./panes/debug";
-import { ExtensionsPane } from "./panes/extensions";
-import { GeneralPane } from "./panes/general";
-import { PrivacyPane } from "./panes/privacy";
-import { ShortcutsPane } from "./panes/shortcuts/shortcuts";
-import { TabsPane } from "./panes/tabs";
+import { AboutPane, aboutSettings } from "./panes/about";
+import { AppearancePane, appearanceSettings } from "./panes/appearance";
+import { AutofillPane, autofillSettings } from "./panes/autofill";
+import { DebugPane, debugSettings } from "./panes/debug";
+import { ExtensionsPane, extensionsSettings } from "./panes/extensions";
+import { GeneralPane, generalSettings } from "./panes/general";
+import { PrivacyPane, privacySettings } from "./panes/privacy";
+import { ShortcutsPane, shortcutsSettings } from "./panes/shortcuts/shortcuts";
+import { TabsPane, tabsSettings } from "./panes/tabs";
 
 const SECTIONS: { label?: string; panes: Pane[] }[] = [
   {
@@ -43,45 +34,21 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         name: strings.settings.panes.general,
         Icon: GeneralIcon,
         Content: GeneralPane,
-        settings: [
-          strings.settings.defaultBrowser,
-          { name: strings.settings.defaultBrowser.makeDefault },
-          { ...strings.settings.openUrlsIn, options: linksFromAppsOptions },
-          { name: strings.menus.app.warnBeforeQuitting, needs: "quitWarning" },
-          { name: strings.settings.updates.title },
-          { name: strings.menus.app.checkForUpdates },
-          { name: strings.settings.updateChannel.name, options: updateChannels },
-          strings.settings.automaticUpdates
-        ]
+        settings: generalSettings
       },
       {
         id: "appearance",
         name: strings.settings.panes.appearance,
         Icon: AppearanceIcon,
         Content: AppearancePane,
-        settings: [
-          { name: strings.settings.layoutMode.name, options: layoutModeOptions },
-          { ...strings.settings.favouritesPerRow, options: favoritesPerRowOptions },
-          { ...strings.settings.windowMargins, needs: "marginsOptional" },
-          { ...strings.settings.autoHideTopBar, needs: "topBar" },
-          {
-            name: strings.settings.windowRadiusOffset.name,
-            about: strings.settings.windowRadiusOffset.about({ radius: "" })
-          },
-          { name: strings.settings.addressBar.name, options: addressBarOptions, needs: "sidebar" },
-          strings.settings.matchPageColour
-        ]
+        settings: appearanceSettings
       },
       {
         id: "tabs",
         name: strings.settings.panes.tabs,
         Icon: TabsIcon,
         Content: TabsPane,
-        settings: [
-          { ...strings.settings.archiveTabsAfter, options: archiveAfterOptions },
-          strings.settings.askBeforeMovingTabs,
-          strings.settings.autoPictureInPicture
-        ]
+        settings: tabsSettings
       }
     ]
   },
@@ -93,21 +60,21 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         name: strings.settings.panes.privacy,
         Icon: ShieldIcon,
         Content: PrivacyPane,
-        settings: [strings.settings.adBlockerInNewProfiles, strings.settings.helpImproveWren]
+        settings: privacySettings
       },
       {
         id: "autofill",
         name: strings.settings.panes.autofill,
         Icon: KeyIcon,
         Content: AutofillPane,
-        settings: [strings.settings.passwordManager, strings.settings.formAutofill]
+        settings: autofillSettings
       },
       {
         id: "extensions",
         name: strings.settings.panes.extensions,
         Icon: ExtensionsIcon,
         Content: ExtensionsPane,
-        settings: [{ name: strings.settings.extensions.manage }, { name: strings.settings.extensions.add }]
+        settings: extensionsSettings
       }
     ]
   },
@@ -119,29 +86,14 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         name: strings.settings.panes.shortcuts,
         Icon: ShortcutsIcon,
         Content: ShortcutsPane,
-        settings: [
-          ...SHORTCUT_GROUPS.flatMap(({ commands }) =>
-            commands.map(({ name }) => ({ name, options: preferenceOptions }))
-          ),
-          { name: strings.settings.shortcuts.restoreDefault }
-        ]
+        settings: shortcutsSettings
       },
       {
         id: "about",
         name: strings.settings.panes.about,
         Icon: AboutIcon,
         Content: AboutPane,
-        settings: [
-          { name: strings.settings.about.name },
-          { name: strings.settings.about.version({ version: "" }) },
-          { name: strings.settings.about.channel },
-          { name: strings.settings.about.runtime },
-          { name: strings.settings.about.chromium },
-          ...aboutLinks,
-          { name: strings.settings.acknowledgements.name },
-          ...acknowledgementGroups.flatMap(({ title, links }) => [{ name: title }, ...links]),
-          { name: strings.settings.about.copyright }
-        ]
+        settings: aboutSettings
       },
       {
         id: "debug",
@@ -149,14 +101,7 @@ const SECTIONS: { label?: string; panes: Pane[] }[] = [
         Icon: DebugIcon,
         Content: DebugPane,
         devOnly: true,
-        settings: [
-          { name: strings.settings.debug.title },
-          { name: strings.settings.debug.length },
-          { name: strings.settings.debug.descriptions },
-          { name: strings.settings.debug.icons },
-          { name: strings.settings.debug.preview },
-          { name: strings.settings.debug.name }
-        ]
+        settings: debugSettings
       }
     ]
   }

@@ -5,6 +5,7 @@ import { type Ref, useRef, useState } from "react";
 import { KeyIcon, LaterIcon, ShieldIcon } from "@/components/icons/option-icons";
 import { PreviewChoices, PushButton } from "@/pages/settings/controls";
 import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
+import type { PaneSetting } from "@/pages/settings/pane";
 import { TextField } from "@/components/ui/text-field";
 import type { AddressBar, ArchiveAfter, LinksFromApps } from "@/ipc";
 import { DebugIcon, TabsIcon } from "@/pages/settings/pane-icons";
@@ -21,6 +22,16 @@ function jump(target: HTMLElement | null) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "center" });
 }
+
+/** Its rows, for the search. */
+export const debugSettings: PaneSetting[] = [
+  { name: strings.settings.debug.title },
+  { name: strings.settings.debug.length },
+  { name: strings.settings.debug.descriptions },
+  { name: strings.settings.debug.icons },
+  { name: strings.settings.debug.preview },
+  { name: strings.settings.debug.name }
+];
 
 export function DebugPane() {
   const [length, setLength] = useState("12");

@@ -2,7 +2,7 @@
 // Wren ships from others, each opening its page in a browser tab.
 
 import { Group, LinkRow } from "@/pages/settings/group";
-import type { Page } from "@/pages/settings/pane";
+import type { Page, PaneSetting } from "@/pages/settings/pane";
 import { acknowledgementGroups, openSettingsLink } from "@/pages/settings/links";
 import { strings } from "@/strings";
 import { isMac } from "@/utils/platform";
@@ -22,6 +22,12 @@ function AcknowledgementsPage() {
     );
   });
 }
+
+/** The page, by its name and all it lists, for About's search. */
+export const acknowledgementsSettings: PaneSetting[] = [
+  { name: strings.settings.acknowledgements.name },
+  ...acknowledgementGroups.flatMap(({ title, links }) => [{ name: title }, ...links])
+];
 
 export const acknowledgementsPage: Page = {
   id: "acknowledgements",

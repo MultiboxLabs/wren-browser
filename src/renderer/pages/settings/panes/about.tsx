@@ -4,12 +4,24 @@
 import { useEffect, useState } from "react";
 import { Group, LinkRow, PageRow, Row } from "@/pages/settings/group";
 import { hasApp, settings, type Versions } from "@/ipc";
-import type { PaneProps } from "@/pages/settings/pane";
+import type { PaneProps, PaneSetting } from "@/pages/settings/pane";
 import { aboutLinks, openSettingsLink } from "@/pages/settings/links";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
-import { acknowledgementsPage } from "./acknowledgements";
+import { acknowledgementsPage, acknowledgementsSettings } from "./acknowledgements";
 import { WrenFlight } from "./wren-flight";
+
+/** Its rows, for the search. */
+export const aboutSettings: PaneSetting[] = [
+  { name: strings.settings.about.name },
+  { name: strings.settings.about.version({ version: "" }) },
+  { name: strings.settings.about.channel },
+  { name: strings.settings.about.runtime },
+  { name: strings.settings.about.chromium },
+  ...aboutLinks,
+  ...acknowledgementsSettings,
+  { name: strings.settings.about.copyright }
+];
 
 export function AboutPane({ settings: { values, read }, open }: PaneProps) {
   const [versions, setVersions] = useState<Versions | null>(null);
