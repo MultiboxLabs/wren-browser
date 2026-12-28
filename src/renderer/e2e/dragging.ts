@@ -12,7 +12,14 @@
 // Where to press and to let go is measured in the page just before each
 // event: rows move as a pin or a favourite comes.
 
-import { ITEM_MARK, rowBox, ZONE_MARK } from "@/features/sidebar/drag/item";
+import {
+  FAVORITES_MARK,
+  HEADING_MARK,
+  ITEM_MARK,
+  rowBox,
+  TAB_LIST_MARK,
+  ZONE_MARK
+} from "@/features/sidebar/drag/item";
 import { HOLDOUT_MARK } from "@/features/sidebar/rows/folding";
 import { MARKED_MARK } from "@/features/sidebar/rows/rows";
 import { NESTED_INDENT } from "@/features/sidebar/rows/metrics";
@@ -435,30 +442,18 @@ export const tileEdge =
     return { x: side === "left" ? box.left + EDGE : box.right - EDGE, y: box.top + box.height / 2 };
   };
 
-// The parts of the sidebar that take drops are marked alike (`ZONE_MARK`).
-// The list's scrolling box is marked as the tab list too, the pinned
-// section is in it, and the space's heading is the first child of what
-// holds the list and its heading (tab-list.tsx). The one that is none of
-// these is the favourites': their grid, or the box drawn while there are
-// none.
-function zones() {
-  const list = inSight("[data-tab-list]")[0];
-  const heading = list?.parentElement?.parentElement?.firstElementChild;
-  if (!list || !heading?.hasAttribute(ZONE_MARK)) throw new Error("No space's list is drawn.");
-  const all = inSight(`[${ZONE_MARK}]`);
-  const favorites = all.find((zone) => zone !== heading && zone !== list && !list.contains(zone));
-  return { list, heading, favorites };
+/** Part of the sidebar that takes drops, by its mark. */
+function part(mark: string) {
+  const [found] = inSight(`[${mark}]`);
+  if (!found) throw new Error(`The sidebar draws no ${mark}.`);
+  return found;
 }
 
 /** The space's heading, over its pins: what is dropped on it is pinned first. */
-export const heading: Where = () => middle(zones().heading.getBoundingClientRect());
+export const heading: Where = () => middle(part(HEADING_MARK).getBoundingClientRect());
 
 /** The favourites, with none drawn, or anywhere past the last. */
-export const favorites: Where = () => {
-  const zone = zones().favorites;
-  if (!zone) throw new Error("Nothing is drawn that takes a favourite.");
-  return middle(zone.getBoundingClientRect());
-};
+export const favorites: Where = () => middle(part(FAVORITES_MARK).getBoundingClientRect());
 
 /** The button of one of the run's spaces, in the space switcher. */
 export const spaceButton =
@@ -624,7 +619,7 @@ export async function itemKeyOf(what: What) {
 
 /** Presses the list's New Tab row, which opens the omnibox for a new tab. */
 export function pressNewTab() {
-  const rows = inSight('[data-tab-list] [role="button"]');
+  const rows = inSight(`[${TAB_LIST_MARK}] [role="button"]`);
   const row = rows.find((row) => row.textContent === "New Tab");
   if (!row) throw new Error("The list has no New Tab row.");
   row.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
@@ -701,7 +696,7 @@ export async function settled() {
 
 /** The boxes of what the sidebar draws, if it draws what the app says the window's space holds; or why not. */
 async function drawn() {
-  if (inSight("[data-tab-list]").length !== 1) return { boxes: "", why: "it draws two spaces" };
+  if (inSight(`[${TAB_LIST_MARK}]`).length !== 1) return { boxes: "", why: "it draws two spaces" };
   const [said, shown] = [await read(), await appWindow.space()];
   const space = shown?.kind === "space" ? shown.id : -1;
   if (!spaces.includes(space)) return { boxes: "", why: "the window is on none of the run's spaces" };

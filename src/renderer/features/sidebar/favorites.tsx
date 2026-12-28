@@ -18,6 +18,7 @@ import { useSpaceList } from "@/stores/window-space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { DropMarkView } from "./drag/drop-mark";
+import { FAVORITES_MARK } from "./drag/item";
 import { useItemDrop } from "./drag/item-drop";
 import { gridLandingAt } from "./drag/item-landing";
 import { Favorite } from "./favorite";
@@ -78,7 +79,7 @@ export function Favorites({
               exit={{ opacity: 0, transition: TILE_OUT }}
               className="flex shrink-0 flex-col"
             >
-              <div {...drop.handlers} className="flex flex-col">
+              <div {...drop.handlers} {...{ [FAVORITES_MARK]: "" }} className="flex flex-col">
                 <FavoritesTip dropping={drop.over} onDismiss={() => settings.update({ favoritesTipDismissed: true })} />
               </div>
             </motion.div>
@@ -91,6 +92,7 @@ export function Favorites({
     <EasedHeight eases={settled}>
       <div
         {...drop.handlers}
+        {...{ [FAVORITES_MARK]: "" }}
         className={cn(
           "relative -m-1 mt-1 grid shrink-0 gap-2 rounded-[calc(var(--radius-favorite)+4px)] p-1 transition-colors duration-120",
           COLUMNS[settings.values.favoritesPerRow],

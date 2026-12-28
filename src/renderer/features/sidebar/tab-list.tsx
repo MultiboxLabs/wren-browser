@@ -18,7 +18,7 @@ import { useSpaceList } from "@/stores/window-space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { DropMarkView } from "./drag/drop-mark";
-import { TAB_ROWS_MARK } from "./drag/item";
+import { HEADING_MARK, TAB_LIST_MARK, TAB_ROWS_MARK } from "./drag/item";
 import { useItemDrop } from "./drag/item-drop";
 import { listLandingAt, pinnedFirst } from "./drag/item-landing";
 import type { ItemActions } from "./item-actions";
@@ -83,7 +83,7 @@ export function TabList({
   return (
     // The space's name, which stays as the list under it scrolls.
     <div className="mt-1.75 flex min-h-0 flex-1 flex-col">
-      <div {...headingDrop.handlers} className="flex flex-col">
+      <div {...headingDrop.handlers} {...{ [HEADING_MARK]: "" }} className="flex flex-col">
         <SpaceHeading
           foldable={pinned.length > 0}
           open={pinnedOpen}
@@ -104,8 +104,7 @@ export function TabList({
         <div
           {...listDrop.handlers}
           ref={scroller}
-          // Scrolled by the performance run (perf/run.tsx).
-          data-tab-list=""
+          {...{ [TAB_LIST_MARK]: "" }}
           data-bounces=""
           className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2 scrollbar-none"
         >

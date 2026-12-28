@@ -15,6 +15,7 @@
 // sends (perf.counts), so the run's own work doesn't add to its figures.
 
 import { useEffect, useLayoutEffect } from "react";
+import { TAB_LIST_MARK } from "@/features/sidebar/drag/item";
 import { browser, perf } from "@/ipc";
 import { type PerfConfig, report } from "./run-data";
 import { useBrowser } from "@/stores/browser";
@@ -141,7 +142,7 @@ async function selecting(count: number) {
 
 /** Scrolls the tab list from top to bottom over `ms`, counting the frames that came late. */
 async function scrolling(ms: number, interval: number) {
-  const list = document.querySelector<HTMLElement>("[data-tab-list]");
+  const list = document.querySelector<HTMLElement>(`[${TAB_LIST_MARK}]`);
   if (!list) throw new Error("There is no tab list to scroll.");
   list.scrollTop = 0;
   await framePainted();

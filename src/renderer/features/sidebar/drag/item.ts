@@ -54,3 +54,10 @@ export const ZONE_MARK = "data-item-drop";
 
 /** The attribute that marks the element holding the rows of the Browser's tabs. */
 export const TAB_ROWS_MARK = "data-tab-rows";
+
+// What takes drops, by name, for the runs that drive the sidebar to find
+// (e2e/dragging.ts, perf/run.tsx): the box that scrolls the list, the space's
+// heading over it, and the favourites, or the box drawn while there are none.
+export const TAB_LIST_MARK = "data-tab-list";
+export const HEADING_MARK = "data-space-heading";
+export const FAVORITES_MARK = "data-favorites";
