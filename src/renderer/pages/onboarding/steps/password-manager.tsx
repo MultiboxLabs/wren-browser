@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { KeyIcon, NoKeyIcon } from "@/components/icons/option-icons";
 import { RadioGroup } from "@/components/ui/radio-group";
-import { Choice } from "@/pages/onboarding/choice";
+import { OptionCard } from "@/components/ui/option";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";
@@ -28,13 +28,13 @@ export function PasswordManager({ choices, next, back, finishing, last }: StepPr
         onChange={(chosen) => setOn(chosen === "wren")}
         className="flex flex-col gap-3"
       >
-        <Choice
+        <OptionCard
           icon={<KeyIcon />}
           title={strings.onboarding.passwordManager.save}
           body={strings.onboarding.passwordManager.saveBody}
           value="wren"
         />
-        <Choice
+        <OptionCard
           icon={<NoKeyIcon />}
           title={strings.onboarding.passwordManager.another}
           body={strings.onboarding.passwordManager.anotherBody}

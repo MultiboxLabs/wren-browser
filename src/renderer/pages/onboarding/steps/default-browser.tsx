@@ -11,7 +11,7 @@ import { WrenTile } from "@/components/icons/tile-icon";
 import { Glyph } from "@/components/ui/glyph";
 import { hasApp } from "@/ipc";
 import { RadioGroup } from "@/components/ui/radio-group";
-import { Choice } from "@/pages/onboarding/choice";
+import { OptionCard } from "@/components/ui/option";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { useDefaultBrowser } from "@/stores/settings";
@@ -62,7 +62,7 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
           onChange={(chosen) => setMake(chosen === "now")}
           className="flex flex-col gap-3"
         >
-          <Choice
+          <OptionCard
             icon={<WrenTile size={44} />}
             title={strings.onboarding.defaultBrowser.make}
             body={
@@ -70,7 +70,7 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
             }
             value="now"
           />
-          <Choice
+          <OptionCard
             icon={<LaterIcon />}
             title={strings.onboarding.defaultBrowser.later}
             body={strings.onboarding.defaultBrowser.laterBody}

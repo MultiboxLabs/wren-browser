@@ -7,7 +7,7 @@ import { useState } from "react";
 import { FreshIcon } from "@/components/icons/option-icons";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { SourceIcon } from "@/features/migrate/source-icon";
-import { Row } from "@/pages/onboarding/row";
+import { OptionRow } from "@/components/ui/option";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";
@@ -52,7 +52,7 @@ export function Import({ choices, migrate, next, back, finishing, last }: StepPr
         )}
       >
         {list.map((browser) => (
-          <Row
+          <OptionRow
             key={browser.id}
             icon={<SourceIcon source={browser} size={40} />}
             name={browser.name}
@@ -61,7 +61,7 @@ export function Import({ choices, migrate, next, back, finishing, last }: StepPr
           />
         ))}
         {(migrate.sources || migrate.error) && (
-          <Row
+          <OptionRow
             icon={
               // As large as an app's icon is inside its box, beside them.
               <span className="grid size-10 place-items-center">

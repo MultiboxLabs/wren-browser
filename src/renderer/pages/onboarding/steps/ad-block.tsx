@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { AdsIcon, ShieldIcon } from "@/components/icons/option-icons";
 import { RadioGroup } from "@/components/ui/radio-group";
-import { Choice } from "@/pages/onboarding/choice";
+import { OptionCard } from "@/components/ui/option";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";
@@ -28,14 +28,14 @@ export function AdBlock({ choices, next, back, finishing, last }: StepProps) {
         onChange={(chosen) => setOn(chosen === "block")}
         className="flex flex-col gap-3"
       >
-        <Choice
+        <OptionCard
           icon={<ShieldIcon />}
           title={strings.onboarding.adBlock.block}
           note={strings.onboarding.adBlock.recommended}
           body={strings.onboarding.adBlock.blockBody}
           value="block"
         />
-        <Choice
+        <OptionCard
           icon={<AdsIcon />}
           title={strings.onboarding.adBlock.show}
           body={strings.onboarding.adBlock.showBody}
