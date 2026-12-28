@@ -2,8 +2,10 @@
 // Chromium for suggestions after each edit, completes the default one inline
 // after the caret, selected, moves through the list with the arrow keys
 // putting each row's text in the field, brings back what was typed on
-// Escape, and enters a search engine's keyword mode on Tab. What it lists,
-// and what choosing a row does, is items.ts's.
+// Escape, and enters a search engine's keyword mode on Tab. What it holds,
+// and how that changes, is field-state.ts's; asking Chromium,
+// use-suggestions.ts's; and what it lists and what choosing a row does,
+// items.ts's.
 
 import {
   type ChangeEvent,
@@ -14,64 +16,28 @@ import {
   useRef,
   useState
 } from "react";
-import { type OmniboxTarget, omnibox, type Suggestion, type Suggestions } from "@/ipc";
-import { type BangMatch, findBang, loadBangs } from "./bangs";
+import { type OmniboxTarget, omnibox } from "@/ipc";
 import { logFailure, logFailureThen } from "@/utils/log";
-import { engineQuery, shownSuggestions } from "./addresses";
-import { defaultIndex, fillOf, itemsOf, type OmniboxTabs, type OpenHow, openHowOf, openItem } from "./items";
 import { isMac } from "@/utils/platform";
 import { shownUrl } from "@/utils/url";
-
-/** The search engine whose chip the field shows: Chromium's keyword for it, and its name. */
-export type Keyword = { keyword: string; name: string };
-
-type Field = {
-  /** What the field opened on: the active tab's address, or "" for a new tab; null until the app says. */
-  start: string | null;
-  /** What the user typed, after the keyword's chip if there is one. */
-  typed: string;
-  /** The default suggestion's completion, shown after `typed` and selected. */
-  inline: string;
-  keyword: Keyword | null;
-  /** The bang in `typed`. */
-  bang: BangMatch | null;
-  suggestions: Suggestions | null;
-  /** The row Return opens, highlighted in the list. */
-  selected: number;
-  /** The user moved to `selected` with the keys: the field shows its text, not `typed`. */
-  moved: boolean;
-};
-
-const empty: Field = {
-  start: null,
-  typed: "",
-  inline: "",
-  keyword: null,
-  bang: null,
-  suggestions: null,
-  selected: 0,
-  moved: false
-};
-
-/** Nothing is typed: the field holds what it opened on. */
-const isIdle = (field: Field) => field.start !== null && !field.keyword && field.typed === field.start;
-
-/** The field's list, and the row Return opens in it before the user moves. */
-function listOf(field: Field, tabs: OmniboxTabs) {
-  const idle = isIdle(field);
-  const items = itemsOf(field.suggestions, idle, tabs, field.keyword ? null : field.bang);
-  return { items, first: defaultIndex(items, idle) };
-}
-
-/** How a query is asked, besides its text. */
-type QueryOptions = {
-  /** The caret, in UTF-16 units; the end by default. */
-  cursor?: number;
-  /** Do not complete inline: the user deleted or pasted. */
-  noInline?: boolean;
-  /** The field has just opened, or was emptied: what Chromium lists for an untouched field. */
-  onFocus?: boolean;
-};
+import { findBang, loadBangs } from "./bangs";
+import {
+  completedAddress,
+  empty,
+  type Field,
+  inKeyword,
+  isIdle,
+  listOf,
+  movedBack,
+  movedBy,
+  outOfKeyword,
+  shownIn,
+  withCompletion,
+  withSuggestions,
+  withTyped
+} from "./field-state";
+import { type OmniboxTabs, type OpenHow, openHowOf, openItem } from "./items";
+import { type Query, useSuggestions } from "./use-suggestions";
 
 /**
  * The field's state and handlers. `onDone` is called once what was chosen
@@ -87,68 +53,31 @@ export function useOmniboxField(
   onDone: (opened: boolean) => void
 ) {
   const [field, setField] = useState<Field>(empty);
-  // Read by the handlers as they are now, not as they were at their render.
+  // Read by the handlers, and by answers as they come, as they are now, not
+  // as they were at their render.
   const latest = useRef(field);
-  latest.current = field;
   const latestTabs = useRef(tabs);
-  latestTabs.current = tabs;
+  useLayoutEffect(() => {
+    latestTabs.current = tabs;
+  });
   const update = (change: (field: Field) => Field) => {
     latest.current = change(latest.current);
     setField(latest.current);
   };
   const { items } = listOf(field, tabs);
 
-  // Each query's answer, and Chromium's later suggestions for it. While a
-  // query is on its way, a message about the last one says nothing of the
-  // text now in the field.
-  const asked = useRef(0);
-  const answered = useRef(0);
-  const pending = useRef<Promise<void>>(Promise.resolve());
-  const take = (suggestions: Suggestions | null, typed: string) =>
-    update((field) => {
-      const next = { ...field, suggestions };
-      const { items, first } = listOf(next, latestTabs.current);
-      const selected = field.moved ? Math.min(field.selected, Math.max(0, items.length - 1)) : first;
-      // A completion is for the text it was asked about, and only of what
-      // was typed.
-      const top = items[first];
-      const completes = !isIdle(next) && top?.type === "suggestion" && top.suggestion.isDefault;
-      const inline = field.typed !== typed ? field.inline : completes ? top.suggestion.inline : "";
-      return { ...next, selected, moved: field.moved && items.length > 0, inline };
-    });
-  const ask = (typed: string, options: QueryOptions = {}) => {
-    const query = ++asked.current;
-    // A bang is found at once, or when the list has loaded.
-    const setBang = () => update((field) => ({ ...field, bang: findBang(typed) }));
-    setBang();
-    if (typed.includes("!"))
-      loadBangs().then(
-        () => query === asked.current && setBang(),
-        () => {}
-      );
-    pending.current = omnibox
-      .query(
-        engineQuery({
-          text: typed,
-          cursor: options.cursor ?? typed.length,
-          keyword: latest.current.keyword?.keyword ?? null,
-          noInline: options.noInline ?? false,
-          onFocus: options.onFocus ?? false
-        })
-      )
-      .then((suggestions) => {
-        if (query !== asked.current) return;
-        answered.current = query;
-        take(suggestions && shownSuggestions(suggestions), typed);
-      }, logFailure);
-  };
-  useEffect(
-    () =>
-      omnibox.onSuggestions((suggestions) => {
-        if (answered.current === asked.current) take(shownSuggestions(suggestions), latest.current.typed);
-      }),
-    []
+  const chromium = useSuggestions((suggestions, asked) =>
+    update((field) => withSuggestions(field, suggestions, asked, latestTabs.current))
   );
+  // Asks about what is typed.
+  const ask = (how: Omit<Query, "text" | "keyword"> = {}) => {
+    // A bang is found at once, or when the list has loaded.
+    const setBang = () => update((field) => ({ ...field, bang: findBang(field.typed) }));
+    setBang();
+    const { typed, keyword } = latest.current;
+    if (typed.includes("!")) loadBangs().then(setBang, () => {});
+    chromium.ask({ text: typed, keyword: keyword?.keyword ?? null, ...how });
+  };
 
   // Opens on the active tab's address, all of it selected, or empty for a
   // new tab; and lists what Chromium has for that.
@@ -158,7 +87,7 @@ export function useOmniboxField(
     location.then(
       (typed) => {
         update(() => ({ ...empty, start: typed, typed }));
-        ask(typed, { onFocus: true });
+        ask({ onFocus: true });
       },
       () => update(() => ({ ...empty, start: "" }))
     );
@@ -175,8 +104,7 @@ export function useOmniboxField(
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const moved = field.moved ? items[field.selected] : undefined;
-  const value = moved ? fillOf(moved) : field.typed + field.inline;
+  const value = shownIn(field, tabs);
   // The completion stays selected after the caret, so typing replaces it.
   useLayoutEffect(() => {
     if (field.inline && !field.moved) input.current?.setSelectionRange(field.typed.length, value.length, "backward");
@@ -193,7 +121,7 @@ export function useOmniboxField(
     if (done.current) return;
     // Return as soon as the text is typed opens what Chromium suggests for
     // it, not for what was there before.
-    await pending.current;
+    await chromium.settled();
     const field = latest.current;
     const { items, first } = listOf(field, latestTabs.current);
     const item = items[index ?? (field.moved ? field.selected : first)];
@@ -202,7 +130,7 @@ export function useOmniboxField(
       // The omnibox stays as it is, for the next one; Chromium's list is
       // spent by this one, so it is asked again.
       openItem(item, field.suggestions?.result, target, how).then(
-        () => ask(latest.current.typed, { noInline: true, onFocus: isIdle(latest.current) }),
+        () => ask({ noInline: true, onFocus: isIdle(latest.current) }),
         logFailure
       );
       return;
@@ -217,55 +145,18 @@ export function useOmniboxField(
     const kind = (event.nativeEvent as InputEvent).inputType ?? "";
     // As Chrome's: no completion after a deletion or a paste.
     const noInline = kind.startsWith("delete") || kind === "insertFromPaste" || kind === "insertFromDrop";
-    update((field) => {
-      // Typing what the completion says keeps the rest of it, rather than
-      // waiting on Chromium for it.
-      const shown = field.typed + field.inline;
-      const through =
-        !noInline &&
-        !field.moved &&
-        typed.length > field.typed.length &&
-        shown.toLowerCase().startsWith(typed.toLowerCase());
-      return { ...field, typed, inline: through ? shown.slice(typed.length) : "", moved: false };
-    });
+    update((field) => withTyped(field, typed, noInline));
     // An emptied field lists what an empty one does.
-    ask(typed, { cursor: event.target.selectionStart ?? typed.length, noInline, onFocus: typed === "" });
+    ask({ cursor: event.target.selectionStart ?? typed.length, noInline, onFocus: typed === "" });
   };
 
-  const move = (by: number) =>
-    update((field) => {
-      const { items, first } = listOf(field, latestTabs.current);
-      if (!items.length) return field;
-      const selected = (field.selected + by + items.length) % items.length;
-      // Back on the default, the field shows what was typed again.
-      return { ...field, selected, moved: selected !== first };
-    });
+  const move = (by: number) => update((field) => movedBy(field, by, latestTabs.current));
 
   // Escape brings back what was typed, if the user moved off it; then it
   // closes.
   const revert = () => {
     if (!latest.current.moved) return close();
-    update((field) => ({ ...field, moved: false, selected: listOf(field, latestTabs.current).first }));
-  };
-
-  // Tab on a suggestion with a keyword puts the field in its search
-  // engine's keyword mode; what was typed after the keyword stays.
-  const enterKeyword = (suggestion: Suggestion) => {
-    const rest = latest.current.typed.trimStart().split(/\s+/).slice(1).join(" ");
-    update((field) => ({
-      ...field,
-      keyword: { keyword: suggestion.keyword, name: suggestion.keywordName },
-      typed: rest,
-      inline: "",
-      moved: false
-    }));
-    ask(rest, { noInline: true });
-  };
-  // Backspace at the field's start takes the chip off, back to its keyword.
-  const leaveKeyword = (keyword: Keyword) => {
-    const typed = latest.current.typed ? `${keyword.keyword} ${latest.current.typed}` : keyword.keyword;
-    update((field) => ({ ...field, keyword: null, typed, inline: "", moved: false }));
-    ask(typed, { noInline: true });
+    update((field) => movedBack(field, latestTabs.current));
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -283,19 +174,20 @@ export function useOmniboxField(
       move(key === "ArrowUp" || key === "p" ? -1 : 1);
     } else if (key === "Tab") {
       event.preventDefault();
-      if (!event.shiftKey && !keyword && suggestion?.keyword) enterKeyword(suggestion);
-      else move(event.shiftKey ? -1 : 1);
+      // On a suggestion with a keyword, into its search engine's keyword mode.
+      if (!event.shiftKey && !keyword && suggestion?.keyword) {
+        update((field) => inKeyword(field, suggestion));
+        ask({ noInline: true });
+      } else move(event.shiftKey ? -1 : 1);
     } else if (key === "Enter") {
       event.preventDefault();
       // Ctrl-Return completes a bare word to "www.word.com", as Chrome's does.
-      const { typed } = latest.current;
-      const completed = ctrl && !moved && !keyword && /^[^\s./:]+$/.test(typed.trim());
-      if (completed) {
-        const address = `www.${typed.trim()}.com`;
-        update((field) => ({ ...field, typed: address, inline: "" }));
-        ask(address, { noInline: true });
+      const address = ctrl ? completedAddress(latest.current) : null;
+      if (address) {
+        update((field) => withTyped(field, address, true));
+        ask({ noInline: true });
       }
-      open(null, completed && !event.shiftKey ? "default" : openHowOf(event));
+      open(null, address && !event.shiftKey ? "default" : openHowOf(event));
     } else if (key === "Escape") {
       event.preventDefault();
       revert();
@@ -304,11 +196,13 @@ export function useOmniboxField(
       event.preventDefault();
       if (item?.type === "suggestion" && suggestions) omnibox.delete(suggestions.result, item.index);
     } else if (key === "Backspace" && keyword && atStart) {
+      // At the field's start, it takes the chip off, back to its keyword.
       event.preventDefault();
-      leaveKeyword(keyword);
+      update(outOfKeyword);
+      ask({ noInline: true });
     } else if (inline && ["ArrowRight", "ArrowLeft", "End", "Home"].includes(key)) {
       // Moving the caret takes the completion as typed, as Chrome's does.
-      update((field) => ({ ...field, typed: field.typed + field.inline, inline: "" }));
+      update(withCompletion);
     }
   };
 

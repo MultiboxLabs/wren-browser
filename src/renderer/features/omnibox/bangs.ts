@@ -35,12 +35,16 @@ export function buildBangTable(rows: readonly (readonly string[])[]): Map<string
   return table;
 }
 
-/** Loads the list; the same promise every time. */
+/** Loads the list; the same promise every time, unless it failed, and is tried again. */
 export function loadBangs() {
   loading ??= fetch(bangsFile)
     .then((response) => response.json() as Promise<string[][]>)
     .then((rows) => {
       bangs = buildBangTable(rows);
+    })
+    .catch((error) => {
+      loading = null;
+      throw error;
     });
   return loading;
 }
