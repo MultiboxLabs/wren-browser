@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { Glyph, type Icon } from "@/components/ui/glyph";
 import { Toast as ToastView } from "@/components/ui/toast/toast";
 import { iconUrl, type Toast, toast as toasts } from "@/ipc";
-import { useToastShown } from "@/stores/browser";
+import { useToastShown } from "@/stores/page";
 import { cn } from "@/utils/cn";
 
 // Our own icons, by the toast's name. Any other has Chromium's.

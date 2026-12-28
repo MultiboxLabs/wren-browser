@@ -11,10 +11,11 @@
 // What presses do with this is item-actions.tsx's, and a drag of marked
 // rows is drag/item-drag.ts's.
 
-import { createContext, useContext, useLayoutEffect, useState } from "react";
+import { createContext, useLayoutEffect, useState } from "react";
 import { useMarkSource } from "@/stores/browser";
 import { type Item, itemKey, type Items, markIds, type TabItem } from "./items";
 import type { Marks } from "@/stores/marks";
+import { useProvided } from "@/stores/provided";
 import { useDrawnSpace, useSpace } from "@/stores/space";
 
 /** The marks of one space's sidebar, for its handlers: nothing here draws again as they change. */
@@ -110,9 +111,7 @@ export const MarkingProvider = MarkingContext.Provider;
 
 /** The marking of the space drawn around what calls it. */
 export function useMarking() {
-  const marking = useContext(MarkingContext);
-  if (!marking) throw new Error("useMarking is used outside a space's content");
-  return marking;
+  return useProvided(MarkingContext, "a space's content");
 }
 
 /**

@@ -21,7 +21,7 @@ import type { Grip } from "@/features/tab-view/placement";
 import { ControlsRoom } from "@/features/window/page-controls";
 import { onTitleBarContextMenu } from "@/features/window/window-controls";
 import { browser, type BrowserTab } from "@/ipc";
-import { useExtensionActions, useShowing } from "@/stores/browser";
+import { useExtensionActions, useShowing } from "@/stores/page";
 import { useButtonPlaces } from "@/features/window/window-buttons";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";

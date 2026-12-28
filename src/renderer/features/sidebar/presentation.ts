@@ -7,7 +7,8 @@
 import { useEffect, useState } from "react";
 import { downloads, hasApp, menu } from "@/ipc";
 import { useAddressBar } from "@/features/address/address-bar";
-import { useShowing, useTabShape } from "@/stores/browser";
+import { useTabShape } from "@/stores/browser";
+import { useShowing } from "@/stores/page";
 import { useSpace } from "@/stores/space";
 import { useHolds } from "@/hooks/hold";
 import type { LibraryReveal } from "@/features/library/library";

@@ -29,7 +29,7 @@ import {
   site,
   type SitePermission
 } from "@/ipc";
-import { usePermissionPrompt, useShowing, useSidePanel, useSite } from "@/stores/browser";
+import { usePermissionPrompt, useShowing, useSidePanel, useSite } from "@/stores/page";
 import type { Tab } from "@/stores/space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";

@@ -13,7 +13,6 @@ import {
   type ReactNode,
   type SetStateAction,
   startTransition,
-  useContext,
   useEffect,
   useEffectEvent,
   useMemo,
@@ -36,6 +35,7 @@ import { strings } from "@/strings";
 import { logFailureThen } from "@/utils/log";
 import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme/theme";
 import { useProfiles } from "./profiles";
+import { useProvided } from "./provided";
 import { updateSpace, useSpaces } from "./spaces";
 import { NO_PROFILE_COLOR, type NewSpaceState, type SpaceDraft, useNewSpace } from "./new-space";
 import { type SpaceSlide, useSpaceSlide } from "./space-slide";
@@ -340,9 +340,7 @@ export function SpaceProvider({
 
 /** The space shown in the window, from the SpaceProvider around it. */
 export function useSpace() {
-  const state = useContext(SpaceContext);
-  if (!state) throw new Error("useSpace is used outside a SpaceProvider");
-  return state;
+  return useProvided(SpaceContext, "a SpaceProvider");
 }
 
 /**
@@ -351,9 +349,7 @@ export function useSpace() {
  * `useSpace` would draw again each time the content moves.
  */
 export function useSpaceList() {
-  const list = useContext(SpaceListContext);
-  if (!list) throw new Error("useSpaceList is used outside a SpaceProvider");
-  return list;
+  return useProvided(SpaceListContext, "a SpaceProvider");
 }
 
 const DrawnSpaceContext = createContext<Space | null>(null);
@@ -372,7 +368,5 @@ export function DrawnSpace({ space, children }: { space: Space; children: ReactN
  * the sidebar draws the spaces beside the window's too.
  */
 export function useDrawnSpace() {
-  const drawnSpace = useContext(DrawnSpaceContext);
-  if (!drawnSpace) throw new Error("useDrawnSpace is used outside a SpaceProvider");
-  return drawnSpace;
+  return useProvided(DrawnSpaceContext, "a SpaceProvider");
 }

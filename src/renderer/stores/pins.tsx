@@ -5,9 +5,10 @@
 // which changes as its tab is switched to or from, is changed where it is
 // kept, without reading anything again.
 
-import { createContext, type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { createContext, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { hasApp, type Pin, type Pins, type PinUsed, pins as pinsIpc, type WindowProfile } from "@/ipc";
 import { logFailure, logFailureThen } from "@/utils/log";
+import { useProvided } from "./provided";
 import { type Space, useSpace } from "./space";
 
 type PinFolder = Extract<Pin, { kind: "folder" }>;
@@ -146,8 +147,7 @@ export function PinsProvider({ children }: { children: ReactNode }) {
  * goes back.
  */
 export function usePins(space: Owner | undefined) {
-  const store = useContext(PinsContext);
-  if (!store) throw new Error("usePins is used outside a PinsProvider");
+  const store = useProvided(PinsContext, "a PinsProvider");
   const read = useSyncExternalStore(store.subscribe, () => (space === undefined ? undefined : store.get(space)));
   const shown = space === undefined || !hasApp ? NONE : read;
 

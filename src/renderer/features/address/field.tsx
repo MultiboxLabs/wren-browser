@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 import { address, isNewTab } from "@/utils/url";
-import { useExtensionActions, useShowing } from "@/stores/browser";
+import { useExtensionActions, useShowing } from "@/stores/page";
 import { useButtonPlaces } from "@/features/window/window-buttons";
 import { strings } from "@/strings";
 import { ExtensionIcon, PageInfoButton } from "./page-info";
