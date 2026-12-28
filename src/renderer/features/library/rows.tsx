@@ -2,9 +2,8 @@
 // on press as a native list's), the row of an action, and what a list shows
 // while it is read, failed, or has nothing.
 
-import { LoaderCircle } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button/button";
 import { Glyph, type Icon as IconType } from "@/components/ui/glyph";
 import { press } from "@/utils/press";
@@ -52,26 +51,6 @@ export function Row({
       </span>
       {trailing}
     </motion.div>
-  );
-}
-
-// While a list is read: a spinner, once the wait is long enough to be one. A
-// quicker reading shows the list with nothing before it.
-export function Loading() {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(true), 300);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <div role="status" aria-label={strings.library.panel.loading} className="grid justify-center pt-10">
-      <Glyph
-        icon={LoaderCircle}
-        size={18}
-        aria-hidden
-        className={cn("animate-spin glyph-3 transition-opacity duration-150", !shown && "opacity-0")}
-      />
-    </div>
   );
 }
 

@@ -5,19 +5,21 @@
 // asks before the space is deleted. It acts on the space it was opened on,
 // which need not be the one the window shows.
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { RenamePopover } from "@/features/sidebar/rename-popover";
 import { useDeleteSpace } from "@/features/space/space-dialogs";
 import { IconPopover } from "@/features/space/space-fields";
 import { useHoldUntil } from "@/hooks/hold";
+import { useOpening } from "@/hooks/use-opening";
 import { type NewSpace, type SpaceEntry, spaces } from "@/ipc";
+import { updateSpace } from "@/stores/spaces";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 
-/** The popover on a space's button, which stays set as it closes, for its exit; `serial` makes each opening one of its own. */
-type Editing = { space: number; edits: "icon" | "name"; open: boolean; serial: number };
+/** The popover on a space's button. */
+type Editing = { space: number; edits: "icon" | "name" };
 
-const save = (space: SpaceEntry, change: Partial<NewSpace>) => void spaces.update(space.id, change).catch(logFailure);
+const save = (space: SpaceEntry, change: Partial<NewSpace>) => void updateSpace(space.id, change).catch(logFailure);
 
 export type SpaceActions = {
   /** A right click on a space, at a point in the page. */
@@ -49,15 +51,10 @@ export function useSpaceActions({
 }): SpaceActions {
   // The menu holds the floating sidebar out until it closes.
   const holdUntil = useHoldUntil();
-  const deletion = useDeleteSpace(entries.length, async (id) => {
-    await spaces.delete(id);
-  });
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const serial = useRef(0);
-  const edit = (space: SpaceEntry, edits: Editing["edits"]) =>
-    setEditing({ space: space.id, edits, open: true, serial: ++serial.current });
-  const close = () => setEditing((editing) => editing && { ...editing, open: false });
-  const open = editing?.open ? editing.space : null;
+  const deletion = useDeleteSpace(entries.length);
+  const { opening, show, close } = useOpening<Editing>();
+  const edit = (space: SpaceEntry, edits: Editing["edits"]) => show({ space: space.id, edits });
+  const open = opening?.open ? opening.value.space : null;
   const left = open !== null && !drawn.includes(open);
   useEffect(() => {
     if (left) close();
@@ -81,21 +78,21 @@ export function useSpaceActions({
   };
 
   const popoverOf = (space: SpaceEntry) => {
-    if (editing?.space !== space.id) return null;
+    if (opening?.value.space !== space.id) return null;
     // Over the button, not the button: a popover coming or going leaves it as it is.
     const trigger = <span aria-hidden className="pointer-events-none absolute inset-0" />;
-    return editing.edits === "icon" ? (
+    return opening.value.edits === "icon" ? (
       <IconPopover
-        key={editing.serial}
+        key={opening.key}
         icon={space.icon}
         onChange={(icon) => icon !== space.icon && save(space, { icon })}
         trigger={trigger}
-        opened={{ open: editing.open, onOpenChange: (open) => !open && close() }}
+        opened={{ open: opening.open, onOpenChange: (open) => !open && close() }}
       />
     ) : (
       <RenamePopover
-        key={editing.serial}
-        open={editing.open}
+        key={opening.key}
+        open={opening.open}
         name={space.name}
         onRename={(name) => onRename(space, name)}
         label={strings.sidebar.spaces.rename}

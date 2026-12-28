@@ -9,6 +9,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ThemePopover } from "@/features/space/space-fields";
 import { PickerAnswers } from "@/features/theme-picker/answers";
 import type { SpaceEntry } from "@/ipc";
+import { useOpening } from "@/hooks/use-opening";
 import { useShownSpace, useSwitchSpace, useThemePicking } from "@/features/space/space-provider";
 import { useSpaceList } from "@/stores/window-space";
 import { logFailure } from "@/utils/log";
@@ -23,36 +24,33 @@ export function useSpaceThemeEditor(libraryOpen: boolean): { edit: (space: Space
   const { spaces } = useSpaceList();
   const { show } = useSwitchSpace();
   const { pickTheme } = useThemePicking();
-  // The space edited, which stays set as the popover closes, for its exit;
-  // `serial` makes each opening one of its own.
-  const [editing, setEditing] = useState<{ space: number; open: boolean; serial: number } | null>(null);
-  const serial = useRef(0);
+  const { opening, show: showPopover, close: closePopover } = useOpening<number>();
   // The window has come to the space, so its going to another leaves it.
   const arrived = useRef(false);
 
   const edit = (space: SpaceEntry) => {
     arrived.current = space.id === shown.id;
-    setEditing({ space: space.id, open: true, serial: ++serial.current });
+    showPopover(space.id);
     pickTheme({ id: space.id, theme: space.theme });
     show(space.id);
   };
   // A theme that was not saved goes with it.
   const close = () => {
-    setEditing((editing) => editing && { ...editing, open: false });
+    closePopover();
     pickTheme(null);
   };
 
-  const open = editing?.open ? editing.space : null;
+  const open = opening?.open ? opening.value : null;
   useEffect(() => {
     if (open === null) return;
     if (shown.id === open) arrived.current = true;
     if (libraryOpen || (arrived.current && shown.id !== open)) close();
   }, [open, shown.id, libraryOpen]);
 
-  const space = spaces.find(({ id }) => id === editing?.space);
-  const popover = editing && space && (
+  const space = spaces.find(({ id }) => id === opening?.value);
+  const popover = opening && space && (
     <ThemePopover
-      key={editing.serial}
+      key={opening.key}
       theme={space.theme}
       // Only while one is picked: a drag may go on as Escape lets go of it.
       onChange={(theme) => pickTheme((picked) => picked && { id: space.id, theme })}
@@ -61,7 +59,7 @@ export function useSpaceThemeEditor(libraryOpen: boolean): { edit: (space: Space
       // apart. It has no width, as its box would be a drag region over the
       // sidebar (index.css).
       trigger={<span aria-hidden className="absolute inset-y-0 -right-3.25 w-0" />}
-      opened={{ open: editing.open, onOpenChange: (open) => !open && close() }}
+      opened={{ open: opening.open, onOpenChange: (open) => !open && close() }}
       answers={<Answers space={space} onClose={close} />}
     />
   );

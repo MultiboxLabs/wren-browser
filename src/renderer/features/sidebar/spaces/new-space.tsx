@@ -9,7 +9,7 @@
 // place of its description.
 
 import { ChevronRight, ChevronsUpDown } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useState } from "react";
 import { CreateDialog } from "@/features/library/profile-dialogs";
 import { IconPopover, ThemePopover } from "@/features/space/space-fields";
 import { SpaceIcon } from "@/features/space/space-icon";
@@ -19,17 +19,15 @@ import { Glyph } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu/menu";
 import { TextField } from "@/components/ui/text-field";
 import type { NewSpaceState, SpaceDraft } from "@/features/space/new-space";
-import { createProfile, useProfiles } from "@/stores/profiles";
+import { useOpening } from "@/hooks/use-opening";
+import { useProfiles } from "@/stores/profiles";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 
 export function NewSpaceForm({ state }: { state: NewSpaceState }) {
   const { draft, change, ready } = state;
   const listed = useProfiles().list ?? [];
-  // The New Profile dialog, which stays set as it closes, for its exit;
-  // `serial` makes each opening a dialog of its own.
-  const [newProfile, setNewProfile] = useState<{ open: boolean; serial: number } | null>(null);
-  const serial = useRef(0);
+  const newProfile = useOpening<null>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // Anything changed is worth trying again.
@@ -107,7 +105,7 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
             commands={[
               {
                 label: strings.sidebar.newSpace.newProfile,
-                onSelect: () => setNewProfile({ open: true, serial: ++serial.current })
+                onSelect: () => newProfile.show(null)
               }
             ]}
             trigger={
@@ -134,12 +132,12 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
           />
         </div>
         {/* Made as the Library makes one, then chosen for the space. */}
-        {newProfile && (
+        {newProfile.opening && (
           <CreateDialog
-            key={newProfile.serial}
-            open={newProfile.open}
-            onOpenChange={(open) => setNewProfile({ ...newProfile, open })}
-            onCreate={(name) => createProfile(name).then(({ id }) => edit({ profile: id }))}
+            key={newProfile.opening.key}
+            open={newProfile.opening.open}
+            onOpenChange={(open) => !open && newProfile.close()}
+            onCreated={({ id }) => edit({ profile: id })}
           />
         )}
         <p className="mt-2 px-2 text-center text-subtitle leading-normal text-balance text-fg-3">

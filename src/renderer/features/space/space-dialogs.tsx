@@ -5,11 +5,13 @@
 // it is done; if the app can't, the dialog stays up, and says so in place of
 // its description.
 
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button/button";
 import { Dialog } from "@/components/ui/dialog/dialog";
 import { TextField } from "@/components/ui/text-field";
 import type { NewSpace, SpaceEntry, SpaceTheme } from "@/ipc";
+import { useOpening } from "@/hooks/use-opening";
+import { deleteSpace, updateSpace } from "@/stores/spaces";
 import { strings } from "@/strings";
 import { IconPopover, ThemePopover } from "./space-fields";
 import { SpaceIcon } from "./space-icon";
@@ -23,12 +25,9 @@ type DialogProps = {
 export function EditSpaceDialog({
   space,
   open,
-  onOpenChange,
-  onSave
+  onOpenChange
 }: DialogProps & {
   space: SpaceEntry;
-  /** Changes what is given of the space; rejects if it can't. */
-  onSave: (id: number, change: Partial<NewSpace>) => Promise<void>;
 }) {
   const [name, setName] = useState(space.name);
   const [icon, setIcon] = useState(space.icon);
@@ -53,7 +52,7 @@ export function EditSpaceDialog({
         label: strings.common.buttons.save,
         disabled: !trimmed || Object.keys(change).length === 0,
         onPress: () =>
-          onSave(space.id, change).catch((error) => {
+          updateSpace(space.id, change).catch((error) => {
             setFailed(true);
             throw error;
           })
@@ -84,27 +83,18 @@ export function EditSpaceDialog({
 /**
  * Asks before a space is deleted, or says why it can't be if it is the only
  * one of the app's `count`: `ask` opens the dialog, to draw with what asks.
- * `onDelete` deletes the space, and rejects if it can't be deleted.
  */
-export function useDeleteSpace(
-  count: number,
-  onDelete: (id: number) => Promise<void>
-): { ask: (space: SpaceEntry) => void; dialog: ReactNode } {
-  // Kept as the dialog closes, for its exit, as is whether the space was the
-  // last; `serial` makes each opening a dialog of its own.
-  const [asked, setAsked] = useState<{ space: SpaceEntry; last: boolean; open: boolean; serial: number } | null>(null);
-  const serial = useRef(0);
-  const ask = (space: SpaceEntry) => setAsked({ space, last: count <= 1, open: true, serial: ++serial.current });
-  if (!asked) return { ask, dialog: null };
-  const props = {
-    space: asked.space,
-    open: asked.open,
-    onOpenChange: (open: boolean) => setAsked({ ...asked, open })
-  };
-  const dialog = asked.last ? (
-    <CannotDeleteSpaceAlert key={asked.serial} {...props} />
+export function useDeleteSpace(count: number): { ask: (space: SpaceEntry) => void; dialog: ReactNode } {
+  // Whether the space was the last stays as it was asked, as the dialog goes.
+  const { opening, show, close } = useOpening<{ space: SpaceEntry; last: boolean }>();
+  const ask = (space: SpaceEntry) => show({ space, last: count <= 1 });
+  if (!opening) return { ask, dialog: null };
+  const { space, last } = opening.value;
+  const props = { space, open: opening.open, onOpenChange: (open: boolean) => !open && close() };
+  const dialog = last ? (
+    <CannotDeleteSpaceAlert key={opening.key} {...props} />
   ) : (
-    <DeleteSpaceDialog key={asked.serial} {...props} onDelete={onDelete} />
+    <DeleteSpaceDialog key={opening.key} {...props} />
   );
   return { ask, dialog };
 }
@@ -112,12 +102,9 @@ export function useDeleteSpace(
 function DeleteSpaceDialog({
   space,
   open,
-  onOpenChange,
-  onDelete
+  onOpenChange
 }: DialogProps & {
   space: SpaceEntry;
-  /** Deletes the space; rejects if it can't be deleted. */
-  onDelete: (id: number) => Promise<void>;
 }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -129,7 +116,7 @@ function DeleteSpaceDialog({
       action={{
         label: strings.common.buttons.delete,
         onPress: () =>
-          onDelete(space.id).catch((error) => {
+          deleteSpace(space.id).catch((error) => {
             setFailed(true);
             throw error;
           })

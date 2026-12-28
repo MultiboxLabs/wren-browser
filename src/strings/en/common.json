@@ -11,6 +11,9 @@
     "save": "Save",
     "done": "Done"
   },
+  "states": {
+    "loading": "Loading"
+  },
   "windowControls": {
     "minimise": "Minimise",
     "maximise": "Maximise",

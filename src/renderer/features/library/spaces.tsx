@@ -5,57 +5,34 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
-import { useRef, useState } from "react";
 import { EditSpaceDialog, useDeleteSpace } from "@/features/space/space-dialogs";
 import { SpaceIcon } from "@/features/space/space-icon";
 import { ThemeSwatch } from "@/features/theme-picker/theme-swatch";
 import { Button } from "@/components/ui/button/button";
+import { Loading } from "@/components/ui/loading";
 import { press } from "@/utils/press";
-import type { NewSpace, ProfileEntry, SpaceEntry } from "@/ipc";
+import { useOpening } from "@/hooks/use-opening";
+import type { SpaceEntry } from "@/ipc";
+import { reloadProfiles, useProfiles } from "@/stores/profiles";
+import { reloadSpaces, useSpaces } from "@/stores/spaces";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
 import { contentScheme } from "@/utils/theme/theme";
-import { Empty, type ListProps, Loading, LoadFailed, matches } from "./rows";
+import { Empty, type ListProps, LoadFailed, matches } from "./rows";
 
-export type SpacesProps = {
-  /** Null until the app has listed them. */
-  spaces: SpaceEntry[] | null;
-  /** The app could not list the spaces. */
-  spacesFailed: boolean;
-  /** Asks it to list them again. */
-  onReloadSpaces: () => void;
-  /** Changes what is given of a space; rejects if it can't. */
-  onUpdateSpace: (id: number, change: Partial<NewSpace>) => Promise<void>;
-  /** Deletes a space; rejects if it can't be deleted. */
-  onDeleteSpace: (id: number) => Promise<void>;
-};
-
-export function Spaces({
-  query,
-  selected,
-  onSelect,
-  profiles,
-  failed,
-  onReload,
-  spaces,
-  onUpdateSpace,
-  onDeleteSpace
-}: ListProps &
-  Pick<SpacesProps, "spaces" | "onUpdateSpace" | "onDeleteSpace"> & {
-    /** Null until the app has listed them. */
-    profiles: ProfileEntry[] | null;
-    /** The app could not list the profiles or the spaces. */
-    failed: boolean;
-    onReload: () => void;
-  }) {
-  // The space edited, which stays set as its dialog closes, for its exit;
-  // `serial` makes each opening a dialog of its own.
-  const [editing, setEditing] = useState<{ space: SpaceEntry; open: boolean; serial: number } | null>(null);
-  const serial = useRef(0);
-  const deletion = useDeleteSpace(spaces?.length ?? 0, onDeleteSpace);
+export function Spaces({ query, selected, onSelect }: ListProps) {
+  const { list: profiles, failed: profilesFailed } = useProfiles();
+  const { list: spaces, failed: spacesFailed } = useSpaces();
+  const editing = useOpening<SpaceEntry>();
+  const deletion = useDeleteSpace(spaces?.length ?? 0);
+  const failed = profilesFailed || spacesFailed;
+  const retry = () => {
+    void reloadProfiles();
+    void reloadSpaces();
+  };
   if (!profiles || !spaces)
-    return failed ? <LoadFailed message={strings.library.spaces.loadFailed} onRetry={onReload} /> : <Loading />;
+    return failed ? <LoadFailed message={strings.library.spaces.loadFailed} onRetry={retry} /> : <Loading />;
   const groups = profiles
     .map((profile) => ({
       profile,
@@ -78,20 +55,19 @@ export function Spaces({
                 selected={String(space.id) === selected}
                 // Pressed again, it is let go, and its actions with it.
                 onPress={() => onSelect(String(space.id) === selected ? null : String(space.id))}
-                onEdit={() => setEditing({ space, open: true, serial: ++serial.current })}
+                onEdit={() => editing.show(space)}
                 onDelete={() => deletion.ask(space)}
               />
             ))}
           </div>
         </section>
       ))}
-      {editing && (
+      {editing.opening && (
         <EditSpaceDialog
-          key={editing.serial}
-          space={editing.space}
-          open={editing.open}
-          onOpenChange={(open) => setEditing({ ...editing, open })}
-          onSave={onUpdateSpace}
+          key={editing.opening.key}
+          space={editing.opening.value}
+          open={editing.opening.open}
+          onOpenChange={(open) => !open && editing.close()}
         />
       )}
       {deletion.dialog}

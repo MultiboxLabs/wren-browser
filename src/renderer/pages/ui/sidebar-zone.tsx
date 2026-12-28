@@ -6,7 +6,8 @@
 
 import { motion, type MotionValue } from "motion/react";
 import { type ComponentProps, type RefObject, useLayoutEffect, useRef } from "react";
-import { Library, MakesWay } from "@/features/library/library";
+import { Library } from "@/features/library/library";
+import { MakesWay } from "@/features/library/makes-way";
 import type { OmniboxState } from "@/features/omnibox/shown";
 import { SIDEBAR_WIDTH, useSidebarPresentation } from "@/features/sidebar/presentation";
 import { Sidebar } from "@/features/sidebar/sidebar";

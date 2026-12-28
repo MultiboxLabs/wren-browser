@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog/dialog";
 import { TextField } from "@/components/ui/text-field";
 import type { ProfileEntry } from "@/ipc";
+import { createProfile, deleteProfile, renameProfile } from "@/stores/profiles";
 import { strings } from "@/strings";
 
 type ProfileDialogProps = {
@@ -18,10 +19,10 @@ type ProfileDialogProps = {
 export function CreateDialog({
   open,
   onOpenChange,
-  onCreate
+  onCreated
 }: Omit<ProfileDialogProps, "profile"> & {
-  /** Makes the profile; rejects if it can't be made. */
-  onCreate: (name: string) => Promise<unknown>;
+  /** Hears of the profile, once it is made. */
+  onCreated?: (profile: ProfileEntry) => void;
 }) {
   const [name, setName] = useState("");
   const [failed, setFailed] = useState(false);
@@ -35,7 +36,7 @@ export function CreateDialog({
         label: strings.library.newProfile.create,
         disabled: !name.trim(),
         onPress: () =>
-          onCreate(name.trim()).catch((error) => {
+          createProfile(name.trim()).then(onCreated, (error) => {
             setFailed(true);
             throw error;
           })
@@ -54,15 +55,7 @@ export function CreateDialog({
   );
 }
 
-export function RenameDialog({
-  profile,
-  open,
-  onOpenChange,
-  onRename
-}: ProfileDialogProps & {
-  /** Renames the profile; rejects if it can't be renamed. */
-  onRename: (id: string, name: string) => Promise<void>;
-}) {
+export function RenameDialog({ profile, open, onOpenChange }: ProfileDialogProps) {
   const [name, setName] = useState(profile.name);
   const [failed, setFailed] = useState(false);
   return (
@@ -78,7 +71,7 @@ export function RenameDialog({
         // Left as it is, a rename is not one.
         disabled: !name.trim() || name.trim() === profile.name,
         onPress: () =>
-          onRename(profile.id, name.trim()).catch((error) => {
+          renameProfile(profile.id, name.trim()).catch((error) => {
             setFailed(true);
             throw error;
           })
@@ -98,15 +91,7 @@ export function RenameDialog({
   );
 }
 
-export function DeleteDialog({
-  profile,
-  open,
-  onOpenChange,
-  onDelete
-}: ProfileDialogProps & {
-  /** Deletes the profile; rejects if it can't be deleted. */
-  onDelete: (id: string) => Promise<void>;
-}) {
+export function DeleteDialog({ profile, open, onOpenChange }: ProfileDialogProps) {
   const [failed, setFailed] = useState(false);
   return (
     <Dialog
@@ -117,7 +102,7 @@ export function DeleteDialog({
       action={{
         label: strings.common.buttons.delete,
         onPress: () =>
-          onDelete(profile.id).catch((error) => {
+          deleteProfile(profile.id).catch((error) => {
             setFailed(true);
             throw error;
           })

@@ -2,8 +2,7 @@
   "panel": {
     "label": "Library",
     "close": "Close Library (Esc)",
-    "settings": "Settings",
-    "loading": "Loading"
+    "settings": "Settings"
   },
   "spaces": {
     "name": "Spaces",

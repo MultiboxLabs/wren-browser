@@ -10,7 +10,7 @@ import { ExtensionsDialog } from "@/features/migrate/extensions-dialog";
 import { ProfileAvatar } from "@/features/migrate/profile-avatar";
 import { ThingIcon } from "@/features/migrate/thing-icons";
 import { detail, NAMES } from "@/features/migrate/thing-text";
-import { Loading } from "@/features/library/rows";
+import { Loading } from "@/components/ui/loading";
 import { Button } from "@/components/ui/button/button";
 import { Switch } from "@/components/ui/switch/switch";
 import { migrate as migrateIpc } from "@/ipc";

@@ -4,59 +4,29 @@
 
 import { AppWindow, Pencil, ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { useRef, useState } from "react";
-import type { AdBlock, ProfileEntry, SpaceEntry } from "@/ipc";
+import { useOpening } from "@/hooks/use-opening";
+import type { AdBlock, ProfileEntry } from "@/ipc";
+import { openProfileWindow, reloadProfiles, useProfiles } from "@/stores/profiles";
+import { useSpaces } from "@/stores/spaces";
 import { useAdBlock } from "./ad-block";
+import { Loading } from "@/components/ui/loading";
 import { strings } from "@/strings";
 import { cssColor } from "@/utils/theme/color";
 import { DeleteDialog, RenameDialog } from "./profile-dialogs";
-import { Empty, type ListProps, Loading, LoadFailed, matches, Row, type RowAction, RowActions, Trailing } from "./rows";
+import { Empty, type ListProps, LoadFailed, matches, Row, type RowAction, RowActions, Trailing } from "./rows";
 
-export type ProfilesProps = {
-  /** Null until the app has listed them. */
-  profiles: ProfileEntry[] | null;
-  /** The app could not list them. */
-  failed: boolean;
-  /** Each profile's spaces are counted in its row; null until the app has listed them. */
-  spaces: SpaceEntry[] | null;
-  /** Asks it to list them again. */
-  onReload: () => void;
-  /** Opens a window for the profile: on its most recent space, or with none, on the profile. */
-  onOpenWindow: (id: string) => void;
-  /** Renames the profile; rejects if it can't be renamed. */
-  onRename: (id: string, name: string) => Promise<void>;
-  /** Deletes the profile; rejects if it can't be deleted. */
-  onDelete: (id: string) => Promise<void>;
-};
+/** The dialog up for a profile. */
+type Asked = { kind: "rename" | "delete"; profile: ProfileEntry };
 
-export function Profiles({
-  query,
-  profiles,
-  failed,
-  onReload,
-  spaces,
-  onOpenWindow,
-  onRename,
-  onDelete,
-  selected,
-  onSelect
-}: ListProps & ProfilesProps) {
-  // The dialog up for a profile, which stays set as the dialog closes, for
-  // its exit; `serial` makes each opening a dialog of its own, so a name
-  // typed the last time is not left in it.
-  const [asked, setAsked] = useState<{
-    kind: "rename" | "delete";
-    profile: ProfileEntry;
-    open: boolean;
-    serial: number;
-  } | null>(null);
-  const serial = useRef(0);
+export function Profiles({ query, selected, onSelect }: ListProps) {
+  const { list: profiles, failed } = useProfiles();
+  // Each profile's are counted in its row.
+  const { list: spaces } = useSpaces();
+  const { opening, show, close } = useOpening<Asked>();
   // The selected profile's, which is the only one with its actions out.
   const { adBlock, toggle: toggleAdBlock } = useAdBlock(selected);
-  const ask = (kind: "rename" | "delete", profile: ProfileEntry) =>
-    setAsked({ kind, profile, open: true, serial: ++serial.current });
   if (!profiles)
-    return failed ? <LoadFailed message={strings.library.profiles.loadFailed} onRetry={onReload} /> : <Loading />;
+    return failed ? <LoadFailed message={strings.library.profiles.loadFailed} onRetry={reloadProfiles} /> : <Loading />;
   const shown = profiles.filter((profile) => matches(query, profile.name));
   if (shown.length === 0) return <Empty>{strings.library.profiles.noResults}</Empty>;
   return (
@@ -79,16 +49,20 @@ export function Profiles({
                   {
                     label: strings.library.profiles.openInNewWindow,
                     icon: AppWindow,
-                    onPress: () => onOpenWindow(profile.id)
+                    onPress: () => openProfileWindow(profile.id)
                   },
-                  { label: strings.library.profiles.rename, icon: Pencil, onPress: () => ask("rename", profile) },
+                  {
+                    label: strings.library.profiles.rename,
+                    icon: Pencil,
+                    onPress: () => show({ kind: "rename", profile })
+                  },
                   // Left out until the profile has it.
                   ...(adBlock ? [adBlockAction(adBlock, toggleAdBlock)] : []),
                   {
                     label: strings.library.profiles.delete,
                     icon: Trash2,
                     danger: true,
-                    onPress: () => ask("delete", profile)
+                    onPress: () => show({ kind: "delete", profile })
                   }
                 ]}
               />
@@ -96,26 +70,22 @@ export function Profiles({
           </AnimatePresence>
         </div>
       ))}
-      {asked &&
-        (asked.kind === "rename" ? (
-          <RenameDialog
-            key={asked.serial}
-            profile={asked.profile}
-            open={asked.open}
-            onOpenChange={(open) => setAsked({ ...asked, open })}
-            onRename={onRename}
-          />
-        ) : (
-          <DeleteDialog
-            key={asked.serial}
-            profile={asked.profile}
-            open={asked.open}
-            onOpenChange={(open) => setAsked({ ...asked, open })}
-            onDelete={onDelete}
-          />
-        ))}
+      {opening && <AskedDialog key={opening.key} value={opening.value} open={opening.open} onClose={close} />}
     </div>
   );
+}
+
+function AskedDialog({
+  value: { kind, profile },
+  open,
+  onClose
+}: {
+  value: Asked;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const Shown = kind === "rename" ? RenameDialog : DeleteDialog;
+  return <Shown profile={profile} open={open} onOpenChange={(open) => !open && onClose()} />;
 }
 
 // Turns the profile's ad blocker on or off at once, saying which it is at its
