@@ -272,6 +272,11 @@ impl TabChanges {
         self.whole = true;
     }
 
+    /// Whether the changes heard may have changed which tabs there are.
+    pub fn may_list_tabs(&self) -> bool {
+        self.listed || self.whole
+    }
+
     /// Tells the page what the changes heard changed of `browser`'s tabs.
     /// The whole list goes when its structure changed, or its tabs or their
     /// order, or when the page has not been sent it yet, so has nothing to

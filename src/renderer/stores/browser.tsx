@@ -239,7 +239,7 @@ export function usePeekOf(tabs: readonly number[], space?: number | null) {
   const { store, read: readOwn } = useSource();
   const read = space == null ? readOwn : () => store.get(space);
   return useSyncExternalStore(
-    store.subscribe,
+    store.subscribePeeks,
     () => read()?.shape.peeks.find((peek) => tabs.includes(peek.behind))?.tab
   );
 }

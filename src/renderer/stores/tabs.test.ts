@@ -457,6 +457,52 @@ describe("Marks", () => {
   });
 });
 
+describe("what a tab's change tells", () => {
+  const started = () => {
+    const store = new TabsStore();
+    store.take([makeBrowserTabs({ tabs: [makeTab(1), makeTab(2)], active: 1 })]);
+    return store;
+  };
+
+  test("a change that says nothing new tells no one", () => {
+    const store = started();
+    const before = store.window();
+    let told = 0;
+    store.subscribe(() => told++);
+    store.change({ space: 10, tabs: [makeTab(1)], links: [] });
+    expect(told).toBe(0);
+    expect(store.window()).toBe(before);
+  });
+
+  test("a title leaves the shape as it was, and a new width or row changes it", () => {
+    const store = started();
+    const { shape } = store.window()!;
+    store.change({ space: 10, tabs: [makeTab(2, { title: "New" })], links: [] });
+    expect(store.window()!.shape).toBe(shape);
+    expect(store.window()!.listed[1].title).toBe("New");
+    expect(store.tab(2)?.title).toBe("New");
+
+    store.change({ space: 10, tabs: [makeTab(2, { title: "New", width: 0.5 })], links: [] });
+    expect(store.window()!.shape.rows[1].widths).toEqual([0.5]);
+    store.change({ space: 10, tabs: [makeTab(2, { title: "New", row: "row-1" })], links: [] });
+    expect(store.window()!.shape.rows).toEqual([{ id: "row-1", tabs: [1, 2], widths: [null, null] }]);
+  });
+
+  test("peeks are told of as one comes or goes, or another space's show, and not as a title changes", () => {
+    const store = started();
+    let told = 0;
+    store.subscribePeeks(() => told++);
+    store.change({ space: 10, tabs: [makeTab(2, { title: "New" })], links: [] });
+    expect(told).toBe(0);
+
+    const peeks: Peek[] = [{ tab: 3, behind: 1, from: null }];
+    store.take([makeBrowserTabs({ tabs: [makeTab(1), makeTab(2), makeTab(3, { role: "peek" })], active: 3, peeks })]);
+    expect(told).toBe(1);
+    store.take([makeBrowserTabs({ browser: 2, space: 20 })]);
+    expect(told).toBe(2);
+  });
+});
+
 describe("splitOf", () => {
   test("finds the split a tab is either side of", () => {
     const split: TabSplit = { id: "a", first: 1, second: 2, ratio: 0.5, stacked: false };

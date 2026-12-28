@@ -168,6 +168,7 @@ impl PageTabs {
         let Some(kept) = orders.get(&browser.id()) else {
             return true;
         };
+        let kept: HashSet<i32> = kept.iter().copied().collect();
         crate::features::tabs::all(browser)
             .into_iter()
             .any(|tab| !kept.contains(&tab.id()))

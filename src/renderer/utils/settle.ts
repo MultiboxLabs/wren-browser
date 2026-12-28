@@ -28,6 +28,22 @@ export function settle<T extends { id: unknown }>(
   return changed ? settled : (previous as T[]);
 }
 
+/**
+ * `previous` with each of `changed` in place of its item of that ID, but for
+ * one that says what that did; `previous` itself if none is put in. One that
+ * `previous` doesn't have is left out.
+ */
+export function settleSome<T extends { id: unknown }>(previous: T[], changed: readonly T[]): T[] {
+  let settled = previous;
+  for (const item of changed) {
+    const at = previous.findIndex(({ id }) => id === item.id);
+    if (at < 0 || sameFields(previous[at], item)) continue;
+    if (settled === previous) settled = [...previous];
+    settled[at] = item;
+  }
+  return settled;
+}
+
 // Each field the same value, compared as `===` does: the fields the app
 // sends are strings, numbers, booleans and null.
 function sameFields(a: object, b: object) {

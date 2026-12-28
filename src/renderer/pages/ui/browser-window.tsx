@@ -82,7 +82,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
   const beside = useTransform(() => (fullScreen || strip ? 0 : (sidebar?.slot.get() ?? inset)));
   const past = useTransform(() => (fullScreen ? 0 : (sidebar?.pushed.get() ?? 0)));
 
-  const canvas = useCanvas(parts.canvas ? selected : null);
+  const canvas = useCanvas(selected, parts.canvas);
 
   const { caption, fixed, across, barBottom, insetTop, taken, pageTop } = useTopBar({
     fullScreen,

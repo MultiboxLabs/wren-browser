@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { settle } from "./settle";
+import { settle, settleSome } from "./settle";
 
 describe("settle", () => {
   test("returns next when previous is undefined", () => {
@@ -71,5 +71,24 @@ describe("settle", () => {
     const extraKey = settle(prev, [{ id: 1, a: 1, b: 2 }]);
     expect(extraKey[0]).not.toBe(prev[0]);
     expect(extraKey[0].b).toBe(2);
+  });
+});
+
+describe("settleSome", () => {
+  const prev = [
+    { id: 1, title: "One" },
+    { id: 2, title: "Two" }
+  ];
+
+  test("puts in only what changed, and keeps the rest as the objects they were", () => {
+    const next = settleSome(prev, [{ id: 2, title: "Second" }]);
+    expect(next).toEqual([prev[0], { id: 2, title: "Second" }]);
+    expect(next[0]).toBe(prev[0]);
+    expect(prev[1].title).toBe("Two");
+  });
+
+  test("is the list it was if nothing changed, or the item isn't in it", () => {
+    expect(settleSome(prev, [{ id: 2, title: "Two" }])).toBe(prev);
+    expect(settleSome(prev, [{ id: 9, title: "Nine" }])).toBe(prev);
   });
 });

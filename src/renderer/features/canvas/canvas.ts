@@ -25,6 +25,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Arranged } from "@/features/tab-view/placement";
 import { useStableCallback } from "@/hooks/use-stable-callback";
 import { useTabShape } from "@/stores/browser";
+import type { TabRow } from "@/stores/rows";
 import { prefersReducedMotion } from "@/utils/motion";
 import { useClosing } from "./closing";
 import {
@@ -81,9 +82,17 @@ export type Canvas = {
   reveal: (tab: number) => void;
 };
 
-/** The canvas, showing the row of `active`, the tab laid out as the window's; null for none, as in a window with a sidebar. */
-export function useCanvas(active: number | null): Canvas {
+// The rows of a window without a canvas, always the same.
+const NO_ROWS: TabRow[] = [];
+
+/**
+ * The canvas, showing the row of `active`, the tab laid out as the window's, or
+ * null for none. With `on` false, as in a window with a sidebar, it lays out no
+ * rows, which would be one for every tab.
+ */
+export function useCanvas(active: number | null, on: boolean): Canvas {
   const shape = useTabShape();
+  const everyRow = on ? shape.rows : NO_ROWS;
   const [scrolls] = useState(() => new Scrolls());
   // The columns in sight, not how far the row is scrolled, so that what draws
   // the canvas is drawn again only as a column comes or goes.
@@ -92,7 +101,7 @@ export function useCanvas(active: number | null): Canvas {
     const now = sightAt(row, offset);
     setSight((was) => (was.first === now.first && was.last === now.last ? was : now));
   };
-  const closing = useClosing({ space: shape.space, rows: shape.rows, tab: active }, sight, (row) =>
+  const closing = useClosing({ space: shape.space, rows: everyRow, tab: on ? active : null }, sight, (row) =>
     scrolls.of(row).get()
   );
   const { leaving } = closing;

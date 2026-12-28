@@ -25,7 +25,7 @@ import {
 } from "@/ipc";
 import { updateReceived } from "@/perf/measure";
 import { logFailure } from "@/utils/log";
-import { sameItems, settle } from "@/utils/settle";
+import { sameItems, settle, settleSome } from "@/utils/settle";
 import { Marks } from "./marks";
 import { rowsOf, settleRows, type TabRow } from "./rows";
 
@@ -99,6 +99,29 @@ export type SpaceTabs = {
   shape: BrowserShape;
 };
 
+/** The fields of a tab that say where it goes in the shape (`placesOf`). */
+const PLACING = ["id", "role", "group", "split", "row", "width"] as const satisfies (keyof BrowserTab)[];
+
+/** Whether both are the same tabs, each going where it did. */
+const samePlaces = (a: BrowserTab[], b: BrowserTab[]) =>
+  a.length === b.length && a.every((tab, at) => tab === b[at] || PLACING.every((field) => tab[field] === b[at][field]));
+
+/**
+ * Where a Browser's tabs go, of `tabs` and the `listed` ones among them: as
+ * `kept` has it, if they go where they did, as they most often do while a load
+ * tells of its progress many times a second.
+ */
+function placesOf(said: BrowserTabs, tabs: BrowserTab[], listed: BrowserTab[], kept: SpaceTabs | undefined) {
+  if (kept && samePlaces(kept.said.tabs, said.tabs)) return { listed: kept.shape.listed, rows: kept.shape.rows };
+  return {
+    listed: settle(
+      kept?.shape.listed,
+      listed.map(({ id, group, split }) => ({ id, group, split }))
+    ),
+    rows: settleRows(kept?.shape.rows, rowsOf(tabs))
+  };
+}
+
 /** A Browser's tabs, from the app's word, settled, its shape against `kept`'s. */
 function spaceTabs(said: BrowserTabs, kept: SpaceTabs | undefined): SpaceTabs {
   const tabs = said.tabs.filter((tab) => tab.role !== "hidden");
@@ -109,11 +132,7 @@ function spaceTabs(said: BrowserTabs, kept: SpaceTabs | undefined): SpaceTabs {
     id: said.browser,
     space: said.space,
     ready: true,
-    listed: settle(
-      kept?.shape.listed,
-      listed.map(({ id, group, split }) => ({ id, group, split }))
-    ),
-    rows: settleRows(kept?.shape.rows, rowsOf(tabs)),
+    ...placesOf(said, tabs, listed, kept),
     groups: said.groups,
     splits: said.splits,
     links: said.links,
@@ -216,6 +235,8 @@ export class TabsStore {
   private tabListeners = new Map<number, Set<() => void>>();
   // What draws a tab selected, by the tab's ID.
   private selectionListeners = new Map<number, Set<() => void>>();
+  // What draws the peek in front of a tab, if there is one: every row of the list.
+  private peekListeners = new Set<() => void>();
   // No tab is drawn selected: the omnibox for a new tab is open.
   private noneSelected = false;
   /** What is marked in the sidebar. Nothing is once the window shows another space. */
@@ -275,6 +296,12 @@ export class TabsStore {
     };
   };
 
+  /** Hears as the peeks of any space change, or the window shows another space's. */
+  subscribePeeks = (listener: () => void) => {
+    this.peekListeners.add(listener);
+    return () => void this.peekListeners.delete(listener);
+  };
+
   /**
    * The tab a space's sidebar draws selected, of the space's tabs as `get`
    * or `window` gives them: its active tab, or the tab behind it while that
@@ -310,6 +337,10 @@ export class TabsStore {
     for (const id of ids) if (id !== null) this.selectionListeners.get(id)?.forEach((listener) => listener());
   }
 
+  private tellPeeks() {
+    for (const listener of this.peekListeners) listener();
+  }
+
   /** Follows the app's word on the tabs; returns what stops it. */
   follow() {
     if (!hasApp) return () => {};
@@ -334,7 +365,8 @@ export class TabsStore {
     for (const said of every) {
       updateReceived();
       const kept = this.spaces.get(said.space)?.said;
-      if (said.front && this.front !== said.space) {
+      const switches = said.front && this.front !== said.space;
+      if (switches) {
         this.front = said.space;
         this.marks.clear();
       }
@@ -346,6 +378,8 @@ export class TabsStore {
         links: settleLinks(kept?.links ?? [], said.links),
         peeks: settlePeeks(kept?.peeks ?? [], said.peeks)
       });
+      // A space heard of for the first time has told of its own.
+      if (switches && kept) this.tellPeeks();
     }
   }
 
@@ -357,19 +391,11 @@ export class TabsStore {
   change({ space, tabs: changed, links }: TabsChanged) {
     const kept = this.spaces.get(space)?.said;
     if (!kept) return;
+    const said = { ...kept, tabs: settleSome(kept.tabs, changed), links: settleLinks(kept.links, links) };
+    // It says nothing new, as of a tab whose load has got no further.
+    if (said.tabs === kept.tabs && said.links === kept.links) return;
     updateReceived();
-    const byId = new Map(changed.map((tab) => [tab.id, tab]));
-    // A tab's role can change with a field the list only draws, as the
-    // placeholder becomes a tab like any other once it leaves the New Tab
-    // page, and the window's tabs then change with it.
-    let rolesChanged = false;
-    const list = kept.tabs.map((tab) => {
-      const next = byId.get(tab.id);
-      if (next && next.role !== tab.role) rolesChanged = true;
-      return next ?? tab;
-    });
-    const tabs = settle(kept.tabs, list);
-    this.update(space, { ...kept, tabs, links: settleLinks(kept.links, links) }, rolesChanged);
+    this.update(space, said);
   }
 
   /** Applies an active-tab change for `space` without changing list order. */
@@ -377,14 +403,12 @@ export class TabsStore {
     const kept = this.spaces.get(space)?.said;
     if (!kept) return;
     updateReceived();
-    this.update(space, { ...kept, active }, false);
+    this.update(space, { ...kept, active });
   }
 
   // Keeps a space's tabs as said, telling what reads each tab that changed,
-  // then everything that reads any. Unless `listsChanged`, the space has the
-  // tabs, splits and peeks it had, and what the window keeps of those across
-  // its spaces stays as it was: a load's progress comes many times a second.
-  private update(space: Key, said: BrowserTabs, listsChanged = true) {
+  // then everything that reads any.
+  private update(space: Key, said: BrowserTabs) {
     const kept = this.spaces.get(space);
     const next = spaceTabs(said, kept);
     this.spaces.set(space, next);
@@ -392,13 +416,19 @@ export class TabsStore {
       const links = [...this.spaces].flatMap(([space, tabs]) => tabs.said.links.map((link) => ({ space, link })));
       if (!sameSpaceLinks(this.everyLink, links)) this.everyLink = links;
     }
-    if (listsChanged) this.updateWindowItems();
-    const changed = new Set<number>();
-    for (const [id, tab] of next.byId) if (kept?.byId.get(id) !== tab) changed.add(id);
-    for (const id of kept?.byId.keys() ?? []) if (!next.byId.has(id)) changed.add(id);
-    for (const id of changed) this.tabListeners.get(id)?.forEach((listener) => listener());
+    const changed = [...next.byId].flatMap(([id, tab]) => (kept?.byId.get(id) === tab ? [] : [id]));
+    const gone = [...(kept?.byId.keys() ?? [])].filter((id) => !next.byId.has(id));
+    // What the window keeps across its spaces is gone through again only as a
+    // tab, a split or a peek comes or goes. A tab can come with a field the
+    // list only draws, as the placeholder becomes a tab like any other once it
+    // leaves the New Tab page.
+    const comes = changed.some((id) => !kept?.byId.has(id));
+    const { splits, peeks } = said;
+    if (comes || gone.length || splits !== kept?.said.splits || peeks !== kept.said.peeks) this.updateWindowItems();
+    for (const id of [...changed, ...gone]) this.tabListeners.get(id)?.forEach((listener) => listener());
     const was = kept?.shape.selected ?? null;
     if (was !== next.shape.selected) this.tellSelection(was, next.shape.selected);
+    if (peeks !== kept?.said.peeks) this.tellPeeks();
     for (const listener of this.listeners) listener();
   }
 

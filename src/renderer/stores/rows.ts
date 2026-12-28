@@ -5,6 +5,7 @@
 // (src/main/tabs/rows.rs), and the order is the Browser's.
 
 import type { BrowserTab } from "@/ipc";
+import { sameItems } from "@/utils/settle";
 
 /** Tabs side by side, by the name of their row, and how wide the user made each one's page; null for one never resized. */
 export type TabRow = { id: string; tabs: number[]; widths: (number | null)[] };
@@ -25,8 +26,8 @@ export function rowsOf(tabs: readonly BrowserTab[]): TabRow[] {
   return [...rows.values()];
 }
 
+const sameRow = (a: TabRow, b: TabRow) => a.id === b.id && sameItems(a.tabs, b.tabs) && sameItems(a.widths, b.widths);
+
 /** `next`, or `kept` if it says the same. */
 export const settleRows = (kept: TabRow[] | undefined, next: TabRow[]) =>
-  kept?.length === next.length && kept.every((row, at) => JSON.stringify(row) === JSON.stringify(next[at]))
-    ? kept
-    : next;
+  kept?.length === next.length && kept.every((row, at) => sameRow(row, next[at])) ? kept : next;

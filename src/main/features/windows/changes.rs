@@ -182,7 +182,11 @@ fn behind_entry<'a>(
 fn send_tab_changes(state: &State, window: &BrowserWindow, batch: Vec<(Browser, ipc::TabChanges)>) {
     let (gained, rest): (Vec<_>, Vec<_>) = batch
         .into_iter()
-        .partition(|(browser, _)| ipc::has_new_tab(window, browser));
+        // Only a change to the list brings a tab: looking for one goes through
+        // them all, and one tab's change comes often, as its page loads.
+        .partition(|(browser, changes)| {
+            changes.may_list_tabs() && ipc::has_new_tab(window, browser)
+        });
     for (browser, tab_changes) in gained.into_iter().chain(rest) {
         tab_changes.send(state, window, &browser);
     }

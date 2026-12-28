@@ -306,11 +306,11 @@ pub(super) fn get<T: DeserializeOwned>(
     conn: &rusqlite::Connection,
     key: &str,
 ) -> Result<Option<T>, String> {
+    // Kept prepared: the layout mode is read as any tab changes
+    // (features/windows/layout.rs).
     let json: Option<String> = conn
-        .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
-            row.get(0)
-        })
-        .optional()
+        .prepare_cached("SELECT value FROM settings WHERE key = ?1")
+        .and_then(|mut query| query.query_row([key], |row| row.get(0)).optional())
         .map_err(sql)?;
     Ok(json.and_then(|json| parse_setting(key, &json)))
 }
