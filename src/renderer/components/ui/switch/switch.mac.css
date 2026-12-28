@@ -22,7 +22,9 @@
 }
 
 /* By the track's own colour, not the space's, and so on the switch itself:
-   a page may give its switches another (--switch-on), as onboarding does. */
+   a page may give its switches another (--switch-on), as onboarding does.
+   A clear white is a grey over the window, not near white, and keeps the
+   white knob: Settings' track while its window is not in use. */
 :root:where([data-platform="mac"]) .group\/switch {
-  --switch-knob-on: oklch(from var(--switch-on) 0.24 0 0 / clamp(0, (l - 0.9) * 1000, 1));
+  --switch-knob-on: oklch(from var(--switch-on) 0.24 0 0 / clamp(0, (min(l, alpha) - 0.9) * 1000, 1));
 }
