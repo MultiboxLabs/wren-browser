@@ -1,15 +1,15 @@
 // The Library's Downloads: newest first, under how long ago each last
 // changed, searched by name, kind, site and address, and filtered by the
-// profile each is of (filter.tsx).
+// profile each is of (downloads-filter.tsx).
 
 import { useEffect, useMemo, useRef } from "react";
 import type { Download } from "@/ipc";
-import { Empty, matches } from "@/features/library/rows";
+import { Empty, matches } from "./rows";
 import { isRunning, lastChanged, newestFirst, useDownloadHistory } from "@/stores/downloads";
 import { useNow } from "@/utils/now";
 import { strings } from "@/strings";
-import { ageHeading, origin, siteOf, statusLine } from "./format";
-import { DownloadRow } from "./row";
+import { ageHeading, origin, siteOf, statusLine } from "@/features/downloads/format";
+import { DownloadRow } from "@/features/downloads/row";
 
 /**
  * The list, searched by `query` (lowercased), and of `profile` only if one

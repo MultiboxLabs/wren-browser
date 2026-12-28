@@ -8,7 +8,7 @@
 import { type DragEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import { offerDropZone } from "@/features/canvas/drop-zone";
 import { unitsOf } from "@/features/canvas/places";
-import { holdForDrag, holdThroughDrag, whenDragEnds } from "@/features/sidebar/drag/drag-hold";
+import { holdForDrag, holdThroughDrag, whenDragEnds } from "@/utils/drag-hold";
 import { useEdgeScroll } from "@/features/sidebar/drag/edge-scroll";
 import { canvas } from "@/ipc";
 import { useReadTabs, useTabShape } from "@/stores/browser";

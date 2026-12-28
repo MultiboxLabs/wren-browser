@@ -10,7 +10,7 @@ import { motion } from "motion/react";
 import { type Download, type DownloadAction, downloads } from "@/ipc";
 import { Button } from "@/components/ui/button";
 import { Glyph, type Icon } from "@/components/ui/glyph";
-import { press } from "@/components/ui/press";
+import { press } from "@/utils/press";
 import { isRunning, useDownloadThumbnail } from "@/stores/downloads";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";

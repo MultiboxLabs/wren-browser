@@ -1,9 +1,16 @@
 // Whether the pointer is over the floating sidebar, or at the window's left
-// edge, which brings it out (stores/edge-hover.ts).
+// edge, which brings it out (features/window/edge-hover.ts).
 
 import { useMemo } from "react";
 import { type HoverRegion, sidebar } from "@/ipc";
-import { BEYOND, hoverBox, NO_REGIONS, useEdgeHover, useRevealEdge, useWindowExtent } from "@/stores/edge-hover";
+import {
+  BEYOND,
+  hoverBox,
+  NO_REGIONS,
+  useEdgeHover,
+  useRevealEdge,
+  useWindowExtent
+} from "@/features/window/edge-hover";
 import { WINDOW_BUTTONS } from "@/features/window/native-buttons";
 import { floatingRight } from "./motion";
 import { hasNativeWindowButtons } from "@/utils/platform";

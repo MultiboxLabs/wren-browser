@@ -2,7 +2,7 @@
 // window/page-controls.tsx), take its colour, for the `.page-bar` styles.
 
 import type { CSSProperties } from "react";
-import { inkOn } from "@/utils/theme/ink";
+import { inkOn } from "./ink";
 
 /** Props for a `.page-bar` of this colour, as "#rrggbb", with text and icons that read on it; none for null, the space's look. */
 export function barInk(colour: string | null) {

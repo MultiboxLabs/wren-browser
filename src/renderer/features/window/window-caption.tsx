@@ -1,11 +1,12 @@
-// The bar across a browser window's top, where it has one (stores/window-buttons.ts),
-// with the window's buttons: Wren's at its right on Windows
-// (window-controls.tsx), and the platform's own at its left on macOS
-// (native-buttons.ts). It is always there, with Wren's own buttons too where
-// there is a sidebar (`CaptionBar`), or, as Auto-Hide Window Top Bar in
-// Settings says, out only as the window's top edge is pointed at
-// (`AutoHideCaptionBar`), with Wren's in the sidebar's top row. Where the
-// page's address bar has the window's buttons, there is none (page-controls.tsx).
+// The bar across a browser window's top, where it has one
+// (features/window/window-buttons.ts), with the window's buttons: Wren's at
+// its right on Windows (window-controls.tsx), and the platform's own at its
+// left on macOS (native-buttons.ts). It is always there, with Wren's own
+// buttons too where there is a sidebar (`CaptionBar`), or, as Auto-Hide
+// Window Top Bar in Settings says, out only as the window's top edge is
+// pointed at (`AutoHideCaptionBar`), with Wren's in the sidebar's top row.
+// Where the page's address bar has the window's buttons, there is none
+// (page-controls.tsx).
 
 import { motion, useTransform } from "motion/react";
 import type { MouseEvent, ReactNode } from "react";
@@ -14,7 +15,7 @@ import { SidebarIcon, WrenMark } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button";
 import { useHoldUntil } from "@/components/ui/hold";
 import { hasApp, menu } from "@/ipc";
-import { useAddressBar } from "@/stores/address-bar";
+import { useAddressBar } from "@/features/address/address-bar";
 import { useTab, useTabShape } from "@/stores/browser";
 import { useShortcut } from "@/stores/shortcuts";
 import { strings } from "@/strings";
@@ -62,7 +63,7 @@ export function AutoHideCaptionBar({ caption }: { caption: AutoHideCaption }) {
   const clipPath = useTransform(() => `inset(0px 0px ${CAPTION_HEIGHT - reach.get()}px 0px)`);
   return (
     <>
-      {/* Where the pointer brings it out, with no app to watch it (stores/edge-hover.ts). */}
+      {/* Where the pointer brings it out, with no app to watch it (features/window/edge-hover.ts). */}
       {!hasApp && (
         <div className="no-drag absolute top-0 right-0 z-10" style={{ left, height: edge }} onPointerEnter={enter} />
       )}

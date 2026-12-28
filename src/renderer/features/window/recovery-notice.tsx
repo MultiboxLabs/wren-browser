@@ -10,7 +10,7 @@ import { Toast } from "@/components/ui/toast";
 import { follow, hasApp, recovery, type RecoveryNotice } from "@/ipc";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
-import { ago } from "@/utils/now";
+import { ago } from "@/utils/ago";
 
 const dismiss = () => void recovery.dismiss().catch(logFailure);
 

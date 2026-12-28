@@ -7,9 +7,9 @@
 import { ArrowDownToLine, CircleUserRound, Orbit, Search, Settings } from "lucide-react";
 import { motion, type MotionValue, useTransform } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { FilterBar, FilterButton, useDownloadsFilter } from "@/features/downloads/filter";
+import { FilterBar, FilterButton, useDownloadsFilter } from "./downloads-filter";
 import { BackIcon } from "@/components/icons/icons";
-import { FOOTER_BUTTON, FooterPlus } from "@/features/sidebar/footer";
+import { FOOTER_BUTTON, FooterPlus } from "@/features/sidebar/footer-button";
 import { Button } from "@/components/ui/button";
 import { Glyph, type Icon } from "@/components/ui/glyph";
 import { useKeyboardWhile } from "@/components/ui/keyboard";

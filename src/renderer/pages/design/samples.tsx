@@ -11,7 +11,7 @@ import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Glyph, type GlyphWeight } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";
-import { Notes } from "@/components/ui/notes";
+import { Notes } from "@/features/media/notes";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { TextField } from "@/components/ui/text-field";

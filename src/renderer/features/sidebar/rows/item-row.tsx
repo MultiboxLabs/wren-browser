@@ -16,7 +16,7 @@
 
 import { Minus, X } from "lucide-react";
 import { Favicon } from "@/components/icons/favicon";
-import { SideIcon } from "@/components/icons/side-icon";
+import { SideIcon } from "@/features/sidebar/side-icon";
 import { heldIn, type ItemActions } from "@/features/sidebar/item-actions";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { PinPage } from "@/ipc";
@@ -29,7 +29,7 @@ import {
   useMarkedOf,
   useSelectedOf,
   useSides
-} from "@/stores/items";
+} from "@/features/sidebar/items";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { pinIdentity, tabIdentity } from "./arrival";

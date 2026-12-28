@@ -6,7 +6,7 @@ import { ThingIcon } from "@/features/migrate/thing-icons";
 import { detail, landedText, NAMES } from "@/features/migrate/thing-text";
 import { Switch } from "@/components/ui/switch";
 import type { Thing, ThingProgress } from "@/ipc";
-import type { ThingSummary } from "@/stores/migrate";
+import type { ThingSummary } from "@/features/migrate/use-migrate";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
 import { Group, Row } from "./group";

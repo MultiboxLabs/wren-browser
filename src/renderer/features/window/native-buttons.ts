@@ -1,12 +1,12 @@
 // The platform's own window buttons, where it has ones that Wren places
 // (macOS): in the sidebar's top row (sidebar/motion.ts), or in the top bar,
-// where the window has one (stores/window-buttons.ts). One of the two places them
-// at a time.
+// where the window has one (features/window/window-buttons.ts). One of the
+// two places them at a time.
 
 import { cancelFrame, frame, type MotionValue } from "motion/react";
 import { useEffect } from "react";
 import { appWindow, hasApp } from "@/ipc";
-import { useButtonPlaces } from "@/stores/window-buttons";
+import { useButtonPlaces } from "./window-buttons";
 import { hasNativeWindowButtons } from "@/utils/platform";
 import { type AutoHideCaption, CAPTION_HEIGHT } from "./auto-hide-caption";
 

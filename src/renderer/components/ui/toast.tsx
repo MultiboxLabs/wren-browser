@@ -9,7 +9,7 @@
 
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 import { type Key, type ReactNode, useEffect, useRef } from "react";
-import { press } from "./press";
+import { press } from "@/utils/press";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, scaleTo } from "@/utils/motion";
 

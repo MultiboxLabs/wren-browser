@@ -4,7 +4,7 @@
 // a faint fill, and Save solid, as the knob of a slider is.
 
 import { motion } from "motion/react";
-import { press } from "@/components/ui/press";
+import { press } from "@/utils/press";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 

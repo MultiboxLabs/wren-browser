@@ -7,8 +7,8 @@
 
 import { createContext, useContext } from "react";
 import type { AddressBar, LayoutMode } from "@/ipc";
-import { partsOf } from "./layout-mode";
-import { useWindowSetting } from "./window-setting";
+import { partsOf } from "@/features/window/layout-mode";
+import { useWindowSetting } from "@/stores/window-setting";
 
 /** Where the address shows in a window laid out as `layout`, for the user's `choice`, which only one with a sidebar has. */
 export const addressBarFor = (layout: LayoutMode, choice: AddressBar): AddressBar =>

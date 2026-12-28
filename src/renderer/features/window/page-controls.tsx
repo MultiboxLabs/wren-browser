@@ -1,12 +1,12 @@
 // The window's buttons where the page has them (`ButtonPlaces.windows`,
-// stores/window-buttons.ts), at the window's top right. They are one set over the
-// view area (pages/ui/view-area.tsx), not a part of each tab's bar, so they stay
-// as tabs switch, as a peek covers the page and its bar, and with no tab at all.
-// The view area says what is under them, which leaves room for them
-// (`ControlsRoom`), and they are drawn in its colour.
+// features/window/window-buttons.ts), at the window's top right. They are one
+// set over the view area (pages/ui/view-area.tsx), not a part of each tab's
+// bar, so they stay as tabs switch, as a peek covers the page and its bar,
+// and with no tab at all. The view area says what is under them, which leaves
+// room for them (`ControlsRoom`), and they are drawn in its colour.
 
 import { barInk } from "@/features/address/bar-ink";
-import { useBarColour } from "@/stores/top-colour";
+import { useBarColour } from "@/features/address/top-colour";
 import { cn } from "@/utils/cn";
 import { onTitleBarContextMenu, WindowControls } from "./window-controls";
 

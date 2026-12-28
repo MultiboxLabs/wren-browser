@@ -1,6 +1,6 @@
 // The caption bar that hides by itself (window-caption.tsx): whether it is
 // out, as the app sees the pointer at the window's top edge
-// (stores/edge-hover.ts), and how it comes and goes.
+// (features/window/edge-hover.ts), and how it comes and goes.
 //
 // It is no panel over the page. It is on the window itself, as the fixed bar
 // is, and pushes the view area down as it comes out. The view area keeps its
@@ -10,7 +10,7 @@
 import { animate, type MotionValue, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { appWindow, type HoverRegions } from "@/ipc";
-import { BEYOND, hoverBox, NO_REGIONS, useEdgeHover, useRevealEdge, useWindowExtent } from "@/stores/edge-hover";
+import { BEYOND, hoverBox, NO_REGIONS, useEdgeHover, useRevealEdge, useWindowExtent } from "./edge-hover";
 import { EASE_SLIDE } from "@/utils/motion";
 
 /** The caption bar's height, as `h-10`. */

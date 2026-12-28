@@ -1,7 +1,7 @@
-// A shortcut in a settings row (group.tsx): its keys on a soft chip, one
-// width for every shortcut so a column of them lines up, which a press sets
-// recording (key-recorder.ts). The next shortcut pressed is offered to the
-// row, which answers once it knows whether it may have it.
+// A shortcut in a settings row (pages/settings/group.tsx): its keys on a soft
+// chip, one width for every shortcut so a column of them lines up, which a
+// press sets recording (key-recorder.ts). The next shortcut pressed is
+// offered to the row, which answers once it knows whether it may have it.
 
 import { useId } from "react";
 import type { Keys } from "@/ipc";

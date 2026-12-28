@@ -11,11 +11,11 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { InsecureIcon, PageInfoIcon } from "@/components/icons/icons";
 import { type SidePanelId, sidePanels } from "@/features/tab-view/side-panel";
-import { Anchor } from "@/components/ui/anchor";
+import { Anchor } from "./anchor";
 import { Button } from "@/components/ui/button";
 import { Glyph, type Icon } from "@/components/ui/glyph";
 import { Popover } from "@/components/ui/popover";
-import { press } from "@/components/ui/press";
+import { press } from "@/utils/press";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   browser,

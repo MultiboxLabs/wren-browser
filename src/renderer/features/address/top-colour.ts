@@ -9,7 +9,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { browser, hasApp } from "@/ipc";
 import { logFailure } from "@/utils/log";
 import { useMatchPageColour } from "./address-bar";
-import { useTab } from "./browser";
+import { useTab } from "@/stores/browser";
 
 const colours = new Map<number, string>();
 const readers = new Set<() => void>();

@@ -6,7 +6,7 @@
 // (windows/layout.rs).
 
 import type { LayoutMode } from "@/ipc";
-import { useWindowSetting } from "./window-setting";
+import { useWindowSetting } from "@/stores/window-setting";
 
 export type LayoutParts = {
   /** The sidebar, with the address field, the spaces and the Library. */

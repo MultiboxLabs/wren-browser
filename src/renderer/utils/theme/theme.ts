@@ -1,7 +1,7 @@
 // A space's theme, drawn: its colours (the primary, and the others derived
 // from it) and the CSS of its layers. The picker's presets are in
-// theme-presets.ts. Colours are HSB in Display P3, as the app keeps them
-// (`Hsb`), or "#rrggbb" whose parts are Display P3's, as
+// features/theme-picker/theme-presets.ts. Colours are HSB in Display P3, as
+// the app keeps them (`Hsb`), or "#rrggbb" whose parts are Display P3's, as
 // utils/theme/color.ts has them.
 
 import grain from "@/assets/grain.png";
@@ -74,7 +74,7 @@ export function defaultTheme(hex?: string): SpaceTheme {
  * Whether the theme has no colour chosen: it is black, as a new space starts.
  * Black has no hue to put a knob at, so the picker shows its pad without
  * knobs, and the first press there gives a bright colour
- * (utils/theme/theme-pad.ts).
+ * (features/theme-picker/theme-pad.ts).
  */
 export const isBlank = ({ primary }: SpaceTheme) => primary.brightness < 0.005;
 

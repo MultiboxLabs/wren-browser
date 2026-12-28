@@ -1,14 +1,14 @@
 // Where a drag over the sidebar would land, found from a section's items
-// (stores/items.ts) and what is drawn of them (`data-item`, item-drag.ts).
-// The space's pins and the Browser's tabs are lists, and share one set of
-// rules (`listLandingAt`): a place between the rows, at any depth of the
-// folders or in a group; a folder's or a folded group's row, which takes it
-// in; or half of a tab's row, where a tab makes a split with it. The
+// (features/sidebar/items.ts) and what is drawn of them (`data-item`,
+// item-drag.ts). The space's pins and the Browser's tabs are lists, and share
+// one set of rules (`listLandingAt`): a place between the rows, at any depth
+// of the folders or in a group; a folder's or a folded group's row, which
+// takes it in; or half of a tab's row, where a tab makes a split with it. The
 // favourites are a grid of tiles (`gridLandingAt`).
 
 import { NESTED_INDENT, ROW_GAP } from "@/features/sidebar/rows/rows";
 import type { Destination } from "@/ipc";
-import { type Item, itemKey } from "@/stores/items";
+import { type Item, itemKey } from "@/features/sidebar/items";
 import { type Dragged, ITEM_MARK, type ItemKind, kindOf, refOf, rowBox } from "./item-drag";
 
 /** How much of a row, from its middle, is on the row itself rather than between it and the next. */

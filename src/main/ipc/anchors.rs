@@ -5,7 +5,7 @@ use super::{WindowRef, with_browser};
 use crate::features::windows::{BrowserWindow, marks};
 
 contract! {
-    /// The page's marks (components/ui/anchor.tsx) that one of Chromium's
+    /// The page's marks (features/address/anchor.tsx) that one of Chromium's
     /// bubbles hangs off now, so their buttons show as pressed while it is
     /// open: "page-info", "extension:<id>".
     call GetShowing = "anchors.showing" {} -> Vec<String>;

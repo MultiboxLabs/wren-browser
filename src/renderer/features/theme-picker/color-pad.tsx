@@ -2,12 +2,12 @@
 // dots, with the appearances over its top and the buttons for the number of
 // colours over its foot, and a knob for each colour. A knob turns round the
 // centre for hue and moves out from it for lightness
-// (utils/theme/theme-pad.ts). Dragging any knob moves them all, as they are
-// derived from the primary, and it moves from where it was grabbed, so it
-// doesn't jump to the pointer. A press off the knobs takes the primary there:
-// the knobs slide to it, then follow the pointer if it drags on. A theme with
-// no colour chosen has no knobs, and the first press puts the primary's there,
-// growing in.
+// (features/theme-picker/theme-pad.ts). Dragging any knob moves them all, as
+// they are derived from the primary, and it moves from where it was grabbed,
+// so it doesn't jump to the pointer. A press off the knobs takes the primary
+// there: the knobs slide to it, then follow the pointer if it drags on. A
+// theme with no colour chosen has no knobs, and the first press puts the
+// primary's there, growing in.
 
 import { Minus, Plus } from "lucide-react";
 import {
@@ -24,7 +24,7 @@ import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";
 import { colorCss, derivedColors, isBlank } from "@/utils/theme/theme";
-import { dragKnob, knobAt, nudgeKnob, type Point, withAppearance, withColors } from "@/utils/theme/theme-pad";
+import { dragKnob, knobAt, nudgeKnob, type Point, withAppearance, withColors } from "./theme-pad";
 import { AppearanceButtons } from "./appearance-buttons";
 import type { EditProps } from "./edit";
 import { PickerButton } from "./picker-button";

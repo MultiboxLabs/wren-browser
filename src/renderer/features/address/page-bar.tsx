@@ -1,15 +1,16 @@
 // The address bar atop a page, in its card, as a toolbar: back, forward and
 // reload at its left, the page's host in its middle, which a click edits in
 // the omnibox, and at its right the extensions pinned to it, then page info,
-// then, atop one of several pages side by side, a button that closes its tab. On
-// a canvas, a grip at its very left drags the page (canvas/lift.ts). A hairline
-// parts it from the page, whose top's colour it takes unless Match Page Colour is
-// off, with text and icons that read on it (utils/theme/ink.ts). It shows while the
-// Address Bar setting puts the address atop the page, atop each side of a split, or
-// each page of a canvas (tab-slot.tsx). Only the active tab's bar carries
-// Chromium's marks (field.tsx). The omnibox it opens is the one in the middle of
-// the window, not one over the bar. Where the window has no top bar, this is its
-// title bar, and the window's buttons are over its end (window/page-controls.tsx).
+// then, atop one of several pages side by side, a button that closes its tab.
+// On a canvas, a grip at its very left drags the page (canvas/lift.ts). A
+// hairline parts it from the page, whose top's colour it takes unless Match
+// Page Colour is off, with text and icons that read on it
+// (features/address/ink.ts). It shows while the Address Bar setting puts the
+// address atop the page, atop each side of a split, or each page of a canvas
+// (tab-slot.tsx). Only the active tab's bar carries Chromium's marks
+// (field.tsx). The omnibox it opens is the one in the middle of the window,
+// not one over the bar. Where the window has no top bar, this is its title
+// bar, and the window's buttons are over its end (window/page-controls.tsx).
 
 import { GripVertical, Search } from "lucide-react";
 import { useRef } from "react";
@@ -21,7 +22,7 @@ import { ControlsRoom } from "@/features/window/page-controls";
 import { onTitleBarContextMenu } from "@/features/window/window-controls";
 import { browser, type BrowserTab } from "@/ipc";
 import { useExtensionActions, useShowing } from "@/stores/browser";
-import { useButtonPlaces } from "@/stores/window-buttons";
+import { useButtonPlaces } from "@/features/window/window-buttons";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 import { address, isNewTab } from "@/utils/url";

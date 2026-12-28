@@ -3,14 +3,15 @@
 //   top bar              The top bar is across the window while it is fixed,
 //   ────────┬──────────  and over the view area alone while it hides by
 //   sidebar │ view area  itself. There is none where the page's address bar has
-//                        the window's buttons (stores/window-buttons.ts). The overlay
+//                        the window's buttons (features/window/window-buttons.ts). The overlay
 //                        is over all three, and takes no room of its own.
 //
-// A stack (Layout Mode in Settings, stores/layout-mode.ts) has no sidebar: it is
-// not in the page at all, and a narrow strip of the tabs is in its place
-// (features/strip/strip.tsx). There the top bar is across the window even as
-// it hides by itself, and pushes the strip down with the view area. The canvas
-// of its pages (features/canvas/canvas.ts) is all the rest of the window.
+// A stack (Layout Mode in Settings, features/window/layout-mode.ts) has no
+// sidebar: it is not in the page at all, and a narrow strip of the tabs is in
+// its place (features/strip/strip.tsx). There the top bar is across the
+// window even as it hides by itself, and pushes the strip down with the view
+// area. The canvas of its pages (features/canvas/canvas.ts) is all the rest
+// of the window.
 //
 // The window and its other zones are the same ones in either layout, so its
 // pages stay as they are when it changes. What differs may be a component for
@@ -35,11 +36,11 @@ import { BarButtons } from "@/features/window/window-caption";
 import type { LayoutMode } from "@/ipc";
 import { useTabShape } from "@/stores/browser";
 import { DownloadsProvider } from "@/stores/downloads";
-import { partsOf } from "@/stores/layout-mode";
-import { pageInset, useWindowMargins } from "@/stores/margins";
+import { partsOf } from "@/features/window/layout-mode";
+import { pageInset, useWindowMargins } from "@/features/window/margins";
 import { useSpace } from "@/stores/space";
 import { useSpaceBlend } from "@/stores/space-blend";
-import { useButtonPlaces } from "@/stores/window-buttons";
+import { useButtonPlaces } from "@/features/window/window-buttons";
 import { useFullScreen, useShowWindow, useWindowBlocked, useWindowTheme } from "@/stores/window";
 import { cn } from "@/utils/cn";
 import { hasNativeWindowButtons } from "@/utils/platform";

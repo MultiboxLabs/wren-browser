@@ -1,11 +1,11 @@
 // Appearance shows both positions of the address bar, where the layout has a
-// sidebar to put it in (stores/address-bar.ts). Each preview
-// (window-preview.tsx) also shows what Window Margins and Auto-Hide Window Top
-// Bar do, the second of which shows only where the window has that bar
-// (stores/window-buttons.ts). Match Page Colour is for the address bar above the page,
-// so it shows while that is where it is. Favourites per Row is how many tiles
-// the sidebar puts across. Window Radius Offset says what radius Wren expects, for people
-// to adjust from.
+// sidebar to put it in (features/address/address-bar.ts). Each preview
+// (window-preview.tsx) also shows what Window Margins and Auto-Hide Window
+// Top Bar do, the second of which shows only where the window has that bar
+// (features/window/window-buttons.ts). Match Page Colour is for the address
+// bar above the page, so it shows while that is where it is. Favourites per
+// Row is how many tiles the sidebar puts across. Window Radius Offset says
+// what radius Wren expects, for people to adjust from.
 
 import { PreviewChoices } from "@/pages/settings/controls";
 import { ChoiceRow, Group, SliderRow, SwitchRow } from "@/pages/settings/group";
@@ -18,10 +18,10 @@ import {
   favoritesPerRowOptions,
   layoutModeOptions
 } from "@/stores/settings";
-import { addressBarFor } from "@/stores/address-bar";
-import { partsOf } from "@/stores/layout-mode";
-import { buttonsModeFor, canHaveTopBar } from "@/stores/window-buttons";
-import { expectedWindowRadius, MAX_WINDOW_RADIUS_OFFSET } from "@/stores/window-corner";
+import { addressBarFor } from "@/features/address/address-bar";
+import { partsOf } from "@/features/window/layout-mode";
+import { buttonsModeFor, canHaveTopBar } from "@/features/window/window-buttons";
+import { expectedWindowRadius, MAX_WINDOW_RADIUS_OFFSET } from "@/features/window/window-corner";
 import { strings } from "@/strings";
 import { WindowPreview } from "./window-preview";
 

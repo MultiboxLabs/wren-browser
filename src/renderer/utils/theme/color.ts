@@ -23,6 +23,6 @@ function luminanceOf(channels: number[]) {
 export function schemeFor(color: string, leeway = 0): "light" | "dark" {
   // Higher than the midpoint of WCAG's contrast, which would put white text on
   // saturated colours that only just pass for light. Black and white read as
-  // well as each other here, as `legibility` (ink.ts) has it.
+  // well as each other here, as `legibility` (features/address/ink.ts) has it.
   return luminanceOf(channelsOf(color)) > 0.36 + leeway ? "light" : "dark";
 }

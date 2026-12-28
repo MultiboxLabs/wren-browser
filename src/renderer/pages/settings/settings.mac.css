@@ -42,7 +42,7 @@
   --settings-control-radius: 7px;
   --settings-shortcut-width: 72px;
   --settings-preview-radius: 12px;
-  /* A button at the end of a title bar search (header-search.tsx). */
+  /* A button at the end of a title bar search (pages/settings/panes/shortcuts/header-search.tsx). */
   --settings-search-button-size: var(--settings-control-height);
   --settings-search-button-radius: 9999px;
 }

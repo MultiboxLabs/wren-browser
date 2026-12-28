@@ -9,7 +9,7 @@ import { Menu } from "@/components/ui/menu";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { iconUrl, sidePanel, type SidePanelState } from "@/ipc";
 import { ControlsRoom } from "@/features/window/page-controls";
-import { useWindowMargins } from "@/stores/margins";
+import { useWindowMargins } from "@/features/window/margins";
 import { strings } from "@/strings";
 
 /** The panels the menu offers, by Chromium's names for them. */

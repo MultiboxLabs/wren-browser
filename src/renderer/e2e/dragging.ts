@@ -59,7 +59,7 @@ export async function until<A>(ready: () => A | Promise<A>, otherwise: () => str
 
 /**
  * A space's tabs, as the page has them (`useBrowser`, stores/browser.tsx),
- * and the pins its sidebar draws open (`useItems`, stores/items.ts).
+ * and the pins its sidebar draws open (`useItems`, features/sidebar/items.ts).
  */
 export type Heard = {
   tabs: BrowserTab[];
@@ -314,7 +314,7 @@ export async function menuRef(what: What): Promise<{ item: ItemRef; side: number
   throw new Error(`No pin is ${what === "folder" ? "a folder" : `on page ${what.pin}`}.`);
 }
 
-/** The key an item's element is marked with (`itemKey` in stores/items.ts). */
+/** The key an item's element is marked with (`itemKey` in features/sidebar/items.ts). */
 function keyOf(said: Said, what: What): string {
   if (isHoldout(what)) return keyOf(said, pin(what.holdout));
   if (what === "folder" || "pin" in what) {
@@ -608,7 +608,7 @@ export const pressEscape = () =>
 
 // The selection.
 
-/** The keys of the items whose rows the sidebar draws as the selected tab's (`itemKey` in stores/items.ts). */
+/** The keys of the items whose rows the sidebar draws as the selected tab's (`itemKey` in features/sidebar/items.ts). */
 export const selectedKeys = () =>
   inSight("[data-active-tab]").map((row) => row.closest(`[${ITEM_MARK}]`)?.getAttribute(ITEM_MARK) ?? "none");
 

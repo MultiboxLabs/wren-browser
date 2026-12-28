@@ -32,7 +32,7 @@ import { DebugPane } from "./panes/debug";
 import { ExtensionsPane } from "./panes/extensions";
 import { GeneralPane } from "./panes/general";
 import { PrivacyPane } from "./panes/privacy";
-import { ShortcutsPane } from "./panes/shortcuts";
+import { ShortcutsPane } from "./panes/shortcuts/shortcuts";
 import { TabsPane } from "./panes/tabs";
 
 const SECTIONS: { label?: string; panes: Pane[] }[] = [

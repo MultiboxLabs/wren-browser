@@ -2,7 +2,7 @@
 
 import type { ComponentType } from "react";
 import type { MigrateSource, SpaceTheme } from "@/ipc";
-import type { MigrateState } from "@/stores/migrate";
+import type { MigrateState } from "@/features/migrate/use-migrate";
 
 /** What the user has chosen so far. */
 export type Choices = {

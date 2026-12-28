@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Glyph, type Icon as IconType } from "@/components/ui/glyph";
-import { press } from "@/components/ui/press";
+import { press } from "@/utils/press";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
 import { strings } from "@/strings";

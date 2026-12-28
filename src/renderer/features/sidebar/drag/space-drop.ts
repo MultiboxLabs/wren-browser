@@ -13,7 +13,7 @@
 import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Destination, items, type SpaceEntry } from "@/ipc";
 import { useSpace } from "@/stores/space";
-import { whenDragEnds } from "./drag-hold";
+import { whenDragEnds } from "@/utils/drag-hold";
 import { type Carried, carriedIn } from "./item-drag";
 import { logFailure } from "@/utils/log";
 

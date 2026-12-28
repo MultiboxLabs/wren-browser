@@ -98,7 +98,7 @@
 }
 
 /* A shortcut's field keeps the ring while it records, as a text field
-   keeps it while typed into (shortcut-field.tsx). */
+   keeps it while typed into (pages/settings/panes/shortcuts/shortcut-field.tsx). */
 .settings-shortcut {
   outline: none;
 }

@@ -3,8 +3,11 @@
 // as a dialog that goes as the next one comes, so the main process is told
 // of a lock as its first holder takes it and as its last lets it go.
 
-import type { LockTabInput } from "@/components/ui/tab-input-lock";
-import { appWindow, hasApp, type TabInputLock } from "@/ipc";
+import { appWindow, type TabInputLock } from "./client";
+import { hasApp } from "./link";
+
+/** Holds `lock` on the window's tabs, and answers what lets it go. */
+export type LockTabInput = (lock: TabInputLock) => () => void;
 
 const holders = new Map<TabInputLock, number>();
 

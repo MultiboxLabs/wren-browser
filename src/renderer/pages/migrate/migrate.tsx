@@ -2,7 +2,8 @@
 // before, in a tab. A sky with the wren migrating from the old browser to
 // Wren, and under it the app's own UI: the browsers to choose from, their
 // profiles, what comes over, and the button. It calls the app through Wren
-// Components (`relay.migrate`, ipc/relay.ts); its state is stores/migrate.ts.
+// Components (`relay.migrate`, ipc/relay.ts); its state is
+// features/migrate/use-migrate.ts.
 
 import { motion, MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { type AccessNeeded, iconUrl } from "@/ipc";
 import { relay } from "@/ipc/relay";
-import { type MigrateState, useMigrate } from "@/stores/migrate";
+import { type MigrateState, useMigrate } from "@/features/migrate/use-migrate";
 import { useSystemScheme } from "@/stores/window";
 import { ExtensionsDialog } from "@/features/migrate/extensions-dialog";
 import { strings } from "@/strings";

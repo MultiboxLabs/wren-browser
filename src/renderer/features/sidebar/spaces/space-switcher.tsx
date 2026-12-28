@@ -18,7 +18,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSpaceDrop } from "@/features/sidebar/drag/space-drop";
-import { FOOTER_BUTTON } from "@/features/sidebar/footer";
+import { FOOTER_BUTTON } from "@/features/sidebar/footer-button";
 import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/features/space/space-icon";
 import { Button } from "@/components/ui/button";
 import type { SpaceEntry } from "@/ipc";

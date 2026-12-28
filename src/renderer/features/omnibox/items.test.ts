@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Suggestion, Suggestions } from "@/ipc";
 import type { Tab } from "@/stores/space";
-import type { BangMatch } from "@/utils/bangs";
+import type { BangMatch } from "./bangs";
 import {
   bangDisposition,
   defaultIndex,

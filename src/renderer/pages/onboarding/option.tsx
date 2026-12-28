@@ -4,7 +4,7 @@
 import { Check } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { press } from "@/components/ui/press";
+import { press } from "@/utils/press";
 import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 

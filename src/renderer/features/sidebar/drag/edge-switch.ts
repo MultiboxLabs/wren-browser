@@ -19,7 +19,7 @@
 
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import { useSpace } from "@/stores/space";
-import { whenDragEnds } from "./drag-hold";
+import { whenDragEnds } from "@/utils/drag-hold";
 import { carriedToSpaces } from "./space-drop";
 
 /** How far in from each side of the sidebar its edge reaches, in points. */

@@ -826,7 +826,7 @@ export type Settings = {
   windowMargins: boolean;
   /**
    * The window's top bar hides until its top edge is pointed at, and its
-   * buttons but the window's own are in the sidebar (stores/window-buttons.ts).
+   * buttons but the window's own are in the sidebar (features/window/window-buttons.ts).
    * Settings shows it only where the window has that bar: in a stack, and
    * on Windows.
    */
@@ -834,13 +834,13 @@ export type Settings = {
   /**
    * How much rounder, in CSS pixels, the window's corners are than Wren
    * expects on this platform, or less round below 0. The page's corners
-   * follow it (stores/window-corner.ts).
+   * follow it (features/window/window-corner.ts).
    */
   windowRadiusOffset: number;
   /**
    * Where the page's address shows: atop the sidebar, or atop the page,
    * in its card (features/tab-view/tab-slot.tsx). In a stack it is always
-   * atop the page (stores/address-bar.ts).
+   * atop the page (features/address/address-bar.ts).
    */
   addressBar: AddressBar;
   /**
@@ -1379,7 +1379,7 @@ export const analytics = {
 
 export const anchors = {
   /**
-   * The page's marks (components/ui/anchor.tsx) that one of Chromium's
+   * The page's marks (features/address/anchor.tsx) that one of Chromium's
    * bubbles hangs off now, so their buttons show as pressed while it is
    * open: "page-info", "extension:<id>".
    */

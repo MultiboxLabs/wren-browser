@@ -1,7 +1,8 @@
 // The rows of the sidebar's list, drawn from a space's items
-// (stores/items.ts): the space's pins, with a folder's a step further in for
-// each folder they are in, and the Browser's tabs, with a group's under its
-// heading. A tab's row is the same wherever it is (item-row.tsx).
+// (features/sidebar/items.ts): the space's pins, with a folder's a step
+// further in for each folder they are in, and the Browser's tabs, with a
+// group's under its heading. A tab's row is the same wherever it is
+// (item-row.tsx).
 //
 // The pins are few, so each row slides to a new place as their order
 // changes (`listOrder`). The tabs may be hundreds: a row is drawn again only
@@ -16,7 +17,14 @@ import { BODY_MARK } from "@/features/sidebar/drag/item-landing";
 import type { ItemActions } from "@/features/sidebar/item-actions";
 import { Glyph } from "@/components/ui/glyph";
 import type { GroupColor } from "@/ipc";
-import { type FolderItem, type GroupItem, type Item, itemKey, listedTabs, type TabItem } from "@/stores/items";
+import {
+  type FolderItem,
+  type GroupItem,
+  type Item,
+  itemKey,
+  listedTabs,
+  type TabItem
+} from "@/features/sidebar/items";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { pinIdentity, tabIdentity } from "./arrival";

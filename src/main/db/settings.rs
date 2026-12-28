@@ -118,17 +118,17 @@ settings! {
     /// the page fills the window (pages/ui/view-area.tsx).
     window_margins: bool = true, in "windowMargins";
     /// The window's top bar hides until its top edge is pointed at, and its
-    /// buttons but the window's own are in the sidebar (stores/window-buttons.ts).
+    /// buttons but the window's own are in the sidebar (features/window/window-buttons.ts).
     /// Settings shows it only where the window has that bar: in a stack, and
     /// on Windows.
     auto_hide_top_bar: bool = false, in AUTO_HIDE_TOP_BAR;
     /// How much rounder, in CSS pixels, the window's corners are than Wren
     /// expects on this platform, or less round below 0. The page's corners
-    /// follow it (stores/window-corner.ts).
+    /// follow it (features/window/window-corner.ts).
     window_radius_offset: i8 = 0, in "windowRadiusOffset";
     /// Where the page's address shows: atop the sidebar, or atop the page,
     /// in its card (features/tab-view/tab-slot.tsx). In a stack it is always
-    /// atop the page (stores/address-bar.ts).
+    /// atop the page (features/address/address-bar.ts).
     address_bar: AddressBar = AddressBar::default(), in "addressBar";
     /// The address bar atop the page takes the colour along the page's top
     /// (tabs/top_colour.rs); off, it has the space's light or dark look.

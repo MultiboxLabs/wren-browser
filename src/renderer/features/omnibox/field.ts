@@ -15,7 +15,7 @@ import {
   useState
 } from "react";
 import { type OmniboxTarget, omnibox, type Suggestion, type Suggestions } from "@/ipc";
-import { type BangMatch, findBang, loadBangs } from "@/utils/bangs";
+import { type BangMatch, findBang, loadBangs } from "./bangs";
 import { logFailure, logFailureThen } from "@/utils/log";
 import { engineQuery, shownSuggestions } from "./addresses";
 import { defaultIndex, fillOf, itemsOf, type OmniboxTabs, type OpenHow, openHowOf, openItem } from "./items";

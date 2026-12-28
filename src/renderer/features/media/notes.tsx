@@ -8,7 +8,7 @@
 import { Music, Music2 } from "lucide-react";
 import { type AnimationEvent, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Glyph } from "./glyph";
+import { Glyph } from "@/components/ui/glyph";
 
 // How many there are, how long after one the next comes, and how long after it
 // starts the first does, in milliseconds. Each is in the air until it comes again.

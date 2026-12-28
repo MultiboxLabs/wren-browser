@@ -2,7 +2,7 @@
 // how they say how much of it there is.
 
 import type { Thing } from "@/ipc";
-import type { ThingSummary } from "@/stores/migrate";
+import type { ThingSummary } from "./use-migrate";
 import { strings } from "@/strings";
 
 export const NAMES: Record<Thing, string> = {

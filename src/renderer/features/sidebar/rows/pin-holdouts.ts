@@ -6,7 +6,7 @@
 // while one around it is folded.
 
 import { createContext, useContext } from "react";
-import type { Item, TabItem } from "@/stores/items";
+import type { Item, TabItem } from "@/features/sidebar/items";
 import { pinIdentity } from "./arrival";
 import { nextHoldout, type Holdout, useHoldouts } from "./folding";
 

@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from "react";
 import { ThemePopover } from "@/features/space/space-fields";
-import { ThemeLayers, ThemeSwatch } from "@/features/space/theme-swatch";
+import { ThemeLayers, ThemeSwatch } from "@/features/theme-picker/theme-swatch";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { SpaceTheme } from "@/ipc";

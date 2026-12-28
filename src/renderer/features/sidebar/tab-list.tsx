@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { browser } from "@/ipc";
 import { useTabShape } from "@/stores/browser";
-import type { Item } from "@/stores/items";
+import type { Item } from "./items";
 import { useDrawnSpace, useSpaceList } from "@/stores/space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";

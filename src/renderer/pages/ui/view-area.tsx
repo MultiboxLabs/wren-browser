@@ -10,9 +10,9 @@ import { SidePanel } from "@/features/tab-view/side-panel";
 import { TabView } from "@/features/tab-view/tab-view";
 import { type Corner, PageControls } from "@/features/window/page-controls";
 import { useSidePanel, useTabShape } from "@/stores/browser";
-import { pageInset, useWindowMargins } from "@/stores/margins";
+import { pageInset, useWindowMargins } from "@/features/window/margins";
 import { splitOf } from "@/stores/tabs";
-import { useButtonPlaces } from "@/stores/window-buttons";
+import { useButtonPlaces } from "@/features/window/window-buttons";
 
 export function ViewArea({
   insetTop,

@@ -1,9 +1,10 @@
-// The canvas of a window laid out as a stack (stores/layout-mode.ts): its tabs'
-// rows as rows of pages, one above another (layout.ts). The row of the active tab
-// shows, and the canvas slides to it from the row that did (slide.ts). A row is
-// scrolled to show the active tab whole as it becomes active, and is otherwise
-// where its scrollbar (scrollbar.tsx) puts it, or where it was left. A page whose
-// tab closes is seen to leave it (closing.ts), one resized to take its new width
+// The canvas of a window laid out as a stack
+// (features/window/layout-mode.ts): its tabs' rows as rows of pages, one
+// above another (layout.ts). The row of the active tab shows, and the canvas
+// slides to it from the row that did (slide.ts). A row is scrolled to show
+// the active tab whole as it becomes active, and is otherwise where its
+// scrollbar (scrollbar.tsx) puts it, or where it was left. A page whose tab
+// closes is seen to leave it (closing.ts), one resized to take its new width
 // (resizing.ts), and one moved to go along its row (moving.ts). One that is
 // dragged is under the pointer (lift.ts).
 //

@@ -11,10 +11,10 @@ import { QuitDialog } from "@/features/window/quit-dialog";
 import { RecoveryNoticeToast } from "@/features/window/recovery-notice";
 import { BrowserToast } from "@/features/window/toast";
 import { Updated } from "@/features/window/updated";
-import { useAddressBar } from "@/stores/address-bar";
+import { useAddressBar } from "@/features/address/address-bar";
 import { useTabShape } from "@/stores/browser";
-import { pageInset, useWindowMargins } from "@/stores/margins";
-import { useButtonPlaces } from "@/stores/window-buttons";
+import { pageInset, useWindowMargins } from "@/features/window/margins";
+import { useButtonPlaces } from "@/features/window/window-buttons";
 
 export function Overlay({
   pageTop,

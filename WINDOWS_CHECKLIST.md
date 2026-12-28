@@ -118,7 +118,7 @@ Goal: build the Windows-specific UI surfaces (Window Control buttons and menu ba
 
 ### Windows shortcuts UI, visual & interaction polish
 
-- [x] Widen `ShortcutField` (`src/renderer/pages/settings/shortcut-field.tsx` uses `--settings-shortcut-width`: `72px` macOS / `132px` Windows, fitting `Ctrl+Shift+I` and `Alt+Shift+Down`)
+- [x] Widen `ShortcutField` (`src/renderer/pages/settings/panes/shortcuts/shortcut-field.tsx` uses `--settings-shortcut-width`: `72px` macOS / `132px` Windows, fitting `Ctrl+Shift+I` and `Alt+Shift+Down`)
 - [x] Fix `keyOfCode` in `src/renderer/utils/shortcut.ts` so Windows shortcut recording matches Wren Runtime's US-layout physical key mapping (`WrenKeyboard.h`) rather than applying `getLayoutMap()` on non-US Windows layouts
 - [x] Define `--window-corner` for Windows in `src/renderer/index.css` (rounded on Windows 11 when restored; generalize `[data-full-screen]` and add `[data-maximized]` -> `0px` outside macOS too)
 - [x] Replace or adapt hardcoded macOS traffic-light circles in `src/renderer/pages/settings/panes/window-preview.tsx` and audit unnecessary top-left traffic-light clearance in `src/renderer/features/library/library.tsx` and `src/renderer/pages/settings/frame.tsx` when `hasNativeWindowButtons()` is false

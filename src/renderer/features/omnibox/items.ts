@@ -13,7 +13,7 @@ import {
   type Suggestions
 } from "@/ipc";
 import type { Tab } from "@/stores/space";
-import type { BangMatch } from "@/utils/bangs";
+import type { BangMatch } from "./bangs";
 import { modifiersOf } from "@/utils/shortcut";
 
 /** A row of the list: the bang typed, one of the window's tabs, or one of Chromium's suggestions, by its index in them. */

@@ -11,7 +11,7 @@ import {
   sideTitle,
   type TabItem
 } from "./items";
-import type { SpaceLink, TabShape } from "./tabs";
+import type { SpaceLink, TabShape } from "@/stores/tabs";
 
 const page = (url: string, title: string): PinPage => ({ url, title, favicon: null });
 

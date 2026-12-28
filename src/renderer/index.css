@@ -165,7 +165,7 @@ body,
   /* Room the window's own buttons take at the top left. */
   --window-buttons: 0px;
   /* How round the window's corners are: what Wren expects on the platform,
-     with Window Radius Offset from Settings (stores/window-corner.ts) added,
+     with Window Radius Offset from Settings (features/window/window-corner.ts) added,
      are those of the window in its normal state (`-restored`).
      `--window-corner` is what they are now: square in full screen, and
      maximised on Windows. */
@@ -560,7 +560,7 @@ body,
 @import "./features/tab-view/loading-bar.css";
 @import "./features/tab-view/loading-line.css";
 @import "./components/ui/toast.css";
-@import "./components/ui/notes.css";
+@import "./features/media/notes.css";
 @import "./features/window/updated.css";
 @import "./features/window/window-controls.css";
 
@@ -578,6 +578,6 @@ body,
 @import "./pages/settings/settings.css";
 @import "./pages/settings/settings.mac.css";
 @import "./pages/settings/settings.windows.css";
-@import "./features/space/theme-swatch.css";
+@import "./features/theme-picker/theme-swatch.css";
 @import "./features/theme-picker/theme-picker.css";
 @import "./pages/onboarding/onboarding.css";

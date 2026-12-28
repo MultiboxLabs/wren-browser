@@ -14,8 +14,8 @@
 // has its tab. Only the space whose Browser has it can draw it selected.
 
 import type { BrowserTab, Pin, PinLink, PinPage, TabGroup, TabSplit } from "@/ipc";
-import { type TabShape, useMarked, useSelected, useTab, useTabShape, useWindowLinks } from "./browser";
-import type { Key, SpaceLink } from "./tabs";
+import { type TabShape, useMarked, useSelected, useTab, useTabShape, useWindowLinks } from "@/stores/browser";
+import type { Key, SpaceLink } from "@/stores/tabs";
 
 /** What keeps a tab: nothing but the list, the space's pins, or the favourites. */
 export type ItemType = "normal" | "pinned" | "favorite";

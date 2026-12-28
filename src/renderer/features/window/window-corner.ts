@@ -4,7 +4,7 @@
 // (db/settings.rs) corrects it for a window that differs.
 
 import { useLayoutEffect } from "react";
-import { useWindowSetting } from "./window-setting";
+import { useWindowSetting } from "@/stores/window-setting";
 
 /** The most the offset adds. It takes away no more than the whole expected radius. */
 export const MAX_WINDOW_RADIUS_OFFSET = 16;

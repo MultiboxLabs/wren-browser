@@ -11,7 +11,7 @@
 // (utils/theme/theme.ts).
 
 import type { Hsb, SpaceTheme } from "@/ipc";
-import { hueOffsets, isBlank, rotate } from "./theme";
+import { hueOffsets, isBlank, rotate } from "@/utils/theme/theme";
 import type { PresetSwatch } from "./theme-presets";
 
 export type Point = { x: number; y: number };

@@ -1,8 +1,9 @@
-// The strip at the left of a window laid out as a stack (stores/layout-mode.ts):
-// the open tabs of the window's space, by their icons. The tabs of a
-// row share a pill (stores/rows.ts), as they are side by side on the canvas. A
-// press selects a tab, a middle click closes it, and a drag moves it among the
-// rows (drag.ts). After them, a plus opens a tab in a row of its own.
+// The strip at the left of a window laid out as a stack
+// (features/window/layout-mode.ts): the open tabs of the window's space, by
+// their icons. The tabs of a row share a pill (stores/rows.ts), as they are
+// side by side on the canvas. A press selects a tab, a middle click closes
+// it, and a drag moves it among the rows (drag.ts). After them, a plus opens
+// a tab in a row of its own.
 
 import { Plus } from "lucide-react";
 import { motion, type MotionValue, useTransform } from "motion/react";
@@ -12,10 +13,10 @@ import type { OmniboxState } from "@/features/omnibox/shown";
 import { DropMarkView } from "@/features/sidebar/drag/drop-mark";
 import { useRevealActive } from "@/features/sidebar/reveal";
 import { Button } from "@/components/ui/button";
-import { pressHandlers } from "@/components/ui/press";
+import { pressHandlers } from "@/utils/press";
 import { browser } from "@/ipc";
 import { useNoneSelected, useSelected, useTab, useTabShape } from "@/stores/browser";
-import { pageInset, useWindowMargins } from "@/stores/margins";
+import { pageInset, useWindowMargins } from "@/features/window/margins";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { PILL_MARK, useStripDrag } from "./drag";

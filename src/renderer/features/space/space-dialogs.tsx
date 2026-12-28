@@ -13,7 +13,7 @@ import type { NewSpace, SpaceEntry, SpaceTheme } from "@/ipc";
 import { strings } from "@/strings";
 import { IconPopover, ThemePopover } from "./space-fields";
 import { SpaceIcon } from "./space-icon";
-import { ThemeSwatch } from "./theme-swatch";
+import { ThemeSwatch } from "@/features/theme-picker/theme-swatch";
 
 type DialogProps = {
   open: boolean;

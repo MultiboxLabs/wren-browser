@@ -13,7 +13,7 @@ import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import { CreateDialog } from "@/features/library/profile-dialogs";
 import { IconPopover, ThemePopover } from "@/features/space/space-fields";
 import { SpaceIcon } from "@/features/space/space-icon";
-import { ThemeSwatch } from "@/features/space/theme-swatch";
+import { ThemeSwatch } from "@/features/theme-picker/theme-swatch";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";

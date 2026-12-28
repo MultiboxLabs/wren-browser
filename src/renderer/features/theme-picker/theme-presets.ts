@@ -5,7 +5,7 @@
 // and greys. Each colour is given as Display P3's red, green and blue, 0–1.
 
 import type { Hsb, SpaceTheme } from "@/ipc";
-import { isBlank, p3ToHsb } from "./theme";
+import { isBlank, p3ToHsb } from "@/utils/theme/theme";
 
 type Rgb = [number, number, number];
 

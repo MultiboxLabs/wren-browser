@@ -1,20 +1,21 @@
 // Shortcuts lists the commands with keys by what they act on (the groups in
 // stores/shortcuts.ts), with a search in the title bar that opens from its
-// button, by name or by key (pages/settings/shortcut-search.tsx). Each
-// row has what changes it at its end: a button that restores its default once
-// it differs, its keys, which a press records again, and who gets them when a
-// site uses them too, a globe for the site and the wren for Wren, whose menu
-// changes it, or a greyed-out wren for a key Wren always gets. The main
-// process keeps each change and runs the keys, and says when it can't give
-// a command the keys recorded.
+// button, by name or by key
+// (pages/settings/panes/shortcuts/shortcut-search.tsx). Each row has what
+// changes it at its end: a button that restores its default once it differs,
+// its keys, which a press records again, and who gets them when a site uses
+// them too, a globe for the site and the wren for Wren, whose menu changes
+// it, or a greyed-out wren for a key Wren always gets. The main process keeps
+// each change and runs the keys, and says when it can't give a command the
+// keys recorded.
 
 import { Globe, RotateCcw } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { WrenMark } from "@/components/icons/icons";
 import { PaneToolbar } from "@/pages/settings/frame";
 import { Group, Row } from "@/pages/settings/group";
-import { ShortcutField } from "@/pages/settings/shortcut-field";
-import { NO_QUERY, type ShortcutQuery, ShortcutSearch } from "@/pages/settings/shortcut-search";
+import { ShortcutField } from "./shortcut-field";
+import { NO_QUERY, type ShortcutQuery, ShortcutSearch } from "./shortcut-search";
 import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu";

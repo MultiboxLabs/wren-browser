@@ -3,7 +3,7 @@
 
 import { Power } from "lucide-react";
 import { useState } from "react";
-import { DownloadsSection } from "@/features/downloads/section";
+import { DownloadsSection } from "./downloads-section";
 import { Favicon } from "@/components/icons/favicon";
 import { Button } from "@/components/ui/button";
 import { type Boost, boosts as allBoosts } from "@/stores/library";

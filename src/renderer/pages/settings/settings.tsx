@@ -9,13 +9,13 @@
 import { useState } from "react";
 import { type PageMotion, SettingsFrame } from "./frame";
 import { MoreSettings, Sidebar, SidebarEmpty, SidebarItem, SidebarSearch, SidebarSection } from "./sidebar";
-import { HistoryButtons } from "@/components/ui/history-buttons";
+import { HistoryButtons } from "./history-buttons";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useQuitWarning, useSettings } from "@/stores/settings";
-import { partsOf } from "@/stores/layout-mode";
-import { canHaveTopBar } from "@/stores/window-buttons";
+import { partsOf } from "@/features/window/layout-mode";
+import { canHaveTopBar } from "@/features/window/window-buttons";
 import { useShowWindow, useSystemWindowTheme } from "@/stores/window";
-import { useWindowCorner } from "@/stores/window-corner";
+import { useWindowCorner } from "@/features/window/window-corner";
 import { SettingsPerf } from "@/perf/mount";
 import { strings } from "@/strings";
 import { openSettingsLink } from "./links";

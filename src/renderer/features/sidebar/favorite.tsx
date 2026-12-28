@@ -10,10 +10,10 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, type Ref, useId } from "react";
-import { SideIcon } from "@/components/icons/side-icon";
+import { SideIcon } from "./side-icon";
 import { Button } from "@/components/ui/button";
-import { pressHandlers } from "@/components/ui/press";
-import { itemKey, itemTitle, type TabItem, useSelectedOf, useSides } from "@/stores/items";
+import { pressHandlers } from "@/utils/press";
+import { itemKey, itemTitle, type TabItem, useSelectedOf, useSides } from "./items";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";

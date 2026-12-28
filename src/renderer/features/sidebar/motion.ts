@@ -2,8 +2,8 @@
 
 import { animate, type MotionValue, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect } from "react";
-import { pageInset, useWindowMargins } from "@/stores/margins";
-import { useButtonPlaces } from "@/stores/window-buttons";
+import { pageInset, useWindowMargins } from "@/features/window/margins";
+import { useButtonPlaces } from "@/features/window/window-buttons";
 import { placeNativeButtons, WINDOW_BUTTONS } from "@/features/window/native-buttons";
 import { LIBRARY_RAIL, type LibraryMotion, windowButtonsShift } from "@/features/library/motion";
 import { EASE_SLIDE } from "@/utils/motion";
@@ -148,7 +148,7 @@ export function useSidebarMotion(presentation: Presentation, width: number, rail
  * beside its search field. They go over to the rail as it opens; as it closes,
  * they go out with the rail, and come back on the sidebar's content.
  *
- * On macOS alone: elsewhere they are never in the sidebar (stores/window-buttons.ts).
+ * On macOS alone: elsewhere they are never in the sidebar (features/window/window-buttons.ts).
  */
 export function useNativeButtonsInSidebar(
   { left, top }: { left: MotionValue<number>; top: MotionValue<number> },

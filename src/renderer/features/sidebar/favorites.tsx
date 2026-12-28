@@ -12,7 +12,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import type { FavoritesPerRow } from "@/ipc";
-import type { TabItem } from "@/stores/items";
+import type { TabItem } from "./items";
 import type { SettingsState } from "@/stores/settings";
 import { useSpaceList } from "@/stores/space";
 import { strings } from "@/strings";

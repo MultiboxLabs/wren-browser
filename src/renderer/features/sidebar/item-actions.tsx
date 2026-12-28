@@ -20,7 +20,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { useHoldUntil } from "@/components/ui/hold";
 import { browser, groups, items, pins } from "@/ipc";
 import type { ItemRef } from "@/ipc";
-import { type FolderItem, type GroupItem, type Item, itemKey, type TabItem } from "@/stores/items";
+import { type FolderItem, type GroupItem, type Item, itemKey, type TabItem } from "./items";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 import { modifiersOf } from "@/utils/shortcut";

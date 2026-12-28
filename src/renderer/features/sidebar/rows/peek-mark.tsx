@@ -13,7 +13,7 @@
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
 import { Favicon } from "@/components/icons/favicon";
 import { usePeekOf, useTab } from "@/stores/browser";
-import type { TabItem } from "@/stores/items";
+import type { TabItem } from "@/features/sidebar/items";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
 import { BADGE_BACK_INTO, BADGE_OUT_OF, CONTROL_IN, CONTROL_OUT, TILE_IN, TILE_OUT } from "./row-motion";

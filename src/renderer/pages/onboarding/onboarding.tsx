@@ -16,7 +16,7 @@ import { DEFAULT_ICON } from "@/features/space/space-icon";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { onTitleBarContextMenu, WindowControls } from "@/features/window/window-controls";
 import { hasApp, migrate as migrateIpc, onboarding, type SpaceTheme } from "@/ipc";
-import { type MigrateState, useMigrate } from "@/stores/migrate";
+import { type MigrateState, useMigrate } from "@/features/migrate/use-migrate";
 import { NEW_SPACE, neutralSpace, personal, type Space } from "@/stores/space";
 import { useShowWindow, useSystemScheme, useWindowTheme } from "@/stores/window";
 import { logFailureThen } from "@/utils/log";

@@ -1,7 +1,7 @@
 // Text and icons that read on any colour, such as a page's own, where the
 // palettes in index.css are made for the window's.
 
-import { channelsOf, schemeFor } from "./color";
+import { channelsOf, schemeFor } from "@/utils/theme/color";
 
 // How clearly each tone of text and icons reads (`--fg-2` to `--fg-4`), in
 // `legibility`: the first two as the light palette's do on white (index.css),

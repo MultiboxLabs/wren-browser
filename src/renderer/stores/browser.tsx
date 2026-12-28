@@ -365,7 +365,7 @@ export function useWindowPeeks() {
 
 /**
  * Whether a row is marked, by the IDs it is held by (`markIds` in
- * items.ts). What reads it is drawn again only as that changes.
+ * features/sidebar/items.ts). What reads it is drawn again only as that changes.
  */
 export function useMarked(ids: readonly string[]) {
   const store = useContext(TabsContext);

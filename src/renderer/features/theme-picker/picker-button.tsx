@@ -1,12 +1,12 @@
 // A button of the theme picker's: a 32pt square that takes a faint rounded
 // fill under the pointer, and scales down while pressed, as Wren's other
-// buttons do (ui/press.ts). Disabled, it is faint. `chosen` keeps the fill,
+// buttons do (utils/press.ts). Disabled, it is faint. `chosen` keeps the fill,
 // for the appearance in use. Its colours are the picker's (palette.ts), not
 // the window's, as it is drawn on the theme it edits.
 
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { press } from "@/components/ui/press";
+import { press } from "@/utils/press";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/utils/cn";
 

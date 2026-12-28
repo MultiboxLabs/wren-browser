@@ -1,8 +1,8 @@
-// What is marked in the sidebar, to be dragged, closed or kept together:
-// tabs of a list, or pinned tabs, never both. Each is held by an ID
-// (`markIds` in items.ts): a tab of a list by its Chromium tab, and a
-// pinned tab by its pin. A row hears only as its own are marked or no
-// longer are (`subscribe`), so marking a row draws that row alone.
+// What is marked in the sidebar, to be dragged, closed or kept together: tabs
+// of a list, or pinned tabs, never both. Each is held by an ID (`markIds` in
+// features/sidebar/items.ts): a tab of a list by its Chromium tab, and a
+// pinned tab by its pin. A row hears only as its own are marked or no longer
+// are (`subscribe`), so marking a row draws that row alone.
 //
 // Which rows act together, and what a press marks, is the sidebar's
 // (features/sidebar/marking.ts), which knows the rows it draws.

@@ -16,7 +16,8 @@ import {
   useRef
 } from "react";
 import { InGlassGroup } from "./button-group";
-import { press, restingBox } from "./press";
+import { press } from "@/utils/press";
+import { restingBox } from "./resting-box";
 import { Tooltip, type TooltipSide } from "./tooltip";
 import { cn } from "@/utils/cn";
 import { glyphStroke, type Icon } from "./glyph";

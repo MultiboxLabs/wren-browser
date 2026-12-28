@@ -1,24 +1,25 @@
 // The address field at the top of the sidebar, while the Address Bar setting
-// puts it there (stores/address-bar.ts; atop the page, it is page-bar.tsx's):
-// the page's address, which a click edits in the omnibox (omnibox.tsx), the
-// extensions pinned to it (or popped out for its popup), and the page info
-// button, which opens the page info popover. Each button carries the mark
-// Chromium hangs its bubbles off (BrowserWindow::name_anchors): a shown
-// extension's popup opens below its own button, and the site's bubbles and
-// the rest below page info's. One thing hangs off the page info button at a
-// time: Chromium's bubble or the popover. The sidebar draws the spaces beside
-// the window's too (sidebar.tsx), and only the window's field is `marked`.
+// puts it there (features/address/address-bar.ts; atop the page, it is
+// page-bar.tsx's): the page's address, which a click edits in the omnibox
+// (omnibox.tsx), the extensions pinned to it (or popped out for its popup),
+// and the page info button, which opens the page info popover. Each button
+// carries the mark Chromium hangs its bubbles off
+// (BrowserWindow::name_anchors): a shown extension's popup opens below its
+// own button, and the site's bubbles and the rest below page info's. One
+// thing hangs off the page info button at a time: Chromium's bubble or the
+// popover. The sidebar draws the spaces beside the window's too
+// (sidebar.tsx), and only the window's field is `marked`.
 
 import { Search } from "lucide-react";
 import type { Ref } from "react";
 import { type ExtensionAction, extensions } from "@/ipc";
-import { Anchor } from "@/components/ui/anchor";
+import { Anchor } from "./anchor";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 import { address, isNewTab } from "@/utils/url";
 import { useExtensionActions, useShowing } from "@/stores/browser";
-import { useButtonPlaces } from "@/stores/window-buttons";
+import { useButtonPlaces } from "@/features/window/window-buttons";
 import { strings } from "@/strings";
 import { ExtensionIcon, PageInfoButton } from "./page-info";
 import type { Tab } from "@/stores/space";

@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { downloads, hasApp, menu } from "@/ipc";
-import { useAddressBar } from "@/stores/address-bar";
+import { useAddressBar } from "@/features/address/address-bar";
 import { useShowing, useTabShape } from "@/stores/browser";
 import { useSpace } from "@/stores/space";
 import { useHolds } from "@/components/ui/hold";

@@ -2,7 +2,7 @@
 // app's icon and name, the chosen one ringed in the accent.
 
 import { motion } from "motion/react";
-import { press } from "@/components/ui/press";
+import { press } from "@/utils/press";
 import type { MigrateSource } from "@/ipc";
 import { cn } from "@/utils/cn";
 import { SourceIcon } from "@/features/migrate/source-icon";

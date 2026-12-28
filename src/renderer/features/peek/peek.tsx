@@ -23,7 +23,7 @@ import { closePeek, enterPeek, expandPeek, type PeekParts, stop } from "./motion
 import { Button } from "@/components/ui/button";
 import type { Icon } from "@/components/ui/glyph";
 import { hasApp, type Peek, peeks } from "@/ipc";
-import { pageInset } from "@/stores/margins";
+import { pageInset } from "@/features/window/margins";
 import { cn } from "@/utils/cn";
 import { drawsGlass } from "@/utils/glass";
 import { logFailure, logFailureThen } from "@/utils/log";

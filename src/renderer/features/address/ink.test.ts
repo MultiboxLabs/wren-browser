@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { channelsOf } from "./color";
+import { channelsOf } from "@/utils/theme/color";
 import { inkOn, legibility } from "./ink";
 
 describe("ink on any colour", () => {

@@ -5,7 +5,7 @@
 import { createContext, useContext } from "react";
 import type { LayoutMode } from "@/ipc";
 import { partsOf } from "./layout-mode";
-import { useWindowSetting } from "./window-setting";
+import { useWindowSetting } from "@/stores/window-setting";
 
 /** Whether a window laid out as `layout` has margins, for the user's `choice`, which not every layout has. */
 export const marginsFor = (layout: LayoutMode, choice: boolean) => choice || !partsOf(layout).marginsOptional;

@@ -13,7 +13,7 @@
 
 import { createContext, useContext, useLayoutEffect, useState } from "react";
 import { useMarkSource } from "@/stores/browser";
-import { type Item, itemKey, type Items, markIds, type TabItem } from "@/stores/items";
+import { type Item, itemKey, type Items, markIds, type TabItem } from "./items";
 import type { Marks } from "@/stores/marks";
 import { useDrawnSpace, useSpace } from "@/stores/space";
 

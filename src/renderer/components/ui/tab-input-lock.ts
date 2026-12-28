@@ -6,9 +6,7 @@
 
 import { createContext, useContext, useEffect } from "react";
 import type { TabInputLock } from "@/ipc";
-
-/** Holds `lock` on the window's tabs, and answers what lets it go. */
-export type LockTabInput = (lock: TabInputLock) => () => void;
+import type { LockTabInput } from "@/ipc/tab-input-lock";
 
 export const TabInputLockContext = createContext<LockTabInput>(() => () => {});
 

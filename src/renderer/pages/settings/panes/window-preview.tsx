@@ -1,16 +1,16 @@
-// The address sits below the window buttons or in the page's own toolbar.
-// The gap around the page follows Window Margins. The window is the
-// platform's own: on macOS, cropped at the preview's right and bottom, its
-// buttons at its top left; on Windows, cropped at the bottom alone, its
-// buttons at the end of a title bar that the sidebar and the page sit
-// under, the page clipped to the window so it never spills past its frame.
-// With that bar hidden (Auto-Hide Window Top Bar), the page reaches up to
-// where it was, and the sidebar's field stays below the sidebar's own row. So
-// it does where the page's own bar has the buttons (stores/window-buttons.ts).
+// The address sits below the window buttons or in the page's own toolbar. The
+// gap around the page follows Window Margins. The window is the platform's
+// own: on macOS, cropped at the preview's right and bottom, its buttons at
+// its top left; on Windows, cropped at the bottom alone, its buttons at the
+// end of a title bar that the sidebar and the page sit under, the page
+// clipped to the window so it never spills past its frame. With that bar
+// hidden (Auto-Hide Window Top Bar), the page reaches up to where it was, and
+// the sidebar's field stays below the sidebar's own row. So it does where the
+// page's own bar has the buttons (features/window/window-buttons.ts).
 
 import { useId } from "react";
 import type { AddressBar } from "@/ipc";
-import { type ButtonsMode, placesOf } from "@/stores/window-buttons";
+import { type ButtonsMode, placesOf } from "@/features/window/window-buttons";
 import { strings } from "@/strings";
 import { isMac } from "@/utils/platform";
 

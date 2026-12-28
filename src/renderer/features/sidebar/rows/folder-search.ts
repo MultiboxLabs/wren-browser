@@ -1,7 +1,7 @@
 // The search of a folded folder's menu (folder-menu.tsx): which pins it is
 // over, in what order, and which of them the words typed find.
 
-import { type DrawnSide, type Item, itemTitle, type TabItem } from "@/stores/items";
+import { type DrawnSide, type Item, itemTitle, type TabItem } from "@/features/sidebar/items";
 
 /**
  * Every pinned tab in `items`, at any depth, most recently used first by

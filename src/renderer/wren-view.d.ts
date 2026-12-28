@@ -5,7 +5,7 @@
 import type { DetailedHTMLProps, HTMLAttributes } from "react";
 
 declare module "react" {
-  // An anchor's mark is an <embed> with a name (components/ui/anchor.tsx).
+  // An anchor's mark is an <embed> with a name (features/address/anchor.tsx).
   interface EmbedHTMLAttributes<T> {
     name?: string;
   }

@@ -23,10 +23,10 @@ import { type CSSProperties, type DragEvent, type PointerEvent, useSyncExternalS
 import { useMarking } from "@/features/sidebar/marking";
 import { hasApp, type ItemRef, items as itemCalls, type MovingRef } from "@/ipc";
 import { useReadTabs } from "@/stores/browser";
-import { type Item, itemKey, type ItemType } from "@/stores/items";
+import { type Item, itemKey, type ItemType } from "@/features/sidebar/items";
 import { useDrawnSpace, useSpaceList } from "@/stores/space";
 import { logFailure } from "@/utils/log";
-import { holdForDrag, holdThroughDrag, whenDragEnds } from "./drag-hold";
+import { holdForDrag, holdThroughDrag, whenDragEnds } from "@/utils/drag-hold";
 import { carriesAddress } from "./dropped-address";
 
 /**
@@ -104,8 +104,8 @@ function setCarried(next: Carried | null) {
   for (const listener of carriedListeners) listener();
 }
 
-// Keeps `mine` as what is carried until its drag ends (drag-hold.ts), then
-// has the app renew its tokens.
+// Keeps `mine` as what is carried until its drag ends (utils/drag-hold.ts),
+// then has the app renew its tokens.
 function carry(mine: Carried) {
   setCarried(mine);
   whenDragEnds(() => {

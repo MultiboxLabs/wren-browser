@@ -231,7 +231,7 @@ export class TabsStore {
   /**
    * The pins open in each of the window's Browsers, with their spaces. A
    * window has one tab for each favourite, which every space draws open
-   * (stores/items.ts). The same array until one changes.
+   * (features/sidebar/items.ts). The same array until one changes.
    */
   links = () => this.everyLink;
 

@@ -7,16 +7,16 @@
 // which mode it is, so a new mode is a new row of the table. Which buttons are
 // drawn is not the mode's to say: in a top bar the window's are the platform's
 // own at its left or Wren's at its right (`hasNativeWindowButtons`), and a
-// window with no sidebar has none of Wren's (stores/layout-mode.ts).
+// window with no sidebar has none of Wren's (features/window/layout-mode.ts).
 
 import { createContext, useContext } from "react";
 import type { AddressBar, LayoutMode } from "@/ipc";
 import { hasNativeWindowButtons } from "@/utils/platform";
-import { addressBarFor } from "./address-bar";
+import { addressBarFor } from "@/features/address/address-bar";
 import { partsOf } from "./layout-mode";
 import { marginsFor } from "./margins";
-import { type BrowserShape, splitOf } from "./tabs";
-import { useWindowSetting } from "./window-setting";
+import { type BrowserShape, splitOf } from "@/stores/tabs";
+import { useWindowSetting } from "@/stores/window-setting";
 
 /**
  * `sidebar`: all are in the sidebar's top row. `fixed`: all are in a bar above

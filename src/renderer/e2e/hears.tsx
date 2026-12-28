@@ -4,7 +4,7 @@
 import { useLayoutEffect, useEffect, useState } from "react";
 import { type Pins, pins } from "@/ipc";
 import { BrowserOfSpace, useBrowser } from "@/stores/browser";
-import { type Item, useItems } from "@/stores/items";
+import { type Item, useItems } from "@/features/sidebar/items";
 import { onSpaceAdded } from "./drag-steps";
 import { hear } from "./dragging";
 

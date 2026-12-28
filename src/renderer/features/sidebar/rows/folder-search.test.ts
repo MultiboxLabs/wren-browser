@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { BrowserTab, PinPage } from "@/ipc";
-import { drawnSides, type FolderItem, type TabItem } from "@/stores/items";
+import { drawnSides, type FolderItem, type TabItem } from "@/features/sidebar/items";
 import { matches, pinsIn } from "./folder-search";
 
 const page = (url: string, title: string): PinPage => ({ url, title, favicon: null });

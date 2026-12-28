@@ -12,7 +12,7 @@
 // tab carried over it on its way elsewhere splits nothing; but a split shown
 // stays while the drag is in the half the tab would take, toward the middle
 // too, until it comes near another edge. The cover goes as the drag ends
-// (sidebar/drag/drag-hold.ts); what it shows stays until the split is drawn.
+// (utils/drag-hold.ts); what it shows stays until the split is drawn.
 //
 // A press on a row selects its tab, so as its drag comes over the page, the
 // page is most often the tab's own, which it can't split with. The page then

@@ -1,8 +1,8 @@
 // The rows of a Browser's tabs, as a window laid out as a stack shows them
-// (layout-mode.ts): the strip draws each as a pill (features/strip/strip.tsx),
-// and the canvas as a row of pages (features/canvas/canvas.ts). Which row a tab
-// is in is the app's to say (src/main/tabs/rows.rs), and the order is the
-// Browser's.
+// (features/window/layout-mode.ts): the strip draws each as a pill
+// (features/strip/strip.tsx), and the canvas as a row of pages
+// (features/canvas/canvas.ts). Which row a tab is in is the app's to say
+// (src/main/tabs/rows.rs), and the order is the Browser's.
 
 import type { BrowserTab } from "@/ipc";
 

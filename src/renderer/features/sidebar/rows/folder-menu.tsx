@@ -11,16 +11,17 @@
 import { Search } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useBrowser, useTabShape } from "@/stores/browser";
-import { drawnSides, type FolderItem, itemTitle, type TabItem, useSides } from "@/stores/items";
+import { drawnSides, type FolderItem, itemTitle, type TabItem, useSides } from "@/features/sidebar/items";
 import { useSpace } from "@/stores/space";
 import { useWindowActive } from "@/stores/window";
 import { cn } from "@/utils/cn";
-import { ago, useNow } from "@/utils/now";
+import { ago } from "@/utils/ago";
+import { useNow } from "@/utils/now";
 import { HoverCard } from "@/components/ui/hover-card";
 import { useKeyboardWhile } from "@/components/ui/keyboard";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
-import { SideIcon } from "@/components/icons/side-icon";
+import { SideIcon } from "@/features/sidebar/side-icon";
 import { matches, pinsIn } from "./folder-search";
 
 /** A pin's row in the menu: its title and when it was used, one over the other. */
