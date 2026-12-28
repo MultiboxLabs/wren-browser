@@ -5,7 +5,8 @@
 // doesn't draw the bar again, nor a find the sidebar.
 
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
-import { find, type FindBar, type FindShown, follow, hasApp, noBrowserYet } from "@/ipc";
+import { find, type FindBar, type FindShown, hasApp, noBrowserYet } from "@/ipc";
+import { appValue, useKept } from "./app-value";
 
 /**
  * The find open, and how it was last opened. Kept here, not by the bar,
@@ -19,12 +20,18 @@ export type FindState = {
   claim: () => boolean;
 };
 
+const findBar = appValue<FindBar | null>({
+  ask: find.state,
+  listen: find.onState,
+  initial: null,
+  failed: noBrowserYet
+});
+
 const FindContext = createContext<FindState | null>(null);
 
 /** Follows the app's word on the find, for what is under it. */
 export function FindProvider({ children }: { children: ReactNode }) {
-  const [bar, setBar] = useState<FindBar | null>(null);
-  useEffect(() => (hasApp ? follow(find.state, find.onState, setBar, noBrowserYet) : undefined), []);
+  const bar = useKept(findBar);
   const [request, setRequest] = useState<FindState["request"]>(null);
   const asked = useRef(0);
   const claimed = useRef(0);

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { appWindow, follow, hasApp, type WindowMiniWren } from "@/ipc";
+import { appWindow, hasApp, type WindowMiniWren } from "@/ipc";
 import { logFailure, logFailureThen } from "@/utils/log";
 import { cssColor } from "@/utils/theme/color";
+import { appValue, useKept } from "./app-value";
 import { neutralSpace, type Space, themeKey } from "./space";
 
 /**
@@ -10,24 +11,17 @@ import { neutralSpace, type Space, themeKey } from "./space";
  * page without leaving the window. Outside the app (Vite in a browser), the
  * page's own focus stands in.
  */
-export function useWindowActive() {
-  const [active, setActive] = useState(() => hasApp || document.hasFocus());
+export const useWindowActive = () => useKept(active);
 
-  useEffect(() => {
-    if (!hasApp) {
-      const focus = () => setActive(true);
-      const blur = () => setActive(false);
-      addEventListener("focus", focus);
-      addEventListener("blur", blur);
-      return () => {
-        removeEventListener("focus", focus);
-        removeEventListener("blur", blur);
-      };
-    }
-    return follow(appWindow.active, appWindow.onActive, setActive);
-  }, []);
+const active = hasApp
+  ? appValue({ ask: appWindow.active, listen: appWindow.onActive, initial: true })
+  : appValue({ ask: async () => document.hasFocus(), listen: onPageFocus, initial: true }, true);
 
-  return active;
+function onPageFocus(listener: (focused: boolean) => void) {
+  const over = new AbortController();
+  addEventListener("focus", () => listener(true), { signal: over.signal });
+  addEventListener("blur", () => listener(false), { signal: over.signal });
+  return () => over.abort();
 }
 
 /**
@@ -35,38 +29,33 @@ export function useWindowActive() {
  * browser window, and undefined until the app has said. Outside the app, a
  * browser window's.
  */
-export function useWindowMiniWren() {
-  const [miniWren, setMiniWren] = useState<WindowMiniWren | null | undefined>(hasApp ? undefined : null);
-  useEffect(() => {
-    if (hasApp)
-      appWindow.miniWren().then(
-        setMiniWren,
-        logFailureThen(() => setMiniWren(null))
-      );
-  }, []);
-  return miniWren;
-}
+export const useWindowMiniWren = () => useKept(miniWren);
+
+const miniWren = appValue<WindowMiniWren | null | undefined>({
+  ask: () => appWindow.miniWren().catch(logFailureThen(() => null)),
+  initial: hasApp ? undefined : null
+});
 
 /**
  * Whether one of Chromium's dialogs over the window blocks it. The page takes
  * no clicks, keys or scrolls then, as Chrome's window does not; Wren keeps
  * them from the window below its title bar, and the page from the rest.
  */
-export function useWindowBlocked() {
-  const [blocked, setBlocked] = useState(false);
-  useEffect(() => (hasApp ? follow(appWindow.blocked, appWindow.onBlocked, setBlocked) : undefined), []);
-  return blocked;
-}
+export const useWindowBlocked = () => useKept(blocked);
+
+const blocked = appValue({ ask: appWindow.blocked, listen: appWindow.onBlocked, initial: false });
 
 /**
  * Whether the window is a Mini Wren on the New Tab page, drawn as the
  * omnibox alone (`appWindow.newTabPage`); undefined until the app has said.
  */
-export function useWindowOnNewTabPage() {
-  const [onNewTabPage, setOnNewTabPage] = useState<boolean | undefined>(hasApp ? undefined : false);
-  useEffect(() => (hasApp ? follow(appWindow.newTabPage, appWindow.onNewTabPage, setOnNewTabPage) : undefined), []);
-  return onNewTabPage;
-}
+export const useWindowOnNewTabPage = () => useKept(onNewTabPage);
+
+const onNewTabPage = appValue<boolean | undefined>({
+  ask: appWindow.newTabPage,
+  listen: appWindow.onNewTabPage,
+  initial: hasApp ? undefined : false
+});
 
 /**
  * Shows the window once what the page has drawn is on screen: the first
@@ -85,30 +74,23 @@ export function useShowWindow(ready = true) {
 }
 
 /** Whether the window is full screen, from as it starts to go until it starts to come back. */
-export function useFullScreen() {
-  const [fullScreen, setFullScreen] = useState(false);
-  useEffect(() => (hasApp ? follow(appWindow.fullScreen, appWindow.onFullScreen, setFullScreen) : undefined), []);
-  return fullScreen;
-}
+export const useFullScreen = () => useKept(fullScreen);
+
+const fullScreen = appValue({ ask: appWindow.fullScreen, listen: appWindow.onFullScreen, initial: false });
 
 /** Whether the window is maximised, which on macOS is zoomed. */
-export function useMaximized() {
-  // What is drawn later, as a title bar that comes and goes, starts as the
-  // window already is, which `useThemedWindow` has on <html>.
-  const [maximized, setMaximized] = useState(() => document.documentElement.hasAttribute("data-maximized"));
-  useEffect(() => (hasApp ? follow(appWindow.maximized, appWindow.onMaximized, setMaximized) : undefined), []);
-  return maximized;
-}
+export const useMaximized = () => useKept(maximized);
+
+const maximized = appValue({ ask: appWindow.maximized, listen: appWindow.onMaximized, initial: false });
 
 /** Whether the pointer is over Windows' layered Snap Layouts maximise button overlay. */
-export function useMaximizeHovered() {
-  const [hovered, setHovered] = useState(false);
-  useEffect(
-    () => (hasApp ? follow(appWindow.maximizeHovered, appWindow.onMaximizeHovered, setHovered) : undefined),
-    []
-  );
-  return hovered;
-}
+export const useMaximizeHovered = () => useKept(maximizeHovered);
+
+const maximizeHovered = appValue({
+  ask: appWindow.maximizeHovered,
+  listen: appWindow.onMaximizeHovered,
+  initial: false
+});
 
 /**
  * A browser window's look, its space's: on the page (`useRootTheme`), and
@@ -140,16 +122,7 @@ export function useSystemWindowTheme() {
   const scheme = useSystemScheme();
   const space = useMemo(() => neutralSpace(scheme), [scheme]);
   useThemedWindow(space, scheme, null);
-  const [accent, setAccent] = useState<string | null>(hasApp ? null : SYSTEM_BLUE);
-  useEffect(() => {
-    if (!hasApp) return;
-    // A failed colour lookup must not leave the window waiting to open.
-    return follow(
-      () => appWindow.accentColour().catch(logFailureThen(() => SYSTEM_BLUE)),
-      appWindow.onAccentColour,
-      setAccent
-    );
-  }, []);
+  const accent = useKept(accentColour);
   useLayoutEffect(() => {
     if (!accent) return;
     const { style } = document.documentElement;
@@ -163,6 +136,14 @@ export function useSystemWindowTheme() {
 
 // The default accent outside the app or if the system can't supply one.
 const SYSTEM_BLUE = "#007aff";
+
+// Null until the app has said. A failed lookup must not leave the window
+// waiting to open.
+const accentColour = appValue<string | null>({
+  ask: () => appWindow.accentColour().catch(logFailureThen(() => SYSTEM_BLUE)),
+  listen: appWindow.onAccentColour,
+  initial: hasApp ? null : SYSTEM_BLUE
+});
 
 /**
  * Draws the page (`useRootTheme`) and the window around it, its blur and

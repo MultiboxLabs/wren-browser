@@ -35,7 +35,7 @@ import { useNativeButtonsInTopBar } from "@/features/window/native-buttons";
 import { BarButtons } from "@/features/window/window-caption";
 import type { LayoutMode } from "@/ipc";
 import { useTabShape } from "@/stores/browser";
-import { DownloadsProvider } from "@/stores/downloads";
+import { useFollowDownloadHistory } from "@/stores/downloads";
 import { partsOf } from "@/features/window/layout-mode";
 import { pageInset, useWindowMargins } from "@/features/window/margins";
 import { useSpace } from "@/stores/space";
@@ -54,6 +54,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
   const toward = useSpaceBlend();
   useWindowTheme(space, toward);
   useShowWindow();
+  useFollowDownloadHistory();
   const margins = useWindowMargins();
   const inset = pageInset(margins);
 
@@ -128,8 +129,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
   );
 
   return (
-    // The downloads the window lists, and the Library button's indicator.
-    <DownloadsProvider>
+    <>
       {/* Before the window's content, which is positioned so that it is over it.
           With no margins and no top bar, the page covers it but for the
           gaps between cards while the sidebar is away, which show the window's
@@ -174,6 +174,6 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
         </div>
         <Overlay pageTop={pageTop} omnibox={omnibox} />
       </div>
-    </DownloadsProvider>
+    </>
   );
 }

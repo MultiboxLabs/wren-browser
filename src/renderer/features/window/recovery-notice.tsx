@@ -4,22 +4,24 @@
 // restored, until the user has read it.
 
 import { CircleAlert, History } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Glyph } from "@/components/ui/glyph";
 import { Toast } from "@/components/ui/toast/toast";
-import { follow, hasApp, recovery, type RecoveryNotice } from "@/ipc";
+import { recovery, type RecoveryNotice } from "@/ipc";
+import { appValue, useKept } from "@/stores/app-value";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 import { ago } from "@/utils/ago";
 
+const current = appValue<RecoveryNotice | null>({
+  ask: recovery.notice,
+  listen: recovery.onNoticeChanged,
+  initial: null
+});
+
 const dismiss = () => void recovery.dismiss().catch(logFailure);
 
 export function RecoveryNoticeToast() {
-  const [notice, setNotice] = useState<RecoveryNotice | null>(null);
-  useEffect(() => {
-    if (!hasApp) return;
-    return follow(() => recovery.notice(), recovery.onNoticeChanged, setNotice);
-  }, []);
+  const notice = useKept(current);
   return <Toast className="fixed right-4.5 bottom-4.5 z-30" toast={notice && contentOf(notice)} />;
 }
 
