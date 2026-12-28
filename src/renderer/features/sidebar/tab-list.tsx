@@ -18,6 +18,7 @@ import { useSpaceList } from "@/stores/window-space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { DropMarkView } from "./drag/drop-mark";
+import { TAB_ROWS_MARK } from "./drag/item";
 import { useItemDrop } from "./drag/item-drop";
 import { listLandingAt, pinnedFirst } from "./drag/item-landing";
 import type { ItemActions } from "./item-actions";
@@ -146,7 +147,7 @@ export function TabList({
 
             {/* Each tab brings its gap with it, so the list's gap goes from
             under the first. */}
-            <div data-tab-rows="" className="-mt-1.25 flex flex-col">
+            <div {...{ [TAB_ROWS_MARK]: "" }} className="-mt-1.25 flex flex-col">
               <ListRows items={items} actions={actions} />
             </div>
             {/* Room after the last tab, as the list scrolls to: it does not

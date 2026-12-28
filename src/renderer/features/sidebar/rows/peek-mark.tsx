@@ -17,7 +17,8 @@ import type { TabItem } from "@/features/sidebar/items";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
 import { BADGE_BACK_INTO, BADGE_OUT_OF, CONTROL_IN, CONTROL_OUT, TILE_IN, TILE_OUT } from "./row-motion";
-import { ROW_CONTENT_GAP, ROW_END_MARK } from "./rows";
+import { ROW_CONTENT_GAP } from "./metrics";
+import { ROW_END_MARK } from "./rows";
 
 /**
  * Where the mark is drawn: at the end of a row (`row`), of a split's row,

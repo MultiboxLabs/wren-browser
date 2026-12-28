@@ -14,7 +14,8 @@ import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
 import { CONTROL_IN, CONTROL_OUT, TILE_IN, TILE_OUT } from "./row-motion";
-import { ROW_CONTENT_GAP, ROW_END_MARK } from "./rows";
+import { ROW_CONTENT_GAP } from "./metrics";
+import { ROW_END_MARK } from "./rows";
 
 /** The marks, most exposing first. A camera's mark is read as the microphone too; a microphone's is not read as the camera. */
 const MARKS = [

@@ -1,34 +1,29 @@
 // Rows under a heading that fold up into it and down out of it (the space's
 // pinned section, a folder, a tab group), and what one folded still shows of
-// them, if it shows any (a tab group does not), its holdout: the row of the
-// active tab as it folds, or of the tab that becomes active in it while it
-// is folded. The holdout stays, active or not, until its tab closes, another
-// row's tab takes its place, or the rows unfold again. One row at a time.
+// them, if it shows any (a tab group does not): its holdout, a row of theirs
+// (holdouts.ts says which, and until when). One row at a time.
 //
 // The rows fold down to the holdout's height, where the container rests, and
 // unfold from it: they settle into it as they would into nothing, rather than
 // stop short of where they were going. The holdout is drawn over them where its
 // row is, but never above their top: as they fold up, it rides up with its
 // row, then stays at the top as the rest go up under it; as they unfold, it
-// stays there until its row comes down to it, and goes on with it. The rows are hidden under it. A row further in than the holdout (in
-// a folder in a folded section) comes out early in the fold and goes back in
-// late. A holdout that comes while the rows are folded (its tab made active),
-// or goes while they are (its tab closed), grows in or shrinks out as a row
-// does, so what is under the container slides rather than jumps.
+// stays there until its row comes down to it, and goes on with it. The rows
+// are hidden under it. A row further in than the holdout (in a folder in a
+// folded section) comes out early in the fold and goes back in late. A holdout
+// that comes while the rows are folded (its tab made active), or goes while
+// they are (its tab closed), grows in or shrinks out as a row does, so what is
+// under the container slides rather than jumps.
 //
 // A row is found by its key (`foldRow`), as `pinIdentity` names a pin's
 // (arrival.ts).
 
 import { AnimatePresence, frame, motion, useReducedMotion } from "motion/react";
-import { type CSSProperties, type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type Ref, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
-import { EASE_DRAWER } from "@/utils/motion";
 import { ArrivalScope } from "./arrival";
-import { ROW_IN, ROW_OUT } from "./row-motion";
-import { ROW_GAP } from "./rows";
-
-export const FOLD = { duration: 0.26, ease: EASE_DRAWER } as const;
-const FOLD_MS = FOLD.duration * 1000;
+import { FOLD, ROW_IN, ROW_OUT } from "./row-motion";
+import { ROW_GAP } from "./metrics";
 
 // What a holdout takes: the gap its row brings, and the row (`h-9`).
 const HOLDOUT_HEIGHT = ROW_GAP + 36;
@@ -52,76 +47,6 @@ export const foldRow = (key: string) => ({ "data-fold-row": key });
 
 /** The attribute that marks what draws a holdout, by its row's key, for the drag checks to find it (e2e/dragging.ts). */
 export const HOLDOUT_MARK = "data-holdout";
-
-/**
- * What a container shows folded: its row's key, and whether the container
- * is opening, its rows unfolding under the holdout still.
- */
-export type Holdout = { key: string; opening: boolean };
-
-/**
- * What a container shows next, from what it showed (`was`): while `folded`,
- * the row of the `active` tab if it `has` it, or else the one it showed if
- * it still has that; as it opens, the one it showed, until its rows have
- * unfolded (`useHoldouts`).
- */
-export function nextHoldout(
-  was: Holdout | undefined,
-  folded: boolean,
-  active: string | undefined,
-  has: (key: string) => boolean
-): Holdout | undefined {
-  const key = folded && active !== undefined && has(active) ? active : was?.key;
-  return (folded || was) && key !== undefined && has(key) ? { key, opening: !folded } : undefined;
-}
-
-const sameHoldouts = <C,>(a: ReadonlyMap<C, Holdout>, b: ReadonlyMap<C, Holdout>) =>
-  a.size === b.size &&
-  [...a].every(
-    ([container, { key, opening }]) => b.get(container)?.key === key && b.get(container)?.opening === opening
-  );
-
-/**
- * What each of a list's containers shows, by `C`, kept from one drawing to
- * the next: `next` works it out from what each showed (`nextHoldout`). Once
- * the opening ones' rows have unfolded, they show nothing.
- */
-export function useHoldouts<C>(
-  next: (was: (container: C) => Holdout | undefined) => ReadonlyMap<C, Holdout>
-): ReadonlyMap<C, Holdout> {
-  const [kept, setKept] = useState<ReadonlyMap<C, Holdout>>(new Map());
-  const holdouts = next((container) => kept.get(container));
-  // Kept as it is drawn, as React allows for a component's own state.
-  if (!sameHoldouts(holdouts, kept)) setKept(holdouts);
-
-  // Each container waits for its own rows, as one can open while another still is.
-  const waits = useRef(new Map<C, ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    const waiting = waits.current;
-    waiting.forEach((wait, container) => {
-      if (holdouts.get(container)?.opening) return;
-      clearTimeout(wait);
-      waiting.delete(container);
-    });
-    holdouts.forEach(({ opening }, container) => {
-      if (!opening || waiting.has(container)) return;
-      const unfolded = () => {
-        waiting.delete(container);
-        setKept((kept) => new Map([...kept].filter(([other]) => other !== container)));
-      };
-      waiting.set(container, setTimeout(unfolded, FOLD_MS));
-    });
-  }, [holdouts]);
-  useEffect(() => {
-    const waiting = waits.current;
-    return () => {
-      waiting.forEach(clearTimeout);
-      waiting.clear();
-    };
-  }, []);
-
-  return holdouts;
-}
 
 /**
  * A container's rows under its heading, folding up and down, each bringing

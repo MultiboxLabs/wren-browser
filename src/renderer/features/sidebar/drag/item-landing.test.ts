@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { FolderItem, GroupItem, Item, TabItem } from "@/features/sidebar/items";
-import { itemKey } from "@/features/sidebar/items";
-import { kindOf } from "./item-drag";
+import { type FolderItem, type GroupItem, type Item, itemKey, type TabItem } from "@/features/sidebar/items";
+import { kindOf } from "./item";
 import {
   boxMark,
   type DraggedInfo,

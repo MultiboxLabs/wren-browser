@@ -12,10 +12,10 @@
 // Where to press and to let go is measured in the page just before each
 // event: rows move as a pin or a favourite comes.
 
-import { ITEM_MARK, rowBox } from "@/features/sidebar/drag/item-drag";
-import { ZONE_MARK } from "@/features/sidebar/drag/item-landing";
+import { ITEM_MARK, rowBox, ZONE_MARK } from "@/features/sidebar/drag/item";
 import { HOLDOUT_MARK } from "@/features/sidebar/rows/folding";
-import { MARKED_MARK, NESTED_INDENT } from "@/features/sidebar/rows/rows";
+import { MARKED_MARK } from "@/features/sidebar/rows/rows";
+import { NESTED_INDENT } from "@/features/sidebar/rows/metrics";
 import { AHEAD_MARK } from "@/features/sidebar/sidebar";
 import {
   appWindow,

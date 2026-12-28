@@ -25,8 +25,8 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, type DragEvent, useEffect, useRef, useState } from "react";
 import { Favicon } from "@/components/icons/favicon";
-import { type Carried, type TabFace, useCarried } from "@/features/sidebar/drag/item-drag";
-import { dropSpace } from "@/features/sidebar/drag/item-drop";
+import { type Carried, type TabFace, useCarried } from "@/features/sidebar/drag/drag-data";
+import { dropSpace } from "@/features/sidebar/drag/item";
 import { browser, type ItemRef, items, type SplitSide } from "@/ipc";
 import { useBrowser, useTab, useWindowPeeks, useWindowSplits } from "@/stores/browser";
 import { useShownSpace } from "@/features/space/space-provider";

@@ -8,7 +8,7 @@
 import { createContext, useContext } from "react";
 import type { Item, TabItem } from "@/features/sidebar/items";
 import { pinIdentity } from "./arrival";
-import { nextHoldout, type Holdout, useHoldouts } from "./folding";
+import { nextHoldout, type Holdout, useHoldouts } from "./holdouts";
 
 /** The space's pinned section, as a container; a folder is one by its pin's ID. */
 export const SECTION = "section";

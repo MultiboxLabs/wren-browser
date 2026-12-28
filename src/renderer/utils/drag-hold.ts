@@ -2,7 +2,7 @@
 // (features/sidebar/drag/item-drag.ts). While it lasts, the page does not
 // move the window (`holdDragRegions`): the drag would not reach what is under
 // a drag region. What lasts as long as the drag waits for its end
-// (`whenDragEnds`): what it carries (features/sidebar/drag/item-drag.ts), and
+// (`whenDragEnds`): what it carries (features/sidebar/drag/drag-data.ts), and
 // the space's button it is over (features/sidebar/drag/space-drop.ts).
 //
 // The end is heard here, and more ways than one, as a missed end leaves the

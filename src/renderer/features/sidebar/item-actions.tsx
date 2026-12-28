@@ -18,13 +18,12 @@
 import { type MouseEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { Dialog } from "@/components/ui/dialog/dialog";
 import { useHoldUntil } from "@/hooks/hold";
-import { browser, groups, items, pins } from "@/ipc";
-import type { ItemRef } from "@/ipc";
+import { browser, groups, type ItemRef, items, pins } from "@/ipc";
 import { type FolderItem, type GroupItem, type Item, itemKey, type TabItem } from "./items";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 import { modifiersOf } from "@/utils/shortcut";
-import { refOf } from "./drag/item-drag";
+import { refOf } from "./drag/item";
 import type { Marking } from "./marking";
 
 /**

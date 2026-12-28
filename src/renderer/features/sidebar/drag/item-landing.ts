@@ -1,15 +1,16 @@
 // Where a drag over the sidebar would land, found from a section's items
 // (features/sidebar/items.ts) and what is drawn of them (`data-item`,
-// item-drag.ts). The space's pins and the Browser's tabs are lists, and share
+// item.ts). The space's pins and the Browser's tabs are lists, and share
 // one set of rules (`listLandingAt`): a place between the rows, at any depth
 // of the folders or in a group; a folder's or a folded group's row, which
 // takes it in; or half of a tab's row, where a tab makes a split with it. The
 // favourites are a grid of tiles (`gridLandingAt`).
 
-import { NESTED_INDENT, ROW_GAP } from "@/features/sidebar/rows/rows";
+import { NESTED_INDENT, ROW_GAP } from "@/features/sidebar/rows/metrics";
 import type { Destination } from "@/ipc";
 import { type Item, itemKey } from "@/features/sidebar/items";
-import { type Dragged, ITEM_MARK, type ItemKind, kindOf, refOf, rowBox } from "./item-drag";
+import type { Dragged } from "./drag-data";
+import { BODY_MARK, ITEM_MARK, type ItemKind, kindOf, refOf, rowBox, TAB_ROWS_MARK, ZONE_MARK } from "./item";
 
 /** How much of a row, from its middle, is on the row itself rather than between it and the next. */
 const MIDDLE_BAND = 0.5;
@@ -19,12 +20,6 @@ const SPLIT_GAP = 2;
 
 /** The space between the favourites' tiles (`gap-2`). */
 const TILE_GAP = 8;
-
-/** The attribute that marks the element holding all that is drawn of a folder or a group, by its key. */
-export const BODY_MARK = "data-item-body";
-
-/** The attribute of what takes drops; "scroll" on one that scrolls, whose first child holds what it draws. */
-export const ZONE_MARK = "data-item-drop";
 
 /** The lists of the sidebar: the space's pins, and the Browser's tabs. */
 export type ListSection = "pinned" | "tabs";
@@ -338,7 +333,7 @@ export function listLandingAt(
  * (sidebar/tab-list.tsx), which each row brings with it.
  */
 function firstInList(zone: HTMLElement, content: Rect): Landing | null {
-  const rows = zone.querySelector("[data-tab-rows]")?.getBoundingClientRect();
+  const rows = zone.querySelector(`[${TAB_ROWS_MARK}]`)?.getBoundingClientRect();
   if (!rows) return null;
   return {
     to: { to: "tabs", group: null, index: 0 },

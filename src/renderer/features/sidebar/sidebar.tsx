@@ -41,7 +41,7 @@ import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { withKeys } from "@/utils/shortcut";
 import { useEdgeSwitch } from "./drag/edge-switch";
-import { MARKS_MARK } from "./drag/item-drag";
+import { MARKS_MARK } from "./drag/item";
 import { Favorites } from "./favorites";
 import { FOOTER_BUTTON, FooterPlus } from "./footer-button";
 import { useItemActions } from "./item-actions";

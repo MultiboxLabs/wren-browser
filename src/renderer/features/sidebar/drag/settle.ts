@@ -5,7 +5,7 @@
 // the list is drawn in the new order.
 
 import { prefersReducedMotion } from "@/utils/motion";
-import { ITEM_MARK } from "./item-drag";
+import { ITEM_MARK } from "./item";
 
 /** How long the rows take to slide. */
 const SLIDE_MS = 180;

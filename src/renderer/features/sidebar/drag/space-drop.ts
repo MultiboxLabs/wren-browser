@@ -15,7 +15,7 @@ import { type Destination, items, type SpaceEntry } from "@/ipc";
 import { useShownSpace, useSwitchSpace } from "@/features/space/space-provider";
 import { useSpaceList } from "@/stores/window-space";
 import { whenDragEnds } from "@/utils/drag-hold";
-import { type Carried, carriedIn } from "./item-drag";
+import { type Carried, carriedIn } from "./drag-data";
 import { logFailure } from "@/utils/log";
 
 /** How long a drag waits over a space's button before the window switches to it. */

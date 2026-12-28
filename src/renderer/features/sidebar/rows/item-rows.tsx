@@ -13,7 +13,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { memo } from "react";
 import { useItemDrag } from "@/features/sidebar/drag/item-drag";
-import { BODY_MARK } from "@/features/sidebar/drag/item-landing";
+import { BODY_MARK } from "@/features/sidebar/drag/item";
 import type { ItemActions } from "@/features/sidebar/item-actions";
 import { Glyph } from "@/components/ui/glyph";
 import type { GroupColor } from "@/ipc";
@@ -35,7 +35,8 @@ import { identitiesOf, ItemRow } from "./item-row";
 import { useRowKeys } from "./keys";
 import { usePinHoldout } from "./pin-holdouts";
 import { listOrder, useStrike } from "./row-motion";
-import { Appear, IconSlot, NESTED_INDENT, Row, TitleField, useRenameClick } from "./rows";
+import { Appear, IconSlot, Row, TitleField, useRenameClick } from "./rows";
+import { NESTED_INDENT } from "./metrics";
 
 type RowsProps = {
   indent?: number;

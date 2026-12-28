@@ -17,12 +17,11 @@ import { logFailure, logFailureThen } from "@/utils/log";
 import { useDropSide } from "./drop-side";
 import { addressesOf } from "./dropped-address";
 import { useEdgeScroll } from "@/hooks/use-edge-scroll";
-import { type Dragged, draggedIn, droppedItems, useDrawnProfile } from "./item-drag";
-import { type Landing, TAKES, ZONE_MARK } from "./item-landing";
+import { type Dragged, draggedIn, droppedItems } from "./drag-data";
+import { useDrawnProfile } from "./item-drag";
+import { dropSpace, ZONE_MARK } from "./item";
+import { type Landing, TAKES } from "./item-landing";
 import { SETTLE_WAIT_MS, type Settling, slideToPlaces, takePlaces } from "./settle";
-
-/** The space a drop on the sidebar of space `id` names to the app: none for a space made up for a profile. */
-export const dropSpace = (id: number) => (id > 0 ? id : null);
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 

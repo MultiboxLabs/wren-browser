@@ -14,15 +14,6 @@ import { strings } from "@/strings";
 import { useArrival, useMoving } from "./arrival";
 import { REORDER, ROW_IN, ROW_OUT } from "./row-motion";
 
-/** How far in a folder's or a group's rows are from its own. */
-export const NESTED_INDENT = 16;
-
-/** The gap each row of a list brings above it (`pt-1.25`). */
-export const ROW_GAP = 5;
-
-/** The gap between what a row holds (`gap-2.75`), which a control coming into it takes as it opens. */
-export const ROW_CONTENT_GAP = 11;
-
 /**
  * Marks a control at a row's end, after its title, such as its sound or
  * its peek's favicon. The row's close button sits right after one, with no

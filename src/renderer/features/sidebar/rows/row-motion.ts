@@ -3,7 +3,7 @@
 
 import type { Transition } from "motion/react";
 import { useRef } from "react";
-import { cssEase, EASE_OUT, prefersReducedMotion } from "@/utils/motion";
+import { cssEase, EASE_DRAWER, EASE_OUT, prefersReducedMotion } from "@/utils/motion";
 
 const EASE_OUT_CSS = cssEase(EASE_OUT);
 
@@ -38,6 +38,9 @@ export const CONTROL_OUT: Transition = {
   width: ROW_OUT.height,
   marginRight: ROW_OUT.height
 };
+
+/** A container's rows folding up into its heading and down out of it (folding.tsx). */
+export const FOLD = { duration: 0.26, ease: EASE_DRAWER } as const;
 
 /** A pin or a favourite sliding to its new place in its list, as another comes, goes or moves. */
 export const REORDER: Transition = { duration: 0.22, ease: EASE_OUT };

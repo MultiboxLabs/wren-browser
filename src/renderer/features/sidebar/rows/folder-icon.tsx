@@ -8,7 +8,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/utils/cn";
-import { FOLD } from "./folding";
+import { FOLD } from "./row-motion";
 
 /** The rim, 6 of the icon's 100 units wide, and with it the closed folder's line. */
 const RIM = { stroke: "currentColor", strokeWidth: 6, strokeLinejoin: "round", strokeLinecap: "round" } as const;

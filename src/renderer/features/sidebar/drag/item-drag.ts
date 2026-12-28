@@ -1,187 +1,25 @@
-// Dragging an item of the sidebar: a normal tab, a pinned tab or a
-// favourite, a split of any of them, a group or a folder. This is the
-// platform's own drag, so it can be carried along the sidebar, to another
-// space's button (space-drop.ts) or out of the window. Each item's element
-// is marked as its own (`data-item`), with the row it draws its first
-// child; where a drag lands is found from the marks (item-landing.ts), and
-// what takes the drop asks the app to move the item (item-drop.ts).
+// Dragging an item of the sidebar: a normal tab, a pinned tab or a favourite,
+// a split of any of them, a group or a folder. This is the platform's own
+// drag, so it can be carried along the sidebar, to another space's button
+// (space-drop.ts) or out of the window. Each item's element is marked as its
+// own (`data-item`), with the row it draws its first child; where a drag
+// lands is found from the marks (item-landing.ts), and what takes the drop
+// asks the app to move the item (item-drop.ts). What it carries is in
+// drag-data.ts.
 //
 // A row that is one of several marked (sidebar/marking.ts) is dragged with the
 // others: the drag carries them all, in the sidebar's order, and its image
 // is the row held, with how many they are.
-//
-// What a drag's data says is open to whatever it is dropped on, and a drag a
-// website starts may say anything. So a drop on the window's own sidebar
-// moves what this page picked up (`Carried`), and one on another window's
-// moves only what the drag's tokens name (`BrowserTab.carry`), which no
-// website can know: tabs and groups of the list. Those of another profile
-// are made again there, but never to or from an off-the-record side. Pins
-// and favourites stay in their window. The app renews the tokens once the
-// drag ends, wherever it was dropped.
 
-import { type CSSProperties, type DragEvent, type PointerEvent, useSyncExternalStore } from "react";
+import type { CSSProperties, DragEvent, PointerEvent } from "react";
+import { type Item, itemKey } from "@/features/sidebar/items";
 import { useMarking } from "@/features/sidebar/marking";
-import { hasApp, type ItemRef, items as itemCalls, type MovingRef } from "@/ipc";
-import { useReadTabs } from "@/stores/browser";
-import { type Item, itemKey, type ItemType } from "@/features/sidebar/items";
 import { useDrawnSpace } from "@/features/space/space-provider";
+import { useReadTabs } from "@/stores/browser";
 import { useSpaceList } from "@/stores/window-space";
-import { logFailure } from "@/utils/log";
-import { holdForDrag, holdThroughDrag, whenDragEnds } from "@/utils/drag-hold";
-import { carriesAddress } from "./dropped-address";
-
-/**
- * The kinds of item that move as one: a tab alone, a split's two, a group
- * with its tabs, or a folder with all in it; and "tabs", several rows
- * marked together, of the list or of the pins.
- */
-export type ItemKind = "tab" | "split" | "tabs" | "group" | "folder";
-
-/** What a lone tab shows of itself as it is dragged, as its row does. */
-export type TabFace = { title: string; url: string; favicon: string | null };
-
-/** What this window's page is dragging. */
-export type Carried = {
-  /** The item, or for "tabs" each marked row, in the list's order. */
-  items: ItemRef[];
-  kind: ItemKind;
-  type: ItemType;
-  /** The tokens of the tabs and groups of the list it carries, which its drag's data says. */
-  tokens: string[];
-  /** The key (`itemKey`) of the item held, by which its element is marked, unless it is a holdout. */
-  key: string;
-  /** The keys of all it carries: the item held alone, or each marked row. */
-  keys: string[];
-  /** The space whose sidebar it is dragged from. */
-  space: number;
-  /** How far into its row the pointer took it. */
-  grab: number;
-  /** Its element, as it was picked up. */
-  element: HTMLElement;
-  /** Its element is a holdout, a row drawn out of its folded section or folder (sidebar/rows/folding.tsx), not where it is. */
-  holdout: boolean;
-  /** A lone tab's face, as it was picked up, for what draws it away from its row (split-drop.tsx); null for anything else. */
-  face: TabFace | null;
-};
-
-/**
- * What is dragged over the sidebar, as far as a drag says before it is
- * dropped: an item's kind and type, or an address from outside, like a
- * link, and the item itself if this window's page is dragging it.
- */
-export type Dragged = { kind: ItemKind | "address"; type: ItemType | null; mine: Carried | null };
-
-/** What a drag of an item carries: `{ tokens }`, the tokens of the tabs and groups of the list it carries (`Carried.tokens`), as JSON. */
-const ITEM_TYPE = "application/x-wren-item";
-
-// Carried as well, with nothing: what a drag shows of the item before it is
-// dropped, as it is over what may take it; and for tabs and groups of the
-// list, which may go to another window, the profile they are of
-// (`useDrawnProfile`). A drag says its types in lower case, so the profile
-// is said in hexadecimal.
-const kindType = (kind: ItemKind) => `${ITEM_TYPE}-kind-${kind}`;
-const typeType = (type: ItemType) => `${ITEM_TYPE}-type-${type}`;
-const profileType = (profile: string) => `${ITEM_TYPE}-profile-${hex(profile)}`;
-
-// How a drag's profile (`useDrawnProfile`) starts: a profile kept on disk,
-// or the off-the-record side of one.
-const KEPT = "p:";
-const OFF_THE_RECORD = "o:";
-
-const hex = (text: string) =>
-  Array.from(new TextEncoder().encode(text), (byte) => byte.toString(16).padStart(2, "0")).join("");
-
-const KINDS: ItemKind[] = ["tab", "split", "tabs", "group", "folder"];
-const TYPES: ItemType[] = ["normal", "pinned", "favorite"];
-
-// The item this window's page is dragging, until the drag ends: a drag says
-// only what it carries once it is dropped, and where it would land depends
-// on it. What reads it with `useCarried` hears as it changes.
-let carried: Carried | null = null;
-const carriedListeners = new Set<() => void>();
-
-function setCarried(next: Carried | null) {
-  carried = next;
-  for (const listener of carriedListeners) listener();
-}
-
-// Keeps `mine` as what is carried until its drag ends (utils/drag-hold.ts),
-// then has the app renew its tokens.
-function carry(mine: Carried) {
-  setCarried(mine);
-  whenDragEnds(() => {
-    if (carried === mine) setCarried(null);
-    if (hasApp && mine.tokens.length) itemCalls.dragEnded(mine.tokens).catch(logFailure);
-  });
-}
-
-function subscribeCarried(listener: () => void) {
-  carriedListeners.add(listener);
-  return () => void carriedListeners.delete(listener);
-}
-
-/** What this window's page is dragging now, drawn again as a drag starts and ends. */
-export function useCarried() {
-  return useSyncExternalStore(subscribeCarried, () => carried);
-}
-
-/** The kind an item moves as. */
-export const kindOf = (item: Item): ItemKind =>
-  item.kind === "tab" ? (item.sides.length > 1 ? "split" : "tab") : item.kind;
-
-/** The item as the app finds it (`ItemRef`): a normal tab or split by one of its tabs, and a group by its ID. */
-export function refOf(item: Item): ItemRef {
-  if (item.kind === "group") return { group: item.group.id };
-  if (item.kind === "folder") return { pin: item.pin };
-  return item.pin !== null ? { pin: item.pin } : { tab: item.sides[0].tab ?? -1 };
-}
-
-const typeOf = (item: Item): ItemType =>
-  item.kind === "tab" ? item.type : item.kind === "folder" ? "pinned" : "normal";
-
-/**
- * What is dragged, if it is something the sidebar of `profile` (`useDrawnProfile`)
- * may take; null for any other drag. Another window's may bring only tabs
- * and groups of the list, of the same profile or, when neither is an
- * off-the-record side, of another.
- */
-export function draggedIn(data: DataTransfer, profile: string | null): Dragged | null {
-  if (!data.types.includes(ITEM_TYPE)) return carriesAddress(data) ? { kind: "address", type: null, mine: null } : null;
-  const kind = KINDS.find((kind) => data.types.includes(kindType(kind)));
-  const type = TYPES.find((type) => data.types.includes(typeType(type)));
-  if (!kind || !type) return null;
-  const mine = carriedIn(data);
-  if (mine) return { kind, type, mine };
-  if (type !== "normal" || profile === null) return null;
-  // Kept profiles take one another's, to be made again; an off-the-record side only its own.
-  const ownProfile = data.types.includes(profileType(profile));
-  const bothKept = profile.startsWith(KEPT) && data.types.some((each) => each.startsWith(profileType(KEPT)));
-  return ownProfile || bothKept ? { kind, type, mine: null } : null;
-}
-
-/** The item this page is dragging, if `data` is its drag's; not one from another window. */
-export function carriedIn(data: DataTransfer) {
-  if (!carried || !data.types.includes(ITEM_TYPE)) return null;
-  // One of another window's page says the same of itself, but is not this page's.
-  const { kind, type } = carried;
-  return data.types.includes(kindType(kind)) && data.types.includes(typeType(type)) ? carried : null;
-}
-
-/**
- * What a drop of `dragged` moves: what this page picked up, or what the
- * tokens of another window's drag name, once it is dropped.
- */
-export function droppedItems(data: DataTransfer, dragged: Dragged): MovingRef[] {
-  if (dragged.mine) return dragged.mine.items;
-  try {
-    const said: unknown = JSON.parse(data.getData(ITEM_TYPE));
-    const tokens = (said as { tokens?: unknown }).tokens;
-    if (!Array.isArray(tokens)) return [];
-    return tokens.filter((token): token is string => typeof token === "string").map((carried) => ({ carried }));
-  } catch {
-    return [];
-  }
-}
+import { holdForDrag, holdThroughDrag } from "@/utils/drag-hold";
+import { type Carried, carry, dragProfile, type TabFace, writeDrag } from "./drag-data";
+import { ITEM_MARK, kindOf, MARKS_MARK, refOf, rowOf, typeOf } from "./item";
 
 /**
  * The profile the sidebar drawn around what calls it is of, as a drag
@@ -191,26 +29,10 @@ export function droppedItems(data: DataTransfer, dragged: Dragged): MovingRef[] 
 export function useDrawnProfile(): string | null {
   const space = useDrawnSpace();
   const { spaces, profile } = useSpaceList();
-  if (profile) return `${profile.offTheRecord ? OFF_THE_RECORD : KEPT}${profile.id}`;
+  if (profile) return dragProfile(profile.id, profile.offTheRecord);
   const entry = spaces.find(({ id }) => id === space.id);
-  return entry ? `${KEPT}${entry.profile}` : null;
+  return entry ? dragProfile(entry.profile, false) : null;
 }
-
-/** The attribute that marks an element as an item's, by the item's key. */
-export const ITEM_MARK = "data-item";
-
-/** The attribute of an item's element whose row can be marked: a press on it decides the marks itself (sidebar/item-actions.tsx). */
-export const MARKS_MARK = "data-item-marks";
-
-// The row an item's element draws: its first child, or, for a group, whose
-// element holds its tabs too, its heading.
-const rowOf = (element: Element, kind: ItemKind) => {
-  const first = element.firstElementChild ?? element;
-  return kind === "group" ? (first.firstElementChild ?? first) : first;
-};
-
-/** The box of the row the element of an item of `kind` draws. */
-export const rowBox = (element: Element, kind: ItemKind) => rowOf(element, kind).getBoundingClientRect();
 
 // Shows how many rows a drag carries, at the end of the row held, for the
 // drag's image alone: Chromium draws the image from the row once the drag
@@ -305,10 +127,7 @@ export function useItemDrag() {
         };
         const data = event.dataTransfer;
         data.effectAllowed = "move";
-        data.setData(ITEM_TYPE, JSON.stringify({ tokens: mine.tokens }));
-        data.setData(kindType(mine.kind), "");
-        data.setData(typeType(type), "");
-        if (tokens && profile !== null) data.setData(profileType(profile), "");
+        writeDrag(data, mine, tokens && profile);
         // A row of the list as it is, held where the pointer took it: a
         // group by its heading, without its tabs; and one of several marked
         // rows with how many they are.
