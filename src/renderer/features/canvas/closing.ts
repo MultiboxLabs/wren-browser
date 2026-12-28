@@ -17,7 +17,7 @@ import { useEffect, useState } from "react";
 import { useWindowTabIds } from "@/stores/browser";
 import type { TabRow } from "@/stores/rows";
 import { EASE_OUT, prefersReducedMotion } from "@/utils/motion";
-import { layOut, type Sight } from "./layout";
+import { type Exit, layOut, type Sight } from "./layout";
 import { useRunOut } from "./run-out";
 
 /** In seconds. */
@@ -28,22 +28,6 @@ const PICTURE_WAIT = 300;
 
 /** What a canvas shows: a space's rows, scrolled to one's tab. */
 export type Shown = { space: number | null; rows: TabRow[]; tab: number | null };
-
-/** A page on its way out. */
-export type Exit = {
-  tab: number;
-  /** The row it leaves; null if that has gone with it, and it leaves from where it was on the canvas. */
-  row: string | null;
-  /** How many of the row's tabs that stay are before it. */
-  before: number;
-  /** Where it was: in its row, or with none, on the canvas. */
-  start: number;
-  width: number;
-  /** Those after it in the row slide in as it goes. Otherwise it goes over them, as they are already where they will be. */
-  closesUp: boolean;
-  /** The side it is squeezed toward. */
-  toward: "left" | "right" | "center";
-};
 
 /** How the tabs `closed` leave a row that was `was`, scrolled to `scroll`, and is `now`, if it is still there. */
 export function exitsOf(was: TabRow, now: TabRow | undefined, closed: readonly number[], scroll: number): Exit[] {

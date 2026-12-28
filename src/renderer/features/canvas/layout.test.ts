@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import type { Exit } from "./closing";
 import {
   columnsOf,
   drawnIn,
+  type Exit,
   isCut,
   layOut,
-  placeOf,
   leftRoom,
   lengthOf,
+  placeOf,
   restFor,
   type Row,
   sightAt,

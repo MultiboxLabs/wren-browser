@@ -7,9 +7,6 @@
 import type { CSSProperties } from "react";
 import type { Placement } from "@/features/tab-view/placement";
 import type { TabRow } from "@/stores/rows";
-import type { Exit } from "./closing";
-import type { Move } from "./moving";
-import type { Resize } from "./resizing";
 
 /** The gap between two columns and between two rows, in points, as the divider of a split is. */
 export const GAP = 10;
@@ -29,6 +26,34 @@ export type Row = { id: string; at: number; tabs: number[]; starts: number[]; wi
  * (moving.ts); below 0, room it will take and does not yet, or the other way.
  */
 export type Slack = { tab: number; width: number };
+
+/** A page on its way out (closing.ts). */
+export type Exit = {
+  tab: number;
+  /** The row it leaves; null if that has gone with it, and it leaves from where it was on the canvas. */
+  row: string | null;
+  /** How many of the row's tabs that stay are before it. */
+  before: number;
+  /** Where it was: in its row, or with none, on the canvas. */
+  start: number;
+  width: number;
+  /** Those after it in the row slide in as it goes. Otherwise it goes over them, as they are already where they will be. */
+  closesUp: boolean;
+  /** The side it is squeezed toward. */
+  toward: "left" | "right" | "center";
+};
+
+/** A page on its way along its row (moving.ts): `by` is how far past its place it set off from, and the active one goes `over` those it passes. */
+export type Move = { tab: number; by: number; over: boolean };
+
+/** A page taking a new width (resizing.ts). */
+export type Resize = {
+  tab: number;
+  /** How much wider its card was than it will be; below 0, narrower. */
+  extra: number;
+  /** The page's own width, until its card is there. */
+  page: number;
+};
 
 /** A tab's place: its row's, its own along it, and whether others share the row. */
 export type Column = {

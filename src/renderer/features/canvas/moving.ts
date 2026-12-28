@@ -5,12 +5,9 @@
 import { type MotionValue, motionValue } from "motion/react";
 import { useState } from "react";
 import { prefersReducedMotion } from "@/utils/motion";
-import type { Row } from "./layout";
+import type { Move, Row } from "./layout";
 import { RESIZE } from "./resizing";
 import { useRunOut } from "./run-out";
-
-/** A page on its way: `by` is how far past its place it set off from, and the active one goes `over` those it passes. */
-export type Move = { tab: number; by: number; over: boolean };
 
 /** A move under way: `left` is how much of `by` is left, from 1 to 0. */
 export type Moving = Move & { left: MotionValue<number> };

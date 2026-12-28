@@ -10,7 +10,7 @@
 import { animate, type MotionValue, motionValue } from "motion/react";
 import { useState } from "react";
 import { EASE_OUT, prefersReducedMotion } from "@/utils/motion";
-import type { Row } from "./layout";
+import type { Resize, Row } from "./layout";
 
 /**
  * How a card takes its width, in seconds, and its row glides meanwhile: alike, so
@@ -18,15 +18,6 @@ import type { Row } from "./layout";
  * a key held to it resizes a page again and again.
  */
 export const RESIZE = { duration: 0.14, ease: EASE_OUT } as const;
-
-/** A page taking a new width. */
-export type Resize = {
-  tab: number;
-  /** How much wider its card was than it will be; below 0, narrower. */
-  extra: number;
-  /** The page's own width, until its card is there. */
-  page: number;
-};
 
 /** A resize under way: `left` is how much of `extra` is left, from 1 to 0. */
 export type Resizing = Resize & { left: MotionValue<number> };
