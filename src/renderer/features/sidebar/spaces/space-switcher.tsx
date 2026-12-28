@@ -23,6 +23,7 @@ import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/features/space/space-icon";
 import { Button } from "@/components/ui/button/button";
 import type { SpaceEntry } from "@/ipc";
 import { useSpace } from "@/stores/space";
+import { moveSpace } from "@/stores/spaces";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { EASE_SLIDE, scaleTo } from "@/utils/motion";
@@ -71,7 +72,7 @@ export function SpaceSwitcher({ onEditTheme, onManage }: SpaceSwitcherProps) {
 }
 
 function SpaceRow({ onEditTheme, onManage }: SpaceSwitcherProps) {
-  const { space, spaces, newSpace, moveSpace, show } = useSpace();
+  const { space, spaces, newSpace, show } = useSpace();
   const box = useRef<HTMLDivElement>(null);
   // The room the row has, read before it is first drawn.
   const [width, setWidth] = useState(0);

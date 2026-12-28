@@ -4,15 +4,20 @@
 // same and leave what draws it.
 
 /**
- * `next`, with each item whose fields are those of `previous`'s of its ID
- * kept as that item; `previous` itself if no item changed.
+ * `next`, with each item that is the `same` as `previous`'s of its ID, by its
+ * fields unless told otherwise, kept as that item; `previous` itself if no
+ * item changed.
  */
-export function settle<T extends { id: unknown }>(previous: readonly T[] | undefined, next: T[]): T[] {
+export function settle<T extends { id: unknown }>(
+  previous: readonly T[] | undefined,
+  next: T[],
+  same: (was: T, next: T) => boolean = sameFields
+): T[] {
   const before = new Map(previous?.map((item) => [item.id, item]));
   let changed = next.length !== previous?.length;
   const settled = next.map((item, index) => {
     const old = before.get(item.id);
-    const kept = old && sameFields(old, item) ? old : item;
+    const kept = old && same(old, item) ? old : item;
     if (kept !== previous?.[index]) changed = true;
     return kept;
   });

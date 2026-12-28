@@ -35,7 +35,8 @@ import {
 import { strings } from "@/strings";
 import { logFailureThen } from "@/utils/log";
 import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme/theme";
-import { useProfiles, useSpaces } from "./library";
+import { useProfiles } from "./profiles";
+import { updateSpace, useSpaces } from "./spaces";
 import { NO_PROFILE_COLOR, type NewSpaceState, type SpaceDraft, useNewSpace } from "./new-space";
 import { type SpaceSlide, useSpaceSlide } from "./space-slide";
 
@@ -167,8 +168,6 @@ type SpaceState = {
   newSpace: NewSpaceState | null;
   /** Puts the window on no space, to make one in `profile`, or else in the current space's profile. */
   startNewSpace: (profile?: string) => void;
-  /** Moves a space to `index` among every space; rejects if the app can't. */
-  moveSpace: (id: number, index: number) => Promise<void>;
   /** The theme being picked for one of the spaces, which this window alone draws it with; null for none. */
   pickedTheme: PickedTheme | null;
   /** Draws a space with a theme as it is picked, or with null, each as it is saved. */
@@ -210,8 +209,8 @@ export function SpaceProvider({
   miniWren?: WindowMiniWren | null;
   children: ReactNode;
 }) {
-  const { spaces: entries, move: moveSpace, update: updateSpace } = useSpaces(true);
-  const { profiles: listed } = useProfiles(true);
+  const { list: entries } = useSpaces();
+  const { list: listed } = useProfiles();
   const [onSpace, setOnSpace] = useState<WindowSpace | null>(null);
   useEffect(() => (hasApp ? follow(appWindow.space, appWindow.onSpace, setOnSpace) : undefined), []);
   const current = onSpace?.kind === "space" ? onSpace.id : null;
@@ -322,7 +321,6 @@ export function SpaceProvider({
         profile,
         newSpace: newSpace.state,
         startNewSpace,
-        moveSpace,
         pickedTheme,
         pickTheme,
         savePickedTheme,

@@ -15,7 +15,15 @@ import { Glyph, type Icon } from "@/components/ui/glyph";
 import { useKeyboardWhile } from "@/hooks/use-keyboard-while";
 import { hasApp } from "@/ipc/link";
 import { analytics, settings } from "@/ipc/client";
-import { useProfiles, useSpaces } from "@/stores/library";
+import {
+  createProfile,
+  deleteProfile,
+  openProfileWindow,
+  reloadProfiles,
+  renameProfile,
+  useProfiles
+} from "@/stores/profiles";
+import { deleteSpace, reloadSpaces, updateSpace, useSpaces } from "@/stores/spaces";
 import { useSpace } from "@/stores/space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
@@ -78,9 +86,15 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
   // `serial` makes each opening a dialog of its own.
   const [newProfile, setNewProfile] = useState<{ open: boolean; serial: number } | null>(null);
   const serial = useRef(0);
-  // Read as soon as any of it shows: a swipe draws it before it is open.
-  const { profiles, failed, reload, create, rename, remove, openWindow } = useProfiles(steps.present);
-  const spaces = useSpaces(steps.present);
+  const { list: profiles, failed } = useProfiles();
+  const spaces = useSpaces();
+  // Read again as soon as any of it shows, so a reading that failed is tried
+  // again: a swipe draws it before it is open.
+  useEffect(() => {
+    if (!steps.present || !hasApp) return;
+    void reloadProfiles();
+    void reloadSpaces();
+  }, [steps.present]);
   const filter = useDownloadsFilter(profiles);
   const { startNewSpace } = useSpace();
   const shown = sections.find(({ id }) => id === section)!;
@@ -221,15 +235,15 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
           query={query.trim().toLowerCase()}
           profiles={profiles}
           failed={failed}
-          onReload={reload}
-          spaces={spaces.spaces}
+          onReload={reloadProfiles}
+          spaces={spaces.list}
           spacesFailed={spaces.failed}
-          onReloadSpaces={spaces.reload}
-          onUpdateSpace={spaces.update}
-          onDeleteSpace={spaces.remove}
-          onOpenWindow={openWindow}
-          onRename={rename}
-          onDelete={remove}
+          onReloadSpaces={reloadSpaces}
+          onUpdateSpace={updateSpace}
+          onDeleteSpace={deleteSpace}
+          onOpenWindow={openProfileWindow}
+          onRename={renameProfile}
+          onDelete={deleteProfile}
           revealedDownload={revealed}
           downloadsProfile={filter.profile?.id ?? null}
         />
@@ -247,11 +261,11 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
               className={FOOTER_BUTTON}
               // There is no list to add to until it has been read; a space is
               // made in a profile, so it needs both.
-              disabled={(section === "profiles" && !profiles) || (section === "spaces" && !(profiles && spaces.spaces))}
+              disabled={(section === "profiles" && !profiles) || (section === "spaces" && !(profiles && spaces.list))}
               onClick={() => {
                 // In the sidebar, in the profile of the space that is chosen, if one is.
                 if (section === "spaces") {
-                  const chosen = spaces.spaces?.find(({ id }) => String(id) === selected);
+                  const chosen = spaces.list?.find(({ id }) => String(id) === selected);
                   onClose();
                   startNewSpace(chosen?.profile);
                 }
@@ -266,7 +280,7 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
             key={newProfile.serial}
             open={newProfile.open}
             onOpenChange={(open) => setNewProfile({ ...newProfile, open })}
-            onCreate={create}
+            onCreate={createProfile}
           />
         )}
       </motion.div>

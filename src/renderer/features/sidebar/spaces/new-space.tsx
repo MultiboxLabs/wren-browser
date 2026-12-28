@@ -18,15 +18,14 @@ import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu/menu";
 import { TextField } from "@/components/ui/text-field";
-import { useProfiles } from "@/stores/library";
 import type { NewSpaceState, SpaceDraft } from "@/stores/new-space";
+import { createProfile, useProfiles } from "@/stores/profiles";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 
 export function NewSpaceForm({ state }: { state: NewSpaceState }) {
   const { draft, change, ready } = state;
-  const { profiles, create: createProfile } = useProfiles(true);
-  const listed = profiles ?? [];
+  const listed = useProfiles().list ?? [];
   // The New Profile dialog, which stays set as it closes, for its exit;
   // `serial` makes each opening a dialog of its own.
   const [newProfile, setNewProfile] = useState<{ open: boolean; serial: number } | null>(null);
