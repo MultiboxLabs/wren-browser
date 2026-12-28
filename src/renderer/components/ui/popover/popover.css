@@ -1,5 +1,5 @@
-/* A popover (popover.tsx), a menu that looks as one (popover-menu.tsx) or a
-   hover card (hover-card.tsx): a surface (surface.css) that grows from what it
+/* A popover (popover.tsx), a menu that looks as one (components/ui/popover-menu/popover-menu.tsx) or a
+   hover card (components/ui/hover-card.tsx): a surface (components/ui/surface.css) that grows from what it
    hangs off, or on Windows slides (popover.windows.css). Motion drives its
    interruptible spring in and out from the trigger's transform-origin. */
 

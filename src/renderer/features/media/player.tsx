@@ -7,7 +7,7 @@
 
 import { AnimatePresence, motion, type MotionValue, useIsPresent, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef } from "react";
-import { useHoldWhile } from "@/components/ui/hold";
+import { useHoldWhile } from "@/hooks/hold";
 import { type HeardMedia, useMediaCards } from "@/stores/media";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";

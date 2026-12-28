@@ -10,7 +10,7 @@
 /* Its clean slate: a veil over the window's blur, a faint warm light from
    the top, and the line beside a step's choices. A switch on it is on in
    the light's colour, Wren's warm orange, as on a space it is in the space's:
-   darker than the slate in light, lighter in dark (components/ui/switch.css). */
+   darker than the slate in light, lighter in dark (components/ui/switch/switch.css). */
 :root[data-scheme="light"],
 :root[data-system-scheme="light"] [data-scheme="system"] {
   --slate-veil: rgb(248 247 245 / 0.72);

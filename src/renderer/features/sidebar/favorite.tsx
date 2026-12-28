@@ -11,7 +11,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, type Ref, useId } from "react";
 import { SideIcon } from "./side-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { pressHandlers } from "@/utils/press";
 import { itemKey, itemTitle, type TabItem, useSelectedOf, useSides } from "./items";
 import { strings } from "@/strings";

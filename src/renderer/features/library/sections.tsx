@@ -5,7 +5,7 @@ import { Power } from "lucide-react";
 import { useState } from "react";
 import { DownloadsSection } from "./downloads-section";
 import { Favicon } from "@/components/icons/favicon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { type Boost, boosts as allBoosts } from "@/stores/library";
 import { cn } from "@/utils/cn";
 import { Profiles, type ProfilesProps } from "./profiles";

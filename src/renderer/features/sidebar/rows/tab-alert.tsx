@@ -7,8 +7,8 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CameraIcon, CaptureIcon, MicrophoneIcon, ScreenShareIcon, SoundIcon } from "@/components/icons/icons";
-import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button/button";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { browser } from "@/ipc";
 import type { Tab } from "@/stores/space";
 import { strings } from "@/strings";

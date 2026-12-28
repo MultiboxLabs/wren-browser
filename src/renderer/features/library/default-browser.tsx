@@ -8,7 +8,7 @@
 import { X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { WrenTile } from "@/components/icons/tile-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { useDefaultBrowser, useSettings } from "@/stores/settings";
 import { strings } from "@/strings";
 

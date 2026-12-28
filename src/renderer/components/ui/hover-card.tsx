@@ -1,16 +1,17 @@
 // A card shown beside what the pointer rests on, for as long as the pointer
 // is on either or on its way from one to the other, over whatever is there
-// (the page too). It looks as a popover does (popover.tsx), without an
-// arrow, and is light or dark as the system is. It goes on Escape, a press
-// elsewhere, focus moving to a tab's <wren-view> or out of the window, a
-// context menu, or a drag of what it is beside.
+// (the page too). It looks as a popover does
+// (components/ui/popover/popover.tsx), without an arrow, and is light or dark
+// as the system is. It goes on Escape, a press elsewhere, focus moving to a
+// tab's <wren-view> or out of the window, a context menu, or a drag of what
+// it is beside.
 
 import { HoverCard as Radix } from "radix-ui";
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useRef } from "react";
 import { cn } from "@/utils/cn";
-import { PopoverPanel } from "./popover";
-import type { PopoverSide } from "./popover-shape";
-import { useSafeTriangle } from "./safe-triangle";
+import { PopoverPanel } from "./popover/popover";
+import type { PopoverSide } from "./popover/popover-shape";
+import { useSafeTriangle } from "@/hooks/use-safe-triangle";
 
 // How long the pointer may be off the trigger and the card, and off the way
 // between them, before the card closes.
@@ -126,7 +127,8 @@ export function HoverCard({
         onFocus={(event) => event.preventDefault()}
         onBlur={(event) => event.preventDefault()}
         onPointerEnter={enter}
-        // Open, it stays as the pointer goes over to it (safe-triangle.tsx).
+        // Open, it stays as the pointer goes over to it
+        // (hooks/use-safe-triangle.tsx).
         onPointerLeave={(event) => {
           if (open && triangle.leave(event)) event.preventDefault();
         }}

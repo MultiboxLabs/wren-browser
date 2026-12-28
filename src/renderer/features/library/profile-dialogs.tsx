@@ -4,7 +4,7 @@
 // dialog stays up, and says so in place of its description.
 
 import { useState } from "react";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog/dialog";
 import { TextField } from "@/components/ui/text-field";
 import type { ProfileEntry } from "@/ipc";
 import { strings } from "@/strings";

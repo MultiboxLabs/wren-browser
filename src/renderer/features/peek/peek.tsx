@@ -20,7 +20,7 @@ import {
 import { strings } from "@/strings";
 import { useClosePicture } from "./closing";
 import { closePeek, enterPeek, expandPeek, type PeekParts, stop } from "./motion";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import type { Icon } from "@/components/ui/glyph";
 import { hasApp, type Peek, peeks } from "@/ipc";
 import { pageInset } from "@/features/window/margins";

@@ -3,7 +3,7 @@
 // click elsewhere keeps the name, and Escape leaves it as it was.
 
 import { type ReactNode, useRef } from "react";
-import { Popover } from "@/components/ui/popover";
+import { Popover } from "@/components/ui/popover/popover";
 import { TextField } from "@/components/ui/text-field";
 
 export function RenamePopover({

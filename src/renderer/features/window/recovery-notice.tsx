@@ -6,7 +6,7 @@
 import { CircleAlert, History } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Glyph } from "@/components/ui/glyph";
-import { Toast } from "@/components/ui/toast";
+import { Toast } from "@/components/ui/toast/toast";
 import { follow, hasApp, recovery, type RecoveryNotice } from "@/ipc";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";

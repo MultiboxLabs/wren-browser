@@ -1,14 +1,14 @@
 // Controls for Settings (group.tsx). A choice can open a menu or show
 // previews side by side. Push buttons and menu triggers keep their size
 // when pressed. Switches and sliders use the shared controls
-// (ui/switch.tsx, ui/slider.tsx).
+// (components/ui/switch/switch.tsx, components/ui/slider/slider.tsx).
 
 import { ChevronDown } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { ChevronsUpDownIcon } from "@/components/icons/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
-import { Menu } from "@/components/ui/menu";
+import { Menu } from "@/components/ui/menu/menu";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { isMac } from "@/utils/platform";
@@ -17,7 +17,7 @@ import { isMac } from "@/utils/platform";
 export type SettingOption<Id extends string> = { id: Id; label: string };
 
 /**
- * A setting's choice, and a menu of the choices (ui/menu.tsx), the one made
+ * A setting's choice, and a menu of the choices (components/ui/menu/menu.tsx), the one made
  * checked; `byDefault`: the menu marks that one "(default)", and the button
  * says only the choice. The menu and what the button says are the same on
  * every platform; the button is the platform's own: on macOS, the choice in

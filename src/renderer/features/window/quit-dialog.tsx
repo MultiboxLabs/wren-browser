@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { WrenMark } from "@/components/icons/icons";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog/dialog";
 import { hasApp, quit, type QuitAnswer, type QuitShown } from "@/ipc";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";

@@ -18,9 +18,9 @@ import {
 import { InGlassGroup } from "./button-group";
 import { press } from "@/utils/press";
 import { restingBox } from "./resting-box";
-import { Tooltip, type TooltipSide } from "./tooltip";
+import { Tooltip, type TooltipSide } from "@/components/ui/tooltip/tooltip";
 import { cn } from "@/utils/cn";
-import { glyphStroke, type Icon } from "./glyph";
+import { glyphStroke, type Icon } from "@/components/ui/glyph";
 
 /** A Lucide icon, or one drawn the same way (in currentColor, sized by `size`). */
 

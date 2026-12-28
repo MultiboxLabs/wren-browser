@@ -1,8 +1,8 @@
-/* Windows 11's flyout, as the menus there are (menu.windows.css): an
+/* Windows 11's flyout, as the menus there are (components/ui/menu/menu.windows.css): an
    8px-round surface with a hairline and a soft shadow, which points at
    nothing (popover.tsx leaves out the arrow) and slides in from its
    trigger's side. The controls in it take the platform's corners and fills.
-   It sets the tokens that a surface (surface.css) and what is on it read,
+   It sets the tokens that a surface (components/ui/surface.css) and what is on it read,
    whatever its size and fill, so that Reduce Transparency still makes it
    solid. */
 :root[data-platform="windows"] .popover[data-scheme="system"] {

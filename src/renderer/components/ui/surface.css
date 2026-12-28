@@ -38,7 +38,7 @@
    through; it is blurred less and saturated more, so that the sidebar's colour
    still shows bright through the denser fill. A tooltip's is its own,
    between glass and over a page: small, it may lie over either. Rims, a
-   gradient along an arrowed popover's outline (popover.tsx). */
+   gradient along an arrowed popover's outline (components/ui/popover/popover.tsx). */
 :root[data-scheme="light"],
 :root[data-system-scheme="light"] [data-scheme="system"] {
   --surface: rgb(246 246 246);

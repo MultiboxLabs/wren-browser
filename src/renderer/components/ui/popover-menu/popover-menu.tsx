@@ -1,8 +1,8 @@
-// A menu that looks as a popover does (popover.tsx), its arrow at its button,
-// with rows of its own (popover-menu.css). Its button does something of its own
-// when clicked, as Back does: a right-click opens the menu, or the button held
-// down, or dragged down from. A press held through can end on an item, which
-// chooses it, as in a native menu.
+// A menu that looks as a popover does (components/ui/popover/popover.tsx),
+// its arrow at its button, with rows of its own (popover-menu.css). Its
+// button does something of its own when clicked, as Back does: a right-click
+// opens the menu, or the button held down, or dragged down from. A press held
+// through can end on an item, which chooses it, as in a native menu.
 
 import { DropdownMenu, Slot } from "radix-ui";
 import {
@@ -16,7 +16,7 @@ import {
   useState
 } from "react";
 import { logFailure } from "@/utils/log";
-import { PopoverPanel } from "./popover";
+import { PopoverPanel } from "@/components/ui/popover/popover";
 
 export type PopoverMenuItem = {
   id: string;

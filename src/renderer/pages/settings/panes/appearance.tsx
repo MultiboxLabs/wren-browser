@@ -9,7 +9,7 @@
 
 import { PreviewChoices } from "@/pages/settings/controls";
 import { ChoiceRow, Group, SliderRow, SwitchRow } from "@/pages/settings/group";
-import type { SliderTick } from "@/components/ui/slider";
+import type { SliderTick } from "@/components/ui/slider/slider";
 import type { PaneProps } from "@/pages/settings/pane";
 import {
   addressBarOptions,

@@ -12,7 +12,7 @@ import { Search, X } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Favicon } from "@/components/icons/favicon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import type { OmniboxTarget } from "@/ipc";
 import { useBrowser } from "@/stores/browser";

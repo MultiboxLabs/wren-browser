@@ -239,7 +239,7 @@ describe("the renderer's imports", () => {
     expect(renderer("src/renderer/features/sidebar/row.tsx", 'import { Dialog } from "radix-ui";')).toEqual([
       "import radix-ui only inside src/renderer/components/ui/"
     ]);
-    expect(renderer("src/renderer/components/ui/dialog.tsx", 'import { Dialog } from "radix-ui";')).toEqual([]);
+    expect(renderer("src/renderer/components/ui/dialog/dialog.tsx", 'import { Dialog } from "radix-ui";')).toEqual([]);
   });
 
   test("a ../ import fails, and @/ and ./ pass", () => {

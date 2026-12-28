@@ -1,19 +1,20 @@
 // A search in a pane's title bar (pages/settings/frame.tsx's `PaneToolbar`):
 // a round glass button with a magnifying glass, as a `single` glass group's
-// is (ui/button-group.tsx), which opens leftwards into a search field when
-// pressed, as the platform's toolbar searches do. Once it is empty, it closes
-// again as the keyboard goes elsewhere, such as on a click in the title bar
-// beside it, or on Esc. While it holds a search, a clear button takes the
-// place of the control at its end (`HeaderSearchButton`, both). The field
-// itself is the caller's: an input that takes the keyboard as it shows
-// (`autoFocus`), or anything else. On Windows, the button is a plain square,
-// and the field a search box as the sidebar's, its magnifier at its start and
-// its clear button at its end (pages/settings/settings.css).
+// is (components/ui/button/button-group.tsx), which opens leftwards into a
+// search field when pressed, as the platform's toolbar searches do. Once it
+// is empty, it closes again as the keyboard goes elsewhere, such as on a
+// click in the title bar beside it, or on Esc. While it holds a search, a
+// clear button takes the place of the control at its end
+// (`HeaderSearchButton`, both). The field itself is the caller's: an input
+// that takes the keyboard as it shows (`autoFocus`), or anything else. On
+// Windows, the button is a plain square, and the field a search box as the
+// sidebar's, its magnifier at its start and its clear button at its end
+// (pages/settings/settings.css).
 
 import { CircleX, Search, X } from "lucide-react";
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { glassGroup, InGlassGroup } from "@/components/ui/button-group";
+import { Button } from "@/components/ui/button/button";
+import { glassGroup, InGlassGroup } from "@/components/ui/button/button-group";
 import { Glyph, type Icon } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
@@ -106,10 +107,10 @@ export function HeaderSearch({
         // It opens leftwards from its trailing edge, which stays put, and
         // closes a little faster.
         "no-drag relative isolate h-9 rounded-full transition-[width] ease-(--ease-out-strong) motion-reduce:transition-none",
-        // Closed, it is a `single` glass group (ui/button-group.tsx), whose
-        // glass is its button: it lights up whole under the pointer, and
-        // grows and whitens as it is pressed. Open, it is a field, ringed
-        // while it has the keyboard.
+        // Closed, it is a `single` glass group
+        // (components/ui/button/button-group.tsx), whose glass is its button:
+        // it lights up whole under the pointer, and grows and whitens as it
+        // is pressed. Open, it is a field, ringed while it has the keyboard.
         open ? "settings-search w-56 duration-220" : [glassGroup({ single: true }), "w-9 duration-160"]
       )}
     >

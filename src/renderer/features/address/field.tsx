@@ -14,7 +14,7 @@ import { Search } from "lucide-react";
 import type { Ref } from "react";
 import { type ExtensionAction, extensions } from "@/ipc";
 import { Anchor } from "./anchor";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 import { address, isNewTab } from "@/utils/url";

@@ -10,7 +10,7 @@ import { motion } from "motion/react";
 import type { CSSProperties } from "react";
 import { Glyph } from "@/components/ui/glyph";
 import { press } from "@/utils/press";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";

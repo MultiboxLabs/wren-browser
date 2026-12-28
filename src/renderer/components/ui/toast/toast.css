@@ -2,7 +2,7 @@
    at the top, deeper at the bottom, with black text; dark enough for it at
    the bottom, and light enough at the top, whatever the space. A darker
    ring for an edge, the gradient's own colour darkened, and a surface's
-   corners and shadow (surface.css), as it floats as one does. Its button
+   corners and shadow (components/ui/surface.css), as it floats as one does. Its button
    is a frosted tile with a faint ring. */
 :root[data-scheme] .toast {
   color: rgb(0 0 0);

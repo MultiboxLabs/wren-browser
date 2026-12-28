@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { EditSpaceDialog, useDeleteSpace } from "@/features/space/space-dialogs";
 import { SpaceIcon } from "@/features/space/space-icon";
 import { ThemeSwatch } from "@/features/theme-picker/theme-swatch";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { press } from "@/utils/press";
 import type { NewSpace, ProfileEntry, SpaceEntry } from "@/ipc";
 import { strings } from "@/strings";

@@ -2,7 +2,7 @@
    its start to the knob, the ticks along it, and the labels under some of
    them. Its sizes, its knob and its ticks' look are each platform's:
    slider.mac.css and slider.windows.css. The fill is a switch's colour
-   while on (switch.css), as the two sit in one list.
+   while on (components/ui/switch/switch.css), as the two sit in one list.
 
    The knob stops with its edge at the track's end, so its middle runs from
    half its width in to as far from the other end. What marks a value is

@@ -15,7 +15,7 @@
 import { GripVertical, Search } from "lucide-react";
 import { useRef } from "react";
 import { CloseIcon } from "@/components/icons/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import type { Grip } from "@/features/tab-view/placement";
 import { ControlsRoom } from "@/features/window/page-controls";

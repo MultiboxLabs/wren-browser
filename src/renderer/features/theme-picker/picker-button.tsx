@@ -7,7 +7,7 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { press } from "@/utils/press";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { cn } from "@/utils/cn";
 
 export function PickerButton({

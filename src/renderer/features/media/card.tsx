@@ -8,7 +8,7 @@ import { type MouseEvent, type ReactElement, useState } from "react";
 import { Favicon } from "@/components/icons/favicon";
 import { SoundIcon } from "@/components/icons/icons";
 import { NextTrackIcon, PauseIcon, PlayIcon, PreviousTrackIcon } from "./media-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Notes } from "./notes";
 import { artworkUrl, browser, media as calls, type MediaAction } from "@/ipc";

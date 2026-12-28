@@ -5,7 +5,7 @@
 import { memo, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { PageAddressBar } from "@/features/address/page-bar";
 import { useClosePicture } from "@/features/peek/closing";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { browser, type BrowserTab, type SplitSide } from "@/ipc";
 import { useTab } from "@/stores/browser";
 import { useWindowMargins } from "@/features/window/margins";

@@ -7,12 +7,12 @@
 import { useMemo, useState } from "react";
 import { ThemePopover } from "@/features/space/space-fields";
 import { ThemeLayers, ThemeSwatch } from "@/features/theme-picker/theme-swatch";
-import { Button } from "@/components/ui/button";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button/button";
+import { TooltipProvider } from "@/components/ui/tooltip/tooltip";
 import type { SpaceTheme } from "@/ipc";
 import { NEW_SPACE, personal, type Space } from "@/stores/space";
 import { useWindowTheme } from "@/stores/window";
-import { useWindowAspect } from "@/utils/theme/aspect";
+import { useWindowAspect } from "@/hooks/use-aspect";
 import { contentScheme, primaryHex } from "@/utils/theme/theme";
 import { Samples } from "./samples";
 

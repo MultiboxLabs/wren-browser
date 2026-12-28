@@ -17,16 +17,16 @@ import { Dialog as Radix } from "radix-ui";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
-import { answerOf } from "./answer-keys";
-import { Button } from "./button";
+import { answerOf } from "@/hooks/use-answer-keys";
+import { Button } from "@/components/ui/button/button";
 import { useDialogTurn } from "./dialog-turn";
-import { useHoldWhile } from "./hold";
-import { Keycap } from "./keycap";
+import { useHoldWhile } from "@/hooks/hold";
+import { Keycap } from "@/components/ui/keycap";
 import { useTabInputLockWhile } from "./tab-input-lock";
 import { useWindowBlocked } from "@/stores/window";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT } from "@/utils/motion";
-import { Glyph } from "./glyph";
+import { Glyph } from "@/components/ui/glyph";
 
 /** The dialog's default button. */
 export type DialogAction = {

@@ -12,7 +12,7 @@ import { SIDEBAR_WIDTH, useSidebarPresentation } from "@/features/sidebar/presen
 import { Sidebar } from "@/features/sidebar/sidebar";
 import type { SavedSidebar } from "@/features/sidebar/state";
 import { SpaceBackground } from "@/features/space/space-background";
-import { HoldContext } from "@/components/ui/hold";
+import { HoldContext } from "@/hooks/hold";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { hasApp } from "@/ipc";
 import { cn } from "@/utils/cn";

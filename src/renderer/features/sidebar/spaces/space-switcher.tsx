@@ -20,7 +20,7 @@ import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "reac
 import { useSpaceDrop } from "@/features/sidebar/drag/space-drop";
 import { FOOTER_BUTTON } from "@/features/sidebar/footer-button";
 import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/features/space/space-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import type { SpaceEntry } from "@/ipc";
 import { useSpace } from "@/stores/space";
 import { strings } from "@/strings";
@@ -38,7 +38,7 @@ const SIZE = 15;
 
 // A button's icon and dot fade and scale into each other. Each is shown or
 // hidden, and a dot's pair swap while the pointer is over the button
-// (`group/button`, ui/button.tsx).
+// (`group/button`, components/ui/button/button.tsx).
 const GLYPH = "grid place-items-center transition-[opacity,scale] duration-100 motion-reduce:transition-none";
 const SHOWN = "opacity-100 scale-100";
 const HIDDEN = "opacity-0 scale-50";

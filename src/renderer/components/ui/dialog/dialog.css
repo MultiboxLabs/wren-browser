@@ -1,5 +1,5 @@
 /* A dialog (dialog.tsx), as macOS draws a sheet since Big Sur: a large,
-   solid surface (surface.css) in the middle of the window, which dims
+   solid surface (components/ui/surface.css) in the middle of the window, which dims
    behind it. */
 
 /* What it asks. */

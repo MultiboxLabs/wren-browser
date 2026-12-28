@@ -3,9 +3,9 @@
 
 import { BookOpen, Bookmark, ChevronDown, Glasses, PanelRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
-import { Menu } from "@/components/ui/menu";
+import { Menu } from "@/components/ui/menu/menu";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { iconUrl, sidePanel, type SidePanelState } from "@/ipc";
 import { ControlsRoom } from "@/features/window/page-controls";

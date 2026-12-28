@@ -1,7 +1,7 @@
 // What is drawn faint beside something that isn't, as the spaces a window
 // doesn't show are beside the one it does, so that one stands alone. It
 // comes back while its button is under the pointer (`group/button`,
-// ui/button.tsx): a glyph part way, an emoji in its colours.
+// components/ui/button/button.tsx): a glyph part way, an emoji in its colours.
 //
 // A glyph only fades. An emoji has colours of its own, which fading alone
 // leaves standing out of the row, so a faint one is drawn in the ink too

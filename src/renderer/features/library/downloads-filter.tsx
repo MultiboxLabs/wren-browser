@@ -8,7 +8,7 @@ import { Check, CircleX, ListFilter } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import type { ProfileEntry } from "@/ipc";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";

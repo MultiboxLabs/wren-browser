@@ -6,7 +6,7 @@
 import { type ReactNode, useState } from "react";
 import { IconPicker } from "@/features/icon-picker/icon-picker";
 import { ThemePicker } from "@/features/theme-picker/theme-picker";
-import { Popover } from "@/components/ui/popover";
+import { Popover } from "@/components/ui/popover/popover";
 import type { SpaceTheme } from "@/ipc";
 import { strings } from "@/strings";
 
@@ -20,7 +20,7 @@ function useOpened(opened: Opened | undefined): Opened & { anchored: boolean } {
 }
 
 /**
- * The icon picker, below `trigger`, a `Button` (ui/button.tsx), which keeps
+ * The icon picker, below `trigger`, a `Button` (components/ui/button/button.tsx), which keeps
  * still as it opens it. A choice closes it.
  */
 export function IconPopover({
@@ -47,7 +47,7 @@ export function IconPopover({
 }
 
 /**
- * The theme picker, beside `trigger`, a `Button` (ui/button.tsx), which keeps
+ * The theme picker, beside `trigger`, a `Button` (components/ui/button/button.tsx), which keeps
  * still as it opens it. `answers` are the buttons that keep the theme or leave
  * it, under the picker.
  */

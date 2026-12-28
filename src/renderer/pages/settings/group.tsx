@@ -4,8 +4,8 @@
 import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Glyph } from "@/components/ui/glyph";
-import { Slider, type SliderTick } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
+import { Slider, type SliderTick } from "@/components/ui/slider/slider";
+import { Switch } from "@/components/ui/switch/switch";
 import { cn } from "@/utils/cn";
 import { PopUpButton, type SettingOption } from "./controls";
 

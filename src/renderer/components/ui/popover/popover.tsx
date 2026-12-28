@@ -4,8 +4,9 @@
 // where macOS' grows (popover.windows.css). Light or dark as the system is,
 // not the space. Closes on Escape or a click elsewhere.
 //
-// `PopoverPanel` is what every popover is made of: this one, a menu that looks
-// as one (popover-menu.tsx) and a card shown on hover (hover-card.tsx).
+// `PopoverPanel` is what every popover is made of: this one, a menu that
+// looks as one (components/ui/popover-menu/popover-menu.tsx) and a card shown
+// on hover (components/ui/hover-card.tsx).
 
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { Popover as Radix } from "radix-ui";
@@ -23,7 +24,7 @@ import { flushSync } from "react-dom";
 import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT, scaleTo } from "@/utils/motion";
 import { isMac } from "@/utils/platform";
-import { useHoldWhile } from "./hold";
+import { useHoldWhile } from "@/hooks/hold";
 import { ARROW, popoverOutline, type PopoverSide } from "./popover-shape";
 
 /** An arrowed popover's box, its arrow in it, and its outline there. */
@@ -116,7 +117,7 @@ export function Popover({
 /**
  * What a popover opens, in the `Root` of the Radix primitive that makes it
  * one: where it goes, its box and arrow, its motion in and out, and its hold
- * on what it is opened from (hold.ts). What is left goes to the primitive's
+ * on what it is opened from (hooks/hold.ts). What is left goes to the primitive's
  * `Content`: which side it opens on, and what it does with a key or a press.
  */
 export function PopoverPanel<Props extends object>({
@@ -135,7 +136,7 @@ export function PopoverPanel<Props extends object>({
   label: string;
   /** Draws an arrow pointing to the trigger, on macOS alone. */
   arrow?: boolean;
-  /** Its own classes: say, its size and fill (surface.css). */
+  /** Its own classes: say, its size and fill (components/ui/surface.css). */
   className?: string;
   children: ReactNode;
 }) {

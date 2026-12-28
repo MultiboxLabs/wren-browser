@@ -10,7 +10,7 @@ import { useState } from "react";
 import { type PageMotion, SettingsFrame } from "./frame";
 import { MoreSettings, Sidebar, SidebarEmpty, SidebarItem, SidebarSearch, SidebarSection } from "./sidebar";
 import { HistoryButtons } from "./history-buttons";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip/tooltip";
 import { useQuitWarning, useSettings } from "@/stores/settings";
 import { partsOf } from "@/features/window/layout-mode";
 import { canHaveTopBar } from "@/features/window/window-buttons";

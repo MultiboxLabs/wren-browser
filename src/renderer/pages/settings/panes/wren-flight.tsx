@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { WrenTile } from "@/components/icons/tile-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { strings } from "@/strings";
 import "./wren-flight.css";
 

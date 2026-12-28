@@ -5,7 +5,7 @@
 import { type CSSProperties, type RefObject, useMemo, useState } from "react";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { type SplitSide, splits as splitsOfApp, type TabSplit } from "@/ipc";
-import { useExtent } from "@/utils/extent";
+import { useExtent } from "@/hooks/use-extent";
 import type { Edge, Placement } from "./placement";
 
 // The divider's thickness, as the gap beside the side panel.

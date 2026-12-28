@@ -12,9 +12,9 @@
 import { MessageSquare, Sparkles, X } from "lucide-react";
 import { AnimatePresence, type MotionValue, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { type ReactElement, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useHoldWhile } from "@/components/ui/hold";
+import { useHoldWhile } from "@/hooks/hold";
 import { Glyph } from "@/components/ui/glyph";
 import { browser } from "@/ipc";
 import { type Update, useUpdate } from "@/stores/update";

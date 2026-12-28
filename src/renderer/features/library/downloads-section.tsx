@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { Download } from "@/ipc";
 import { Empty, matches } from "./rows";
 import { isRunning, lastChanged, newestFirst, useDownloadHistory } from "@/stores/downloads";
-import { useNow } from "@/utils/now";
+import { useNow } from "@/hooks/use-now";
 import { strings } from "@/strings";
 import { ageHeading, origin, siteOf, statusLine } from "@/features/downloads/format";
 import { DownloadRow } from "@/features/downloads/row";

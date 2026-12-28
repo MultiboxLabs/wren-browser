@@ -9,10 +9,10 @@
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { analytics, downloads, hasApp } from "@/ipc";
-import { useHoldWhile } from "@/components/ui/hold";
+import { useHoldWhile } from "@/hooks/hold";
 import { lastChanged, newestFirst, useDownloads } from "@/stores/downloads";
 import { ago } from "@/utils/ago";
-import { useNow } from "@/utils/now";
+import { useNow } from "@/hooks/use-now";
 import { EASE_OUT } from "@/utils/motion";
 import { strings } from "@/strings";
 import { statusLine } from "./format";

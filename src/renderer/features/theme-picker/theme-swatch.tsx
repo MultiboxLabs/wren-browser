@@ -8,7 +8,7 @@
 import { type ReactNode, useRef } from "react";
 import type { SpaceTheme } from "@/ipc";
 import { cn } from "@/utils/cn";
-import { useAspect, useWindowAspect } from "@/utils/theme/aspect";
+import { useAspect, useWindowAspect } from "@/hooks/use-aspect";
 import { contentScheme, type ThemeLayout, themeStyle } from "@/utils/theme/theme";
 
 export type ThemeSwatchProps = {

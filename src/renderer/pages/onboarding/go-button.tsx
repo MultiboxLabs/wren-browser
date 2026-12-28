@@ -2,7 +2,7 @@
 
 import { CornerDownLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { cn } from "@/utils/cn";
 

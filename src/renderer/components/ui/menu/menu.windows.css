@@ -17,7 +17,7 @@
   font-size: 14px;
   line-height: 20px;
 }
-/* Its blur is the surface's own (surface.css), and off with the window. */
+/* Its blur is the surface's own (components/ui/surface.css), and off with the window. */
 :root[data-platform="windows"] .ui-menu[data-scheme="system"] {
   --surface-over-page-blur: var(--fluent-flyout-blur);
 }

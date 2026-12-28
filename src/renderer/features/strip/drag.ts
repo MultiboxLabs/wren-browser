@@ -9,7 +9,7 @@ import { type DragEvent, type RefObject, useEffect, useEffectEvent, useRef, useS
 import { offerDropZone } from "@/features/canvas/drop-zone";
 import { unitsOf } from "@/features/canvas/places";
 import { holdForDrag, holdThroughDrag, whenDragEnds } from "@/utils/drag-hold";
-import { useEdgeScroll } from "@/features/sidebar/drag/edge-scroll";
+import { useEdgeScroll } from "@/hooks/use-edge-scroll";
 import { canvas } from "@/ipc";
 import { useReadTabs, useTabShape } from "@/stores/browser";
 import { logFailure } from "@/utils/log";

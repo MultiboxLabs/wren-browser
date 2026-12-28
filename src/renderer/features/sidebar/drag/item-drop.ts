@@ -16,7 +16,7 @@ import { useDrawnSpace } from "@/stores/space";
 import { logFailure, logFailureThen } from "@/utils/log";
 import { useDropSide } from "./drop-side";
 import { addressesOf } from "./dropped-address";
-import { useEdgeScroll } from "./edge-scroll";
+import { useEdgeScroll } from "@/hooks/use-edge-scroll";
 import { type Dragged, draggedIn, droppedItems, useDrawnProfile } from "./item-drag";
 import { type Landing, TAKES, ZONE_MARK } from "./item-landing";
 import { SETTLE_WAIT_MS, type Settling, slideToPlaces, takePlaces } from "./settle";

@@ -3,7 +3,7 @@
 
 import { motion } from "motion/react";
 import { WrenMark } from "@/components/icons/icons";
-import { useAnswerKeys } from "@/components/ui/answer-keys";
+import { useAnswerKeys } from "@/hooks/use-answer-keys";
 import { GoButton } from "@/pages/onboarding/go-button";
 import { EASE, rise } from "@/pages/onboarding/rise";
 import type { StepProps } from "@/pages/onboarding/step";

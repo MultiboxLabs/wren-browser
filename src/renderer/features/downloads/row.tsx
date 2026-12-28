@@ -8,7 +8,7 @@
 import { Check, File, Play, RotateCw, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { type Download, type DownloadAction, downloads } from "@/ipc";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph, type Icon } from "@/components/ui/glyph";
 import { press } from "@/utils/press";
 import { isRunning, useDownloadThumbnail } from "@/stores/downloads";

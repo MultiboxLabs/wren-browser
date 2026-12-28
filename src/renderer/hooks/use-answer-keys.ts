@@ -1,7 +1,7 @@
 // The keys that answer what the user is asked, as on the platform: Return the
-// default button, even from a field but for a textarea, whose own it is; ⌘. on
-// a Mac the way out. A dialog (dialog.tsx) and a page of its own that asks, as
-// onboarding's steps do, answer alike.
+// default button, even from a field but for a textarea, whose own it is; ⌘.
+// on a Mac the way out. A dialog (components/ui/dialog/dialog.tsx) and a page
+// of its own that asks, as onboarding's steps do, answer alike.
 
 import { useEffect } from "react";
 import { isMac } from "@/utils/platform";

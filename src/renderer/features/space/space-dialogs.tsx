@@ -6,8 +6,8 @@
 // its description.
 
 import { type ReactNode, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button/button";
+import { Dialog } from "@/components/ui/dialog/dialog";
 import { TextField } from "@/components/ui/text-field";
 import type { NewSpace, SpaceEntry, SpaceTheme } from "@/ipc";
 import { strings } from "@/strings";

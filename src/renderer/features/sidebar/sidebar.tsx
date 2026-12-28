@@ -15,7 +15,7 @@ import { LibraryIcon, SidebarIcon } from "@/components/icons/icons";
 import type { LibraryPull } from "@/features/library/motion";
 import { MediaPlayer } from "@/features/media/player";
 import type { OmniboxState } from "@/features/omnibox/shown";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { BarButtons } from "@/features/window/window-caption";
 import { onTitleBarContextMenu } from "@/features/window/window-controls";
 import { useAddressBar } from "@/features/address/address-bar";

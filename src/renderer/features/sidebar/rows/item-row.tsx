@@ -18,7 +18,7 @@ import { Minus, X } from "lucide-react";
 import { Favicon } from "@/components/icons/favicon";
 import { SideIcon } from "@/features/sidebar/side-icon";
 import { heldIn, type ItemActions } from "@/features/sidebar/item-actions";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import type { PinPage } from "@/ipc";
 import {
   type DrawnSide,

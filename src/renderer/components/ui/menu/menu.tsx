@@ -7,8 +7,8 @@
 
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
-import { Glyph, type Icon } from "./glyph";
-import { useHoldWhile } from "./hold";
+import { Glyph, type Icon } from "@/components/ui/glyph";
+import { useHoldWhile } from "@/hooks/hold";
 
 export type MenuItem<Id extends string> = {
   id: Id;

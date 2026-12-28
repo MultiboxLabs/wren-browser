@@ -12,11 +12,11 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { InsecureIcon, PageInfoIcon } from "@/components/icons/icons";
 import { type SidePanelId, sidePanels } from "@/features/tab-view/side-panel";
 import { Anchor } from "./anchor";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph, type Icon } from "@/components/ui/glyph";
-import { Popover } from "@/components/ui/popover";
+import { Popover } from "@/components/ui/popover/popover";
 import { press } from "@/utils/press";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import {
   browser,
   type ExtensionAction,

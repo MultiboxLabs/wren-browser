@@ -9,7 +9,7 @@ import { Search, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { CATEGORIES, type IconChoice, search } from "./catalog";

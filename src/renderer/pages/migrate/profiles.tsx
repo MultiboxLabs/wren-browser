@@ -4,9 +4,9 @@
 // where its things go (`Destination`), as it is no choice of the user's.
 
 import { ChevronsUpDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Menu } from "@/components/ui/menu";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button/button";
+import { Menu } from "@/components/ui/menu/menu";
+import { Switch } from "@/components/ui/switch/switch";
 import { ProfileAvatar } from "@/features/migrate/profile-avatar";
 import { Glyph } from "@/components/ui/glyph";
 import type { Landing, MigrateContext, SourceProfile } from "@/ipc";

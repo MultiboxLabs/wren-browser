@@ -1,14 +1,14 @@
 // Back and Forward: on macOS in one glass button group
-// (components/ui/button-group.tsx); elsewhere as Windows 11's title bars have
-// them, two plain buttons with an arrow each, which never scale, as wide as
-// the window lays them out (--history-button-width). Leave out a direction's
-// action at that end of the history.
+// (components/ui/button/button-group.tsx); elsewhere as Windows 11's title
+// bars have them, two plain buttons with an arrow each, which never scale, as
+// wide as the window lays them out (--history-button-width). Leave out a
+// direction's action at that end of the history.
 
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { strings } from "@/strings";
 import { isMac } from "@/utils/platform";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group";
+import { Button } from "@/components/ui/button/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button/button-group";
 import { Glyph } from "@/components/ui/glyph";
 
 export function HistoryButtons({ onBack, onForward }: { onBack?: () => void; onForward?: () => void }) {

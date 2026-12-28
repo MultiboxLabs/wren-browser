@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog/dialog";
 import type { StoreExtension } from "@/ipc";
 import { strings } from "@/strings";
 import { SourceIcon } from "./source-icon";

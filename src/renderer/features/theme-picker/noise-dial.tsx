@@ -10,7 +10,7 @@
 import { motion } from "motion/react";
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { press } from "@/utils/press";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { TEXTURES, textureImage } from "@/utils/theme/theme";

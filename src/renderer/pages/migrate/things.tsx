@@ -4,7 +4,7 @@
 
 import { ThingIcon } from "@/features/migrate/thing-icons";
 import { detail, landedText, NAMES } from "@/features/migrate/thing-text";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/ui/switch/switch";
 import type { Thing, ThingProgress } from "@/ipc";
 import type { ThingSummary } from "@/features/migrate/use-migrate";
 import { cn } from "@/utils/cn";

@@ -11,7 +11,7 @@
 
 import { X } from "lucide-react";
 import { type PermissionAnswer, permission, type PermissionPrompt } from "@/ipc";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { permissionIcon } from "./permission-icons";

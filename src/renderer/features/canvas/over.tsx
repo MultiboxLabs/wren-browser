@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { useRef } from "react";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { canvas as canvasOfApp } from "@/ipc";
-import { useExtent } from "@/utils/extent";
+import { useExtent } from "@/hooks/use-extent";
 import { logFailure } from "@/utils/log";
 import type { Canvas } from "./canvas";
 import { GAP, snapWidth, WIDTH_STEP } from "./layout";

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { TileBadge, TileIcon, toneOf } from "@/components/icons/tile-icon";
 import { SpaceIcon } from "@/features/space/space-icon";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog/dialog";
 import { hasApp, type MoveQuestion, profileMove, settings } from "@/ipc";
 import { type Space, spaceOf, useSpace } from "@/stores/space";
 import { strings } from "@/strings";

@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { RenamePopover } from "@/features/sidebar/rename-popover";
 import { useDeleteSpace } from "@/features/space/space-dialogs";
 import { IconPopover } from "@/features/space/space-fields";
-import { useHoldUntil } from "@/components/ui/hold";
+import { useHoldUntil } from "@/hooks/hold";
 import { type NewSpace, type SpaceEntry, spaces } from "@/ipc";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";

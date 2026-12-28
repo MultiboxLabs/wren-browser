@@ -7,13 +7,13 @@
 
 import { Bookmark, Check, Music, Plus, Search, Settings, Star } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
-import { Button, type ButtonVariant } from "@/components/ui/button";
+import { Button, type ButtonVariant } from "@/components/ui/button/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Glyph, type GlyphWeight } from "@/components/ui/glyph";
-import { Menu } from "@/components/ui/menu";
+import { Menu } from "@/components/ui/menu/menu";
 import { Notes } from "@/features/media/notes";
-import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider/slider";
+import { Switch } from "@/components/ui/switch/switch";
 import { TextField } from "@/components/ui/text-field";
 
 const VARIANTS: ButtonVariant[] = [

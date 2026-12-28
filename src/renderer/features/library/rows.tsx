@@ -5,7 +5,7 @@
 import { LoaderCircle } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import { Glyph, type Icon as IconType } from "@/components/ui/glyph";
 import { press } from "@/utils/press";
 import { cn } from "@/utils/cn";

@@ -13,7 +13,7 @@ import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useMemo, useState } from "react";
 import { SpaceBackground } from "@/features/space/space-background";
 import { DEFAULT_ICON } from "@/features/space/space-icon";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip/tooltip";
 import { onTitleBarContextMenu, WindowControls } from "@/features/window/window-controls";
 import { hasApp, migrate as migrateIpc, onboarding, type SpaceTheme } from "@/ipc";
 import { type MigrateState, useMigrate } from "@/features/migrate/use-migrate";

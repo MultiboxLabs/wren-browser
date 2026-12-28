@@ -4,8 +4,8 @@
 
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { useAnswerKeys } from "@/components/ui/answer-keys";
-import { Button } from "@/components/ui/button";
+import { useAnswerKeys } from "@/hooks/use-answer-keys";
+import { Button } from "@/components/ui/button/button";
 import { cn } from "@/utils/cn";
 import { hasNativeWindowButtons } from "@/utils/platform";
 import { strings } from "@/strings";

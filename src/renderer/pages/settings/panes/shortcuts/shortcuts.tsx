@@ -16,10 +16,10 @@ import { PaneToolbar } from "@/pages/settings/frame";
 import { Group, Row } from "@/pages/settings/group";
 import { ShortcutField } from "./shortcut-field";
 import { NO_QUERY, type ShortcutQuery, ShortcutSearch } from "./shortcut-search";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button/button";
 import type { Icon } from "@/components/ui/glyph";
-import { Menu } from "@/components/ui/menu";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Menu } from "@/components/ui/menu/menu";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { type Fixed, hasApp, type Keys, type Owner, type Preference, type Shortcut, shortcuts } from "@/ipc";
 import {
   commandName,

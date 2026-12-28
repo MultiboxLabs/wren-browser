@@ -35,7 +35,7 @@ use crate::features::windows::BrowserWindow;
 #[ts(rename = "TabInputLock")]
 pub enum InputLock {
     /// One of Wren's dialogs is up, its scrim over the window
-    /// (components/ui/dialog.tsx).
+    /// (components/ui/dialog/dialog.tsx).
     Dialog,
     /// A peek is open in front of the tab, its overlay over it (peeks/).
     /// The app holds it, and a page can't name it, as the locks a page

@@ -9,7 +9,7 @@ import { downloads, hasApp, menu } from "@/ipc";
 import { useAddressBar } from "@/features/address/address-bar";
 import { useShowing, useTabShape } from "@/stores/browser";
 import { useSpace } from "@/stores/space";
-import { useHolds } from "@/components/ui/hold";
+import { useHolds } from "@/hooks/hold";
 import type { LibraryReveal } from "@/features/library/library";
 import { LIBRARY_RAIL, useLibraryMotion } from "@/features/library/motion";
 import { useSidebarHover } from "./hover";

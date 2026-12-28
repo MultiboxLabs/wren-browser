@@ -7,8 +7,8 @@
 
 import { motion, MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button/button";
+import { TooltipProvider } from "@/components/ui/tooltip/tooltip";
 import { type AccessNeeded, iconUrl } from "@/ipc";
 import { relay } from "@/ipc/relay";
 import { type MigrateState, useMigrate } from "@/features/migrate/use-migrate";
