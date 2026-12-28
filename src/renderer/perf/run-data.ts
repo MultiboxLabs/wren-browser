@@ -13,6 +13,8 @@ export type PerfConfig = {
   url: string;
   /** How long to watch the titles change. */
   seconds: number;
+  /** Runs the still scenes or the busy ones, and not the others; null for both. */
+  only: "still" | "busy" | null;
   /** Opens the tabs, then leaves the window to the user and reports slow frames as they come. */
   manual: boolean;
   /** The port of DevTools' protocol, for a run that records a trace (scripts/run/trace.ts). */

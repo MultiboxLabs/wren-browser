@@ -7,13 +7,16 @@
 //
 // --tabs <n>    opens n tabs (200).
 // --seconds <n> watches their titles change for n seconds (10).
+// --only <still|busy> runs only those scenes besides the tabs' own: the still
+//               ones (still-scenes.ts), or the ones with every tab open
+//               (busy-scenes.ts), for a shorter run while working on one.
 // --no-build    runs the Wren.app there is.
 // --background  opens the app behind your windows, where its frames may not
 //               come quite as they do in front.
 // --manual      opens the tabs, then leaves the window to you, printing slow
 //               frames and interactions until you quit it.
-// --trace       records Chromium's trace over the still scenes and the tabs
-//               opening, and reports where their time went (run/trace.ts).
+// --trace       records Chromium's trace over every scene, and reports where
+//               their time went (run/trace.ts).
 // --renders     counts what React renders in each scene, and reports it
 //               (src/renderer/perf/renders.ts).
 // --trace and --renders build the pages unminified, so what they report
@@ -22,10 +25,17 @@
 import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { parseArgs } from "util";
-import { budgets, type FramesDrawn, frameMs, type PerfResults } from "../src/renderer/perf/budgets";
+import {
+  type BusyResults,
+  budgets,
+  type FramesDrawn,
+  frameMs,
+  type PerfResults,
+  type StillResults
+} from "../src/renderer/perf/budgets";
 import { buildForRun, pageRun } from "./run/page-run";
 import { startTestSite } from "./run/test-site";
-import { reportTrace, startTrace } from "./run/trace";
+import { reportTrace, startTrace, type TraceEvent } from "./run/trace";
 import { reportUsage, type Snapshot, snapshot } from "./run/usage";
 import { app } from "./shared/platform";
 
@@ -34,6 +44,7 @@ const { values } = parseArgs({
   options: {
     tabs: { type: "string", default: "200" },
     seconds: { type: "string", default: "10" },
+    only: { type: "string" },
     "no-build": { type: "boolean", default: false },
     background: { type: "boolean", default: false },
     manual: { type: "boolean", default: false },
@@ -46,15 +57,19 @@ const { values } = parseArgs({
 if (values.renders) process.env.WREN_RENDERS = "1";
 if (values.trace) process.env.WREN_UNMINIFIED = "1";
 
+const only = values.only ?? null;
+if (only !== null && only !== "still" && only !== "busy") {
+  console.error("--only takes still or busy.");
+  process.exit(1);
+}
 const tabs = Number(values.tabs);
 const marks = new Map<string, Snapshot>();
 const renders = new Map<string, Record<string, number>>();
-// Chromium's trace over the still scenes and the tabs opening, with
-// --trace: started as the first scene is marked and stopped as the tabs
-// have opened.
+// Chromium's trace, with --trace: started as the first scene is marked, whose
+// own start it misses, and stopped as the page has reported.
 const TRACE_PORT = 9333;
 let tracing: ReturnType<typeof startTrace> | null = null;
-let traced: Promise<Parameters<typeof reportTrace>[0]> | null = null;
+let traced: TraceEvent[] | null = null;
 const bundle = resolve(app);
 if (!values["no-build"]) await buildForRun();
 const site = startTestSite();
@@ -64,24 +79,25 @@ const entries = await pageRun(
     tabs,
     url: site.url,
     seconds: Number(values.seconds),
+    only,
     manual: values.manual,
     ...(values.trace ? { devtoolsPort: TRACE_PORT } : {})
   },
   {
     background: values.background,
     starting: `Opening ${tabs} tabs${values.manual ? "; quit Wren when you are done" : ""}…`,
-    heard: (entry, running) => {
+    heard: async (entry, running) => {
       // With DevTools' port open, the app doesn't quit as the run ends, so
-      // the script ends it once the page has reported.
-      if (entry.kind === "results" && values.trace) {
-        setTimeout(() => void running.stop(), 5000);
+      // the script ends it, once it has sent all of its trace.
+      if (entry.kind === "results" && tracing) {
+        traced = await (await tracing).stop();
+        await running.stop();
       }
       if (entry.kind === "slow") console.log(`slow ${entry.what}: ${entry.ms.toFixed(1)} ms`);
       if (entry.kind === "renders") renders.set(entry.scene, entry.counts);
       if (entry.kind !== "mark") return;
       marks.set(entry.name, snapshot(bundle));
-      if (values.trace && entry.name === "idle:start") tracing = startTrace(TRACE_PORT);
-      if (tracing && entry.name === "open:end") traced = tracing.then((trace) => trace.stop());
+      if (values.trace) tracing ??= startTrace(TRACE_PORT);
     }
   }
 ).finally(site.stop);
@@ -95,17 +111,41 @@ if (!results) {
 reportUsage(marks);
 reportRenders();
 if (traced) {
-  const events = await traced;
   // Kept for a closer look than the report's, as Chrome's Performance panel loads it.
   const kept = join(tmpdir(), "wren-perf-trace.json");
-  await Bun.write(kept, JSON.stringify({ traceEvents: events }));
-  reportTrace(events);
+  await Bun.write(kept, JSON.stringify({ traceEvents: traced }));
+  reportTrace(traced);
   console.log(`\nThe trace is in ${kept}.`);
 }
 report(results);
 
+function ms(value: number) {
+  return `${value.toFixed(1)} ms`;
+}
+
+function reportStill({ idle, glide, dock, float, divider, loading }: StillResults) {
+  for (const animation of idle.animations) console.log(`  running while left alone: ${animation}`);
+  console.log(`  gliding between spaces: ${frames(glide)}`);
+  console.log(`  the sidebar hidden and kept: ${frames(dock)}`);
+  console.log(`  the sidebar floating out and away: ${frames(float)}`);
+  console.log(
+    `  dragging a divider: ${frames(divider)}; ${divider.messages} messages of tabs, ${divider.kilobytes.toFixed(1)} KB`
+  );
+  console.log(`  a page loading in front: ${frames(loading)}`);
+}
+
+function reportBusy({ glide, omnibox, pinned, close }: BusyResults) {
+  console.log("  with all the tabs open:");
+  console.log(`    gliding between spaces: ${frames(glide)}`);
+  console.log(
+    `    the omnibox: opened in ${ms(omnibox.open.p50)} p50, ${ms(omnibox.open.max)} max; ` +
+      `a key drawn in ${ms(omnibox.type.p50)} p50, ${ms(omnibox.type.p95)} p95`
+  );
+  console.log(`    pinned pages' titles changing: ${frames(pinned)}`);
+  console.log(`    closing tabs: ${frames(close)}`);
+}
+
 function report(results: PerfResults) {
-  const ms = (value: number) => `${value.toFixed(1)} ms`;
   console.log(
     `\n${results.tabs} tabs, at ${Math.round(results.refreshRate)} Hz, a frame every ${ms(frameMs(results))}`
   );
@@ -128,21 +168,15 @@ function report(results: PerfResults) {
       `then rendered ${ms(select.render.p95)}`
   );
   console.log(`  scrolling: ${frames(results.scroll)}`);
-  const { glide, dock, float, divider, loading } = results.still;
-  for (const animation of results.still.idle.animations) console.log(`  running while left alone: ${animation}`);
-  console.log(`  gliding between spaces: ${frames(glide)}`);
-  console.log(`  the sidebar hidden and kept: ${frames(dock)}`);
-  console.log(`  the sidebar floating out and away: ${frames(float)}`);
-  console.log(
-    `  dragging a divider: ${frames(divider)}; ${divider.messages} messages of tabs, ${divider.kilobytes.toFixed(1)} KB`
-  );
-  console.log(`  a page loading in front: ${frames(loading)}`);
+  if (results.still) reportStill(results.still);
+  if (results.busy) reportBusy(results.busy);
   if (results.heapMB !== null) console.log(`  heap: ${results.heapMB.toFixed(1)} MB`);
   console.log();
 
   let missed = 0;
   for (const budget of budgets) {
     const value = budget.value(results);
+    if (value === null) continue;
     const max = typeof budget.max === "number" ? budget.max : budget.max(results);
     const within = value <= max;
     if (!within) missed++;
@@ -155,8 +189,8 @@ function report(results: PerfResults) {
   }
 }
 
-function frames({ frames, dropped }: FramesDrawn) {
-  return `${frames} frames, ${dropped} dropped`;
+function frames({ frames, dropped, work }: FramesDrawn) {
+  return `${frames} frames, ${dropped} dropped, work ${work.p50.toFixed(1)} ms p50, ${work.p95.toFixed(1)} ms p95`;
 }
 
 // What React rendered in each scene, in all and by the components that

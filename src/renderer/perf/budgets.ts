@@ -45,14 +45,33 @@ export type PerfResults = {
   select: Frames & Stats & { call: Stats; heard: Stats; render: Stats };
   /** Scrolling the list from top to bottom. */
   scroll: Frames & FramesDrawn;
-  /** The scenes run with the window's tabs still (still-scenes.ts). */
-  still: StillResults;
+  /** The scenes run with the window's tabs still (still-scenes.ts); null in a run without them. */
+  still: StillResults | null;
+  /** The scenes run with all the tabs open (busy-scenes.ts); null in a run without them. */
+  busy: BusyResults | null;
   /** The page's JavaScript heap after opening the tabs, if Chromium says. */
   heapMB: number | null;
 };
 
-/** The frames the page drew during a scene, and how many it missed. */
-export type FramesDrawn = { frames: number; dropped: number };
+/**
+ * The frames the page drew during a scene, how many it missed, and how long
+ * each took of its main thread (`work`): from when the display asked for the
+ * frame until its script, style, layout and painting were done. It rises long
+ * before a frame is missed.
+ */
+export type FramesDrawn = { frames: number; dropped: number; work: Stats };
+
+/**
+ * The scenes that need all the run's tabs open: gliding to another space and
+ * back, opening the omnibox and typing in it, each from the press to its
+ * frame, pinned pages whose titles keep changing, and closing tabs.
+ */
+export type BusyResults = {
+  glide: FramesDrawn;
+  omnibox: { open: Stats; type: Stats };
+  pinned: FramesDrawn;
+  close: FramesDrawn;
+};
 
 /**
  * The scenes that need the window's tabs still: gliding to another space
@@ -76,7 +95,8 @@ export type Budget = {
   /** None for a count. */
   unit?: "ms" | "%";
   max: number | ((results: PerfResults) => number);
-  value: (results: PerfResults) => number;
+  /** Null in a run without the scene it is measured in. */
+  value: (results: PerfResults) => number | null;
 };
 
 /** How long a frame of the run's display is, in milliseconds. */
@@ -96,10 +116,28 @@ export const budgets: Budget[] = [
   {
     label: "Work per update from the app (p95)",
     unit: "ms",
-    // Half a frame at 60 Hz. The list still renders whole for any tab's
-    // change; under 1 ms needs each row to read its own tab from a store.
-    max: 8,
+    // Each row reads its own tab from the store, so a change draws one row,
+    // in under 1 ms: any more, and the whole list is drawn for it again.
+    max: 3,
     value: (results) => results.updates.work.p95
+  },
+  {
+    label: "Work per frame while gliding between spaces, with every tab open (p95)",
+    unit: "ms",
+    // Half a frame at 60 Hz, and a whole one at 120. Twice as much is what it
+    // takes as something every element inherits changes on each frame, which
+    // styles the whole page again.
+    max: 8,
+    value: ({ busy }) => busy && busy.glide.work.p95
+  },
+  {
+    label: "Opening the omnibox, to its frame (p50)",
+    unit: "ms",
+    // What it draws, then two frames of the display: one it is drawn in, and
+    // the one that shows its list. A row for every tab, drawn at once, takes it
+    // past this on a fast display.
+    max: (results) => 6 + 2 * frameMs(results),
+    value: ({ busy }) => busy && busy.omnibox.open.p50
   },
   {
     label: "Frames dropped while scrolling",
@@ -116,7 +154,7 @@ export const budgets: Budget[] = [
   {
     label: "Animations running while the window is left alone",
     max: 0,
-    value: (results) => results.still.idle.animations.length
+    value: (results) => results.still && results.still.idle.animations.length
   },
   {
     label: "Longest frame while in use",

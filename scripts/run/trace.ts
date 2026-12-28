@@ -1,5 +1,4 @@
-// Records Chromium's trace over the performance run's still scenes
-// (src/renderer/perf/still-scenes.ts) and the tabs opening, by the DevTools
+// Records Chromium's trace over the performance run's scenes, by the DevTools
 // port the app opens for a run with --trace (src/main/testing/mod.rs), and reports
 // where the time went in each scene the page marked: on the interface's
 // main thread, by what it did and by the functions its script ran
@@ -26,13 +25,10 @@ export type TraceEvent = {
 // What the trace records: the page's own work and marks, every task of
 // every thread, which names the function that posted it, and V8's samples
 // of what script ran.
-const CATEGORIES = [
-  "devtools.timeline",
-  "blink.user_timing",
-  "toplevel",
-  "toplevel.flow",
-  "disabled-by-default-v8.cpu_profiler"
-];
+const CATEGORIES = ["devtools.timeline", "blink.user_timing", "toplevel", "disabled-by-default-v8.cpu_profiler"];
+
+/** How much Chromium may record, in KB: a run with 200 tabs fills its default, after which it records no more. */
+const BUFFER_KB = 1_000_000;
 
 /** How many functions the report names for each scene, by their own time and by all they called. */
 const FUNCTIONS = 10;
@@ -78,12 +74,15 @@ export async function startTrace(port: number) {
   };
   let id = 0;
   const send = (method: string, params: object = {}) => socket.send(JSON.stringify({ id: ++id, method, params }));
-  send("Tracing.start", { traceConfig: { includedCategories: CATEGORIES }, transferMode: "ReportEvents" });
+  send("Tracing.start", {
+    traceConfig: { includedCategories: CATEGORIES, traceBufferSizeInKb: BUFFER_KB },
+    transferMode: "ReportEvents"
+  });
   return {
-    /** Stops recording, and answers the events, or those that came within half a minute. */
+    /** Stops recording, and answers the events, or those that came within a minute. The app must run until then. */
     async stop() {
       send("Tracing.end");
-      const late = new Promise<void>((resolve) => setTimeout(resolve, 30_000));
+      const late = new Promise<void>((resolve) => setTimeout(resolve, 60_000));
       await Promise.race([completed, late]);
       socket.close();
       return events;

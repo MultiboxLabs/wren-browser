@@ -2,7 +2,7 @@
 // for the page to show something, counting the frames that came late, and
 // the statistics the run reports.
 
-import type { Stats } from "./budgets";
+import type { FramesDrawn, Stats } from "./budgets";
 
 export const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 
@@ -39,10 +39,18 @@ export async function frameIntervals(ms: number) {
 /**
  * Counts the page's frames until `done` settles, and those that came late,
  * for a display that draws one every `interval` milliseconds: a frame of two
- * intervals or more stands for those it missed. `each` is called with each
- * frame's time, to move something by it.
+ * intervals or more stands for those it missed. Times each frame's work on
+ * the main thread, by a message that is heard once the page has drawn it.
+ * `each` is called with each frame's time, to move something by it.
  */
-export async function countFrames(done: Promise<unknown>, interval: number, each?: (now: number) => void) {
+export async function countFrames(
+  done: Promise<unknown>,
+  interval: number,
+  each?: (now: number) => void
+): Promise<FramesDrawn> {
+  const work: number[] = [];
+  const drawn = new MessageChannel();
+  drawn.port1.onmessage = ({ data }) => void work.push(performance.now() - data);
   let over = false;
   void done.finally(() => (over = true));
   let frames = 0;
@@ -50,13 +58,15 @@ export async function countFrames(done: Promise<unknown>, interval: number, each
   let last = await nextFrame();
   while (!over) {
     const now = await nextFrame();
+    drawn.port2.postMessage(now);
     each?.(now);
     frames++;
     dropped += Math.max(0, Math.round((now - last) / interval) - 1);
     last = now;
   }
   await done;
-  return { frames, dropped };
+  drawn.port1.close();
+  return { frames, dropped, work: stats(work) };
 }
 
 export function median(values: number[]) {

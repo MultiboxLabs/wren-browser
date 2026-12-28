@@ -1,6 +1,6 @@
 // The pages a run of the app opens in its tabs (page-run.ts), for the
 // sidebar's performance budget (perf.ts) and the end-to-end suite (e2e.ts):
-// busy, still and slow ones, one with words to find, and downloads.
+// busy, still, ticking and slow ones, one with words to find, and downloads.
 
 // A tab's page (/tab/<n>): its title changes every few seconds, its favicon
 // with every third title, and it reloads now and then, so the sidebar hears
@@ -25,6 +25,17 @@ const still = (index: number) => `<!doctype html>
 <title>Still ${index}</title>
 <link rel="icon" href="/favicon/${index}/0">
 <p>Still ${index}</p>`;
+
+// A page whose title changes five times a second (/ticker/<n>), as a chat's
+// with a flashing count does, for what the pins cost as they follow it.
+const ticker = (index: number) => `<!doctype html>
+<title>Ticker ${index}</title>
+<link rel="icon" href="/favicon/${index}/0">
+<script>
+  let count = 0;
+  setInterval(() => (document.title = "(" + ++count + ") Ticker ${index}"), 200);
+</script>
+<p>Ticker ${index}</p>`;
 
 // A static page with known repeated words (/find), for find-in-page match
 // counts and stepping (3x "kestrel", 2x "skylark", 0x "albatross").
@@ -98,6 +109,7 @@ function respond(request: Request) {
   const html = { headers: { "content-type": "text/html" } };
   if (kind === "tab") return new Response(page(Number(index)), html);
   if (kind === "still") return new Response(still(Number(index)), html);
+  if (kind === "ticker") return new Response(ticker(Number(index)), html);
   if (kind === "slow") return new Response(slow(Number(index)), html);
   if (kind === "find") return new Response(findPage(), html);
   if (kind === "download-trigger") return new Response(downloadTrigger(decodeURIComponent(index ?? "file.txt")), html);

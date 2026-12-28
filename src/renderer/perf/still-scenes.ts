@@ -43,7 +43,7 @@ export async function stillScenes(url: string, interval: number): Promise<StillR
   await until((state) => state.tabs.every((tab) => !tab.loading), 30_000);
   await sleep(500);
 
-  const glide = await gliding(interval);
+  const glide = await gliding("glide", interval);
   const { dock, float } = await sliding(interval);
   const divider = await draggingDivider(opened[0].id, opened[1].id, interval);
   const loading = await loadingInFront(url, interval);
@@ -56,8 +56,8 @@ export async function stillScenes(url: string, interval: number): Promise<StillR
   return { idle, glide, dock, float, divider, loading };
 }
 
-/** Glides to a second space of another colour and back, as its button is pressed, counting the frames. */
-async function gliding(interval: number) {
+/** Glides to a second space of another colour and back, as its button is pressed, counting the frames, as the scene `name`. */
+export async function gliding(name: string, interval: number) {
   const space = current().space;
   const all = await spacesOfApp.list();
   const own = all.find(({ id }) => id === space);
@@ -72,7 +72,7 @@ async function gliding(interval: number) {
   await frameWhere(() => button(other.id) !== null);
   await sleep(500);
 
-  const counted = await scene("glide", () =>
+  const counted = await scene(name, () =>
     countFrames(
       (async () => {
         for (let step = 0; step < GLIDES * 2; step++) {

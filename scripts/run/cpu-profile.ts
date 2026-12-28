@@ -24,7 +24,7 @@ type Chunk = { cpuProfile?: { nodes?: CallNode[]; samples?: number[] }; timeDelt
 export type Samples = { times: number[]; nodes: number[]; tree: Map<number, CallNode> };
 
 /** What V8 names time no script ran in, which is not counted. */
-const NOT_SCRIPT = new Set(["(idle)", "(root)"]);
+const NOT_SCRIPT = new Set(["(idle)", "(root)", "(program)"]);
 
 /**
  * The samples of the thread `thread` in `events`, or of the profile of its

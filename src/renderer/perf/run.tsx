@@ -1,10 +1,10 @@
 // The sidebar's performance run (scripts/perf.ts): runs the scenes that need
 // the window's tabs still (still-scenes.ts), then opens the script's tabs,
 // whose titles keep changing, measures the sidebar as it hears of them, as
-// a tab is selected and as its list scrolls, and reports the results to the
-// app. The budget they are checked against is budgets.ts. Each scene is
-// marked as it starts and ends, for the script to read what the app's
-// processes use in it.
+// a tab is selected and as its list scrolls, runs the scenes that need them
+// all open (busy-scenes.ts), and reports the results to the app. The budget
+// they are checked against is budgets.ts. Each scene is marked as it starts
+// and ends, for the script to read what the app's processes use in it.
 //
 // Scripted, the page cannot give itself real input: selecting is timed
 // from the call, and scrolling moves the list on the page's main thread. A
@@ -15,15 +15,16 @@
 // sends (perf.counts), so the run's own work doesn't add to its figures.
 
 import { useEffect, useLayoutEffect } from "react";
+import { closeOmnibox } from "@/e2e/dragging";
 import { TAB_LIST_MARK } from "@/features/sidebar/drag/item";
 import { browser, perf } from "@/ipc";
 import { type PerfConfig, report } from "./run-data";
 import { useBrowser } from "@/stores/browser";
-import { strings } from "@/strings";
 import type { PerfResults } from "./budgets";
 import { countFrames, frameIntervals, framePainted, median, sleep, stats } from "./frames";
 import { observeFrames, startMeasuring, takeCommits, takeLongestFrame, takeUpdates } from "./measure";
 import { scene } from "./marks";
+import { busyScenes } from "./busy-scenes";
 import { stillScenes } from "./still-scenes";
 import { committed, current, lastHeardAt, until } from "./watched";
 
@@ -42,13 +43,10 @@ async function run(config: PerfConfig) {
   const before = (await until((state) => state.id !== null)).tabs.length;
   // A new window opens with the omnibox for a new tab, and while it is open
   // no tab is drawn selected: closed, selecting a tab draws its row.
-  const cover = document.querySelector(
-    `[role="dialog"][aria-label="${strings.address.omnibox.newTab}"]`
-  )?.parentElement;
-  cover?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+  closeOmnibox();
   const idle = await pinging(50, 10);
   const frameInterval = median(await frameIntervals(500));
-  const still = config.manual ? null : await stillScenes(config.url, frameInterval);
+  const still = config.manual || config.only === "busy" ? null : await stillScenes(config.url, frameInterval);
 
   // Opening the tabs, as a restored session would, one after another.
   takeLongestFrame();
@@ -60,7 +58,7 @@ async function run(config: PerfConfig) {
     return { seconds: (performance.now() - opening) / 1000, longestFrame: takeLongestFrame() };
   });
   const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
-  if (config.manual || !still) return;
+  if (config.manual) return;
 
   // The titles change in the background.
   takeUpdates();
@@ -88,6 +86,7 @@ async function run(config: PerfConfig) {
     ...(await scrolling(3000, frameInterval)),
     longestFrame: takeLongestFrame()
   }));
+  const busy = config.only === "still" ? null : await busyScenes(config.url, frameInterval);
 
   const results: PerfResults = {
     tabs: config.tabs,
@@ -98,6 +97,7 @@ async function run(config: PerfConfig) {
     select,
     scroll,
     still,
+    busy,
     heapMB: heap === undefined ? null : heap / 2 ** 20
   };
   await report({ kind: "results", results });
