@@ -140,6 +140,7 @@ export function HoverCard({
         ref={content}
         open={open}
         label={label}
+        arrow={false}
         side={side}
         align={align}
         sideOffset={sideOffset}

@@ -65,7 +65,7 @@ export function Popover({
   anchor,
   label,
   side = "bottom",
-  arrow = isMac(),
+  arrow,
   stayOnOutsidePress = false,
   onEscape,
   children
@@ -88,7 +88,7 @@ export function Popover({
   label: string;
   /** Which side of the trigger it opens on, if there is room; below by default. */
   side?: PopoverSide;
-  /** Draws an arrow pointing to the trigger: by default on macOS, and not on Windows. False for full-bleed cards such as the theme picker. */
+  /** As `PopoverPanel` has it. False for full-bleed cards such as the theme picker. */
   arrow?: boolean;
   children: ReactNode;
 }) {
@@ -126,7 +126,7 @@ export function PopoverPanel<Props extends object>({
   parts: { Portal, Content, Arrow },
   open,
   label,
-  arrow = false,
+  arrow = isMac(),
   className,
   children,
   onEscapeKeyDown,
@@ -139,7 +139,11 @@ export function PopoverPanel<Props extends object>({
   open: boolean;
   /** What it is, for assistive technology. */
   label: string;
-  /** Draws an arrow pointing to the trigger. */
+  /**
+   * Draws an arrow pointing to the trigger. Leave it out for the platform's
+   * own look, an arrow on macOS and none on Windows; false is for one that
+   * has none anywhere.
+   */
   arrow?: boolean;
   /** Its own classes: say, its size and fill (components/ui/surface.css). */
   className?: string;
