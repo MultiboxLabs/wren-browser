@@ -64,7 +64,7 @@ export function Popover({
   trigger,
   label,
   side = "bottom",
-  arrow = true,
+  arrow = isMac(),
   anchored = false,
   stayOnOutsidePress = false,
   onEscape,
@@ -88,7 +88,7 @@ export function Popover({
   label: string;
   /** Which side of the trigger it opens on, if there is room; below by default. */
   side?: PopoverSide;
-  /** Draws the arrow pointing to the trigger, on macOS; false for full-bleed cards such as the theme picker. */
+  /** Draws an arrow pointing to the trigger: by default on macOS, and not on Windows. False for full-bleed cards such as the theme picker. */
   arrow?: boolean;
   children: ReactNode;
 }) {
@@ -138,21 +138,20 @@ export function PopoverPanel<Props extends object>({
   open: boolean;
   /** What it is, for assistive technology. */
   label: string;
-  /** Draws an arrow pointing to the trigger, on macOS alone. */
+  /** Draws an arrow pointing to the trigger. */
   arrow?: boolean;
   /** Its own classes: say, its size and fill (components/ui/surface.css). */
   className?: string;
   children: ReactNode;
 }) {
   useHoldWhile(open);
-  const arrowed = arrow && isMac();
   return (
     <AnimatePresence>
       {open && (
         <Portal key="popover" forceMount>
           <Content
             // From the tip of its arrow, or its box.
-            sideOffset={arrowed ? 3 : 5}
+            sideOffset={arrow ? 3 : 5}
             // The least room it keeps from the window's sides.
             collisionPadding={8}
             {...(content as unknown as Props)}
@@ -164,7 +163,7 @@ export function PopoverPanel<Props extends object>({
               else onEscapeKeyDown?.(event);
             }}
           >
-            <PopoverBox arrow={arrowed ? Arrow : undefined} className={className}>
+            <PopoverBox arrow={arrow ? Arrow : undefined} className={className}>
               {children}
             </PopoverBox>
           </Content>
