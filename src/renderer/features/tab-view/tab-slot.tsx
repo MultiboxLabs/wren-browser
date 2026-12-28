@@ -19,10 +19,8 @@ import { LinkStatus } from "./link-status";
 import { LoadingBar } from "./loading-bar";
 import { LoadingLine } from "./loading-line";
 import type { Grip, Placement } from "./placement";
+import type { Surface } from "./slots";
 import { keptPage, useDropFrame } from "./split-drop-frame";
-
-/** How a visible slot frames its page. */
-export type Surface = "card" | "fullScreen" | "bare";
 
 // One tab's persistent slot. Keeps the exact same wrapper hierarchy around
 // <wren-view> whether visible or hidden so React never unmounts the element,
@@ -176,6 +174,9 @@ export const TabSlot = memo(function TabSlot({
 // Drawn once, and then let go of, as it holds GPU memory until it is.
 function LastFrame({ picture }: { picture: ImageBitmap }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  // Read before it is let go of, which leaves it none: a canvas given another
+  // size is cleared.
+  const [{ width, height }] = useState(() => ({ width: picture.width, height: picture.height }));
   const drawn = useRef(false);
   useLayoutEffect(() => {
     if (drawn.current) return;
@@ -187,8 +188,8 @@ function LastFrame({ picture }: { picture: ImageBitmap }) {
     <canvas
       ref={canvas}
       aria-hidden
-      width={picture.width}
-      height={picture.height}
+      width={width}
+      height={height}
       className="absolute inset-0 size-full rounded-[inherit]"
     />
   );

@@ -8,54 +8,17 @@
 // the peek comes and goes, drawing the card in a canvas on its way.
 
 import { Columns2, Maximize2, X } from "lucide-react";
-import {
-  type CSSProperties,
-  type RefObject,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState
-} from "react";
+import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { strings } from "@/strings";
 import { useClosePicture } from "./closing";
+import { PEEK_BUTTONS } from "./places";
 import { closePeek, enterPeek, expandPeek, type PeekParts, stop } from "./motion";
 import { Button } from "@/components/ui/button/button";
 import type { Icon } from "@/components/ui/glyph";
 import { hasApp, type Peek, peeks } from "@/ipc";
-import { pageInset } from "@/features/window/margins";
 import { cn } from "@/utils/cn";
 import { drawsGlass } from "@/utils/glass";
 import { logFailure, logFailureThen } from "@/utils/log";
-
-// How far in the card sits from the box of the tab behind it: a share of
-// the box's width at each side, which leaves room for the buttons at its
-// right, and a little of its height at the top and bottom, never under 10
-// points. In whole points, as a page placed at a fraction blurs its text.
-// The height is the box's by `cqh`, as the box is a size container
-// (tab-view.tsx).
-const SIDE = "round(nearest, 9%, 1px)";
-const END = "round(nearest, max(10px, 1.2cqh), 1px)";
-// Its top is further down by what the box keeps clear (`--peek-below`).
-const TOP = `calc(var(--peek-below, 0px) + ${END})`;
-
-/**
- * Where a peek's card sits in the box of the tab behind it. Its corners are
- * worked out from the gap round a page with Window Margins on, whether or
- * not they are (card.css).
- */
-export const PEEK_FRAME = {
-  top: TOP,
-  right: SIDE,
-  bottom: END,
-  left: SIDE,
-  "--page-inset": `${pageInset(true)}px`
-} as CSSProperties;
-// The buttons' column: beside the card's right edge, a little below its top.
-const BUTTONS: CSSProperties = {
-  top: `calc(${TOP} + 8px)`,
-  left: `calc(100% - ${SIDE} + 14px)`
-};
 
 // The peeks this page has brought in. One shown again, as its tab is
 // selected again, is there at once, as a tab switched to is.
@@ -197,7 +160,7 @@ export function PeekCover({
       />
       <div
         ref={buttons}
-        style={BUTTONS}
+        style={PEEK_BUTTONS}
         // Glass over the window is light or dark as the system is.
         data-scheme={drawsGlass ? "system" : undefined}
         className={cn("no-drag absolute z-3 flex flex-col gap-2", leaving && "pointer-events-none")}

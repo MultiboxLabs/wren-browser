@@ -22,21 +22,19 @@
 import { motion, type MotionStyle } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useClosingPeek } from "@/features/peek/closing";
-import { PEEK_FRAME, PeekCover } from "@/features/peek/peek";
+import { PeekCover } from "@/features/peek/peek";
+import { peekPlaces } from "@/features/peek/places";
 import { appWindow, hasApp, type Peek, type TabSplit } from "@/ipc";
 import { useAddressBar } from "@/features/address/address-bar";
 import { useWindowPeeks, useWindowSplits, useWindowTabIds } from "@/stores/browser";
 import { useWindowMargins } from "@/features/window/margins";
-import { splitOf } from "@/stores/tabs";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
-import { type Arranged, joinOf, type Placement, WHOLE } from "./placement";
-import { HALVES, OPPOSITE, useSplits } from "./split";
+import { type Arranged, joinOf, WHOLE } from "./placement";
+import { laidBy, type SlotContext, slotOf } from "./slots";
+import { HALVES, useSplits } from "./split";
 import { DropHalf, type HalfOf, SplitDrop, useSplitPreview } from "./split-drop";
-import { type Surface, TabSlot } from "./tab-slot";
-
-// A peek's card, in front of the tab behind it.
-const PEEK: Placement = { style: PEEK_FRAME };
+import { TabSlot } from "./tab-slot";
 
 export function TabView({
   active,
@@ -84,7 +82,7 @@ export function TabView({
   const peekCard = useRef<HTMLDivElement>(null);
   const peekCanvas = useRef<HTMLCanvasElement>(null);
   // The layout's own pages show, a split's two among them as any others.
-  const laid = !fullScreen && arranged?.shows ? arranged : null;
+  const laid = laidBy(arranged, fullScreen);
   const shownSplit = !fullScreen && !bare && !laid ? split : undefined;
   const closing = useClosingPeek(!fullScreen && !bare ? peek : undefined, windowTabIds, windowPeeks);
   const { peek: shownPeek, tabIds } = closing;
@@ -109,6 +107,23 @@ export function TabView({
   // Every peek across the window's spaces, the hidden ones too, and the one
   // that has just closed.
   const { peekTabs, peekBehind } = peekPlaces(bare ? [] : closing.peeks, windowSplits);
+  const context: SlotContext = {
+    active,
+    laidOut,
+    split: shownSplit,
+    peek: shownPeek?.tab,
+    peekTabs,
+    peekBehind,
+    splitPlaces,
+    arranged,
+    preview,
+    fullScreen,
+    bare,
+    margins,
+    besidePanel,
+    underButtons,
+    barAtop: setting === "top"
+  };
   // Those that have closed too, while their pages leave, in the same
   // order as the rest, so that no element moves.
   const slots = arranged?.kept.length ? [...new Set([...tabIds, ...arranged.kept])].sort((a, b) => a - b) : tabIds;
@@ -134,50 +149,27 @@ export function TabView({
       {/* Under the tabs, as the page's frame slides over it. */}
       <DropHalf preview={preview} halfOf={halfOf} layer="hole" />
       {slots.map((id) => {
-        const inFront = id === shownPeek?.tab;
-        const visible = fullScreen
-          ? id === active
-          : inFront ||
-            (laid
-              ? laid.drawn.has(id)
-              : shownSplit
-                ? id === shownSplit.first || id === shownSplit.second
-                : id === laidOut);
-        const inFullScreen = fullScreen && visible;
-        // A peek's card, hidden too, but not a peek in full screen, which has the window.
-        const asPeek = !inFullScreen && peekTabs.has(id);
-        const ownPlace = inFullScreen ? WHOLE : asPeek ? PEEK : undefined;
-        const arrangedPlace = ownPlace ? undefined : arranged?.places.get(id);
-        const placed = ownPlace ?? arrangedPlace ?? splitPlaces.get(id);
-        // The page a dragged tab would split with takes the half the tab doesn't.
-        const half = preview?.tab === id && visible && !placed ? OPPOSITE[preview.side] : undefined;
-        const place = placed ?? (half ? HALVES[half] : WHOLE);
-        const surface: Surface = inFullScreen ? "fullScreen" : bare ? "bare" : "card";
-        const bar = surface === "card" && setting === "top";
-        const join = visible && surface === "card" && !margins ? joinOf(place, besidePanel) : undefined;
+        const slot = slotOf(id, context);
         return (
           <TabSlot
             key={id}
             id={id}
-            hidden={!visible}
-            inFront={inFront}
-            place={place}
-            // A peek covers every page the layout draws.
-            behindPeek={
-              inFullScreen ? undefined : laid && arrangedPlace && visible ? shownPeek?.tab : peekBehind.get(id)
-            }
-            slotRef={inFront ? peekCard : undefined}
-            active={visible && id === active}
-            surface={surface}
-            bar={bar}
-            underButtons={underButtons && !asPeek}
-            join={join}
-            ahead={laid?.ahead.has(id) ?? false}
-            half={half}
-            onOpenCommandBar={visible && bar ? onOpenCommandBar : undefined}
-            onPictured={arrangedPlace && arranged?.onPictured}
-            onHeld={arrangedPlace && arranged?.onHeld}
-            gripOf={arrangedPlace && arranged?.gripOf}
+            hidden={!slot.visible}
+            inFront={slot.inFront}
+            place={slot.place}
+            behindPeek={slot.behindPeek}
+            slotRef={slot.inFront ? peekCard : undefined}
+            active={slot.visible && id === active}
+            surface={slot.surface}
+            bar={slot.bar}
+            underButtons={slot.underButtons}
+            join={slot.join}
+            ahead={slot.ahead}
+            half={slot.half}
+            onOpenCommandBar={slot.visible && slot.bar ? onOpenCommandBar : undefined}
+            onPictured={slot.arranged ? arranged?.onPictured : undefined}
+            onHeld={slot.arranged ? arranged?.onHeld : undefined}
+            gripOf={slot.arranged ? arranged?.gripOf : undefined}
           />
         );
       })}
@@ -227,24 +219,4 @@ function useFocusActiveTab(active: number | null, enabled: boolean) {
       void appWindow.giveBackKeyboard().catch(logFailure);
     }
   }, [active, enabled]);
-}
-
-// The tabs that are peeks, and which peek each tab behind one is behind:
-// the tab that opened it, and the other side of that tab's split, which the
-// peek covers too. A hidden peek counts as the shown one does. Its card keeps
-// its size, so its page never lays itself out again as it is switched back
-// to. The tabs behind it stay darkened, so they don't darken again then
-// (peek/peek.css).
-function peekPlaces(
-  peeks: readonly Peek[],
-  splits: readonly TabSplit[]
-): { peekTabs: Set<number>; peekBehind: Map<number, number> } {
-  const peekTabs = new Set<number>();
-  const peekBehind = new Map<number, number>();
-  for (const peek of peeks) {
-    peekTabs.add(peek.tab);
-    const split = splitOf(splits, peek.behind);
-    for (const id of split ? [split.first, split.second] : [peek.behind]) peekBehind.set(id, peek.tab);
-  }
-  return { peekTabs, peekBehind };
 }
