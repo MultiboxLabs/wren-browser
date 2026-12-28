@@ -21,8 +21,9 @@ export function SourceIcon({
   size: number;
   body?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
-  if (source.icon && !failed) {
+  // The icon that failed, not that one did: the next source's may be there.
+  const [failed, setFailed] = useState<string | null>(null);
+  if (source.icon && source.icon !== failed) {
     const image = body && isMac() ? size / BODY : size;
     return (
       <span className="relative shrink-0" style={{ width: size, height: size }}>
@@ -31,7 +32,7 @@ export function SourceIcon({
           alt=""
           className="absolute max-w-none"
           style={{ width: image, height: image, left: (size - image) / 2, top: (size - image) / 2 }}
-          onError={() => setFailed(true)}
+          onError={() => setFailed(source.icon)}
         />
       </span>
     );

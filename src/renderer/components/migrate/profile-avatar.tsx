@@ -7,14 +7,15 @@ import { iconUrl } from "@/ipc";
 import { cn } from "@/utils/cn";
 
 export function ProfileAvatar({ name, picture, className }: { name: string; picture?: string; className: string }) {
-  const [broken, setBroken] = useState(false);
-  if (picture && !broken)
+  // The picture that failed, not that one did: the next profile's may be there.
+  const [failed, setFailed] = useState<string | null>(null);
+  if (picture && picture !== failed)
     return (
       <img
         src={iconUrl(picture)}
         alt=""
         draggable={false}
-        onError={() => setBroken(true)}
+        onError={() => setFailed(picture)}
         className="size-6.5 shrink-0 rounded-full object-cover"
       />
     );
