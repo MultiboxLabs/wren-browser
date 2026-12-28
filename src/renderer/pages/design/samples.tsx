@@ -32,7 +32,6 @@ import { COLOURS, CORNERS, DURATIONS, nameOf, SHADOWS, TYPE } from "./theme-name
 // Every variant, with what it is for: one left out fails to type check.
 const VARIANTS: Record<ButtonVariant, string> = {
   plain: "A toolbar",
-  quiet: "A row of large buttons",
   filled: "A grid",
   raised: "On a popover",
   prominent: "A dialog’s default",

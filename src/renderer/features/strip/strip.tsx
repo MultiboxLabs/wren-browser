@@ -90,7 +90,6 @@ export function Strip({
         </div>
       )}
       <Button
-        variant="quiet"
         shape="none"
         icon={Plus}
         iconSize={18}

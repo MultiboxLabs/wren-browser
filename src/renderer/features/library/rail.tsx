@@ -65,15 +65,8 @@ export function LibraryRail({
       {/* Back where the sidebar's Library button was, so it is still
           under the pointer, and Settings across from it. */}
       <div className="flex h-12.5 shrink-0 items-center justify-between px-2">
+        <Button icon={BackIcon} label={strings.library.panel.close} className={FOOTER_BUTTON} onClick={onClose} />
         <Button
-          variant="quiet"
-          icon={BackIcon}
-          label={strings.library.panel.close}
-          className={FOOTER_BUTTON}
-          onClick={onClose}
-        />
-        <Button
-          variant="quiet"
           icon={Settings}
           label={strings.library.panel.settings}
           className={FOOTER_BUTTON}

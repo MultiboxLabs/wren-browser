@@ -48,7 +48,6 @@ export function Footer({
       {/* A window on a profile never switches, so makes no space. */}
       {!profile && !newSpace && (
         <Button
-          variant="quiet"
           icon={<FooterPlus />}
           className={FOOTER_BUTTON}
           label={strings.sidebar.buttons.newSpace}
@@ -66,7 +65,6 @@ function LibraryButton({ shelf, onOpen }: { shelf: ShelfState; onOpen: () => voi
   return (
     <div ref={target} className="relative shrink-0" {...shelf.button}>
       <Button
-        variant="quiet"
         icon={<LibraryIcon />}
         label={strings.sidebar.buttons.library}
         className={FOOTER_BUTTON}

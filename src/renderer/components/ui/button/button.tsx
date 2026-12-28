@@ -26,23 +26,20 @@ import { glyphStroke, type Icon } from "@/components/ui/glyph";
 /** A Lucide icon, or one drawn the same way (in currentColor, sized by `size`). */
 
 /**
- * How it stands on what is around it: `plain`, a fill only under the
- * pointer (a toolbar's); `quiet`, as plain with a fainter fill, for a row of
- * large buttons side by side, such as the sidebar footer's, where plain's
- * would stand out as a block; `filled`, a fill of its own (the favourites);
- * `raised`, a bezel standing on a popover; `prominent`, the space's colour,
- * for the default button of a dialog; `bright`, white, for what a card on
- * the window asks to be done; `solid`, near black (near white in dark), for
- * the one thing a page in a tab asks, where colour is the page's own;
- * `overlay`, for a control over a darkened page, which grows under the
- * pointer: Liquid Glass, tinted under it (button-glass.css), or, where Wren
- * Runtime draws none (`drawsGlass`), a peek's colour under its page, white in
- * light and a dark grey in dark with the system; `bare`, no fill at all, its
- * text dim and brightening under the pointer, for a small action set in a
- * line, such as the one on the list's separator.
+ * How it stands on what is around it: `plain`, a fill only under the pointer
+ * (a toolbar's); `filled`, a fill of its own (the favourites); `raised`, a
+ * bezel standing on a popover; `prominent`, the space's colour, for the
+ * default button of a dialog; `bright`, white, for what a card on the window
+ * asks to be done; `solid`, near black (near white in dark), for the one thing
+ * a page in a tab asks, where colour is the page's own; `overlay`, for a
+ * control over a darkened page, which grows under the pointer: Liquid Glass,
+ * tinted under it (button-glass.css), or, where Wren Runtime draws none
+ * (`drawsGlass`), a peek's colour under its page, white in light and a dark
+ * grey in dark with the system; `bare`, no fill at all, its text dim and
+ * brightening under the pointer, for a small action set in a line, such as the
+ * one on the list's separator.
  */
-export type ButtonVariant =
-  "plain" | "quiet" | "filled" | "raised" | "prominent" | "bright" | "solid" | "overlay" | "bare";
+export type ButtonVariant = "plain" | "filled" | "raised" | "prominent" | "bright" | "solid" | "overlay" | "bare";
 
 /**
  * Its size and corners: `square`, a toolbar's 28 points; `small`, 22 points,
@@ -63,7 +60,7 @@ type ButtonProps = Omit<HTMLMotionProps<"button">, "children"> & {
   /** The size `icon` is drawn at, when it is an Icon. */
   iconSize?: number;
   /**
-   * The icon's tone: the variant's (`plain` and `quiet` dim, as a toolbar's;
+   * The icon's tone: the variant's (`plain` dim, as a toolbar's;
    * `bare` its text's, drawn solid and faded whole; `prominent`, `bright`,
    * `solid` and `overlay` their text's; the rest full), or the text's
    * colour, for a coloured button.
@@ -92,10 +89,6 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
   plain: {
     off: "enabled:not-data-[state=open]:hover:bg-hover enabled:not-data-[state=open]:active:bg-pressed data-[state=open]:bg-pressed",
     on: "bg-pressed"
-  },
-  quiet: {
-    off: "enabled:not-data-[state=open]:hover:bg-fill enabled:not-data-[state=open]:active:bg-hover data-[state=open]:bg-hover",
-    on: "bg-hover"
   },
   // Its fill is --button-fill, for what in it draws the fill in its place:
   // a split favourite's halves, a gap between them. It reads --fill and not
@@ -179,7 +172,6 @@ const tones = {
 function variantTone(variant: ButtonVariant, pressed: boolean): keyof typeof tones {
   switch (variant) {
     case "plain":
-    case "quiet":
       return "dim";
     case "bare":
       return pressed ? "inherit" : "faded";

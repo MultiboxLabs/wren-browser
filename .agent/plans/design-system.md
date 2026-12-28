@@ -63,7 +63,7 @@ After this, a control in a feature or a page comes from `components/ui/`, or is 
 
    The need: the 28 files above.
 
-6. **`Button` goes from eleven variants to nine.** `glass` and `overlay` are one button, a peek's, which picks by whether Wren can draw glass (`drawsGlass`): `overlay` makes that choice itself. `faint` (extensions, permissions) becomes `filled`, a little stronger. `bright` and `solid` have one use each and stay, as each is on a colour no other reads on.
+6. **`Button` goes from eleven variants to eight.** `quiet` becomes `plain`, as the user saw no difference: its fills were 2 to 5% fainter. `glass` and `overlay` are one button, a peek's, which picks by whether Wren can draw glass (`drawsGlass`): `overlay` makes that choice itself. `faint` (extensions, permissions) becomes `filled`, a little stronger. `bright` and `solid` have one use each and stay, as each is on a colour no other reads on.
 
 ## Where it lands
 

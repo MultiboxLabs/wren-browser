@@ -64,7 +64,6 @@ export function SpaceSwitcher({ onEditTheme, onManage }: SpaceSwitcherProps) {
   if (!newSpace && !spaces.some(({ id }) => id === space.id)) {
     return (
       <Button
-        variant="quiet"
         icon={<SpaceIcon icon={space.icon} size={SIZE} />}
         iconTone="inherit"
         label={space.name}
@@ -183,7 +182,6 @@ function SpaceButton({ icon, label, current, dot, pressed, onClick }: SpaceButto
   const grown = !dot || pressed;
   return (
     <Button
-      variant="quiet"
       shape="none"
       scale={0.94}
       label={label}

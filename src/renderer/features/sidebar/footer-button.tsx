@@ -1,7 +1,7 @@
 // The sidebar footer's buttons (the Library, the spaces and New Space), and
 // the Library's own footer in their place: each a little larger than a
 // toolbar's button and as round as a list's row, so that side by side their
-// fills nearly meet, and with a fainter fill (Button's quiet).
+// fills nearly meet.
 // spaces/space-fit.ts counts a space's button as this wide.
 
 import { Plus } from "lucide-react";

@@ -139,7 +139,6 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
           {/* Downloads are not made here. */}
           {shown.create && (
             <Button
-              variant="quiet"
               icon={<FooterPlus />}
               label={shown.create}
               className={FOOTER_BUTTON}
