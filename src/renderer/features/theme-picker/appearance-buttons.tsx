@@ -2,10 +2,12 @@
 // pad's top (color-pad.tsx), with their glyphs (appearance-icons.tsx). The
 // chosen one sits on a faint rounded square.
 
+import { RadioGroup, RadioOption } from "@/components/ui/radio-group";
+import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import type { SpaceTheme } from "@/ipc";
 import { strings } from "@/strings";
+import { cn } from "@/utils/cn";
 import { AppearanceIcon } from "./appearance-icons";
-import { PickerButton } from "./picker-button";
 
 const APPEARANCES: { value: SpaceTheme["appearance"]; label: string }[] = [
   { value: "auto", label: strings.pickers.theme.automatic },
@@ -24,25 +26,31 @@ export function AppearanceButtons({
   onChange: (appearance: SpaceTheme["appearance"]) => void;
 }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label={strings.pickers.theme.appearance}
+    <RadioGroup
+      label={strings.pickers.theme.appearance}
+      value={appearance}
+      onChange={onChange}
       className="flex h-12 items-center justify-center gap-2"
     >
       {APPEARANCES.map(({ value, label }) => (
-        <PickerButton
-          key={value}
-          role="radio"
-          label={label}
-          chosen={value === appearance}
-          quiet={quiet}
-          onClick={() => onChange(value)}
-          // The chosen glyph is the stronger, as the fill under it says.
-          className={value === appearance ? "text-(--picker-symbol)" : "text-(--picker-glyph)"}
-        >
-          <AppearanceIcon appearance={value} />
-        </PickerButton>
+        <Tooltip key={value} label={label}>
+          <RadioOption
+            value={value}
+            label={label}
+            scale={0.9}
+            look={(chosen) =>
+              cn(
+                "grid size-8 shrink-0 place-items-center rounded-tile transition-[background-color] duration-quick ease-out has-focus-visible:ring-(--picker-foreground)",
+                // The chosen glyph is the stronger, as the fill under it says.
+                chosen ? "bg-(--picker-hover) text-(--picker-symbol)" : "text-(--picker-glyph)",
+                !quiet && "hover:bg-(--picker-hover)"
+              )
+            }
+          >
+            {() => <AppearanceIcon appearance={value} />}
+          </RadioOption>
+        </Tooltip>
       ))}
-    </div>
+    </RadioGroup>
   );
 }

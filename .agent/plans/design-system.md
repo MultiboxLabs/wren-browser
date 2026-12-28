@@ -8,7 +8,8 @@
 - **Stage 3** is done. `cn` reads the theme's sizes, corners and shadows from the CSS but not its durations, so its config takes any `duration-*`.
 - **Stage 4** is done. The large button on `wren://migrate`, the grip on the address bar atop a page and the close button on the default browser card also needed no layout of their own. 16 uses of `shape="none"` are left, each a drawing or a size of its own.
 - **Stage 5** is done. The bug was real: pressed in headless Chrome, Escape closed a popover with a search typed in it, and now clears the search first. Settings' search on macOS has this field's clear button in place of Chromium's.
-- **Next step:** stage 6.
+- **Stage 6** is done, over native radio buttons and not Radix, whose radio keeps Return, which in onboarding presses a step's default button. Passing over several browsers with the arrows is harmless: each is only read, and kept by its own ID.
+- **Next step:** stage 7.
 
 ## Goal and non-goals
 
@@ -63,15 +64,15 @@ After this, a control in a feature or a page comes from `components/ui/`, or is 
 
 All in `src/renderer/`. No main-process file, `State` field or IPC call changes.
 
-| Piece                                                             | Home, and the README line that gives it one                                                     |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Button` shapes `small` (22px), `row`, `inline` (as its text)     | `components/ui/button/button.tsx`                                                               |
-| `SearchField`, and the bare `SearchInput` in it                   | `components/ui/search-field.tsx`: "shared controls". Replaces `pages/settings/search-input.tsx` |
-| `RadioGroup`, `RadioOption` over Radix, with no look of their own | `components/ui/radio-group.tsx`: used by onboarding, migrate and the theme picker               |
-| `Segmented`                                                       | `components/ui/segmented.tsx`: one user today, but "an unrelated part could plausibly use" it   |
-| `ListRow`, a tile and two lines, selected or not                  | `components/ui/list-row.tsx`: the Library's and the downloads' rows                             |
-| Group, row, progress and the button that chooses extensions       | `features/migrate/things.tsx`: both pages that bring things over already share that folder      |
-| Page type (`--text-page-title`, `-heading`, `-body`, `-detail`)   | `index.css`, from onboarding's four, now that `wren://migrate` reads them too                   |
+| Piece                                                           | Home, and the README line that gives it one                                                     |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Button` shapes `small` (22px), `row`, `inline` (as its text)   | `components/ui/button/button.tsx`                                                               |
+| `SearchField`, and the bare `SearchInput` in it                 | `components/ui/search-field.tsx`: "shared controls". Replaces `pages/settings/search-input.tsx` |
+| `RadioGroup`, `RadioOption`, with no look of their own          | `components/ui/radio-group.tsx`: used by onboarding, migrate and the theme picker               |
+| `Segmented`                                                     | `components/ui/segmented.tsx`: one user today, but "an unrelated part could plausibly use" it   |
+| `ListRow`, a tile and two lines, selected or not                | `components/ui/list-row.tsx`: the Library's and the downloads' rows                             |
+| Group, row, progress and the button that chooses extensions     | `features/migrate/things.tsx`: both pages that bring things over already share that folder      |
+| Page type (`--text-page-title`, `-heading`, `-body`, `-detail`) | `index.css`, from onboarding's four, now that `wren://migrate` reads them too                   |
 
 One source for each list: the design page's button samples are typed by `ButtonVariant` and `ButtonShape`, so `tsc` fails on one left out. `pages/design/theme-names.ts` lists the theme's names, and its test reads them from the CSS and fails when one is missing.
 
@@ -84,7 +85,7 @@ Each ends in a working app and one commit, unless it says otherwise.
 3. **`chore:` sizes from the theme.** Decisions 2 and 3, and the page type. Add `--text-mini` (10px) for a keycap and the media player's times. Migrate's 44px heading is its own, in `migrate.css`. Check that `cn` merges `duration-quick` with `duration-150`.
 4. **`chore:` buttons.** Decision 6, then the three shapes. Move onto them: the sidebar row's close and mute buttons, the Library's edit, delete and action rows, the update card's rows, page info's permission rows and its section's action. The extension's pin badge becomes a `Button` too.
 5. **`fix:` one search field.** `SearchField` for the Library, the icon picker and Settings' sidebar. `SearchInput` alone in the folder menu and Settings' title bar, which have frames of their own. Each keeps its `aria-label`, which the tests and `bun run shots` select by. **A likely bug goes with it:** the icon picker means Escape to clear the search before it closes the popover, but Radix hears Escape first, on the document as it goes down, so the popover should close at once. The popover, dialog and hover card leave Escape to a search field with text in it.
-6. **`fix:` choices by keyboard.** Onboarding's four steps, migrate's browsers and the theme picker's appearances say they are radio groups but have no arrow keys. `RadioGroup` gives them one tab stop and the arrows. Radix chooses as the arrows move, and choosing a browser reads what it holds, so check that passing over several is harmless. `Segmented` does the same for the icon picker's two kinds.
+6. **`fix:` choices by keyboard.** Onboarding's four steps, migrate's browsers and the theme picker's appearances say they are radio groups but have no arrow keys. `RadioGroup` gives them one tab stop and the arrows. Choosing a browser reads what it holds, so check that passing over several is harmless. `Segmented` does the same for the icon picker's two kinds.
 7. **`chore:` rows written once.** Onboarding's and migrate's `group.tsx` and `Progress` are the same code in two sets of colours: `features/migrate/things.tsx` has them, and `migrate.css` sets the shared tokens in place of `--fg-faint`, `--group` and `--hairline`. `ListRow` for the Library and downloads.
 8. **`chore:` the theme picker's buttons.** Decision 4.
 9. **`chore:` the rule and its check.** Decision 5, with fixtures that show each form failing, and the list of what stands alone.

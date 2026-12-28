@@ -10,6 +10,7 @@ import { LaterIcon } from "@/components/icons/option-icons";
 import { WrenTile } from "@/components/icons/tile-icon";
 import { Glyph } from "@/components/ui/glyph";
 import { hasApp } from "@/ipc";
+import { RadioGroup } from "@/components/ui/radio-group";
 import { Choice } from "@/pages/onboarding/choice";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
@@ -55,24 +56,27 @@ export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
           </p>
         </div>
       ) : (
-        <div role="radiogroup" aria-label={strings.onboarding.defaultBrowser.choices} className="flex flex-col gap-3">
+        <RadioGroup
+          label={strings.onboarding.defaultBrowser.choices}
+          value={make ? "now" : "later"}
+          onChange={(chosen) => setMake(chosen === "now")}
+          className="flex flex-col gap-3"
+        >
           <Choice
             icon={<WrenTile size={44} />}
             title={strings.onboarding.defaultBrowser.make}
             body={
               isMac() ? strings.onboarding.defaultBrowser.makeBody : strings.onboarding.defaultBrowser.makeBodyWindows
             }
-            chosen={make}
-            onChoose={() => setMake(true)}
+            value="now"
           />
           <Choice
             icon={<LaterIcon />}
             title={strings.onboarding.defaultBrowser.later}
             body={strings.onboarding.defaultBrowser.laterBody}
-            chosen={!make}
-            onChoose={() => setMake(false)}
+            value="later"
           />
-        </div>
+        </RadioGroup>
       )}
     </Split>
   );

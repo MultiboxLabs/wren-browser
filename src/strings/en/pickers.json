@@ -2,6 +2,7 @@
   "icons": {
     "icons": "Icons",
     "emoji": "Emoji",
+    "kinds": "Icons or Emoji",
     "search": "Search",
     "searchLabel": "Search Icons and Emoji",
     "noResults": "No Results",

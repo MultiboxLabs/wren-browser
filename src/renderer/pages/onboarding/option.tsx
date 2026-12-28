@@ -2,10 +2,9 @@
 // the import step's rows.
 
 import { Check } from "lucide-react";
-import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { press } from "@/utils/press";
 import { Glyph } from "@/components/ui/glyph";
+import { RadioOption } from "@/components/ui/radio-group";
 import { cn } from "@/utils/cn";
 
 /**
@@ -14,33 +13,28 @@ import { cn } from "@/utils/cn";
  * as a hover's fill, so one hovered never looks like the one chosen.
  */
 export function Option({
-  chosen,
-  onChoose,
+  value,
   className,
   children
 }: {
-  chosen: boolean;
-  onChoose: () => void;
+  value: string;
   className: string;
-  children: ReactNode;
+  children: (chosen: boolean) => ReactNode;
 }) {
   return (
-    <motion.button
-      {...press(0.985)}
-      type="button"
-      role="radio"
-      aria-checked={chosen}
-      onClick={onChoose}
-      className={cn(
-        "text-left outline-none focus-visible:ring-2 focus-visible:ring-current/40",
-        chosen
-          ? "bg-pressed ring-[1.5px] ring-current/45 ring-inset"
-          : "bg-fill hover:bg-[color-mix(in_oklab,var(--fill),var(--hover))]",
-        className
-      )}
+    <RadioOption
+      value={value}
+      look={(chosen) =>
+        cn(
+          chosen
+            ? "bg-pressed inset-ring-[1.5px] inset-ring-current/45"
+            : "bg-fill hover:bg-[color-mix(in_oklab,var(--fill),var(--hover))]",
+          className
+        )
+      }
     >
       {children}
-    </motion.button>
+    </RadioOption>
   );
 }
 

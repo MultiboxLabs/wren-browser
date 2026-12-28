@@ -5,20 +5,20 @@
 // which one is in view and jumps to one. A category's sixteen fill two rows
 // of eight on a popover, and one row of sixteen across onboarding's step.
 
-import { motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
 import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { Glyph } from "@/components/ui/glyph";
 import { SearchField } from "@/components/ui/search-field";
+import { Segmented } from "@/components/ui/segmented";
 import { strings } from "@/strings";
 import { CATEGORIES, type IconChoice, search } from "./catalog";
 
 type Kind = "icons" | "emoji";
 
-const KINDS: { kind: Kind; label: string }[] = [
-  { kind: "icons", label: strings.pickers.icons.icons },
-  { kind: "emoji", label: strings.pickers.icons.emoji }
+const KINDS: { value: Kind; label: string }[] = [
+  { value: "icons", label: strings.pickers.icons.icons },
+  { value: "emoji", label: strings.pickers.icons.emoji }
 ];
 
 export function IconPicker({
@@ -74,32 +74,7 @@ export function IconPicker({
           label={strings.pickers.icons.searchLabel}
           className="h-7 gap-1.5 rounded-tile px-2 text-menu-item"
         />
-        {!found && (
-          <div role="tablist" className="relative grid h-7 grid-cols-2 rounded-tile bg-fill p-0.5">
-            {KINDS.map(({ kind: each, label }) => (
-              <button
-                key={each}
-                type="button"
-                role="tab"
-                aria-selected={kind === each}
-                onClick={() => setKind(each)}
-                className={cn(
-                  "relative text-subtitle font-medium",
-                  kind === each ? "text-fg" : "text-fg-2 hover:text-fg"
-                )}
-              >
-                {kind === each && (
-                  <motion.span
-                    layoutId="icon-picker-kind"
-                    transition={{ type: "spring", duration: 0.3, bounce: 0.15 }}
-                    className="absolute inset-0 rounded-control bg-raised shadow-raised"
-                  />
-                )}
-                <span className="relative">{label}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        {!found && <Segmented label={strings.pickers.icons.kinds} options={KINDS} value={kind} onChange={setKind} />}
       </div>
 
       <div

@@ -5,12 +5,16 @@
 
 import { useState } from "react";
 import { FreshIcon } from "@/components/icons/option-icons";
+import { RadioGroup } from "@/components/ui/radio-group";
 import { SourceIcon } from "@/features/migrate/source-icon";
 import { Row } from "@/pages/onboarding/row";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
+
+// Start Fresh among the browsers' IDs, none of which is empty.
+const FRESH = "";
 
 // How many rows the list shows whole (rows h-14, gap-2.5, Start Fresh's
 // mt-2, in the window's height less py-6); one more, and it scrolls.
@@ -34,9 +38,13 @@ export function Import({ choices, migrate, next, back, finishing, last }: StepPr
       last={last}
       finishing={finishing}
     >
-      <div
-        role="radiogroup"
-        aria-label={strings.onboarding.import.browsers}
+      <RadioGroup
+        label={strings.onboarding.import.browsers}
+        value={source?.id ?? FRESH}
+        onChange={(chosen) => {
+          setFresh(chosen === FRESH);
+          if (chosen !== FRESH) migrate.chooseSource(chosen);
+        }}
         className={cn(
           "-mx-2 flex max-h-full flex-col gap-2.5 overflow-y-auto px-2 py-6 scrollbar-none",
           // A list longer than the window fades at the bottom, to show it goes on.
@@ -49,11 +57,7 @@ export function Import({ choices, migrate, next, back, finishing, last }: StepPr
             icon={<SourceIcon source={browser} size={40} />}
             name={browser.name}
             detail={browser.keepsSpaces ? strings.onboarding.import.keepsSpaces : undefined}
-            chosen={browser === source}
-            onChoose={() => {
-              setFresh(false);
-              migrate.chooseSource(browser.id);
-            }}
+            value={browser.id}
           />
         ))}
         {(migrate.sources || migrate.error) && (
@@ -67,11 +71,10 @@ export function Import({ choices, migrate, next, back, finishing, last }: StepPr
             className="mt-2"
             name={strings.onboarding.import.fresh}
             detail={strings.onboarding.import.freshDetail}
-            chosen={!source}
-            onChoose={() => setFresh(true)}
+            value={FRESH}
           />
         )}
-      </div>
+      </RadioGroup>
     </Split>
   );
 }

@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { AdsIcon, ShieldIcon } from "@/components/icons/option-icons";
+import { RadioGroup } from "@/components/ui/radio-group";
 import { Choice } from "@/pages/onboarding/choice";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
@@ -21,23 +22,26 @@ export function AdBlock({ choices, next, back, finishing, last }: StepProps) {
       last={last}
       finishing={finishing}
     >
-      <div role="radiogroup" aria-label={strings.onboarding.adBlock.choices} className="flex flex-col gap-3">
+      <RadioGroup
+        label={strings.onboarding.adBlock.choices}
+        value={on ? "block" : "show"}
+        onChange={(chosen) => setOn(chosen === "block")}
+        className="flex flex-col gap-3"
+      >
         <Choice
           icon={<ShieldIcon />}
           title={strings.onboarding.adBlock.block}
           note={strings.onboarding.adBlock.recommended}
           body={strings.onboarding.adBlock.blockBody}
-          chosen={on}
-          onChoose={() => setOn(true)}
+          value="block"
         />
         <Choice
           icon={<AdsIcon />}
           title={strings.onboarding.adBlock.show}
           body={strings.onboarding.adBlock.showBody}
-          chosen={!on}
-          onChoose={() => setOn(false)}
+          value="show"
         />
-      </div>
+      </RadioGroup>
     </Split>
   );
 }

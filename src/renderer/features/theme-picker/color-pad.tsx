@@ -68,8 +68,8 @@ export function ColorPad({ doc, edit, end }: EditProps) {
     edit(dragKnob(doc, index, { x: x - offset.x, y: y - offset.y }), true);
   };
   const down = (event: PointerEvent) => {
-    // The buttons over the pad are their own.
-    if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+    // The buttons and the appearances over the pad are their own.
+    if (event.button !== 0 || (event.target as HTMLElement).closest("button, label")) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const knob = (event.target as HTMLElement).closest<HTMLElement>("[data-knob]");
     if (knob) {

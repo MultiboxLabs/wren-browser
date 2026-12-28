@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { KeyIcon, NoKeyIcon } from "@/components/icons/option-icons";
+import { RadioGroup } from "@/components/ui/radio-group";
 import { Choice } from "@/pages/onboarding/choice";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
@@ -21,22 +22,25 @@ export function PasswordManager({ choices, next, back, finishing, last }: StepPr
       last={last}
       finishing={finishing}
     >
-      <div role="radiogroup" aria-label={strings.onboarding.passwordManager.choices} className="flex flex-col gap-3">
+      <RadioGroup
+        label={strings.onboarding.passwordManager.choices}
+        value={on ? "wren" : "another"}
+        onChange={(chosen) => setOn(chosen === "wren")}
+        className="flex flex-col gap-3"
+      >
         <Choice
           icon={<KeyIcon />}
           title={strings.onboarding.passwordManager.save}
           body={strings.onboarding.passwordManager.saveBody}
-          chosen={on}
-          onChoose={() => setOn(true)}
+          value="wren"
         />
         <Choice
           icon={<NoKeyIcon />}
           title={strings.onboarding.passwordManager.another}
           body={strings.onboarding.passwordManager.anotherBody}
-          chosen={!on}
-          onChoose={() => setOn(false)}
+          value="another"
         />
-      </div>
+      </RadioGroup>
     </Split>
   );
 }

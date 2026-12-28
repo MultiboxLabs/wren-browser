@@ -83,7 +83,7 @@ export function ThemePicker({
       const undoes = key === "z" && !shift;
       if (!undoes && !redoes) return;
       // Text being typed in the dialog has its own undo.
-      if ((event.target as HTMLElement).closest("input, textarea")) return;
+      if ((event.target as HTMLElement).closest("input:not([type=radio]), textarea")) return;
       event.preventDefault();
       if (redoes) redo();
       else undo();

@@ -19,6 +19,7 @@ import { Popover } from "@/components/ui/popover/popover";
 import { PopoverMenu } from "@/components/ui/popover-menu/popover-menu";
 import { Notes } from "@/features/media/notes";
 import { SearchField } from "@/components/ui/search-field";
+import { Segmented } from "@/components/ui/segmented";
 import { Slider } from "@/components/ui/slider/slider";
 import { Switch } from "@/components/ui/switch/switch";
 import { TextField } from "@/components/ui/text-field";
@@ -240,6 +241,12 @@ function Controls() {
         <TextField placeholder="Disabled" disabled className="w-40" />
       </div>
       <div className="flex items-center gap-6">
+        <Segmented
+          label="Sort"
+          options={SORTS.map(({ id, label }) => ({ value: id, label }))}
+          value={sort}
+          onChange={setSort}
+        />
         <span className="flex items-center gap-1.5">
           Open <Keycap>⌘O</Keycap>
         </span>
