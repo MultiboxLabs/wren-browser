@@ -43,8 +43,8 @@ async function addAll(urls: string[], to: Destination) {
     const index = "index" in to && to.index !== null ? to.index + offset : null;
     try {
       await items.add(url, "index" in to ? ({ ...to, index } as Destination) : to);
-    } catch {
-      return;
+    } catch (error) {
+      return logFailure(error);
     }
   }
 }
