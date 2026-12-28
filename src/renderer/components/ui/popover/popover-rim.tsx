@@ -18,7 +18,8 @@ const LIGHT_LINES = [
  * strictly inside it, so neither softens the other. The rim is even all round,
  * and lit where the outline faces up or down, as the system's is.
  */
-export function PopoverRim({ w: width, h: height, radius, side, outline }: PopoverShape) {
+export function PopoverRim({ shape }: { shape: PopoverShape }) {
+  const { w: width, h: height, outline } = shape;
   const id = useId().replace(/[^\w-]/g, "");
   const clipId = `popover-clip-${id}`;
   const outerMaskId = `popover-outer-${id}`;
@@ -42,7 +43,7 @@ export function PopoverRim({ w: width, h: height, radius, side, outline }: Popov
           <path d={outline} fill="black" />
         </mask>
         <linearGradient id={lightId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={height}>
-          {popoverLight(height, radius, side).map(({ y, light }) => (
+          {popoverLight(shape).map(({ y, light }) => (
             <stop key={y} offset={y / height} stopColor="var(--popover-rim-lit)" stopOpacity={light} />
           ))}
         </linearGradient>

@@ -30,7 +30,7 @@ import { useHoldWhile } from "@/hooks/hold";
 import { useWindowActive } from "@/stores/window";
 import { clearsSearch } from "@/components/ui/search-field";
 import { PopoverRim } from "./popover-rim";
-import { ARROW, popoverOutline, type PopoverShape, type PopoverSide } from "./popover-shape";
+import { ARROW, popoverShape, type PopoverShape, type PopoverSide } from "./popover-shape";
 
 /** A Radix primitive's `Arrow`, as each kind of content has its own. */
 type RadixArrow = ComponentType<{ asChild?: boolean; width?: number; height?: number; children?: ReactNode }>;
@@ -192,6 +192,16 @@ export function PopoverPanel<Props extends object>({
   children: ReactNode;
 }) {
   const arrowed = arrow ?? isMac();
+  // Once measured, it may turn out to have no room for its arrow.
+  const [shape, setShape] = useState<PopoverShape | null>(null);
+  const showShape = useCallback(
+    (next: PopoverShape) =>
+      setShape((prev) =>
+        prev && prev.w === next.w && prev.h === next.h && prev.outline === next.outline ? prev : next
+      ),
+    []
+  );
+  const pointed = arrowed && shape?.arrow !== null;
   useHoldWhile(open);
   return (
     <AnimatePresence>
@@ -199,7 +209,7 @@ export function PopoverPanel<Props extends object>({
         <Portal key="popover" forceMount>
           <Content
             // From its box, which holds the arrow's room (popover-shape.ts).
-            sideOffset={arrowed ? 2 : 5}
+            sideOffset={pointed ? 2 : 5}
             // The least room it keeps from the window's sides.
             collisionPadding={8}
             {...(content as unknown as Props)}
@@ -211,7 +221,7 @@ export function PopoverPanel<Props extends object>({
               else onEscapeKeyDown?.(event);
             }}
           >
-            <PopoverBox arrow={arrowed ? Arrow : undefined} className={className}>
+            <PopoverBox arrow={arrowed ? Arrow : undefined} shape={shape} onShape={showShape} className={className}>
               {children}
             </PopoverBox>
           </Content>
@@ -225,6 +235,8 @@ export function PopoverPanel<Props extends object>({
 // primitive's `Content` (`asChild`), whose props and ref it takes.
 function PopoverBox({
   arrow,
+  shape,
+  onShape,
   className,
   style,
   children,
@@ -232,18 +244,13 @@ function PopoverBox({
 }: Omit<ComponentProps<typeof motion.div>, "children"> & {
   /** The primitive's own arrow, which it places; none draws no arrow. */
   arrow?: RadixArrow;
+  /** The shape of one with an arrow, once `onShape` has said it. */
+  shape: PopoverShape | null;
+  onShape: (shape: PopoverShape) => void;
   children: ReactNode;
 }) {
   const comesAndGoes = usePopoverMotion(arrow !== undefined);
   const present = useIsPresent();
-  const [shape, setShape] = useState<PopoverShape | null>(null);
-  const showShape = useCallback(
-    (next: PopoverShape) =>
-      setShape((prev) =>
-        prev && prev.w === next.w && prev.h === next.h && prev.outline === next.outline ? prev : next
-      ),
-    []
-  );
   return (
     <motion.div
       {...props}
@@ -252,7 +259,7 @@ function PopoverBox({
       style={
         {
           ...style,
-          "--popover-arrow": `${arrow ? ARROW.height : 0}px`,
+          "--popover-arrow": `${arrow && shape?.arrow !== null ? ARROW.height : 0}px`,
           "--popover-outline": shape ? `path("${shape.outline}")` : "none"
         } as ComponentProps<typeof motion.div>["style"]
       }
@@ -268,7 +275,7 @@ function PopoverBox({
       )}
     >
       {arrow ? (
-        <ArrowedPopover arrow={arrow} shape={shape} onShape={showShape}>
+        <ArrowedPopover arrow={arrow} shape={shape} onShape={onShape}>
           {children}
         </ArrowedPopover>
       ) : (
@@ -278,7 +285,7 @@ function PopoverBox({
   );
 }
 
-// Measures the popover's box and where its arrow goes for its outline
+// Measures the popover's body and where its arrow goes for its outline
 // (popover.css), and draws the lines along it (popover-rim.tsx). The box
 // holds the arrow, as a background paints only within its box. Never cut it
 // with `clip-path` or `mask`: either turns off glass in the window.
@@ -294,27 +301,29 @@ function ArrowedPopover({
   children: ReactNode;
 }) {
   const arrowRef = useRef<SVGSVGElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useLayoutEffect(() => {
     const tipNode = arrowRef.current?.parentElement;
     const content = tipNode?.parentElement;
-    if (!tipNode || !content) return;
+    const body = bodyRef.current;
+    if (!tipNode || !content || !body) return;
     const measure = () => {
       if (content.dataset.state === "closed") return;
-      const w = content.offsetWidth;
-      const h = content.offsetHeight;
+      const width = body.offsetWidth;
+      const height = body.offsetHeight;
       const side = content.dataset.side as PopoverSide | undefined;
-      if (!w || !h || !side) return;
+      if (!width || !height || !side) return;
       const radius = parseFloat(getComputedStyle(content).getPropertyValue("--surface-radius")) || 20;
       let center: number | null = null;
       if (tipNode.style.visibility !== "hidden") {
-        const box = content.getBoundingClientRect();
+        const box = body.getBoundingClientRect();
         const tip = tipNode.getBoundingClientRect();
         const across = side === "left" || side === "right";
-        const scale = (across ? box.height / h : box.width / w) || 1;
+        const scale = (across ? box.height / height : box.width / width) || 1;
         center = across ? (tip.top + tip.height / 2 - box.top) / scale : (tip.left + tip.width / 2 - box.left) / scale;
       }
-      onShape({ w, h, radius, side, outline: popoverOutline(w, h, radius, side, center) });
+      onShape(popoverShape(width, height, radius, side, center));
     };
     measure();
     // Drawn before the next frame, or a popover that changes sides shows for
@@ -333,12 +342,15 @@ function ArrowedPopover({
 
   return (
     <>
-      <div className="relative">{children}</div>
-      {shape && <PopoverRim {...shape} />}
+      <div ref={bodyRef} className="relative">
+        {children}
+      </div>
+      {shape && <PopoverRim shape={shape} />}
       {/* Where the arrow goes along the box's edge, which Radix works out. It has
           no height, as the box holds the arrow, so the popover is placed by its
-          tip and grows from there. */}
-      <Arrow asChild width={ARROW.width} height={0}>
+          tip and grows from there. It has no width either: by a corner, Radix
+          would find no room for it, and grow the popover from its own middle. */}
+      <Arrow asChild width={0} height={0}>
         <svg ref={arrowRef} aria-hidden className="pointer-events-none invisible" />
       </Arrow>
     </>

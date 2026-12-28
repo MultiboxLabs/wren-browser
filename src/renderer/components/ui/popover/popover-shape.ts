@@ -5,8 +5,12 @@
 
 export type PopoverSide = "top" | "right" | "bottom" | "left";
 
-/** An arrowed popover's box, its arrow in it, its corners, the side it opens on and its outline there. */
-export type PopoverShape = { w: number; h: number; radius: number; side: PopoverSide; outline: string };
+/**
+ * A popover's box, its arrow in it, its corners and its outline there. `arrow`
+ * is the side of the trigger it opens on, whose opposite edge has the arrow, or
+ * null with none.
+ */
+export type PopoverShape = { w: number; h: number; radius: number; arrow: PopoverSide | null; outline: string };
 
 /** The arrow's base width and height, in points. The box is this much taller, or wider, to hold it. */
 export const ARROW = { width: 32, height: 11 } as const;
@@ -60,24 +64,30 @@ const LEFT: Vec = [-1, 0];
 const UP: Vec = [0, -1];
 
 /**
- * The outline of a popover whose box, the arrow in it, is `w` by `h`, with
- * corners of `radius`. It opens on `side` of its trigger, so its arrow is on
- * the opposite edge, its middle at `center` along it, from the box's top or
- * left. No arrow is drawn for a `center` of null, or on an edge too short for
- * it, and its room is left empty.
+ * The shape of a popover whose body, less its arrow, is `width` by `height`,
+ * with corners of `radius`. It opens on `side` of its trigger, whose middle is
+ * at `center` along the edge by it, from the body's top or left, or null out of
+ * its reach. The arrow points there, or is left out, and takes no room, where
+ * it would run into a corner.
  */
-export function popoverOutline(w: number, h: number, radius: number, side: PopoverSide, center: number | null): string {
-  // The body, which is the box less the arrow's room.
-  const x0 = side === "right" ? ARROW.height : 0;
-  const y0 = side === "bottom" ? ARROW.height : 0;
-  const x1 = side === "left" ? w - ARROW.height : w;
-  const y1 = side === "top" ? h - ARROW.height : h;
-  const r = Math.min(radius, (x1 - x0) / 2 / RUN.least, (y1 - y0) / 2 / RUN.least);
-
-  // Off the corners, where it would hang off the curve.
+export function popoverShape(
+  width: number,
+  height: number,
+  radius: number,
+  side: PopoverSide,
+  center: number | null
+): PopoverShape {
+  const r = Math.min(radius, width / 2 / RUN.least, height / 2 / RUN.least);
+  const across = side === "left" || side === "right";
   const least = r * RUN.least + ARROW.width / 2;
-  const edge = side === "left" || side === "right" ? h : w;
-  const at = center === null || edge < 2 * least ? null : Math.min(edge - least, Math.max(least, center));
+  const at = center !== null && center >= least && center <= (across ? height : width) - least ? center : null;
+  const arrowed = at === null ? null : side;
+
+  // The body, in the box.
+  const x0 = arrowed === "right" ? ARROW.height : 0;
+  const y0 = arrowed === "bottom" ? ARROW.height : 0;
+  const x1 = x0 + width;
+  const y1 = y0 + height;
 
   // How long the curves at an edge's two ends are, top or left first: up to
   // its middle, or to the arrow on it.
@@ -93,7 +103,7 @@ export function popoverOutline(w: number, h: number, radius: number, side: Popov
   const left = runs(y1 - y0, "right");
   const arrow = (on: PopoverSide, draw: (at: number) => string[]) => (at !== null && side === on ? draw(at) : []);
 
-  return [
+  const outline = [
     `M${n(x0 + top[0])} ${n(y0)}`,
     ...arrow("bottom", (at) => beak([at, y0], RIGHT, UP)),
     ...corner([x1, y0], r, LEFT, DOWN, top[1], right[0]),
@@ -105,6 +115,8 @@ export function popoverOutline(w: number, h: number, radius: number, side: Popov
     ...corner([x0, y0], r, DOWN, RIGHT, left[0], top[0]),
     "Z"
   ].join(" ");
+  const room = arrowed === null ? 0 : ARROW.height;
+  return { w: across ? width + room : width, h: across ? height : height + room, radius, arrow: arrowed, outline };
 }
 
 /** How much of a light a rim has at `y` down the box, from 0 to 1. */
@@ -125,13 +137,13 @@ const FADE = [
 const FLANK = 0.3;
 
 /**
- * The light on the rim of a popover's outline, down a box `h` tall: full where
+ * The light on the rim of a popover's outline, down its box: full where
  * the outline faces up or down, and gone where it faces sideways. All of a
  * height in the outline faces much the same way, so it goes by height alone.
  */
-export function popoverLight(h: number, radius: number, side: PopoverSide): Light[] {
-  const y0 = side === "bottom" ? ARROW.height : 0;
-  const y1 = side === "top" ? h - ARROW.height : h;
+export function popoverLight({ h, radius, arrow }: Pick<PopoverShape, "h" | "radius" | "arrow">): Light[] {
+  const y0 = arrow === "bottom" ? ARROW.height : 0;
+  const y1 = arrow === "top" ? h - ARROW.height : h;
   const r = Math.min(radius, (y1 - y0) / 2 / RUN.least);
   // From the tip to the base of an arrow that points up; one that points down
   // mirrors it.
@@ -141,9 +153,9 @@ export function popoverLight(h: number, radius: number, side: PopoverSide): Ligh
     { y: ARROW.height - 2.7, light: FLANK }
   ];
   return [
-    ...(side === "bottom" ? tip : []),
+    ...(arrow === "bottom" ? tip : []),
     ...FADE.map(([down, light]) => ({ y: y0 + down * r, light })),
     ...FADE.map(([up, light]) => ({ y: y1 - up * r, light })).reverse(),
-    ...(side === "top" ? tip.map(({ y, light }) => ({ y: h - y, light })).reverse() : [])
+    ...(arrow === "top" ? tip.map(({ y, light }) => ({ y: h - y, light })).reverse() : [])
   ];
 }
