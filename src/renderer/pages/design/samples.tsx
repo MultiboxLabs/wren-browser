@@ -4,7 +4,7 @@
 // are drawn on the window, so they take its scheme and its space's colour as
 // the page's theme changes.
 
-import { Bookmark, Check, Link, Music, Plus, Search, Settings, Star } from "lucide-react";
+import { Bookmark, Check, File, Link, Music, Plus, RotateCw, Search, Settings, Star } from "lucide-react";
 import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button, type ButtonShape, type ButtonVariant } from "@/components/ui/button/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button/button-group";
@@ -88,6 +88,7 @@ export function Samples() {
     <>
       <Buttons />
       <Controls />
+      <Rows />
       <Surfaces />
       <Icons />
       <Section title="Colours">
@@ -242,15 +243,6 @@ function Controls() {
         <TextField placeholder="Disabled" disabled className="w-40" />
       </div>
       <div className="flex flex-wrap items-center gap-6">
-        <div className="w-60">
-          <ListRow
-            selected
-            tile={<Glyph icon={Bookmark} size={22} />}
-            title="A Row"
-            subtitle="What it is"
-            trailing={<Button shape="small" icon={Search} iconSize={14} label="Show" />}
-          />
-        </div>
         <Segmented
           label="Sort"
           options={SORTS.map(({ id, label }) => ({ value: id, label }))}
@@ -263,6 +255,68 @@ function Controls() {
         <span className="-mt-10">
           <Loading />
         </span>
+      </div>
+    </Section>
+  );
+}
+
+// Rows as the Library lists them: its profiles, and downloads, of which one
+// failed and one's file is gone. A press selects one, as there.
+const PROFILES = [
+  { name: "Personal", spaces: "3 spaces", colour: "oklch(0.62 0.19 295)" },
+  { name: "Work", spaces: "2 spaces", colour: "oklch(0.62 0.15 245)" },
+  { name: "Side Project", spaces: "1 space", colour: "oklch(0.66 0.15 45)" }
+];
+const DOWNLOADS = [
+  { name: "Invoice March.pdf", line: "2.4 MB" },
+  { name: "Holiday Photos.zip", line: "Failed", failed: true },
+  { name: "Old Notes.txt", line: "Deleted", gone: true }
+];
+
+function Rows() {
+  const [profile, setProfile] = useState("Work");
+  const [download, setDownload] = useState("");
+  return (
+    <Section title="Rows">
+      <div className="flex flex-wrap gap-8">
+        <div className="flex w-65 flex-col gap-0.5">
+          {PROFILES.map(({ name, spaces, colour }) => (
+            <ListRow
+              key={name}
+              selected={name === profile}
+              onPointerDown={() => setProfile(name)}
+              tile={
+                <span
+                  className="grid size-9 place-items-center rounded-full font-semibold text-white"
+                  style={{ background: colour }}
+                >
+                  {name[0]}
+                </span>
+              }
+              title={name}
+              trailing={<span className="pr-1.5 text-subtitle text-fg-2">{spaces}</span>}
+            />
+          ))}
+        </div>
+        <div className="flex w-65 flex-col">
+          {DOWNLOADS.map(({ name, line, failed, gone }) => (
+            <ListRow
+              key={name}
+              selected={name === download}
+              onPointerDown={() => setDownload(name)}
+              tile={
+                <span className="grid size-10 place-items-center glyph-2">
+                  <Glyph icon={File} size={26} weight="light" />
+                </span>
+              }
+              title={name}
+              subtitle={line}
+              faint={gone}
+              trailing={failed && <Button icon={RotateCw} iconSize={14} label="Try Again" className="size-6" />}
+              className="h-13"
+            />
+          ))}
+        </div>
       </div>
     </Section>
   );
