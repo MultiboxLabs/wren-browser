@@ -158,7 +158,7 @@ export function Favorite({
         onRename={(name) => actions.onRename(item, name)}
         label={strings.sidebar.favourites.rename}
         fieldLabel={strings.sidebar.favourites.name}
-        trigger={tile}
+        anchor={tile}
       />
     </motion.div>
   );

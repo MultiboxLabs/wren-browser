@@ -80,13 +80,13 @@ export function useSpaceActions({
   const popoverOf = (space: SpaceEntry) => {
     if (opening?.value.space !== space.id) return null;
     // Over the button, not the button: a popover coming or going leaves it as it is.
-    const trigger = <span aria-hidden className="pointer-events-none absolute inset-0" />;
+    const anchor = <span aria-hidden className="pointer-events-none absolute inset-0" />;
     return opening.value.edits === "icon" ? (
       <IconPopover
         key={opening.key}
         icon={space.icon}
         onChange={(icon) => icon !== space.icon && save(space, { icon })}
-        trigger={trigger}
+        anchor={anchor}
         opened={{ open: opening.open, onOpenChange: (open) => !open && close() }}
       />
     ) : (
@@ -97,7 +97,7 @@ export function useSpaceActions({
         onRename={(name) => onRename(space, name)}
         label={strings.sidebar.spaces.rename}
         fieldLabel={strings.library.editSpace.name}
-        trigger={trigger}
+        anchor={anchor}
       />
     );
   };

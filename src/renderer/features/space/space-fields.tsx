@@ -10,13 +10,13 @@ import { Popover } from "@/components/ui/popover/popover";
 import type { SpaceTheme } from "@/ipc";
 import { strings } from "@/strings";
 
-/** Whether a popover is open, for one its editor opens: its `trigger` only marks what it hangs off. */
+/** Whether a popover is open, for one its editor opens, beside an `anchor`. */
 type Opened = { open: boolean; onOpenChange: (open: boolean) => void };
 
 // What says whether a popover is open: its editor, or else its trigger.
-function useOpened(opened: Opened | undefined): Opened & { anchored: boolean } {
+function useOpened(opened: Opened | undefined): Opened {
   const [open, onOpenChange] = useState(false);
-  return opened ? { ...opened, anchored: true } : { open, onOpenChange, anchored: false };
+  return opened ?? { open, onOpenChange };
 }
 
 /**
@@ -27,11 +27,14 @@ export function IconPopover({
   icon,
   onChange,
   trigger,
+  anchor,
   opened
 }: {
   icon: string;
   onChange: (icon: string) => void;
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  /** What it is placed by, in place of `trigger`. */
+  anchor?: ReactNode;
   opened?: Opened;
 }) {
   const popover = useOpened(opened);
@@ -40,7 +43,7 @@ export function IconPopover({
     popover.onOpenChange(false);
   };
   return (
-    <Popover {...popover} label={strings.library.editSpace.icon} trigger={trigger}>
+    <Popover {...popover} label={strings.library.editSpace.icon} trigger={trigger} anchor={anchor}>
       <IconPicker value={icon} onChange={choose} />
     </Popover>
   );
@@ -55,12 +58,15 @@ export function ThemePopover({
   theme,
   onChange,
   trigger,
+  anchor,
   opened,
   answers
 }: {
   theme: SpaceTheme;
   onChange: (theme: SpaceTheme) => void;
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  /** What it is placed by, in place of `trigger`. */
+  anchor?: ReactNode;
   opened?: Opened;
   answers?: ReactNode;
 }) {
@@ -74,6 +80,7 @@ export function ThemePopover({
       // The theme swatch fills the card edge to edge, so a neutral arrow would show a seam.
       arrow={false}
       trigger={trigger}
+      anchor={anchor}
     >
       <ThemePicker
         value={theme}

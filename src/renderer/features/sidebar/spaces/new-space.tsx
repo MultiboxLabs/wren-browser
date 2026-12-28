@@ -11,7 +11,7 @@
 import { ChevronRight, ChevronsUpDown } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useState } from "react";
 import { CreateDialog } from "@/features/library/profile-dialogs";
-import { IconPopover, ThemePopover } from "@/features/space/space-fields";
+import { IconPopover } from "@/features/space/space-fields";
 import { SpaceIcon } from "@/features/space/space-icon";
 import { ThemeSwatch } from "@/features/theme-picker/theme-swatch";
 import { Button } from "@/components/ui/button/button";
@@ -23,6 +23,7 @@ import { useOpening } from "@/hooks/use-opening";
 import { useProfiles } from "@/stores/profiles";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
+import { SidebarThemePopover } from "./sidebar-theme-popover";
 
 export function NewSpaceForm({ state }: { state: NewSpaceState }) {
   const { draft, change, ready } = state;
@@ -119,7 +120,7 @@ export function NewSpaceForm({ state }: { state: NewSpaceState }) {
             }
           />
           <Separator />
-          <ThemePopover
+          <SidebarThemePopover
             theme={draft.theme}
             onChange={(theme) => edit({ theme })}
             trigger={

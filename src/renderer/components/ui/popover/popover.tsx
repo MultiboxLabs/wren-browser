@@ -62,20 +62,20 @@ export function Popover({
   open,
   onOpenChange,
   trigger,
+  anchor,
   label,
   side = "bottom",
   arrow = isMac(),
-  anchored = false,
   stayOnOutsidePress = false,
   onEscape,
   children
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Opens and closes it; it must take a ref (a DOM element). */
-  trigger: ReactNode;
-  /** `trigger` only marks what it hangs off, and a press on it does not open or close it: `open` alone does. */
-  anchored?: boolean;
+  /** Opens and closes it; it must take a ref (a DOM element). Without one, `open` alone does. */
+  trigger?: ReactNode;
+  /** What it is placed by, in place of `trigger`, where a press does nothing. It must take a ref too. */
+  anchor?: ReactNode;
   /**
    * A press or the keyboard's focus outside it leaves it open: for what
    * waits for an answer, which a stray click must not throw away. Escape
@@ -94,7 +94,8 @@ export function Popover({
 }) {
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
-      {anchored ? <Radix.Anchor asChild>{trigger}</Radix.Anchor> : <Radix.Trigger asChild>{trigger}</Radix.Trigger>}
+      {anchor && <Radix.Anchor asChild>{anchor}</Radix.Anchor>}
+      {trigger && <Radix.Trigger asChild>{trigger}</Radix.Trigger>}
       <PopoverPanel
         parts={Radix}
         open={open}

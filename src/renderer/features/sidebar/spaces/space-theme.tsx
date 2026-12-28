@@ -6,13 +6,13 @@
 // another space or the Library, it leaves the theme as it was.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ThemePopover } from "@/features/space/space-fields";
 import { PickerAnswers } from "@/features/theme-picker/answers";
 import type { SpaceEntry } from "@/ipc";
 import { useOpening } from "@/hooks/use-opening";
 import { useShownSpace, useSwitchSpace, useThemePicking } from "@/features/space/space-provider";
 import { useSpaceList } from "@/stores/window-space";
 import { logFailure } from "@/utils/log";
+import { SidebarThemePopover } from "./sidebar-theme-popover";
 
 /**
  * `edit` opens the picker for a space, and `popover` is it, to draw in the
@@ -49,16 +49,11 @@ export function useSpaceThemeEditor(libraryOpen: boolean): { edit: (space: Space
 
   const space = spaces.find(({ id }) => id === opening?.value);
   const popover = opening && space && (
-    <ThemePopover
+    <SidebarThemePopover
       key={opening.key}
       theme={space.theme}
       // Only while one is picked: a drag may go on as Escape lets go of it.
       onChange={(theme) => pickTheme((picked) => picked && { id: space.id, theme })}
-      // Past the padding the floating sidebar's panel has at its right, or
-      // docked, the gap to the page, and 5 points more, so the two edges stand
-      // apart. It has no width, as its box would be a drag region over the
-      // sidebar (index.css).
-      trigger={<span aria-hidden className="absolute inset-y-0 -right-3.25 w-0" />}
       opened={{ open: opening.open, onOpenChange: (open) => !open && close() }}
       answers={<Answers space={space} onClose={close} />}
     />

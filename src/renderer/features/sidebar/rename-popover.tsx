@@ -12,7 +12,7 @@ export function RenamePopover({
   onRename,
   label,
   fieldLabel,
-  trigger
+  anchor
 }: {
   open: boolean;
   /** The name as it is, which the field starts with. */
@@ -23,7 +23,7 @@ export function RenamePopover({
   label: string;
   fieldLabel: string;
   /** What it hangs off; it must take a ref (a DOM element). */
-  trigger: ReactNode;
+  anchor: ReactNode;
 }) {
   // The name as it is edited, once it is: a click elsewhere, which closes
   // the popover, keeps it, and Escape leaves it.
@@ -35,12 +35,11 @@ export function RenamePopover({
   };
   return (
     <Popover
-      anchored
       open={open}
       onOpenChange={(open) => !open && finish()}
       onEscape={() => (draft.current = null)}
       label={label}
-      trigger={trigger}
+      anchor={anchor}
     >
       {open && (
         <form
