@@ -79,7 +79,7 @@ All in `src/renderer/`. No main-process file, `State` field or IPC call changes.
 | Group, row, progress and the button that chooses extensions     | `features/migrate/things.tsx`: both pages that bring things over already share that folder      |
 | Page type (`--text-page-title`, `-heading`, `-body`, `-detail`) | `index.css`, from onboarding's four, now that `wren://migrate` reads them too                   |
 
-One source for each list: the design page's button samples are typed by `ButtonVariant` and `ButtonShape`, so `tsc` fails on one left out. `pages/design/theme-names.ts` lists the theme's names, and its test reads them from the CSS and fails when one is missing.
+One source for each list: the design page's button samples are typed by `ButtonVariant` and `ButtonShape`, so `tsc` fails on one left out. `pages/design/theme-names.ts` lists the theme's names. `design.test.ts` beside it reads the CSS and `components/ui/`, and fails when a name or a control is missing from the page.
 
 ## Stages
 
