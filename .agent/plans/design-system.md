@@ -11,7 +11,10 @@
 - **Stage 6** is done, over native radio buttons and not Radix, whose radio keeps Return, which in onboarding presses a step's default button. Passing over several browsers with the arrows is harmless: each is only read, and kept by its own ID.
 - **Stage 7** is done. Seen in headless Chrome with a stand-in for the app, `wren://migrate` looks as it did, but for its clearer text and slightly lighter groups in dark.
 - **Stage 8** is done.
-- **Next step:** stage 9.
+- **Stage 9** is done: 20 files are left on `STANDS_ALONE`, each with its reason.
+- **Verified on macOS:** `bun run check` and 370 unit tests. In headless Chrome, with stand-ins for the app: the design page, onboarding, `wren://migrate`, Settings' search, Escape in a popover and a dialog, and the arrow keys in every choice.
+- **Not yet seen in Wren:** the sidebar's rows, the Library, downloads, the update card, page info, a peek's buttons. Nothing was seen on Windows. `test:e2e` and `test:perf` have not been run.
+- **Next step:** the user tries it and says whether to run those two. Then this plan becomes a record in `completed/`.
 
 ## Goal and non-goals
 
