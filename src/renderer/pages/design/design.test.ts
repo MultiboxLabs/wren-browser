@@ -5,10 +5,11 @@ import { COLOURS, CORNERS, CURVES, DURATIONS, nameOf, namesOf, PALETTE, SHADOWS,
 
 const renderer = join(import.meta.dir, "../..");
 const read = (file: string) => readFileSync(join(renderer, file), "utf8");
+// The files of a folder, with the `/` of an import on Windows too.
 const inFolder = (folder: string, extension: string) =>
   readdirSync(join(renderer, folder), { recursive: true, encoding: "utf8" })
     .filter((file) => file.endsWith(extension))
-    .map((file) => join(folder, file));
+    .map((file) => join(folder, file).replaceAll("\\", "/"));
 
 const FILES = ["index.css", ...inFolder("components/ui", ".css")];
 
