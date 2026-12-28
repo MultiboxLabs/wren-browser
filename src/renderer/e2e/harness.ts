@@ -120,13 +120,16 @@ export async function resetWindow(primarySpace: number, url: string) {
     await browser.open(`${url}/still/0`);
   });
 
+  const listedTabs = () => (heardOf(primarySpace)?.tabs ?? []).filter((tab) => tab.role === "listed");
   await until(
     () => {
-      const state = heardOf(primarySpace);
-      const listedTabs = (state?.tabs ?? []).filter((tab) => tab.role === "listed");
-      return listedTabs.length === 1 && listedTabs[0].url === `${url}/still/0` && !listedTabs[0].loading;
+      const [first, ...rest] = listedTabs();
+      return first?.url === `${url}/still/0` && !first.loading && rest.length === 0;
     },
-    () => "The primary space did not reset to a single clean tab."
+    () => {
+      const found = listedTabs().map((tab) => `${tab.url}${tab.loading ? ", loading" : ""}`);
+      return `The primary space did not reset to a single clean tab. It has: ${found.join("; ") || "no tab"}.`;
+    }
   );
   await everyTabHasRow();
   noPinOpenTwice();
