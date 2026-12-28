@@ -40,6 +40,17 @@ import { type OmniboxTabs, type OpenHow, openHowOf, openItem } from "./items";
 import { type Query, useSuggestions } from "./use-suggestions";
 
 /**
+ * Shows `text` in the field, what follows `typed`, the completion, selected
+ * after the caret, so typing replaces it. The text is put in first: as a
+ * letter of the completion is typed, the field is to show what it did before,
+ * and React would put that back only after this.
+ */
+function showCompletion(input: HTMLInputElement, text: string, typed: number) {
+  if (input.value !== text) input.value = text;
+  input.setSelectionRange(typed, text.length, "backward");
+}
+
+/**
  * The field's state and handlers. `onDone` is called once what was chosen
  * is open (`opened`), or the omnibox closed without it, its tab given the
  * keyboard back by then. `stays`: what was chosen opens with the omnibox
@@ -105,9 +116,8 @@ export function useOmniboxField(
   }, []);
 
   const value = shownIn(field, tabs);
-  // The completion stays selected after the caret, so typing replaces it.
   useLayoutEffect(() => {
-    if (field.inline && !field.moved) input.current?.setSelectionRange(field.typed.length, value.length, "backward");
+    if (input.current && field.inline && !field.moved) showCompletion(input.current, value, field.typed.length);
   }, [value, field.inline, field.moved]);
 
   const done = useRef(false);
