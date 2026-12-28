@@ -4,7 +4,7 @@
 
 import { ChevronDown, Plus } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { DownIcon } from "@/components/icons/icons";
 import type { OmniboxState } from "@/components/omnibox/shown";
 import { SpaceIcon } from "@/components/space/space-icon";
@@ -32,6 +32,8 @@ export function TabList({
   pinned,
   tabs: items,
   actions,
+  pinnedOpen,
+  onTogglePinned,
   shown
 }: {
   omnibox: OmniboxState;
@@ -40,23 +42,16 @@ export function TabList({
   /** The Browser's tabs, in their groups and splits. */
   tabs: Item[];
   actions: ItemActions;
+  /** Whether the pins show, or are folded up into their heading. */
+  pinnedOpen: boolean;
+  onTogglePinned: () => void;
   /** Whether it shows, or is drawn ahead, out of sight. */
   shown: boolean;
 }) {
   const { profile } = useSpaceList();
-  const space = useDrawnSpace();
   // The tab drawn selected: the active one, or the tab behind it while that
   // is a peek, whose row it is drawn on.
   const { listed: tabs, selected: drawnSelected } = useTabShape();
-  // The spaces whose pinned tabs are folded up, as long as the window is open.
-  const [folded, setFolded] = useState<ReadonlySet<number>>(new Set());
-  const pinnedOpen = !folded.has(space.id);
-  const togglePinned = () =>
-    setFolded((folded) => {
-      const next = new Set(folded);
-      if (!next.delete(space.id)) next.add(space.id);
-      return next;
-    });
   // The omnibox for a new tab is open: the New Tab row shows as selected,
   // and the tab we are on does not.
   const newTabOpen = omnibox.shown?.target === "new-tab";
@@ -90,7 +85,7 @@ export function TabList({
         <SpaceHeading
           foldable={pinned.length > 0}
           open={pinnedOpen}
-          onToggle={togglePinned}
+          onToggle={onTogglePinned}
           dropping={headingDrop.over || pinDrop.over}
         />
       </div>

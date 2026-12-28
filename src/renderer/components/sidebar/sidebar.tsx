@@ -315,6 +315,15 @@ export function Sidebar({
   );
   // Where a download that starts flies to.
   const library = useRef<HTMLDivElement>(null);
+  // The spaces whose pinned tabs are folded up, as long as the window is
+  // open: here, as a space's page goes once the window is far enough from it.
+  const [folded, setFolded] = useState<ReadonlySet<number>>(new Set());
+  const togglePinned = (id: number) =>
+    setFolded((folded) => {
+      const next = new Set(folded);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   // The address field of a space beside the window's, which nothing opens over.
   const beside = useRef<HTMLDivElement>(null);
 
@@ -327,6 +336,8 @@ export function Sidebar({
             omnibox={omnibox}
             address={page === 0 ? address : beside}
             settings={settings}
+            pinnedOpen={!folded.has(drawn.id)}
+            onTogglePinned={() => togglePinned(drawn.id)}
             shown={shown}
             marked={page === 0}
           />
@@ -462,6 +473,9 @@ export function Sidebar({
 
 type SpaceContentProps = Pick<SidebarProps, "omnibox" | "address"> & {
   settings: SettingsState;
+  /** Whether its pins show, or are folded up into their heading. */
+  pinnedOpen: boolean;
+  onTogglePinned: () => void;
   /** Whether it shows, or is drawn ahead, out of sight. */
   shown: boolean;
   /**
@@ -473,7 +487,7 @@ type SpaceContentProps = Pick<SidebarProps, "omnibox" | "address"> & {
 };
 
 /** What the sidebar shows of the space, below its toolbar: the address, the favourites, the pins and the tabs. */
-function SpaceContent({ omnibox, address, settings, shown, marked }: SpaceContentProps) {
+function SpaceContent({ omnibox, address, settings, pinnedOpen, onTogglePinned, shown, marked }: SpaceContentProps) {
   const { profile } = useSpaceList();
   const space = useDrawnSpace();
   const { active, ready } = useTabShape();
@@ -511,7 +525,15 @@ function SpaceContent({ omnibox, address, settings, shown, marked }: SpaceConten
             settings={settings}
             actions={actions}
           />
-          <TabList omnibox={omnibox} pinned={items.pinned} tabs={items.tabs} actions={actions} shown={shown} />
+          <TabList
+            omnibox={omnibox}
+            pinned={items.pinned}
+            tabs={items.tabs}
+            actions={actions}
+            pinnedOpen={pinnedOpen}
+            onTogglePinned={onTogglePinned}
+            shown={shown}
+          />
         </ArrivalScope>
       </MarkingProvider>
       {dialog}
