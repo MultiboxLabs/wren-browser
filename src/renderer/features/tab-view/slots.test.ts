@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { PEEK_FRAME } from "@/features/peek/places";
 import type { TabSplit } from "@/ipc";
-import type { Arranged, Placement } from "./placement";
-import { WHOLE } from "./placement";
+import { type Arranged, type Placement, WHOLE } from "./placement";
 import { type SlotContext, slotOf } from "./slots";
 import { HALVES, splitPlaces } from "./split";
 
