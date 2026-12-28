@@ -1,6 +1,7 @@
 // A name edited in a popover hanging off what it names, for what has no room
-// to edit it in place: a favourite, and a space of the switcher. Return or a
-// click elsewhere keeps the name, and Escape leaves it as it was.
+// to edit it in place: a favourite, and a space of the switcher. Return, a
+// click elsewhere or a switch to another app keeps the name, and Escape leaves
+// it as it was.
 
 import { type ReactNode, useRef } from "react";
 import { Popover } from "@/components/ui/popover/popover";

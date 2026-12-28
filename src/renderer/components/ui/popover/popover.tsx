@@ -3,7 +3,7 @@
 // and below, and downward depth shadow (popover.mac.css); on Windows, a
 // flyout, with no arrow, which slides where macOS' grows
 // (popover.windows.css). Light or dark as the system is, not the space.
-// Closes on Escape or a click elsewhere.
+// Closes on Escape, a click elsewhere, or as its window goes out of use.
 //
 // `PopoverPanel` is what every popover is made of: this one, a menu that
 // looks as one (components/ui/popover-menu/popover-menu.tsx) and a card shown
@@ -16,6 +16,8 @@ import {
   type ComponentType,
   type ReactNode,
   useCallback,
+  useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState
@@ -25,6 +27,7 @@ import { cn } from "@/utils/cn";
 import { EASE_LEAVE, EASE_OUT, scaleTo } from "@/utils/motion";
 import { isMac } from "@/utils/platform";
 import { useHoldWhile } from "@/hooks/hold";
+import { useWindowActive } from "@/stores/window";
 import { clearsSearch } from "@/components/ui/search-field";
 import { PopoverRim } from "./popover-rim";
 import { ARROW, popoverOutline, type PopoverShape, type PopoverSide } from "./popover-shape";
@@ -77,6 +80,20 @@ function usePopoverMotion(arrowed: boolean) {
   };
 }
 
+// Closes a popover as its window goes out of use, which Radix does for a menu
+// alone. One that opens in a window already out of use stays.
+function useCloseOnWindowBlur(open: boolean, close: () => void) {
+  const active = useWindowActive();
+  const closeIfOpen = useEffectEvent(() => {
+    if (open) close();
+  });
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (wasActive.current && !active) closeIfOpen();
+    wasActive.current = active;
+  }, [active]);
+}
+
 export function Popover({
   open,
   onOpenChange,
@@ -86,6 +103,7 @@ export function Popover({
   side = "bottom",
   arrow,
   stayOnOutsidePress = false,
+  stayOnWindowBlur = false,
   onEscape,
   children
 }: {
@@ -101,6 +119,11 @@ export function Popover({
    * and a press on `trigger` still close it.
    */
   stayOnOutsidePress?: boolean;
+  /**
+   * The window going out of use, as another app comes to the front, leaves it
+   * open: for what waits for an answer too.
+   */
+  stayOnWindowBlur?: boolean;
   /** Escape is pressed in it, before it closes (`onOpenChange`). */
   onEscape?: () => void;
   /** What it is, for assistive technology. */
@@ -111,6 +134,7 @@ export function Popover({
   arrow?: false;
   children: ReactNode;
 }) {
+  useCloseOnWindowBlur(open && !stayOnWindowBlur, () => onOpenChange(false));
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
       {anchor && <Radix.Anchor asChild>{anchor}</Radix.Anchor>}

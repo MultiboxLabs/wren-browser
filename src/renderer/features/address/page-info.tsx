@@ -48,10 +48,11 @@ export function PageInfoButton({
   const anchored = marked && showing.includes("page-info");
   if (anchored && open) setOpen(false);
   // The page's request for permissions, which the popover shows in place of
-  // page info while it is open. It stays on a press elsewhere, for want of
-  // anything else to bring it back. Escape and a press on the button close
-  // it with no answer, as a press closes Chromium's bubble. A quiet request
-  // is only a dot on the button, and a press asks for its full prompt.
+  // page info while it is open. It stays on a press elsewhere, or as the
+  // window goes out of use, for want of anything else to bring it back.
+  // Escape and a press on the button close it with no answer, as a press
+  // closes Chromium's bubble. A quiet request is only a dot on the button,
+  // and a press asks for its full prompt.
   const shown = usePermissionPrompt();
   const prompt = marked ? shown : null;
   const asking = prompt !== null && !prompt.quiet;
@@ -83,6 +84,7 @@ export function PageInfoButton({
         }}
         label={promptShown ? promptShown.title : strings.pageInfo.popover.title}
         stayOnOutsidePress={asking}
+        stayOnWindowBlur={asking}
         trigger={
           <Button
             icon={PageInfoIcon}
