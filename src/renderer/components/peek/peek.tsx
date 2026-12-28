@@ -26,7 +26,7 @@ import { hasApp, type Peek, peeks } from "@/ipc";
 import { pageInset } from "@/state/margins";
 import { cn } from "@/utils/cn";
 import { drawsGlass } from "@/utils/glass";
-import { logFailure } from "@/utils/log";
+import { logFailure, logFailureThen } from "@/utils/log";
 
 // How far in the card sits from the box of the tab behind it: a share of
 // the box's width at each side, which leaves room for the buttons at its
@@ -93,10 +93,12 @@ export function PeekCover({
 }) {
   const buttons = useRef<HTMLDivElement>(null);
   const [expanding, setExpanding] = useState(false);
+  // Its picture has come, which may be before the app says its tab has closed.
+  const [pictured, setPictured] = useState(false);
   // It is on its way out, growing into a tab or closed, and its layer and
   // buttons do nothing more: a click on the tabs behind as it grows doesn't
   // close the tab it becomes.
-  const leaving = expanding || closed;
+  const leaving = expanding || closed || pictured;
   // Whether it comes in now, decided once: React may run the effect below
   // twice as it mounts, stopping the first entrance between, and the second
   // must play it again.
@@ -140,6 +142,7 @@ export function PeekCover({
   // Its tab has closed, however it closed: the card goes back by the
   // picture of its last frame, which its <wren-view> held till then.
   useClosePicture(card, (picture) => {
+    setPictured(true);
     const drawn = parts();
     if (drawn) void closePeek(drawn, peek.from, picture);
     else picture?.close();
@@ -156,9 +159,20 @@ export function PeekCover({
     if (leaving || !drawn) return;
     setExpanding(true);
     void expandPeek(drawn, join)
-      .then(() => peeks.expand(peek.tab))
+      .then(() => peeks.expand(peek.tab).catch(logFailureThen(() => setExpanding(false))))
       .catch(logFailure);
   };
+  // The app could not make it a tab: its card goes back to a peek's place,
+  // and its buttons come back. One that has closed meanwhile is still on its
+  // way out, and goes by its picture.
+  const left = useRef(false);
+  useLayoutEffect(() => {
+    if (left.current && !leaving) {
+      const drawn = parts();
+      if (drawn) stop(drawn);
+    }
+    left.current = leaving;
+  }, [leaving]);
   // The main menu's Open as Tab takes it as its button does.
   const expandAsked = useEffectEvent((tab: number) => {
     if (tab === peek.tab) expand();
