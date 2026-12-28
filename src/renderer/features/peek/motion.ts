@@ -6,6 +6,8 @@
 
 import { Genie, type Shadow } from "./genie";
 import { type Card, FADE_DURATION, flatFrame, linkAt, type Travel, travelOf } from "./bend";
+import { PICTURE } from "@/features/tab-view/close-picture";
+import { colourOf, edgeOver, faceOf, pageOf, tabCard } from "@/features/tab-view/slot-dom";
 import { cssEase, EASE_DRAWER, prefersReducedMotion } from "@/utils/motion";
 import { clamp, mix, remaining, sample, settling } from "@/utils/spring";
 
@@ -17,9 +19,6 @@ export type PeekParts = {
   glass: boolean;
   behind: HTMLElement[];
 };
-
-/** Full-size captures for closing and expanding stay inside Wren's UI, even on pages that forbid screenshots. */
-export const PICTURE: WrenViewCaptureOptions = { ignorePolicy: true };
 
 // Cap elapsed time per frame so a busy page can't skip most of the bend.
 const LONGEST_FRAME = 1 / 30;
@@ -139,7 +138,7 @@ export async function expandPeek(parts: PeekParts, join: string | undefined) {
       })
     );
   const face = faceOf(card);
-  const page = face?.querySelector<HTMLElement>(":scope > [data-peek-page]");
+  const page = face && pageOf(face);
   if (prefersReducedMotion() || !face || !page) {
     const brightening = brighten(FADE_DURATION, "ease-out");
     restoring.set(card, () => {
@@ -215,7 +214,7 @@ export async function expandPeek(parts: PeekParts, join: string | undefined) {
     page.animate([{ left: px(-inset.left) }, { left: "0px" }], timing),
     face.animate([lookOf(face), tabLook(box, join)], timing)
   );
-  const edge = face.querySelector<HTMLElement>(":scope > .peek-edge");
+  const edge = edgeOver(face);
   if (edge)
     growing.push(edge.animate([{ opacity: 1 }, { opacity: 1, offset: EXPAND.edgeFadesAt }, { opacity: 0 }], timing));
   await Promise.all([...growing, ...brightening].map((animation) => animation.finished));
@@ -322,11 +321,6 @@ function coverPage(parts: PeekParts, face: HTMLElement, page: HTMLElement, pictu
   }
 }
 
-// The card's frame in its slot (tab-slot.tsx), which draws its corners.
-function faceOf(card: HTMLElement): HTMLElement | null {
-  return card.querySelector<HTMLElement>(":scope > .card");
-}
-
 // How round `face`'s corners are, in points.
 function cornerOf(face: HTMLElement): number {
   return parseFloat(getComputedStyle(face).borderTopLeftRadius) || 0;
@@ -352,13 +346,6 @@ function edgeOf(): number {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--peek-edge")) || 0;
 }
 
-// The colour of the card under its page (`.peek-under`), for a page that has
-// drawn nothing.
-function colourOf(card: HTMLElement): string {
-  const under = card.querySelector(".peek-under");
-  return under ? getComputedStyle(under).backgroundColor : "white";
-}
-
 // What of a card's look changes from a peek's to a tab's: its corners, its
 // edge and shadow, and the clip that cuts the shadow where it meets another
 // card (card.css).
@@ -377,11 +364,7 @@ function lookOf(card: HTMLElement): Keyframe {
 // The look of a tab's card in `box`, meeting another card at the edges
 // `join` names, read off one made there for the moment.
 function tabLook(box: HTMLElement, join: string | undefined): Keyframe {
-  const probe = document.createElement("div");
-  probe.className = "card";
-  probe.dataset.page = "";
-  if (join) probe.dataset.join = join;
-  Object.assign(probe.style, { position: "absolute", visibility: "hidden" });
+  const probe = tabCard(join);
   box.append(probe);
   const look = lookOf(probe);
   probe.remove();

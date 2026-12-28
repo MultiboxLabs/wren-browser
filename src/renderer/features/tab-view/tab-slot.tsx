@@ -4,7 +4,6 @@
 
 import { memo, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { PageAddressBar } from "@/features/address/page-bar";
-import { useClosePicture } from "@/features/peek/closing";
 import { Button } from "@/components/ui/button/button";
 import { browser, type BrowserTab, type SplitSide } from "@/ipc";
 import { useTab } from "@/stores/browser";
@@ -13,12 +12,14 @@ import { useBarColour, useFollowTopColour } from "@/features/address/top-colour"
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
+import { useClosePicture } from "./close-picture";
 import { FindBar } from "./find-bar";
 import { useHeldPage } from "./held-page";
 import { LinkStatus } from "./link-status";
 import { LoadingBar } from "./loading-bar";
 import { LoadingLine } from "./loading-line";
 import type { Grip, Placement } from "./placement";
+import { BEHIND_PEEK, CARD, PEEK_EDGE, PEEK_PAGE, PEEK_UNDER, SLOT } from "./slot-dom";
 import type { Surface } from "./slots";
 import { keptPage, useDropFrame } from "./split-drop-frame";
 
@@ -95,15 +96,16 @@ export const TabSlot = memo(function TabSlot({
     onPictured !== undefined
   );
   useHeldPage(slot, place.held, () => onHeld?.(id));
-  const frameClass = hidden ? "" : surface === "fullScreen" ? "bg-black" : surface === "bare" ? "bg-card" : "card";
+  const frameClass = hidden ? "" : surface === "fullScreen" ? "bg-black" : surface === "bare" ? "bg-card" : CARD;
   return (
     <div
       ref={slot}
       style={place.style}
-      data-behind-peek={behindPeek}
+      {...{ [BEHIND_PEEK]: behindPeek }}
       data-out-of-sight={ahead ? "" : undefined}
       className={cn(
-        "tab-slot absolute flex min-h-0 min-w-0",
+        SLOT,
+        "absolute flex min-h-0 min-w-0",
         !place.style && "inset-0",
         inFront && "z-2",
         hidden && "pointer-events-none invisible"
@@ -142,12 +144,12 @@ export const TabSlot = memo(function TabSlot({
         {/* The page, with the card's corners below the bar, and all four without one. */}
         <div
           // A peek's, which keeps its size as its frame grows round it (peek/motion.ts).
-          data-peek-page={inFront ? "" : undefined}
+          {...{ [PEEK_PAGE]: inFront ? "" : undefined }}
           style={keepsSize ? keptPage(bar) : undefined}
           className={cn("relative min-h-0 flex-1", bar ? "rounded-b-[inherit]" : "rounded-[inherit]")}
         >
           {/* Its colour until it draws (card.css), a peek's its own (peek/peek.css). */}
-          <div className={cn("page-under", inFront && "peek-under")} />
+          <div className={cn("page-under", inFront && PEEK_UNDER)} />
           <wren-view
             data-id={`tab-${id}`}
             hidden={hidden}
@@ -163,7 +165,7 @@ export const TabSlot = memo(function TabSlot({
           {!hidden && active && <FindBar tab={id} />}
         </div>
         {/* A peek's edge, over its page and its bar (peek/peek.css). */}
-        {inFront && <div className="peek-edge" />}
+        {inFront && <div className={PEEK_EDGE} />}
       </div>
       {/* Over the card's shadow, which would dim it. */}
       {place.beside && !hidden && <div className="card-glow" data-active={active ? "" : undefined} />}

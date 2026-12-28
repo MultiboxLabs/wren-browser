@@ -10,12 +10,13 @@
 import { Columns2, Maximize2, X } from "lucide-react";
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { strings } from "@/strings";
-import { useClosePicture } from "./closing";
 import { PEEK_BUTTONS } from "./places";
 import { closePeek, enterPeek, expandPeek, type PeekParts, stop } from "./motion";
 import { Button } from "@/components/ui/button/button";
 import type { Icon } from "@/components/ui/glyph";
 import { hasApp, type Peek, peeks } from "@/ipc";
+import { useClosePicture } from "@/features/tab-view/close-picture";
+import { slotsBehind } from "@/features/tab-view/slot-dom";
 import { cn } from "@/utils/cn";
 import { drawsGlass } from "@/utils/glass";
 import { logFailure, logFailureThen } from "@/utils/log";
@@ -67,19 +68,15 @@ export function PeekCover({
   // must play it again.
   const [entering] = useState(() => !entered.has(peek.tab));
 
-  // The parts that move, once they are all drawn. The tabs behind are the
-  // card's siblings that tab-slot.tsx marks with this peek's tab.
+  // The parts that move, once they are all drawn.
   const parts = (): PeekParts | null => {
     if (!card.current || !canvas.current || !buttons.current) return null;
-    const behind = card.current.parentElement!.querySelectorAll<HTMLElement>(
-      `:scope > [data-behind-peek="${peek.tab}"]`
-    );
     return {
       card: card.current,
       canvas: canvas.current,
       buttons: [...buttons.current.children] as HTMLElement[],
       glass: drawsGlass,
-      behind: [...behind]
+      behind: slotsBehind(card.current, peek.tab)
     };
   };
 

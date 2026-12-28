@@ -20,6 +20,7 @@ import {
   useState
 } from "react";
 import { canvas, type TabSplit } from "@/ipc";
+import { boxAround } from "@/features/tab-view/slot-dom";
 import { useReadTabs, useTabShape } from "@/stores/browser";
 import type { TabRow } from "@/stores/rows";
 import { logFailure } from "@/utils/log";
@@ -82,7 +83,7 @@ function pickUp(
   show: Dispatch<SetStateAction<Lift | null>>
 ) {
   const grip = event.currentTarget;
-  const box = grip.closest<HTMLElement>(".tab-slot")?.offsetParent;
+  const box = boxAround(grip);
   if (event.button !== 0 || !box) return;
   grip.setPointerCapture(event.pointerId);
   const over = new AbortController();

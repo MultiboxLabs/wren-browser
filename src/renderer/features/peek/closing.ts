@@ -1,15 +1,13 @@
 // How a peek closes, however it closes: its <wren-view> gives a picture of
-// its last frame (`useClosePicture`), which peek.tsx takes back into where
-// it came from. The app tells the page the tab has gone as soon as it has,
-// and the picture comes a little after, so tab-view.tsx keeps the closed
-// peek on the page meanwhile (`useClosingPeek`): the element holds the
-// frame and the tabs behind stay darkened, so nothing shows between the
-// two. A peek whose tab behind has closed too has nowhere to go back into,
-// and goes at once. So does one not shown as it closed, such as in another
-// space.
+// its last frame (tab-view/close-picture.ts), which peek.tsx takes back into
+// where it came from. The app tells the page the tab has gone as soon as it
+// has, and the picture comes a little after, so tab-view.tsx keeps the closed
+// peek on the page meanwhile (`useClosingPeek`): the element holds the frame
+// and the tabs behind stay darkened, so nothing shows between the two. A peek
+// whose tab behind has closed too has nowhere to go back into, and goes at
+// once. So does one not shown as it closed, such as in another space.
 
-import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
-import { PICTURE } from "./motion";
+import { useEffect, useState } from "react";
 import type { Peek } from "@/ipc";
 
 // The longest a closed peek is kept for its picture, should it never come.
@@ -18,43 +16,6 @@ const PICTURE_WAIT = 1000;
 
 // A closed peek, kept where it was in the window's tabs.
 type Closing = { peek: Peek; at: number };
-
-// What closes the picture a <wren-view> gives once nothing takes it, as for
-// a closed peek let go before its picture came: nothing draws it then. What
-// takes the element again takes this away, so it never closes a picture
-// that is drawn.
-const closingUntaken = new WeakMap<HTMLWrenViewElement, (event: WrenViewCloseEvent) => void>();
-
-/**
- * Calls `closed` with the picture of its last frame that the <wren-view> in
- * `card` gives as its tab closes, however it closes; it takes the picture,
- * and closes it once drawn. A picture that comes after this is no longer
- * used is closed as it comes. Not `enabled`, it asks for none: a picture costs
- * a copy of the page as its tab closes.
- */
-export function useClosePicture(
-  card: RefObject<HTMLElement | null>,
-  closed: (picture: ImageBitmap | null) => void,
-  enabled = true
-) {
-  const take = useEffectEvent((event: WrenViewCloseEvent) => closed(event.picture));
-  useLayoutEffect(() => {
-    const element = enabled && card.current?.querySelector("wren-view");
-    if (!element) return;
-    const untaken = closingUntaken.get(element);
-    if (untaken) element.removeEventListener("wrenviewclose", untaken);
-    const taking = (event: WrenViewCloseEvent) => take(event);
-    element.closePicture = PICTURE;
-    element.addEventListener("wrenviewclose", taking);
-    return () => {
-      element.removeEventListener("wrenviewclose", taking);
-      element.closePicture = null;
-      const closeUntaken = (event: WrenViewCloseEvent) => event.picture?.close();
-      closingUntaken.set(element, closeUntaken);
-      element.addEventListener("wrenviewclose", closeUntaken, { once: true });
-    };
-  }, [card, enabled]);
-}
 
 /**
  * The peek to show, `peek` or one that has just closed, and the window's

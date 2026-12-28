@@ -21,7 +21,6 @@ const folders = ["features", "components", "stores", "hooks"].map((folder) => `s
 const SKIPPED = new Set(
   [
     "canvas/canvas.ts",
-    "peek/closing.ts",
     "peek/peek.tsx",
     "strip/drag.ts",
     "tab-switcher/recent.ts",
