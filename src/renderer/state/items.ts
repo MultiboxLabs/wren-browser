@@ -191,19 +191,24 @@ export function useItems(favorites: Pin[], pinned: Pin[]): Items {
 }
 
 /**
- * A tab item's sides as they are drawn, each with its Chromium tab whole.
- * A kept tab one of whose Chromium tabs the page does not have is drawn
- * unopened, both sides of it.
+ * A tab item's sides as they are drawn, each with its Chromium tab whole,
+ * from `tabs`, those open on its sides, in their order. A kept tab one of
+ * whose Chromium tabs the page does not have is drawn unopened, both sides
+ * of it.
  */
-export function useSides(item: TabItem): DrawnSide[] {
-  const [first, second] = item.sides;
-  const tabs = [useTab(first.tab, first.elsewhere), useTab(second?.tab, second?.elsewhere)];
+export function drawnSides(item: TabItem, tabs: (BrowserTab | undefined)[]): DrawnSide[] {
   const whole = item.sides.every((side, at) => side.tab === null || tabs[at] !== undefined);
   return item.sides.map(({ page, away }, at) => ({
     page,
     tab: whole ? tabs[at] : undefined,
     away: whole && away && tabs[at] !== undefined
   }));
+}
+
+/** A tab item's sides as they are drawn (`drawnSides`), drawn again only as one of its tabs changes. */
+export function useSides(item: TabItem): DrawnSide[] {
+  const [first, second] = item.sides;
+  return drawnSides(item, [useTab(first.tab, first.elsewhere), useTab(second?.tab, second?.elsewhere)]);
 }
 
 /**

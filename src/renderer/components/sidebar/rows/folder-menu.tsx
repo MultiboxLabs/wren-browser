@@ -10,8 +10,8 @@
 
 import { Search } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { useTabShape } from "@/state/browser";
-import { type FolderItem, type Item, itemTitle, type TabItem, useSides } from "@/state/items";
+import { useBrowser, useTabShape } from "@/state/browser";
+import { drawnSides, type FolderItem, itemTitle, type TabItem, useSides } from "@/state/items";
 import { useSpace } from "@/state/space";
 import { useWindowActive } from "@/state/window";
 import { cn } from "@/utils/cn";
@@ -21,6 +21,7 @@ import { useKeyboardWhile } from "@/components/ui/keyboard";
 import { Glyph } from "@/components/ui/glyph";
 import { strings } from "@/strings";
 import { SideIcon } from "@/components/icons/side-icon";
+import { matches, pinsIn } from "./folder-search";
 
 /** A pin's row in the menu: its title and when it was used, one over the other. */
 const ROW_HEIGHT = 42;
@@ -33,22 +34,6 @@ const LIST_PADDING = 4;
 // minutes ago", "1 week ago".
 const lastUsed = (time: number, now: number) =>
   now - time < 60_000 ? strings.sidebar.folders.justNow : ago(time, now, true);
-
-// Every pinned tab in `items`, at any depth, most recently used first by
-// `usedAt`; those used at once, in the folder's order.
-function pinsIn(items: Item[], usedAt: (pin: TabItem) => number): TabItem[] {
-  const flat = (items: Item[]): TabItem[] =>
-    items.flatMap((item) => (item.kind === "folder" ? flat(item.items) : item.kind === "tab" ? [item] : []));
-  return flat(items).sort((a, b) => usedAt(b) - usedAt(a));
-}
-
-// Whether `pin`'s title as it is kept, or one of its addresses, has `words`
-// in it, which are lower case.
-function matches(pin: TabItem, words: string) {
-  const pages = pin.sides.flatMap(({ page }) => (page ? [page] : []));
-  const title = pin.name || pages.map((page) => page.title).join(" | ");
-  return [title, ...pages.map((page) => page.url)].some((text) => text.toLocaleLowerCase().includes(words));
-}
 
 /** Folder `folder`'s row, `children`, with its menu while `enabled`: while it is folded, and not renamed. */
 export function FolderMenu({
@@ -102,6 +87,14 @@ function FolderMenuBody({ folder, onOpen: open }: { folder: FolderItem; onOpen: 
   // The pin whose tab the window shows, or whose tab is behind the peek it
   // shows, is in use now, whenever its last use was kept.
   const { selected } = useTabShape();
+  // Every tab whole, as the search is over the titles the rows show.
+  const { tabs } = useBrowser();
+  const byId = new Map(tabs.map((tab) => [tab.id, tab]));
+  const sidesOf = (pin: TabItem) =>
+    drawnSides(
+      pin,
+      pin.sides.map(({ tab }) => (tab === null ? undefined : byId.get(tab)))
+    );
   const usedAt = (pin: TabItem) =>
     selected !== null && pin.sides.some((side) => side.tab === selected) ? now : (pin.lastActive ?? 0);
   const [query, setQuery] = useState("");
@@ -111,7 +104,7 @@ function FolderMenuBody({ folder, onOpen: open }: { folder: FolderItem; onOpen: 
   useKeyboardWhile(true, search);
 
   const words = query.trim().toLocaleLowerCase();
-  const shown = pinsIn(folder.items, usedAt).filter((pin) => !words || matches(pin, words));
+  const shown = pinsIn(folder.items, usedAt).filter((pin) => !words || matches(pin, sidesOf(pin), words));
   const at = Math.min(highlight, shown.length - 1);
   const move = (by: number) => {
     if (shown.length === 0) return;
