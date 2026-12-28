@@ -11,13 +11,7 @@ import { PreviewChoices } from "@/pages/settings/controls";
 import { ChoiceRow, Group, SliderRow, SwitchRow } from "@/pages/settings/group";
 import type { SliderTick } from "@/components/ui/slider/slider";
 import type { PaneProps } from "@/pages/settings/pane";
-import {
-  addressBarOptions,
-  DEFAULT_FAVORITES_PER_ROW,
-  DEFAULT_LAYOUT_MODE,
-  favoritesPerRowOptions,
-  layoutModeOptions
-} from "@/stores/settings";
+import { addressBarOptions, DEFAULT_SETTINGS, favoritesPerRowOptions, layoutModeOptions } from "@/stores/settings";
 import { addressBarFor } from "@/features/address/address-bar";
 import { partsOf } from "@/features/window/layout-mode";
 import { buttonsModeFor, canHaveTopBar } from "@/features/window/window-buttons";
@@ -53,7 +47,7 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
         label={strings.settings.layoutMode.name}
         options={layoutModeOptions}
         chosen={values.layoutMode}
-        byDefault={DEFAULT_LAYOUT_MODE}
+        byDefault={DEFAULT_SETTINGS.layoutMode}
         onChoose={(layoutMode) => update({ layoutMode })}
       />
       {sidebar && (
@@ -89,7 +83,7 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
         description={strings.settings.favouritesPerRow.about}
         options={favoritesPerRowOptions}
         chosen={values.favoritesPerRow}
-        byDefault={DEFAULT_FAVORITES_PER_ROW}
+        byDefault={DEFAULT_SETTINGS.favoritesPerRow}
         onChoose={(favoritesPerRow) => update({ favoritesPerRow })}
       />
       {marginsOptional && (

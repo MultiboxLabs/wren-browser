@@ -22,18 +22,104 @@ import {
 } from "@/ipc";
 import { strings } from "@/strings";
 import { logFailure, logFailureThen } from "@/utils/log";
+import { kept, useKept } from "./app-value";
 
-/** The app's own (db/settings.rs). */
-export const DEFAULT_ARCHIVE_AFTER: ArchiveAfter = "12h";
+/** The app's own (db/settings.rs), but that it has betas on in Wren Beta. */
+export const DEFAULT_SETTINGS: Settings = {
+  archiveAfter: "12h",
+  favoritesTipDismissed: false,
+  favoritesPerRow: "auto",
+  defaultBrowserCardDismissed: false,
+  automaticUpdates: true,
+  betaUpdates: false,
+  channel: "dev",
+  shareUsageData: true,
+  blockAdsInNewProfiles: true,
+  passwordManager: true,
+  autofill: true,
+  layoutMode: "vertical",
+  windowMargins: true,
+  autoHideTopBar: false,
+  windowRadiusOffset: 0,
+  addressBar: "sidebar",
+  matchPageColour: true,
+  askBeforeProfileMove: true,
+  autoPictureInPicture: true,
+  linksFromApps: "miniWren"
+};
 
-/** The app's own (db/settings.rs). */
-export const DEFAULT_FAVORITES_PER_ROW: FavoritesPerRow = "auto";
+/**
+ * The settings, and whether the app has said them: "loading" until it has,
+ * and "failed" if it couldn't, with the defaults in `values` until then.
+ */
+type Shown = { values: Settings; status: "loading" | "read" | "failed" };
 
-/** The app's own (db/settings.rs). */
-export const DEFAULT_LAYOUT_MODE: LayoutMode = "vertical";
+/**
+ * The settings as this page has them: read once, followed as they change,
+ * here or in another window, and changed by `update`, which shows a change at
+ * once. What the app says while a change is on its way may be from before it,
+ * as a slider sends many in a row, so the change stays on top until it is
+ * answered. One the app can't keep goes, and the settings are read again.
+ */
+export function settingsStore(app = hasApp, calls: Pick<typeof settings, "get" | "onChanged" | "update"> = settings) {
+  const read = () => calls.get().catch(logFailureThen(() => null));
+  let said: Shown = {
+    values: DEFAULT_SETTINGS,
+    status: app ? "loading" : "read"
+  };
+  let changes: SettingsChange[] = [];
+  const shown = kept<Shown>(said);
+  const show = () => shown.set({ ...said, values: Object.assign({}, said.values, ...changes) });
+  // A later read that fails leaves what was read before.
+  const hear = (values: Settings | null) => {
+    if (values) said = { values, status: "read" };
+    else if (said.status === "loading") said = { ...said, status: "failed" };
+    show();
+  };
+  let following = !app;
+  const subscribe = (listener: () => void) => {
+    if (!following) {
+      following = true;
+      follow<Settings | null>(read, calls.onChanged, hear);
+    }
+    return shown.subscribe(listener);
+  };
+  const update = (change: SettingsChange) => {
+    if (!app) return hear({ ...said.values, ...change });
+    changes = [...changes, change];
+    show();
+    calls
+      .update(change)
+      .catch(logFailureThen(read))
+      .then((values) => {
+        changes = changes.filter((each) => each !== change);
+        hear(values);
+      });
+  };
+  return { ...shown, subscribe, update };
+}
 
-/** The app's own (db/settings.rs). */
-export const DEFAULT_LINKS_FROM_APPS: LinksFromApps = "miniWren";
+const store = settingsStore();
+
+export type SettingsState = ReturnType<typeof useSettings>;
+
+/**
+ * Every setting, for what shows or changes them. Once `ready`, the controls
+ * can show the saved values (`read`), or the defaults if they couldn't be
+ * read. `update` shows a change at once.
+ */
+export function useSettings() {
+  const { values, status } = useKept(store);
+  return { values, read: status === "read", ready: status !== "loading", update: store.update };
+}
+
+/**
+ * One setting, for what follows it, such as the window's layout, and is drawn
+ * again only as it changes: undefined until the app says, and the default
+ * with no app or if it couldn't say.
+ */
+export const useSetting = <K extends keyof Settings>(key: K): Settings[K] | undefined =>
+  useKept(store, ({ values, status }) => (status === "loading" ? undefined : values[key]));
 
 /** How a browser window can be laid out, as the menu names each. */
 export const layoutModeOptions: { id: LayoutMode; label: string }[] = [
@@ -73,59 +159,6 @@ export const updateChannels: { id: Exclude<Channel, "dev">; label: string }[] = 
   { id: "stable", label: strings.settings.updateChannel.stable },
   { id: "beta", label: strings.settings.updateChannel.beta }
 ];
-
-export type SettingsState = ReturnType<typeof useSettings>;
-
-/**
- * The user's settings, read as the page mounts and followed as they change,
- * here or in another window. Once `ready`, the controls can show the saved
- * values (`read`) or the defaults if the first read failed. `update` shows a
- * change at once. If the app can't keep it, it reads the settings again.
- */
-export function useSettings() {
-  const [shown, setShown] = useState<Settings>({
-    archiveAfter: DEFAULT_ARCHIVE_AFTER,
-    favoritesTipDismissed: false,
-    favoritesPerRow: DEFAULT_FAVORITES_PER_ROW,
-    defaultBrowserCardDismissed: false,
-    automaticUpdates: true,
-    betaUpdates: false,
-    channel: "dev",
-    shareUsageData: true,
-    blockAdsInNewProfiles: true,
-    passwordManager: true,
-    autofill: true,
-    layoutMode: DEFAULT_LAYOUT_MODE,
-    windowMargins: true,
-    autoHideTopBar: false,
-    windowRadiusOffset: 0,
-    addressBar: "sidebar",
-    matchPageColour: true,
-    askBeforeProfileMove: true,
-    autoPictureInPicture: true,
-    linksFromApps: DEFAULT_LINKS_FROM_APPS
-  });
-  const [status, setStatus] = useState<"loading" | "read" | "failed">(hasApp ? "loading" : "read");
-  const show = (values: Settings | null) => {
-    if (!values) {
-      setStatus((status) => (status === "loading" ? "failed" : status));
-      return;
-    }
-    setShown(values);
-    setStatus("read");
-  };
-  useEffect(() => {
-    if (!hasApp) return;
-    return follow(readSettings, settings.onChanged, show);
-  }, []);
-  const update = (change: SettingsChange) => {
-    setShown((shown) => ({ ...shown, ...change }));
-    if (hasApp) settings.update(change).catch(logFailureThen(readSettings)).then(show);
-  };
-  return { values: shown, read: status === "read", ready: status !== "loading", update };
-}
-
-const readSettings = () => settings.get().catch(logFailureThen(() => null));
 
 /**
  * Whether Wren is the default browser, asked as the page mounts and followed

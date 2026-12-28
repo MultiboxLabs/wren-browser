@@ -4,13 +4,13 @@
 // (db/settings.rs) corrects it for a window that differs.
 
 import { useLayoutEffect } from "react";
-import { useWindowSetting } from "@/stores/window-setting";
+import { useSetting } from "@/stores/settings";
 
 /** The most the offset adds. It takes away no more than the whole expected radius. */
 export const MAX_WINDOW_RADIUS_OFFSET = 16;
 
 /** The setting, read and followed: undefined until the app says, and none with no app. */
-export const useWindowRadiusOffsetSetting = () => useWindowSetting("windowRadiusOffset", 0);
+export const useWindowRadiusOffsetSetting = () => useSetting("windowRadiusOffset");
 
 /** Rounds the page to a window `offset` off the radius expected: puts it on <html>, where index.css adds the two. */
 export function useWindowCorner(offset: number | undefined) {

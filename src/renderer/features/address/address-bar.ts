@@ -8,7 +8,7 @@
 import { createContext, useContext } from "react";
 import type { AddressBar, LayoutMode } from "@/ipc";
 import { partsOf } from "@/features/window/layout-mode";
-import { useWindowSetting } from "@/stores/window-setting";
+import { useSetting } from "@/stores/settings";
 
 /** Where the address shows in a window laid out as `layout`, for the user's `choice`, which only one with a sidebar has. */
 export const addressBarFor = (layout: LayoutMode, choice: AddressBar): AddressBar =>
@@ -16,7 +16,7 @@ export const addressBarFor = (layout: LayoutMode, choice: AddressBar): AddressBa
 
 /** The place as the settings say, read and followed: undefined until the app says. */
 export function useAddressBarSetting(layout: LayoutMode | undefined): AddressBar | undefined {
-  const choice = useWindowSetting("addressBar", "sidebar");
+  const choice = useSetting("addressBar");
   return layout === undefined || choice === undefined ? undefined : addressBarFor(layout, choice);
 }
 
@@ -31,4 +31,4 @@ export const useAddressBar = () => useContext(AddressBarContext);
  * read and followed. Not until the app says, so no page is watched that needn't
  * be, and the window opens without waiting for it.
  */
-export const useMatchPageColour = () => useWindowSetting("matchPageColour", true) ?? false;
+export const useMatchPageColour = () => useSetting("matchPageColour") ?? false;

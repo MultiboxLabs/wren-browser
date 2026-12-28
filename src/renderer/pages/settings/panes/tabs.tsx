@@ -2,7 +2,7 @@
 // another profile, and whether a video plays on in Picture in Picture.
 
 import { ChoiceRow, Group, SwitchRow } from "@/pages/settings/group";
-import { archiveAfterOptions, DEFAULT_ARCHIVE_AFTER } from "@/stores/settings";
+import { archiveAfterOptions, DEFAULT_SETTINGS } from "@/stores/settings";
 import { strings } from "@/strings";
 import type { PaneProps } from "@/pages/settings/pane";
 
@@ -14,7 +14,7 @@ export function TabsPane({ settings: { values, update } }: PaneProps) {
         description={strings.settings.archiveTabsAfter.about}
         options={archiveAfterOptions}
         chosen={values.archiveAfter}
-        byDefault={DEFAULT_ARCHIVE_AFTER}
+        byDefault={DEFAULT_SETTINGS.archiveAfter}
         onChoose={(archiveAfter) => update({ archiveAfter })}
       />
       <SwitchRow

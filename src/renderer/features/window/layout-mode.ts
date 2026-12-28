@@ -6,7 +6,7 @@
 // (windows/layout.rs).
 
 import type { LayoutMode } from "@/ipc";
-import { useWindowSetting } from "@/stores/window-setting";
+import { useSetting } from "@/stores/settings";
 
 export type LayoutParts = {
   /** The sidebar, with the address field, the spaces and the Library. */
@@ -25,7 +25,7 @@ const PARTS: Record<LayoutMode, LayoutParts> = {
 };
 
 /** The setting, read and followed: undefined until the app says, and vertical with no app. */
-export const useLayoutModeSetting = () => useWindowSetting("layoutMode", "vertical");
+export const useLayoutModeSetting = () => useSetting("layoutMode");
 
 /** What a window laid out so has. */
 export const partsOf = (layout: LayoutMode) => PARTS[layout];

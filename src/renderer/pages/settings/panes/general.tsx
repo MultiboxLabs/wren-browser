@@ -4,7 +4,7 @@
 import { PushButton } from "@/pages/settings/controls";
 import { ChoiceRow, Group, Row, SwitchRow } from "@/pages/settings/group";
 import type { PaneProps } from "@/pages/settings/pane";
-import { DEFAULT_LINKS_FROM_APPS, linksFromAppsOptions, useDefaultBrowser } from "@/stores/settings";
+import { DEFAULT_SETTINGS, linksFromAppsOptions, useDefaultBrowser } from "@/stores/settings";
 import { strings } from "@/strings";
 import { UpdateGroup } from "./updates";
 
@@ -18,7 +18,7 @@ export function GeneralPane({ settings, quitWarning }: PaneProps) {
           description={strings.settings.openUrlsIn.about}
           options={linksFromAppsOptions}
           chosen={settings.values.linksFromApps}
-          byDefault={DEFAULT_LINKS_FROM_APPS}
+          byDefault={DEFAULT_SETTINGS.linksFromApps}
           onChoose={(linksFromApps) => settings.update({ linksFromApps })}
         />
         {quitWarning.state?.supported && (

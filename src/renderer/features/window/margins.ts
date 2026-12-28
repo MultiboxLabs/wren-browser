@@ -5,14 +5,14 @@
 import { createContext, useContext } from "react";
 import type { LayoutMode } from "@/ipc";
 import { partsOf } from "./layout-mode";
-import { useWindowSetting } from "@/stores/window-setting";
+import { useSetting } from "@/stores/settings";
 
 /** Whether a window laid out as `layout` has margins, for the user's `choice`, which not every layout has. */
 export const marginsFor = (layout: LayoutMode, choice: boolean) => choice || !partsOf(layout).marginsOptional;
 
 /** Whether the window has them as the settings say, read and followed: undefined until the app says, and on with no app. */
 export function useWindowMarginsSetting(layout: LayoutMode | undefined): boolean | undefined {
-  const choice = useWindowSetting("windowMargins", true);
+  const choice = useSetting("windowMargins");
   return layout === undefined || choice === undefined ? undefined : marginsFor(layout, choice);
 }
 

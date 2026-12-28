@@ -16,7 +16,7 @@ import { addressBarFor } from "@/features/address/address-bar";
 import { partsOf } from "./layout-mode";
 import { marginsFor } from "./margins";
 import { type BrowserShape, splitOf } from "@/stores/tabs";
-import { useWindowSetting } from "@/stores/window-setting";
+import { useSetting } from "@/stores/settings";
 
 /**
  * `sidebar`: all are in the sidebar's top row. `fixed`: all are in a bar above
@@ -81,7 +81,7 @@ export function useButtonsModeSetting(
   addressBar: AddressBar | undefined,
   margins: boolean | undefined
 ): ButtonsMode | undefined {
-  const autoHide = useWindowSetting("autoHideTopBar", false);
+  const autoHide = useSetting("autoHideTopBar");
   if (layout === undefined || autoHide === undefined || addressBar === undefined || margins === undefined)
     return undefined;
   return buttonsModeFor({ layout, autoHide, addressBar, margins });
