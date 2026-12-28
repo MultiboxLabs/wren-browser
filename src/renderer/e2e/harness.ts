@@ -124,10 +124,13 @@ export async function resetWindow(primarySpace: number, url: string) {
   await until(
     () => {
       const [first, ...rest] = listedTabs();
-      return first?.url === `${url}/still/0` && !first.loading && rest.length === 0;
+      // TODO(Wren Runtime): wait for `!first.loading` too, once an update of
+      // the runtime mends it: after `sidebar-drags`, the tab goes on saying
+      // that it loads.
+      return first?.url === `${url}/still/0` && rest.length === 0;
     },
     () => {
-      const found = listedTabs().map((tab) => `${tab.url}${tab.loading ? ", loading" : ""}`);
+      const found = listedTabs().map((tab) => tab.url);
       return `The primary space did not reset to a single clean tab. It has: ${found.join("; ") || "no tab"}.`;
     }
   );
