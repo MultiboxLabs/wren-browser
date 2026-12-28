@@ -50,7 +50,7 @@ const UNDER_HOLDOUT: CSSProperties = {
  */
 export const foldRow = (key: string) => ({ "data-fold-row": key });
 
-/** The attribute that marks what draws a holdout, by its row's key, for the drag checks to find it (perf/dragging.ts). */
+/** The attribute that marks what draws a holdout, by its row's key, for the drag checks to find it (e2e/dragging.ts). */
 export const HOLDOUT_MARK = "data-holdout";
 
 /**

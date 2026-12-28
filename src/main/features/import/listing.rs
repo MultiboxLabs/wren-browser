@@ -42,7 +42,7 @@ pub struct Context {
 
 /// The size a source's icon is drawn at, in points: the largest a page
 /// shows it, wren://migrate's sky, its body 84 in the margin around it
-/// (pages/migrate/source-icon.tsx).
+/// (features/migrate/source-icon.tsx).
 const SOURCE_ICON_SIZE: f64 = 112.0;
 
 /// Pixels per point a source's icon is drawn at, for Retina displays.

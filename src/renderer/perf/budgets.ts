@@ -1,4 +1,4 @@
-// The sidebar's performance budget: what a run (run.ts) measures, and how
+// The sidebar's performance budget: what a run (run.tsx) measures, and how
 // much of each it may take. scripts/perf.ts checks a run's results against
 // these; the page and the script share this file.
 

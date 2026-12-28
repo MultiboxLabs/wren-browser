@@ -1,7 +1,7 @@
-// What the run that checks the sidebar's drags (drags.tsx) drives the page
-// with: it reads what the sidebar holds as one line of text, finds an
-// item's row and the points of it a drag aims at, and fires a drag's events
-// there, as the sidebar's own handlers hear them (item-drag.ts,
+// What the run that checks the sidebar's drags (scenarios/sidebar-drags.ts)
+// drives the page with: it reads what the sidebar holds as one line of text,
+// finds an item's row and the points of it a drag aims at, and fires a drag's
+// events there, as the sidebar's own handlers hear them (item-drag.ts,
 // item-drop.ts, space-drop.ts).
 //
 // What the sidebar holds is not read from what it draws, so a check says

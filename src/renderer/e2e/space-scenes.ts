@@ -1,6 +1,7 @@
-// The scenes of the run that checks the sidebar's drags (drags.tsx) that
-// take items to another space, of the same profile or of another.
-// drag-scenes.ts has the rest, and these come after them.
+// The scenes of the run that checks the sidebar's drags
+// (scenarios/sidebar-drags.ts) that take items to another space, of the same
+// profile or of another. drag-scenes.ts has the rest, and these come after
+// them.
 
 import { browser, perf, pins } from "@/ipc";
 import {

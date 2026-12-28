@@ -43,7 +43,7 @@ use hover::EdgeHover;
 /// The page's mark on its page info button, which the site's bubbles (page
 /// info, permission prompts, its QR code, casting it), the extensions menu
 /// and unpinned extensions' popups hang off. A pinned extension's button is
-/// marked "extension:<id>" (address-field.tsx).
+/// marked "extension:<id>" (features/address/field.tsx).
 const PAGE_INFO: &str = "page-info";
 
 /// Tells a window from the others for as long as the app runs.

@@ -102,7 +102,7 @@ export function TabList({
         <div
           {...listDrop.handlers}
           ref={scroller}
-          // Scrolled by the performance run (perf/run.ts).
+          // Scrolled by the performance run (perf/run.tsx).
           data-tab-list=""
           data-bounces=""
           className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2 scrollbar-none"

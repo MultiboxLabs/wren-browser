@@ -589,7 +589,7 @@ pub mod splits {
 
 /// Puts the active tab's address on the clipboard, and says so in a toast.
 /// Chromium's New Tab page has none to copy (as `isNewTab` in
-/// pages/ui/address.ts).
+/// src/renderer/utils/url.ts).
 pub fn copy_url(browser: &Browser) -> Result<(), Error> {
     let Some(tab) = browser.active_tab() else {
         return Ok(());

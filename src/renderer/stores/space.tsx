@@ -1,6 +1,6 @@
 // The space the window shows: the app's, with its name, icon and colour, and
 // the spaces it can switch to. Its tabs are the Browser's (browser.tsx), its
-// favourites and pins the app's (pins.ts). The space drawn before the window
+// favourites and pins the app's (pins.tsx). The space drawn before the window
 // knows its own, and outside the app, is made up here. A window on a profile
 // shows a space made up for the profile, and has none to switch to.
 // A window on no space, while the user makes one, shows that one as it is so

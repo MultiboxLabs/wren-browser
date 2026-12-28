@@ -2,7 +2,7 @@
 // are made of: a step and a scene, the wait for what a step must show, and
 // the things a step does, such as a drag, a choice from a menu or a press.
 // What fires the events and reads the sidebar is dragging.ts, and what runs
-// the scenes is drags.tsx.
+// the scenes is scenarios/sidebar-drags.ts.
 
 import type { ItemPlace } from "@/features/sidebar/drag/item-landing";
 import {
@@ -73,7 +73,7 @@ const REFUSED_WAIT_MS = 400;
 const HOLD_EVERY_MS = 100;
 
 // What hears of a space added to those the scenes use: the run, which then
-// hears of its tabs (drags.tsx).
+// hears of its tabs (scenarios/sidebar-drags.ts).
 let spaceAdded = (_spaces: number[]) => {};
 
 /** Has `listener` hear the run's spaces each time one is added. */

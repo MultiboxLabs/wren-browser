@@ -1,7 +1,8 @@
-// The scenes of the run that checks the sidebar's drags (drags.tsx), each a
-// list of steps (drag-steps.ts) that follow one another from a sidebar of
-// new tabs. Add a step here when what a drag or a menu does changes, or in
-// space-scenes.ts when it is a move to another space.
+// The scenes of the run that checks the sidebar's drags
+// (scenarios/sidebar-drags.ts), each a list of steps (drag-steps.ts) that
+// follow one another from a sidebar of new tabs. Add a step here when what a
+// drag or a menu does changes, or in space-scenes.ts when it is a move to
+// another space.
 
 import { browser, groups, items, perf, pins } from "@/ipc";
 import {

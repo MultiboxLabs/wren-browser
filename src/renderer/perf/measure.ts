@@ -1,4 +1,4 @@
-// What a performance run (run.ts) measures as the page goes: the app's
+// What a performance run (run.tsx) measures as the page goes: the app's
 // updates, from the message to React's commit, and Chromium's long frames.
 // Each does nothing until a run starts it, so the page outside one only
 // pays for a check. Each takes a timestamp and no more, so measuring adds
