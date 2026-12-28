@@ -40,10 +40,10 @@ export function AppearanceButtons({
             scale={0.9}
             look={(chosen) =>
               cn(
-                "grid size-8 shrink-0 place-items-center rounded-tile transition-[background-color] duration-quick ease-out has-focus-visible:ring-(--picker-foreground)",
+                "grid size-8 shrink-0 place-items-center rounded-tile transition-[background-color] duration-quick ease-out",
                 // The chosen glyph is the stronger, as the fill under it says.
-                chosen ? "bg-(--picker-hover) text-(--picker-symbol)" : "text-(--picker-glyph)",
-                !quiet && "hover:bg-(--picker-hover)"
+                chosen ? "bg-hover text-(--picker-symbol)" : "text-(--picker-glyph)",
+                !quiet && "hover:bg-hover"
               )
             }
           >

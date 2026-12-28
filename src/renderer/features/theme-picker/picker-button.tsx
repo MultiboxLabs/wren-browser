@@ -1,13 +1,9 @@
 // A button of the theme picker's: a 32pt square that takes a faint rounded
-// fill under the pointer, and scales down while pressed, as Wren's other
-// buttons do (utils/press.ts). Disabled, it is faint. Its colours are the
-// picker's (palette.ts), not the window's, as it is drawn on the theme it
-// edits.
+// fill under the pointer. It is a `Button`, and is drawn on the theme it
+// edits, as the picker sets the theme's names for what is in it (palette.ts).
 
-import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { press } from "@/utils/press";
-import { Tooltip } from "@/components/ui/tooltip/tooltip";
+import { Button } from "@/components/ui/button/button";
 import { cn } from "@/utils/cn";
 
 export function PickerButton({
@@ -28,22 +24,19 @@ export function PickerButton({
   children: ReactNode;
 }) {
   return (
-    <Tooltip label={label}>
-      <motion.button
-        {...press(0.9)}
-        type="button"
-        aria-label={label}
-        disabled={disabled}
-        onClick={onClick}
-        className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-tile outline-none transition-[background-color] duration-quick ease-out",
-          "focus-visible:ring-2 focus-visible:ring-(--picker-foreground) disabled:opacity-33",
-          !quiet && "enabled:hover:bg-(--picker-hover)",
-          className
-        )}
-      >
-        {children}
-      </motion.button>
-    </Tooltip>
+    <Button
+      shape="square"
+      scale={0.9}
+      label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "size-8 rounded-tile transition-[background-color] duration-quick ease-out",
+        quiet && "pointer-events-none",
+        className
+      )}
+    >
+      {children}
+    </Button>
   );
 }

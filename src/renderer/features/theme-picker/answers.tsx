@@ -3,18 +3,12 @@
 // the theme, as the controls are, in the picker's colours (palette.ts): Cancel
 // a faint fill, and Save solid, as the knob of a slider is.
 
-import { motion } from "motion/react";
-import { press } from "@/utils/press";
+import { Button } from "@/components/ui/button/button";
 import { strings } from "@/strings";
-import { cn } from "@/utils/cn";
 
 // Their corners follow the popover's, which they are in by their margin (p-2),
 // and are never square, as they would be in the small ones of Windows'.
-const BUTTON = cn(
-  "h-8 flex-1 rounded-[max(calc(var(--radius-surface-large)-8px),4px)] font-medium outline-none",
-  "transition-[background-color,color] duration-quick ease-out",
-  "focus-visible:ring-2 focus-visible:ring-(--picker-foreground)"
-);
+const BUTTON = "h-8 flex-1 rounded-[max(calc(var(--radius-surface-large)-8px),4px)] font-medium";
 
 export function PickerAnswers({
   changed,
@@ -40,28 +34,12 @@ export function PickerAnswers({
         </p>
       )}
       <div className="flex gap-2">
-        <motion.button
-          {...press(0.97)}
-          type="button"
-          disabled={saving}
-          onClick={onCancel}
-          className={cn(BUTTON, "bg-(--picker-panel) enabled:hover:bg-(--picker-hover)")}
-        >
+        <Button variant="filled" disabled={saving} onClick={onCancel} className={BUTTON}>
           {strings.common.buttons.cancel}
-        </motion.button>
-        <motion.button
-          {...press(0.97)}
-          type="button"
-          disabled={!changed || saving}
-          onClick={onSave}
-          className={cn(
-            BUTTON,
-            "enabled:bg-(--picker-solid) enabled:text-(--picker-on-solid)",
-            "disabled:bg-(--picker-panel) disabled:text-(--picker-glyph)"
-          )}
-        >
+        </Button>
+        <Button variant="solid" disabled={!changed || saving} onClick={onSave} className={BUTTON}>
           {strings.common.buttons.save}
-        </motion.button>
+        </Button>
       </div>
     </div>
   );

@@ -7,7 +7,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
-import { Tooltip } from "@/components/ui/tooltip/tooltip";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { SearchField } from "@/components/ui/search-field";
 import { Segmented } from "@/components/ui/segmented";
@@ -125,21 +125,16 @@ export function IconPicker({
           className="flex justify-between border-t border-separator px-2 py-1.5"
         >
           {sections.map(({ id, label, glyph }, index) => (
-            <Tooltip key={id} label={label}>
-              <button
-                type="button"
-                aria-label={label}
-                aria-current={index === inView}
-                onClick={() => jump(index)}
-                className={cn("group grid size-7 place-items-center rounded-control", index === inView && "bg-pressed")}
-              >
-                <Glyph
-                  icon={glyph}
-                  size={14}
-                  className={index === inView ? "glyph-1" : "glyph-3 group-hover:glyph-2"}
-                />
-              </button>
-            </Tooltip>
+            <Button
+              key={id}
+              icon={glyph}
+              iconSize={14}
+              iconTone={index === inView ? "full" : "dim"}
+              label={label}
+              pressed={index === inView}
+              aria-current={index === inView}
+              onClick={() => jump(index)}
+            />
           ))}
         </nav>
       )}
