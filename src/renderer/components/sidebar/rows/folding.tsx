@@ -94,15 +94,31 @@ export function useHoldouts<C>(
   // Kept as it is drawn, as React allows for a component's own state.
   if (!sameHoldouts(holdouts, kept)) setKept(holdouts);
 
-  const opening = [...holdouts.values()].some((holdout) => holdout.opening);
+  // Each container waits for its own rows, as one can open while another still is.
+  const waits = useRef(new Map<C, ReturnType<typeof setTimeout>>());
   useEffect(() => {
-    if (!opening) return;
-    const timer = setTimeout(
-      () => setKept((kept) => new Map([...kept].filter(([, holdout]) => !holdout.opening))),
-      FOLD_MS
-    );
-    return () => clearTimeout(timer);
-  }, [opening]);
+    const waiting = waits.current;
+    waiting.forEach((wait, container) => {
+      if (holdouts.get(container)?.opening) return;
+      clearTimeout(wait);
+      waiting.delete(container);
+    });
+    holdouts.forEach(({ opening }, container) => {
+      if (!opening || waiting.has(container)) return;
+      const unfolded = () => {
+        waiting.delete(container);
+        setKept((kept) => new Map([...kept].filter(([other]) => other !== container)));
+      };
+      waiting.set(container, setTimeout(unfolded, FOLD_MS));
+    });
+  }, [holdouts]);
+  useEffect(() => {
+    const waiting = waits.current;
+    return () => {
+      waiting.forEach(clearTimeout);
+      waiting.clear();
+    };
+  }, []);
 
   return holdouts;
 }
