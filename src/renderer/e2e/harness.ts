@@ -1,19 +1,10 @@
 // Shared E2E harness primitives: scenario/scene/step types, window/space reset
 // between scenarios, tab-row and pin invariants, and deterministic DOM helpers.
 
-import { appWindow, browser, pins, spaces as spacesOfApp } from "@/ipc";
-import { setTrackedSpaces } from "./drag-steps";
-import {
-  closeOmnibox,
-  hasHeard,
-  heardOf,
-  pinOpenTwice,
-  resetTrackedSpaces,
-  spaces,
-  tabsOf,
-  tabWithoutRow,
-  until
-} from "./dragging";
+import { browser, pins, spaces as spacesOfApp } from "@/ipc";
+import { closeOmnibox, pinOpenTwice, tabsOf, tabWithoutRow } from "./dragging";
+import { hasHeard, heardOf, onlySpace, shownOn } from "./run-spaces";
+import { until } from "./wait";
 
 /** Context passed to each E2E scenario builder. */
 export type E2EContext = {
@@ -70,18 +61,6 @@ export function noPinOpenTwice() {
   if (found !== null) throw new Error(`A pin is open in two spaces: ${found}.`);
 }
 
-/** Has the window show `space`, and waits until it does. */
-export async function shownOn(space: number) {
-  await appWindow.showSpace(space);
-  await until(
-    async () => {
-      const shown = await appWindow.space();
-      return shown?.kind === "space" && shown.id === space;
-    },
-    () => `The window did not show space ${space}.`
-  );
-}
-
 /**
  * Deletes the pins of `space` (which must be shown), opens any replacement
  * tabs via `opening`, and closes the previous tabs so its Browser stays alive.
@@ -108,8 +87,7 @@ export async function resetWindow(primarySpace: number, url: string) {
   for (const entry of listed) {
     if (entry.id !== primarySpace) await spacesOfApp.delete(entry.id);
   }
-  resetTrackedSpaces(primarySpace);
-  setTrackedSpaces([primarySpace]);
+  onlySpace(primarySpace);
 
   await until(
     () => hasHeard(primarySpace),
@@ -158,6 +136,3 @@ export function dispatchKey(
 ) {
   target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...modifiers }));
 }
-
-/** Convenience wrapper to read the currently tracked space IDs. */
-export const trackedSpaces = () => [...spaces];

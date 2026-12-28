@@ -3,7 +3,9 @@
 // a listed tab, and splitting beside the back tab.
 
 import { browser, peeks, perf, pins } from "@/ipc";
-import { drop, heading, heardOf, link, settled, until } from "@/e2e/dragging";
+import { drop, heading, link, settled } from "@/e2e/dragging";
+import { heardOf } from "@/e2e/run-spaces";
+import { until } from "@/e2e/wait";
 import { type E2EScenario } from "@/e2e/harness";
 import { sleep } from "@/perf/frames";
 

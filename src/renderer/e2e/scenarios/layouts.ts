@@ -4,7 +4,8 @@
 // its margins.
 
 import { browser, canvas, type LayoutMode, omnibox, settings } from "@/ipc";
-import { tabsOf, until } from "@/e2e/dragging";
+import { tabsOf } from "@/e2e/dragging";
+import { until } from "@/e2e/wait";
 import { type E2EScenario } from "@/e2e/harness";
 import { rowsOf } from "@/stores/rows";
 

@@ -3,7 +3,7 @@
 // which it is, when asked and as it changes.
 
 import { appWindow } from "@/ipc";
-import { until } from "@/e2e/dragging";
+import { until } from "@/e2e/wait";
 import { type E2EScenario } from "@/e2e/harness";
 
 export const windowScenario: E2EScenario = () => {

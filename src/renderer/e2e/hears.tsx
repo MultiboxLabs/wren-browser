@@ -5,13 +5,12 @@ import { useLayoutEffect, useEffect, useState } from "react";
 import { type Pins, pins } from "@/ipc";
 import { BrowserOfSpace, useBrowser } from "@/stores/browser";
 import { type Item, useItems } from "@/features/sidebar/items";
-import { onSpaceAdded } from "./drag-steps";
-import { hear } from "./dragging";
+import { hear, onSpacesChanged } from "./run-spaces";
 
 /** Hears every space the run adds (`addSpace`). Inside the BrowserProvider, and drawn before the run adds one. */
 export function HearsSpaces() {
   const [used, setUsed] = useState<number[]>([]);
-  useLayoutEffect(() => onSpaceAdded(setUsed), []);
+  useLayoutEffect(() => onSpacesChanged(setUsed), []);
   return used.map((space) => (
     <BrowserOfSpace key={space} space={space}>
       <Hears space={space} />

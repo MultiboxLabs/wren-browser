@@ -51,11 +51,11 @@ import {
   press,
   pressEscape,
   pressNewTab,
-  spaces,
   tab,
   tabId,
   tileEdge
 } from "./dragging";
+import { spaces } from "./run-spaces";
 import { spaceScenes } from "./space-scenes";
 import { strings } from "@/strings";
 

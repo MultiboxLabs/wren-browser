@@ -26,20 +26,8 @@ import {
   spaceOfAnotherProfile,
   switchesTo
 } from "./drag-steps";
-import {
-  after,
-  closeOmnibox,
-  favorites,
-  folder,
-  group,
-  half,
-  heading,
-  onto,
-  pin,
-  spaceButton,
-  spaces,
-  tab
-} from "./dragging";
+import { after, closeOmnibox, favorites, folder, group, half, heading, onto, pin, spaceButton, tab } from "./dragging";
+import { spaces } from "./run-spaces";
 import { strings } from "@/strings";
 
 /** The scenes between spaces, for a run whose pages are at `url`. */

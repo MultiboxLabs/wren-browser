@@ -5,7 +5,9 @@
 
 import { browser, find, omnibox, perf } from "@/ipc";
 import { strings } from "@/strings";
-import { heardOf, pressNewTab, until } from "@/e2e/dragging";
+import { heardOf } from "@/e2e/run-spaces";
+import { pressNewTab } from "@/e2e/dragging";
+import { until } from "@/e2e/wait";
 import { dispatchKey, type E2EScenario, setInputValue } from "@/e2e/harness";
 import { sleep } from "@/perf/frames";
 

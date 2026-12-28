@@ -39,13 +39,13 @@ import {
   selectedKeys,
   settled,
   spaceButton,
-  spaces,
   tab,
   tabId,
-  until,
   type What,
   type Where
 } from "./dragging";
+import { addSpace, shownOn, spaces } from "./run-spaces";
+import { until } from "./wait";
 import { sleep } from "@/perf/frames";
 
 /** One check: what is done, and what the sidebar must hold once it is (`picture`), with a row for every open tab. */
@@ -71,26 +71,6 @@ const REFUSED_WAIT_MS = 400;
 // How often a drag held still says it is over what is under it, as Chromium
 // does.
 const HOLD_EVERY_MS = 100;
-
-// What hears of a space added to those the scenes use: the run, which then
-// hears of its tabs (scenarios/sidebar-drags.ts).
-let spaceAdded = (_spaces: number[]) => {};
-
-/** Has `listener` hear the run's spaces each time one is added. */
-export const onSpaceAdded = (listener: (spaces: number[]) => void) => void (spaceAdded = listener);
-
-/** Adds a space to those the scenes use. */
-export function addSpace(space: number) {
-  if (!spaces.includes(space)) spaces.push(space);
-  spaceAdded([...spaces]);
-}
-
-/** Replaces the tracked spaces list with `next` (used when resetting between scenarios). */
-export function setTrackedSpaces(next: number[]) {
-  spaces.length = 0;
-  spaces.push(...next);
-  spaceAdded([...spaces]);
-}
 
 /** Waits for the sidebar to hold `expected`, and to be still. */
 export async function shows(expected: string) {
@@ -372,14 +352,7 @@ export const linked = (url: string, number: number, where: Where) => () => drop(
 
 /** Has the window show one of the run's spaces, and waits for its sidebar to be still. */
 export const shownSpace = (at: number) => async () => {
-  await appWindow.showSpace(spaces[at]);
-  await until(
-    async () => {
-      const space = await appWindow.space();
-      return space?.kind === "space" && space.id === spaces[at];
-    },
-    () => "The window did not switch to the space."
-  );
+  await shownOn(spaces[at]);
   await settled();
 };
 

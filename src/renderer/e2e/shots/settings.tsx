@@ -5,7 +5,8 @@
 import { useEffect } from "react";
 import { appWindow } from "@/ipc";
 import { report, type ShotConfig } from "@/perf/run-data";
-import { shieldFromPointer, until } from "@/e2e/dragging";
+import { shieldFromPointer } from "@/e2e/dragging";
+import { until } from "@/e2e/wait";
 import { sleep } from "@/perf/frames";
 import { strings } from "@/strings";
 import { SHOTS } from "./catalog";

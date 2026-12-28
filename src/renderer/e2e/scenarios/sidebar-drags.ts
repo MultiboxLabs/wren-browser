@@ -6,8 +6,9 @@
 import { browser } from "@/ipc";
 import { scenes } from "@/e2e/drag-scenes";
 import { shows } from "@/e2e/drag-steps";
-import { closeOmnibox, spaces } from "@/e2e/dragging";
-import { emptied, type E2EScenario, shownOn } from "@/e2e/harness";
+import { closeOmnibox } from "@/e2e/dragging";
+import { shownOn, spaces } from "@/e2e/run-spaces";
+import { emptied, type E2EScenario } from "@/e2e/harness";
 
 // A sidebar of `count` new tabs, as `fresh` leaves it, after which each space
 // a scene made has nothing.

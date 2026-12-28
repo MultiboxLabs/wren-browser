@@ -3,8 +3,9 @@
 
 import { appWindow, browser, perf, type Pin, pins } from "@/ipc";
 import { report, type ShotConfig } from "@/perf/run-data";
-import { heardOf, tabsOf, until } from "@/e2e/dragging";
-import { shownOn } from "@/e2e/harness";
+import { heardOf, shownOn } from "@/e2e/run-spaces";
+import { tabsOf } from "@/e2e/dragging";
+import { until } from "@/e2e/wait";
 import { samePage, SETTLED_EVENT, TURN_EVENT } from "./catalog";
 
 /** How long the script may take to have pages still. */

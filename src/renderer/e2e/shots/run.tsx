@@ -5,9 +5,9 @@
 // so there is nothing to clear, and the script ends it once it has captured.
 
 import { useEffect } from "react";
-import { addSpace } from "@/e2e/drag-steps";
-import { closeOmnibox, hasHeard, heardOf, settled, shieldFromPointer, tabsOf, until } from "@/e2e/dragging";
-import { shownOn } from "@/e2e/harness";
+import { addSpace, hasHeard, heardOf, shownOn } from "@/e2e/run-spaces";
+import { closeOmnibox, settled, shieldFromPointer, tabsOf } from "@/e2e/dragging";
+import { until } from "@/e2e/wait";
 import { HearsSpaces } from "@/e2e/hears";
 import { browser, type BrowserTab, items, pins, profiles, settings, spaces } from "@/ipc";
 import { report, type ShotConfig } from "@/perf/run-data";

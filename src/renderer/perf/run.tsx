@@ -19,6 +19,7 @@ import { TAB_LIST_MARK } from "@/features/sidebar/drag/item";
 import { browser, perf } from "@/ipc";
 import { type PerfConfig, report } from "./run-data";
 import { useBrowser } from "@/stores/browser";
+import { strings } from "@/strings";
 import type { PerfResults } from "./budgets";
 import { countFrames, frameIntervals, framePainted, median, sleep, stats } from "./frames";
 import { observeFrames, startMeasuring, takeCommits, takeLongestFrame, takeUpdates } from "./measure";
@@ -41,7 +42,9 @@ async function run(config: PerfConfig) {
   const before = (await until((state) => state.id !== null)).tabs.length;
   // A new window opens with the omnibox for a new tab, and while it is open
   // no tab is drawn selected: closed, selecting a tab draws its row.
-  const cover = document.querySelector('[role="dialog"][aria-label="New Tab"]')?.parentElement;
+  const cover = document.querySelector(
+    `[role="dialog"][aria-label="${strings.address.omnibox.newTab}"]`
+  )?.parentElement;
   cover?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
   const idle = await pinging(50, 10);
   const frameInterval = median(await frameIntervals(500));

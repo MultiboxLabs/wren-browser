@@ -6,9 +6,7 @@
 //
 // What the sidebar holds is not read from what it draws, so a check says
 // what a drop did: the pins are asked of the app, and the tabs are those the
-// page has heard of (`hear`). The app is not asked for the tabs: its answer
-// to `tabs.onList` is what it takes the page to have (src/main/ipc/tabs.rs),
-// so it would not send the page a change the run had asked about first.
+// page has heard of (run-spaces.ts).
 // Where to press and to let go is measured in the page just before each
 // event: rows move as a pin or a favourite comes.
 
@@ -24,22 +22,11 @@ import { HOLDOUT_MARK } from "@/features/sidebar/rows/folding";
 import { MARKED_MARK } from "@/features/sidebar/rows/rows";
 import { NESTED_INDENT } from "@/features/sidebar/rows/metrics";
 import { AHEAD_MARK } from "@/features/sidebar/spaces/space-strip";
-import {
-  appWindow,
-  type BrowserTab,
-  type ItemRef,
-  type Peek,
-  type Pin,
-  perf,
-  type PinLink,
-  pins,
-  type TabGroup,
-  type TabSplit
-} from "@/ipc";
+import { appWindow, type ItemRef, type Pin, perf, pins } from "@/ipc";
 import { nextFrame, sleep } from "@/perf/frames";
-
-/** The spaces of the run, the window's first: `picture` shows each. */
-export const spaces: number[] = [];
+import { strings } from "@/strings";
+import { type Heard, heardOf, heardSpaces, spaces } from "./run-spaces";
+import { until } from "./wait";
 
 /** How far into its row an item is pressed, or to its row's middle if that is nearer. */
 const GRAB = 24;
@@ -52,57 +39,13 @@ const EDGE = 3;
 // tab's page, which a drag must outlast.
 const PRESS_WAIT_MS = 150;
 
-/** Waits until `ready` answers with something, and gives it; fails with `otherwise` after `timeout`. */
-export async function until<A>(ready: () => A | Promise<A>, otherwise: () => string, timeout = 5000) {
-  for (const end = performance.now() + timeout; ;) {
-    const found = await ready();
-    if (found) return found;
-    if (performance.now() > end) throw new Error(otherwise());
-    await sleep(50);
-  }
-}
-
 // What the app says the run's spaces hold.
 
-/**
- * A space's tabs, as the page has them (`useBrowser`, stores/browser.tsx),
- * and the pins its sidebar draws open (`useItems`, features/sidebar/items.ts).
- */
-export type Heard = {
-  tabs: BrowserTab[];
-  active: number | null;
-  groups: TabGroup[];
-  splits: TabSplit[];
-  links: PinLink[];
-  peeks: Peek[];
-  open: number[];
-};
-
-const heard = new Map<number, Heard>();
-
-/** The page has drawn a space's tabs as these: the run tells it of each of its spaces'. */
-export const hear = (space: number, tabs: Heard) => void heard.set(space, tabs);
-
-/** What the page last heard of a space's tabs, or undefined if not tracked yet. */
-export const heardOf = (space: number) => heard.get(space);
-
-/** Whether the page has said what it has of a space's tabs. */
-export const hasHeard = (space: number) => heard.has(space);
-
-/** Resets tracked spaces back to `[primary]` and drops deleted spaces from `heard`. */
-export function resetTrackedSpaces(primary: number) {
-  spaces.length = 0;
-  spaces.push(primary);
-  for (const id of [...heard.keys()]) {
-    if (id !== primary) heard.delete(id);
-  }
-}
-
 /** What the run's spaces hold: each one's tabs by its ID, and its favourites and pins in the order of `spaces`. */
-type Said = { browsers: Map<number, Heard>; kept: { favorites: Pin[]; pinned: Pin[] }[] };
+type Said = { browsers: ReadonlyMap<number, Heard>; kept: { favorites: Pin[]; pinned: Pin[] }[] };
 
 const read = async (): Promise<Said> => ({
-  browsers: new Map(heard),
+  browsers: heardSpaces(),
   kept: await Promise.all(spaces.map((space) => pins.list(space)))
 });
 
@@ -114,7 +57,7 @@ const listedIn = (said: Said, space: number) =>
   (said.browsers.get(space)?.tabs ?? []).filter((tab) => tab.role === "listed");
 
 /** The tabs of a space the page has, a pin's among them: not a hidden one. */
-export const tabsOf = (space: number) => (heard.get(space)?.tabs ?? []).filter((tab) => tab.role !== "hidden");
+export const tabsOf = (space: number) => (heardOf(space)?.tabs ?? []).filter((tab) => tab.role !== "hidden");
 
 /** A split of `browser` whose two tabs are both in `listed`, if `tab` is one of them. */
 function splitOf(browser: Heard | undefined, listed: { id: number }[], tab: { id: number; split: string | null }) {
@@ -218,7 +161,7 @@ export async function tabWithoutRow() {
  */
 export function pinOpenTwice() {
   const seen = new Map<number, number>();
-  for (const [space, browser] of heard) {
+  for (const [space, browser] of heardSpaces()) {
     if (!spaces.includes(space)) continue;
     for (const link of browser.links) {
       const first = seen.get(link.pin);
@@ -235,13 +178,13 @@ export function pinOpenTwice() {
 /** The spaces of the run whose Browser has a pin's tabs open, by their index in `spaces`, each with those tabs. */
 export function openingsOf(pin: number) {
   return spaces.flatMap((space, at) => {
-    const link = heard.get(space)?.links.find((link) => link.pin === pin);
+    const link = heardOf(space)?.links.find((link) => link.pin === pin);
     return link ? [{ at, tabs: link.tabs }] : [];
   });
 }
 
 /** Whether every space of the run draws a pin open. */
-export const drawnOpenEverywhere = (pin: number) => spaces.every((space) => heard.get(space)?.open.includes(pin));
+export const drawnOpenEverywhere = (pin: number) => spaces.every((space) => heardOf(space)?.open.includes(pin));
 
 // Naming an item, and finding its row.
 
@@ -288,7 +231,7 @@ export async function groupId(number: number) {
 export async function groupOf(number: number) {
   const id = await groupId(number);
   if (id === null) return null;
-  for (const browser of heard.values()) {
+  for (const browser of heardSpaces().values()) {
     const found = browser.groups.find((group) => group.id === id);
     if (found) return found;
   }
@@ -620,7 +563,7 @@ export async function itemKeyOf(what: What) {
 /** Presses the list's New Tab row, which opens the omnibox for a new tab. */
 export function pressNewTab() {
   const rows = inSight(`[${TAB_LIST_MARK}] [role="button"]`);
-  const row = rows.find((row) => row.textContent === "New Tab");
+  const row = rows.find((row) => row.textContent === strings.sidebar.tabs.newTab);
   if (!row) throw new Error("The list has no New Tab row.");
   row.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
 }
@@ -632,7 +575,9 @@ export function pressNewTab() {
  * window opens with the one for a new tab, which covers the sidebar.
  */
 export function closeOmnibox() {
-  const cover = document.querySelector('[role="dialog"][aria-label="New Tab"]')?.parentElement;
+  const cover = document.querySelector(
+    `[role="dialog"][aria-label="${strings.address.omnibox.newTab}"]`
+  )?.parentElement;
   cover?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
 }
 

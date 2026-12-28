@@ -3,9 +3,10 @@
 // updates, and refusal to delete the last remaining space.
 
 import { appWindow, browser, items, omnibox, pins, spaces as spacesOfApp } from "@/ipc";
-import { addSpace, setTrackedSpaces } from "@/e2e/drag-steps";
-import { closeOmnibox, hasHeard, heardOf, resetTrackedSpaces, until } from "@/e2e/dragging";
-import { type E2EScenario, shownOn } from "@/e2e/harness";
+import { addSpace, hasHeard, heardOf, onlySpace, shownOn } from "@/e2e/run-spaces";
+import { closeOmnibox } from "@/e2e/dragging";
+import { until } from "@/e2e/wait";
+import type { E2EScenario } from "@/e2e/harness";
 
 /** Opens `url` in `space` and pins the resulting tab to the top of `space`'s pins. */
 async function openAndPin(space: number, targetUrl: string) {
@@ -145,8 +146,7 @@ export const spacesScenario: E2EScenario = ({ url, primarySpace }) => {
           name: "deleting the active space switches back to the remaining space and preserves its tabs and pins",
           does: async () => {
             await spacesOfApp.delete(secondSpaceId);
-            resetTrackedSpaces(primarySpace);
-            setTrackedSpaces([primarySpace]);
+            onlySpace(primarySpace);
 
             await until(
               async () => {

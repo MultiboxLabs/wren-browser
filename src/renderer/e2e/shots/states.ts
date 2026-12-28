@@ -2,7 +2,9 @@
 // catalog.ts), by the controls a person would use.
 
 import { appWindow, items, perf, settings } from "@/ipc";
-import { heardOf, pressNewTab, settled, tabsOf, until } from "@/e2e/dragging";
+import { heardOf } from "@/e2e/run-spaces";
+import { pressNewTab, settled, tabsOf } from "@/e2e/dragging";
+import { until } from "@/e2e/wait";
 import { setInputValue } from "@/e2e/harness";
 import { sleep } from "@/perf/frames";
 import { strings } from "@/strings";
