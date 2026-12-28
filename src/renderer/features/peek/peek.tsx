@@ -142,12 +142,6 @@ export function PeekCover({
     if (!leaving) void peeks.split(peek.tab).catch(logFailure);
   };
 
-  const actions: { icon: Icon; label: string; onClick: () => void }[] = [
-    { icon: X, label: strings.miniWren.peek.close, onClick: close },
-    { icon: Maximize2, label: strings.miniWren.peek.openAsTab, onClick: expand },
-    ...(canSplit ? [{ icon: Columns2, label: strings.miniWren.peek.openInSplitView, onClick: split }] : [])
-  ];
-
   return (
     <>
       <div
@@ -162,20 +156,26 @@ export function PeekCover({
         data-scheme={drawsGlass ? "system" : undefined}
         className={cn("no-drag absolute z-3 flex flex-col gap-2", leaving && "pointer-events-none")}
       >
-        {actions.map((action) => (
-          <span key={action.label} className="grid">
-            <Button
-              variant={drawsGlass ? "glass" : "overlay"}
-              icon={action.icon}
-              iconSize={16}
-              label={action.label}
-              tooltipSide="right"
-              onClick={action.onClick}
-              className="size-9 rounded-full"
-            />
-          </span>
-        ))}
+        <PeekButton icon={X} label={strings.miniWren.peek.close} onClick={close} />
+        <PeekButton icon={Maximize2} label={strings.miniWren.peek.openAsTab} onClick={expand} />
+        {canSplit && <PeekButton icon={Columns2} label={strings.miniWren.peek.openInSplitView} onClick={split} />}
       </div>
     </>
+  );
+}
+
+function PeekButton({ icon, label, onClick }: { icon: Icon; label: string; onClick: () => void }) {
+  return (
+    <span className="grid">
+      <Button
+        variant={drawsGlass ? "glass" : "overlay"}
+        icon={icon}
+        iconSize={16}
+        label={label}
+        tooltipSide="right"
+        onClick={onClick}
+        className="size-9 rounded-full"
+      />
+    </span>
   );
 }

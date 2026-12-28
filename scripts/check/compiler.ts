@@ -16,19 +16,6 @@ import { transformSync } from "oxc-transform-react";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const folders = ["features", "components", "stores", "hooks"].map((folder) => `src/renderer/${folder}`);
 
-// The files that have a function it can't compile yet. The list only gets
-// shorter: a file that compiles comes off it, and none goes on.
-const SKIPPED = new Set(
-  [
-    "peek/peek.tsx",
-    "strip/drag.ts",
-    "tab-switcher/recent.ts",
-    "theme-picker/color-pad.tsx",
-    "theme-picker/noise-dial.tsx",
-    "theme-picker/theme-picker.tsx"
-  ].map((file) => `src/renderer/features/${file}`)
-);
-
 const files = folders.flatMap((folder) =>
   readdirSync(join(root, folder), { recursive: true, encoding: "utf8" })
     .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
@@ -36,7 +23,6 @@ const files = folders.flatMap((folder) =>
 );
 
 let found = 0;
-const listedOnly = new Set(SKIPPED);
 for (const file of files) {
   const code = readFileSync(file, "utf8");
   const result = transformSync(file, code, {
@@ -44,10 +30,6 @@ for (const file of files) {
     reactCompiler: { reportDiagnostics: true }
   });
   const name = relative(root, file).replaceAll("\\", "/");
-  if (SKIPPED.has(name)) {
-    if (result.errors.length > 0) listedOnly.delete(name);
-    continue;
-  }
   for (const diagnostic of result.errors) {
     found++;
     const start = diagnostic.labels[0]?.start;
@@ -59,8 +41,4 @@ if (found) {
   console.error(`\nReact Compiler skips what these ${found} diagnostics are in. Write each so it compiles.`);
   process.exit(1);
 }
-for (const name of listedOnly) console.error(`${name}: compiles, or has gone. Take it off SKIPPED in this file.`);
-if (listedOnly.size) process.exit(1);
-console.log(
-  `compiler: React Compiler compiles ${files.length - SKIPPED.size} of the renderer's ${files.length} files.`
-);
+console.log(`compiler: React Compiler compiles all ${files.length} files of the features, controls, stores and hooks.`);

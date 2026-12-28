@@ -11,6 +11,7 @@ import { motion } from "motion/react";
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { press } from "@/utils/press";
 import { Tooltip } from "@/components/ui/tooltip/tooltip";
+import { useStableCallback } from "@/hooks/use-stable-callback";
 import { strings } from "@/strings";
 import { clamp } from "@/utils/clamp";
 import { cn } from "@/utils/cn";
@@ -66,17 +67,15 @@ export function NoiseDial({ doc, edit, end }: EditProps) {
   };
 
   // The wheel needs a listener that may prevent the scroll, which React's is not.
-  const latest = useRef(set);
-  latest.current = set;
+  const wheel = useStableCallback((event: WheelEvent) => {
+    event.preventDefault();
+    set(noise + (event.deltaY < 0 ? STEP : -STEP));
+  });
   useEffect(() => {
     const element = centre.current!;
-    const wheel = (event: WheelEvent) => {
-      event.preventDefault();
-      latest.current(noise + (event.deltaY < 0 ? STEP : -STEP));
-    };
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
-  }, [noise]);
+  }, [wheel]);
 
   // What pressing the circle does, and its name.
   const next = TEXTURES.indexOf(texture) + 1;

@@ -43,7 +43,8 @@ export function useStripDrag(scroller: RefObject<HTMLElement | null>) {
       return { top, bottom, left, width, units: unitsOf(tiles, splits, isPinned) };
     });
 
-  const follow = (y: number, tab = held.current) => {
+  // Where `tab` would land at `y`, which the strip then shows.
+  const follow = (tab: number | null, y: number) => {
     const next = tab === null ? null : landingAt(readPills(), y, tab);
     setLanding((shown) => (JSON.stringify(shown) === JSON.stringify(next) ? shown : next));
     return next;
@@ -56,12 +57,12 @@ export function useStripDrag(scroller: RefObject<HTMLElement | null>) {
   const followPage = useEffectEvent((tab: number, x: number, y: number) => {
     const box = scroller.current?.closest("nav")?.getBoundingClientRect();
     const over = box !== undefined && x < box.right;
-    if (over) follow(y, tab);
+    if (over) follow(tab, y);
     else setLanding(null);
     return over;
   });
   const dropPage = useEffectEvent((tab: number, y: number) => {
-    const landed = follow(y, tab);
+    const landed = follow(tab, y);
     return landed && canvas.move(tab, landed.to);
   });
   useEffect(
@@ -108,8 +109,9 @@ export function useStripDrag(scroller: RefObject<HTMLElement | null>) {
         if (!isOurs(event)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
-        follow(event.clientY);
-        if (scroller.current) edges.follow(scroller.current, event.clientX, event.clientY, (_, y) => follow(y));
+        follow(held.current, event.clientY);
+        if (scroller.current)
+          edges.follow(scroller.current, event.clientX, event.clientY, (_, y) => follow(held.current, y));
       },
       onDragLeave: (event: DragEvent) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) leave();
@@ -117,7 +119,7 @@ export function useStripDrag(scroller: RefObject<HTMLElement | null>) {
       onDrop: (event: DragEvent) => {
         if (!isOurs(event)) return;
         event.preventDefault();
-        const landed = follow(event.clientY);
+        const landed = follow(held.current, event.clientY);
         if (landed && held.current !== null) canvas.move(held.current, landed.to).catch(logFailure);
       }
     }

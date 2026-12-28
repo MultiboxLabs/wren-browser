@@ -52,10 +52,8 @@ export function ColorPad({ doc, edit, end }: EditProps) {
   // Whether the pad has been drawn once. A knob that comes after (the first
   // press on a blank pad, or a colour added) grows in. Those there as the
   // picker opens don't, as the picker itself is coming in.
-  const drawn = useRef(false);
-  useEffect(() => {
-    drawn.current = true;
-  }, []);
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => setDrawn(true), []);
 
   const pointAt = (event: PointerEvent): Point => {
     const box = pad.current!.getBoundingClientRect();
@@ -182,7 +180,7 @@ export function ColorPad({ doc, edit, end }: EditProps) {
         return (
           <Knob
             key={index}
-            grows={drawn.current}
+            grows={drawn}
             data-knob={index}
             role="slider"
             tabIndex={0}

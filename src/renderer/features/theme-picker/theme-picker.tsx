@@ -12,6 +12,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ThemeSwatch } from "./theme-swatch";
+import { useStableCallback } from "@/hooks/use-stable-callback";
 import type { SpaceTheme } from "@/ipc";
 import { cn } from "@/utils/cn";
 import { isMac } from "@/utils/platform";
@@ -60,6 +61,7 @@ export function ThemePicker({
   const end = () => {
     gesture.current = false;
   };
+  // Back or forward through the history, from one side of it to the other.
   const travel = (from: Doc[], to: Doc[]) => {
     const next = from.pop();
     if (!next) return;
@@ -69,27 +71,26 @@ export function ThemePicker({
     onChange(next.theme);
   };
 
-  // The latest of these, for the listener, which is not remade as they change.
-  const latest = useRef(travel);
-  latest.current = travel;
+  const undo = useStableCallback(() => travel(past.current, future.current));
+  const redo = useStableCallback(() => travel(future.current, past.current));
   useEffect(() => {
-    const undo = (event: KeyboardEvent) => {
+    const keys = (event: KeyboardEvent) => {
       const mac = isMac();
       const { primary, alt, shift, control } = modifiersOf(event, mac);
       if (!primary || alt || control) return;
       const key = event.key.toLowerCase();
-      const redo = (key === "z" && shift) || (!mac && key === "y" && !shift);
-      const isUndo = key === "z" && !shift;
-      if (!isUndo && !redo) return;
+      const redoes = (key === "z" && shift) || (!mac && key === "y" && !shift);
+      const undoes = key === "z" && !shift;
+      if (!undoes && !redoes) return;
       // Text being typed in the dialog has its own undo.
       if ((event.target as HTMLElement).closest("input, textarea")) return;
       event.preventDefault();
-      if (redo) latest.current(future.current, past.current);
-      else latest.current(past.current, future.current);
+      if (redoes) redo();
+      else undo();
     };
-    addEventListener("keydown", undo);
-    return () => removeEventListener("keydown", undo);
-  }, []);
+    addEventListener("keydown", keys);
+    return () => removeEventListener("keydown", keys);
+  }, [undo, redo]);
 
   const palette = pickerPalette(contentScheme(doc.theme));
   const controls = (
