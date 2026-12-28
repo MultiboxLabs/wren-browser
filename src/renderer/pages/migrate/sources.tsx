@@ -33,7 +33,7 @@ export function Sources({
               "flex h-10 items-center gap-2 rounded-full pr-4 pl-2 text-page-detail",
               on
                 ? "bg-(--page) text-(--fg) shadow-[0_0_0_2px_var(--space),0_2px_10px_rgb(79_85_214/0.18)]"
-                : "bg-(--pill) text-(--fg-quiet) hover:text-(--fg)"
+                : "bg-fill text-fg-2 hover:text-(--fg)"
             )
           }
         >

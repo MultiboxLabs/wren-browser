@@ -9,11 +9,12 @@ import type { AdBlock, ProfileEntry } from "@/ipc";
 import { openProfileWindow, reloadProfiles, useProfiles } from "@/stores/profiles";
 import { useSpaces } from "@/stores/spaces";
 import { useAdBlock } from "./ad-block";
+import { ListRow } from "@/components/ui/list-row";
 import { Loading } from "@/components/ui/loading";
 import { strings } from "@/strings";
 import { cssColor } from "@/utils/theme/color";
 import { DeleteDialog, RenameDialog } from "./profile-dialogs";
-import { Empty, type ListProps, LoadFailed, matches, Row, type RowAction, RowActions, Trailing } from "./rows";
+import { Empty, type ListProps, LoadFailed, matches, type RowAction, RowActions, Trailing } from "./rows";
 
 /** The dialog up for a profile. */
 type Asked = { kind: "rename" | "delete"; profile: ProfileEntry };
@@ -33,10 +34,12 @@ export function Profiles({ query, selected, onSelect }: ListProps) {
     <div className="flex flex-col gap-0.5">
       {shown.map((profile) => (
         <div key={profile.id} className="flex flex-col gap-0.5">
-          <Row
+          <ListRow
             selected={profile.id === selected}
-            // Pressed again, it is let go, and its actions with it.
-            onPress={() => onSelect(profile.id === selected ? null : profile.id)}
+            aria-pressed={profile.id === selected}
+            // Selected as the button goes down, as in a native list. Pressed
+            // again, it is let go, and its actions with it.
+            onPointerDown={(event) => event.button === 0 && onSelect(profile.id === selected ? null : profile.id)}
             tile={<ProfileTile name={profile.name} color={profile.color} />}
             title={profile.name}
             trailing={spaces && <SpaceCount count={spaces.filter((space) => space.profile === profile.id).length} />}

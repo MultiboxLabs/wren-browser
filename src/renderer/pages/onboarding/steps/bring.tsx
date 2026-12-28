@@ -8,13 +8,12 @@
 import { useState } from "react";
 import { ExtensionsDialog } from "@/features/migrate/extensions-dialog";
 import { ProfileAvatar } from "@/features/migrate/profile-avatar";
-import { ThingIcon } from "@/features/migrate/thing-icons";
-import { detail, NAMES } from "@/features/migrate/thing-text";
+import { ChooseThingRows, GroupRow } from "@/features/migrate/things";
 import { Loading } from "@/components/ui/loading";
 import { Button } from "@/components/ui/button/button";
 import { Switch } from "@/components/ui/switch/switch";
 import { migrate as migrateIpc } from "@/ipc";
-import { Group, GroupRow } from "@/pages/onboarding/group";
+import { RisingGroup } from "@/pages/onboarding/rising-group";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
 import { strings } from "@/strings";
@@ -40,7 +39,7 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
     >
       <div className="-mx-2 flex max-h-full flex-col gap-4 overflow-y-auto px-2 py-6 scrollbar-none">
         {migrate.access && (
-          <Group>
+          <RisingGroup>
             <div className="flex items-center gap-3 px-3.5 py-2.5 text-page-detail">
               <span className="flex-1 text-fg-2">
                 {migrate.access === "browserOpen"
@@ -57,10 +56,10 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
                 </Button>
               )}
             </div>
-          </Group>
+          </RisingGroup>
         )}
         {source && source.profiles.length > 1 && (
-          <Group title={strings.onboarding.bring.profiles}>
+          <RisingGroup title={strings.onboarding.bring.profiles}>
             {source.profiles.map((profile) => {
               const choice = migrate.profiles[profile.id];
               if (!choice) return null;
@@ -84,37 +83,21 @@ export function Bring({ migrate, next, back, finishing, last }: StepProps) {
                 </GroupRow>
               );
             })}
-          </Group>
+          </RisingGroup>
         )}
         {migrate.summaries.length > 0 && (
-          <Group title={strings.onboarding.bring.things}>
-            {migrate.summaries.map((summary) => (
-              <GroupRow
-                key={summary.thing}
-                icon={<ThingIcon thing={summary.thing} size={26} />}
-                name={NAMES[summary.thing]}
-              >
-                {summary.thing === "extensions" ? (
-                  <button
-                    className="text-subtitle text-fg-3 tabular-nums hover:underline"
-                    onClick={() => setChoosing(true)}
-                  >
-                    {strings.import.things.chooseExtensions({
-                      chosen: migrate.chosenExtensions.size,
-                      total: migrate.storeExtensions.length
-                    })}
-                  </button>
-                ) : (
-                  <span className="text-subtitle text-fg-3 tabular-nums">{detail(summary)}</span>
-                )}
-                <Switch
-                  label={NAMES[summary.thing]}
-                  checked={migrate.isOn(summary.thing)}
-                  onCheckedChange={(on) => migrate.setOn(summary.thing, on)}
-                />
-              </GroupRow>
-            ))}
-          </Group>
+          <RisingGroup title={strings.onboarding.bring.things}>
+            <ChooseThingRows
+              summaries={migrate.summaries}
+              isOn={migrate.isOn}
+              setOn={migrate.setOn}
+              extensions={{
+                chosen: migrate.chosenExtensions.size,
+                of: migrate.storeExtensions.length,
+                choose: () => setChoosing(true)
+              }}
+            />
+          </RisingGroup>
         )}
         {!migrate.surveyed && !migrate.access && <Loading />}
         {migrate.surveyed && !migrate.access && migrate.summaries.length === 0 && (

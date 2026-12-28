@@ -9,7 +9,8 @@
 - **Stage 4** is done. The large button on `wren://migrate`, the grip on the address bar atop a page and the close button on the default browser card also needed no layout of their own. 16 uses of `shape="none"` are left, each a drawing or a size of its own.
 - **Stage 5** is done. The bug was real: pressed in headless Chrome, Escape closed a popover with a search typed in it, and now clears the search first. Settings' search on macOS has this field's clear button in place of Chromium's.
 - **Stage 6** is done, over native radio buttons and not Radix, whose radio keeps Return, which in onboarding presses a step's default button. Passing over several browsers with the arrows is harmless: each is only read, and kept by its own ID.
-- **Next step:** stage 7.
+- **Stage 7** is done. Seen in headless Chrome with a stand-in for the app, `wren://migrate` looks as it did, but for its clearer text and slightly lighter groups in dark.
+- **Next step:** stage 8.
 
 ## Goal and non-goals
 

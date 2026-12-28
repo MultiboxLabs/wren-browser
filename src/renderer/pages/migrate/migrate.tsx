@@ -19,7 +19,7 @@ import { strings } from "@/strings";
 import { Destination, Profiles } from "./profiles";
 import { type Flight, Sky } from "./sky";
 import { Sources } from "./sources";
-import { ChooseThings, FlyingThings } from "./things";
+import { ChooseThingRows, FlyingThingRows, Group } from "@/features/migrate/things";
 
 export function Migrate() {
   const scheme = useSystemScheme();
@@ -150,7 +150,9 @@ function Content({ state }: { state: MigrateState }) {
             body={strings.import.page.flyingBody}
           />
           <div className="mt-8 w-full">
-            <FlyingThings things={state.run!.things} />
+            <Group>
+              <FlyingThingRows things={state.run!.things} />
+            </Group>
           </div>
         </>
       );
@@ -167,7 +169,7 @@ function Heading({ title, flourish, body }: { title: string; flourish: string; b
       <h1 className="migrate-title text-balance">
         {title} <em className="migrate-serif">{flourish}</em>
       </h1>
-      <p className="max-w-[520px] text-page-body leading-[1.45] text-(--fg-quiet)">{body}</p>
+      <p className="max-w-[520px] text-page-body leading-[1.45] text-fg-2">{body}</p>
     </header>
   );
 }
@@ -195,16 +197,18 @@ function Choose({ state }: { state: MigrateState }) {
         )}
         {state.access && <AccessNotice access={state.access} browser={source?.name ?? ""} onRetry={state.retry} />}
         {state.summaries.length > 0 && (
-          <ChooseThings
-            summaries={state.summaries}
-            isOn={state.isOn}
-            setOn={state.setOn}
-            extensions={{
-              chosen: state.chosenExtensions.size,
-              of: state.storeExtensions.length,
-              choose: () => setChoosing(true)
-            }}
-          />
+          <Group>
+            <ChooseThingRows
+              summaries={state.summaries}
+              isOn={state.isOn}
+              setOn={state.setOn}
+              extensions={{
+                chosen: state.chosenExtensions.size,
+                of: state.storeExtensions.length,
+                choose: () => setChoosing(true)
+              }}
+            />
+          </Group>
         )}
         {source?.profiles.length === 1 && state.summaries.length > 0 && (
           <Destination
@@ -215,9 +219,7 @@ function Choose({ state }: { state: MigrateState }) {
           />
         )}
         {state.surveyed && !state.access && state.summaries.length === 0 && (
-          <p className="py-3 text-center text-(--fg-faint)">
-            {strings.import.page.nothing({ browser: source?.name ?? "" })}
-          </p>
+          <p className="py-3 text-center text-fg-3">{strings.import.page.nothing({ browser: source?.name ?? "" })}</p>
         )}
         {source && (
           <Button
@@ -246,8 +248,8 @@ function Choose({ state }: { state: MigrateState }) {
 function AccessNotice({ access, browser, onRetry }: { access: AccessNeeded; browser: string; onRetry: () => void }) {
   if (access === "browserOpen") {
     return (
-      <div className="flex items-center gap-3 rounded-surface bg-(--group) px-3.5 py-3">
-        <span className="flex-1 text-(--fg-quiet)">{strings.import.page.browserOpen({ browser })}</span>
+      <div className="flex items-center gap-3 rounded-surface bg-fill px-3.5 py-3">
+        <span className="flex-1 text-fg-2">{strings.import.page.browserOpen({ browser })}</span>
         <Button variant="filled" onClick={onRetry}>
           {strings.import.things.tryAgain}
         </Button>
@@ -255,8 +257,8 @@ function AccessNotice({ access, browser, onRetry }: { access: AccessNeeded; brow
     );
   }
   return (
-    <div className="flex items-center gap-3 rounded-surface bg-(--group) px-3.5 py-3">
-      <span className="flex-1 text-(--fg-quiet)">{strings.import.page.needsAccess}</span>
+    <div className="flex items-center gap-3 rounded-surface bg-fill px-3.5 py-3">
+      <span className="flex-1 text-fg-2">{strings.import.page.needsAccess}</span>
       <Button variant="filled" onClick={() => void relay.migrate.openAccessSettings()}>
         {strings.import.things.openSettings}
       </Button>
@@ -276,8 +278,10 @@ function Landed({ state }: { state: MigrateState }) {
         body={strings.import.page.landedBody({ browser: name })}
       />
       <div className="mt-8 flex w-full flex-col gap-4">
-        <FlyingThings things={things} />
-        <Button variant="plain" className="self-center text-(--fg-quiet)" onClick={state.again}>
+        <Group>
+          <FlyingThingRows things={things} />
+        </Group>
+        <Button variant="plain" className="self-center text-fg-2" onClick={state.again}>
           {strings.import.page.again}
         </Button>
       </div>

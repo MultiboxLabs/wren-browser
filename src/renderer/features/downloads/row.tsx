@@ -6,11 +6,10 @@
 // Chrome warns of.
 
 import { Check, File, Play, RotateCw, Trash2, X } from "lucide-react";
-import { motion } from "motion/react";
 import { type Download, type DownloadAction, downloads } from "@/ipc";
 import { Button } from "@/components/ui/button/button";
 import { Glyph, type Icon } from "@/components/ui/glyph";
-import { press } from "@/utils/press";
+import { ListRow } from "@/components/ui/list-row";
 import { isRunning, useDownloadThumbnail } from "@/stores/downloads";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
@@ -53,10 +52,12 @@ export function DownloadRow({
         onDrag?.(over);
       }}
     >
-      <motion.div
-        {...press(0.985)}
-        role="button"
-        tabIndex={-1}
+      <ListRow
+        selected={selected}
+        tile={<Thumbnail download={download} />}
+        title={download.name}
+        subtitle={<span className={cn(download.warning === "dangerous" && "text-danger")}>{line}</span>}
+        faint={gone}
         onClick={() => can("open") && perform("open")}
         onContextMenu={(event) => {
           event.preventDefault();
@@ -64,41 +65,27 @@ export function DownloadRow({
           onMenu?.(closed);
         }}
         data-download={download.id}
-        className={cn(
-          "no-drag group flex h-13 shrink-0 items-center gap-3 rounded-row pr-1.5 pl-1.5",
-          selected ? "bg-selected" : "hover:bg-hover"
-        )}
-      >
-        <Thumbnail download={download} />
-        <span className={cn("flex min-w-0 flex-1 flex-col gap-0.5", gone && "opacity-70")}>
-          <span className="truncate">{download.name}</span>
-          <span
-            className={cn(
-              "truncate text-subtitle tabular-nums",
-              download.warning === "dangerous" ? "text-danger" : "text-fg-2"
+        className="h-13"
+        trailing={
+          <span className="flex shrink-0 items-center gap-0.5">
+            {can("keep") && (
+              <RowButton icon={Check} label={strings.downloads.actions.keep} onPress={() => perform("keep")} />
             )}
-          >
-            {line}
+            {can("discard") && (
+              <RowButton icon={Trash2} label={strings.downloads.actions.discard} onPress={() => perform("discard")} />
+            )}
+            {can("resume") && (
+              <RowButton icon={Play} label={strings.downloads.actions.resume} onPress={() => perform("resume")} />
+            )}
+            {can("retry") && (
+              <RowButton icon={RotateCw} label={strings.downloads.actions.tryAgain} onPress={() => perform("retry")} />
+            )}
+            {can("cancel") && (
+              <RowButton icon={X} label={strings.downloads.actions.cancel} onPress={() => perform("cancel")} />
+            )}
           </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-0.5">
-          {can("keep") && (
-            <RowButton icon={Check} label={strings.downloads.actions.keep} onPress={() => perform("keep")} />
-          )}
-          {can("discard") && (
-            <RowButton icon={Trash2} label={strings.downloads.actions.discard} onPress={() => perform("discard")} />
-          )}
-          {can("resume") && (
-            <RowButton icon={Play} label={strings.downloads.actions.resume} onPress={() => perform("resume")} />
-          )}
-          {can("retry") && (
-            <RowButton icon={RotateCw} label={strings.downloads.actions.tryAgain} onPress={() => perform("retry")} />
-          )}
-          {can("cancel") && (
-            <RowButton icon={X} label={strings.downloads.actions.cancel} onPress={() => perform("cancel")} />
-          )}
-        </span>
-      </motion.div>
+        }
+      />
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { Dialog } from "@/components/ui/dialog/dialog";
 import { Glyph, type GlyphWeight } from "@/components/ui/glyph";
 import { HoverCard } from "@/components/ui/hover-card";
 import { Keycap } from "@/components/ui/keycap";
+import { ListRow } from "@/components/ui/list-row";
 import { Loading } from "@/components/ui/loading";
 import { Menu } from "@/components/ui/menu/menu";
 import { Popover } from "@/components/ui/popover/popover";
@@ -240,7 +241,16 @@ function Controls() {
         <TextField defaultValue="Personal" className="w-48" />
         <TextField placeholder="Disabled" disabled className="w-40" />
       </div>
-      <div className="flex items-center gap-6">
+      <div className="flex flex-wrap items-center gap-6">
+        <div className="w-60">
+          <ListRow
+            selected
+            tile={<Glyph icon={Bookmark} size={22} />}
+            title="A Row"
+            subtitle="What it is"
+            trailing={<Button shape="small" icon={Search} iconSize={14} label="Show" />}
+          />
+        </div>
         <Segmented
           label="Sort"
           options={SORTS.map(({ id, label }) => ({ value: id, label }))}

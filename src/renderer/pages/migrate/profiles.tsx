@@ -10,9 +10,9 @@ import { Switch } from "@/components/ui/switch/switch";
 import { ProfileAvatar } from "@/features/migrate/profile-avatar";
 import { Glyph } from "@/components/ui/glyph";
 import type { Landing, MigrateContext, SourceProfile } from "@/ipc";
+import { Group, GroupRow } from "@/features/migrate/things";
 import type { ProfileChoice } from "@/features/migrate/use-migrate";
 import { strings } from "@/strings";
-import { Group, Row } from "./group";
 
 type Props = {
   profiles: SourceProfile[];
@@ -28,7 +28,7 @@ export function Profiles({ profiles, choices, context, onChange }: Props) {
         const choice = choices[profile.id];
         if (!choice) return null;
         return (
-          <Row
+          <GroupRow
             key={profile.id}
             icon={<ProfileAvatar name={profile.name} picture={profile.picture} className="bg-(--space) text-white" />}
             name={profile.name}
@@ -41,7 +41,7 @@ export function Profiles({ profiles, choices, context, onChange }: Props) {
               onChange={(landing) => onChange(profile.id, { landing })}
             />
             <Switch label={profile.name} checked={choice.on} onCheckedChange={(on) => onChange(profile.id, { on })} />
-          </Row>
+          </GroupRow>
         );
       })}
     </Group>
@@ -54,7 +54,7 @@ export function Destination({ profiles: [profile], choices, context, onChange }:
   if (!choice) return null;
   return (
     <Group>
-      <Row
+      <GroupRow
         icon={<ProfileAvatar name={landingName(choice.landing, context)} className="bg-(--space) text-white" />}
         name={strings.import.landing.bringInto}
       >
@@ -64,7 +64,7 @@ export function Destination({ profiles: [profile], choices, context, onChange }:
           context={context}
           onChange={(landing) => onChange(profile.id, { landing })}
         />
-      </Row>
+      </GroupRow>
     </Group>
   );
 }
@@ -112,7 +112,7 @@ function LandingMenu({
     <Menu
       disabled={disabled}
       trigger={
-        <Button variant="plain" className="text-(--fg-faint)">
+        <Button variant="plain" className="text-fg-3">
           {label}
           <Glyph icon={ChevronsUpDown} size={12} />
         </Button>

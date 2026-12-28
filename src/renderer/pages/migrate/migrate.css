@@ -36,8 +36,6 @@
 :root[data-scheme="light"] {
   /* A page's text is neutral, not tinted toward a space. */
   --fg: rgb(22 23 28);
-  --fg-quiet: rgb(85 86 94);
-  --fg-faint: rgb(138 139 147);
   --sky: linear-gradient(
     to bottom,
     color-mix(in oklab, var(--space) 60%, white) 0%,
@@ -56,17 +54,15 @@
   --flourish: var(--sky-ink);
   --scroll-thumb: rgb(0 0 0 / 0.22);
   --scroll-thumb-hover: rgb(0 0 0 / 0.38);
-  --group: rgb(246 246 248);
-  --pill: rgb(244 244 247);
-  --hairline: rgb(0 0 0 / 0.08);
+  --separator: rgb(0 0 0 / 0.08);
   --label-on-sky: rgb(40 41 60 / 0.62);
+  /* What flies and what landed (features/migrate/things.tsx). */
+  --flying: var(--space);
   --landed: rgb(31 157 99);
 }
 
 :root[data-scheme="dark"] {
   --fg: rgb(245 245 247);
-  --fg-quiet: rgb(255 255 255 / 0.62);
-  --fg-faint: rgb(255 255 255 / 0.42);
   /* Night: deep indigo falling to violet at the horizon, a moon, glows of
      the accent, and the sea of clouds moonlit. */
   --sky: linear-gradient(to bottom, #0e0f22 0%, #1a1c46 48%, #3a2f6b 82%, #5a4180 100%);
@@ -79,10 +75,10 @@
   --scroll-thumb: rgb(255 255 255 / 0.22);
   --scroll-thumb-hover: rgb(255 255 255 / 0.38);
   --flourish: #a5aaff;
-  --group: rgb(255 255 255 / 0.05);
-  --pill: rgb(255 255 255 / 0.07);
-  --hairline: rgb(255 255 255 / 0.08);
+  --separator: rgb(255 255 255 / 0.08);
   --label-on-sky: rgb(255 255 255 / 0.7);
+  /* What flies and what landed (features/migrate/things.tsx). */
+  --flying: var(--space);
   --landed: rgb(76 214 148);
 }
 

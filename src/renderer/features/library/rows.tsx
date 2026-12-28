@@ -1,12 +1,11 @@
-// What the Library's lists are made of: a row (a tile and two lines, selected
-// on press as a native list's), the row of an action, and what a list shows
-// while it is read, failed, or has nothing.
+// What the Library's lists are made of, beside their rows
+// (components/ui/list-row.tsx): the row of an action, and what a list shows
+// when it could not be read, or has nothing.
 
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button/button";
 import { Glyph, type Icon as IconType } from "@/components/ui/glyph";
-import { press } from "@/utils/press";
 import { cn } from "@/utils/cn";
 import { EASE_OUT } from "@/utils/motion";
 import { strings } from "@/strings";
@@ -16,43 +15,6 @@ export const matches = (query: string, ...texts: (string | undefined)[]) =>
   texts.some((text) => text?.toLowerCase().includes(query));
 
 export type ListProps = { query: string; selected: string | null; onSelect: (id: string | null) => void };
-
-export function Row({
-  selected,
-  onPress,
-  tile,
-  title,
-  subtitle,
-  trailing
-}: {
-  selected: boolean;
-  onPress: () => void;
-  tile: ReactNode;
-  title: string;
-  subtitle?: string;
-  trailing?: ReactNode;
-}) {
-  return (
-    <motion.div
-      {...press(0.985)}
-      role="button"
-      tabIndex={-1}
-      aria-pressed={selected}
-      onPointerDown={(event) => event.button === 0 && onPress()}
-      className={cn(
-        "no-drag group flex h-12.5 shrink-0 items-center gap-3 rounded-row pr-1.5 pl-1.5",
-        selected ? "bg-selected" : "hover:bg-hover"
-      )}
-    >
-      <span className="shrink-0">{tile}</span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate">{title}</span>
-        {subtitle && <span className="truncate text-subtitle text-fg-2">{subtitle}</span>}
-      </span>
-      {trailing}
-    </motion.div>
-  );
-}
 
 export function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
