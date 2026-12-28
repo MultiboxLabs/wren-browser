@@ -2,7 +2,8 @@
 // Each horizontal row spans the full width of the captured page, even
 // at the narrow end of the curve.
 
-import { clamp, criticalSpring, mix, settling, smoothstep } from "@/utils/spring";
+import { clamp } from "@/utils/clamp";
+import { criticalSpring, mix, settling, smoothstep } from "@/utils/spring";
 
 export type Size = { width: number; height: number };
 export type Card = Size & { left: number; top: number; corner: number };

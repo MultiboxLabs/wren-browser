@@ -28,6 +28,7 @@ import { type RefObject, useEffect, useEffectEvent } from "react";
 import type { LibraryPull } from "@/features/library/motion";
 import type { SpaceSlide } from "@/features/space/space-slide";
 import { prefersReducedMotion } from "@/utils/motion";
+import { rubberBand, rubberBandTaken } from "@/utils/rubber-band";
 
 // How far the content moves for the fingers' scroll.
 const PACE = 1;
@@ -53,14 +54,6 @@ const NOTCH = 1;
 const NOTCH_PAUSE = 50;
 const NOTCH_REST = 250;
 
-/** How far the content goes past an end, for how far the fingers took it past. */
-const give = (past: number) => (1 - 1 / ((past * GIVE) / GIVE_MOST + 1)) * GIVE_MOST;
-/** How far the fingers took the content past an end, for how far it went. */
-const given = (shown: number) => {
-  const past = Math.min(shown, GIVE_MOST - 1);
-  return (GIVE_MOST * past) / (GIVE * (GIVE_MOST - past));
-};
-
 /** Where a swipe can land: a slot of the spaces' strip, the window's at 0, or the Library. */
 type Page = -1 | 0 | 1 | "library";
 
@@ -71,12 +64,12 @@ const clampTo = (stops: Stop[], at: number) => Math.min(Math.max(at, stops[0].at
 /** Where the content shows for a place the fingers took it to. */
 const shownAt = (stops: Stop[], place: number) => {
   const end = clampTo(stops, place);
-  return end + Math.sign(place - end) * give(Math.abs(place - end));
+  return end + rubberBand(place - end, GIVE, GIVE_MOST);
 };
 /** The place the fingers took the content to, for where it shows. */
 const placeOf = (stops: Stop[], shown: number) => {
   const end = clampTo(stops, shown);
-  return end + Math.sign(shown - end) * given(Math.abs(shown - end));
+  return end + rubberBandTaken(shown - end, GIVE, GIVE_MOST, 1);
 };
 
 /**

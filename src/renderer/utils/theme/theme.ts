@@ -4,14 +4,13 @@
 // the app keeps them (`Hsb`), or "#rrggbb" whose parts are Display P3's, as
 // utils/theme/color.ts has them.
 
+import { clamp } from "@/utils/clamp";
 import grain from "@/assets/grain.png";
 import type { Hsb, SpaceTheme } from "@/ipc";
 import { schemeFor } from "./color";
 import type { CSSProperties } from "react";
 
 type Rgb = [number, number, number];
-
-const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 
 function hexToRgb(hex: string): Rgb {
   const channel = (offset: number) => parseInt(hex.slice(offset, offset + 2), 16) / 255;

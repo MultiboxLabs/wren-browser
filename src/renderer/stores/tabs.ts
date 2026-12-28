@@ -25,7 +25,7 @@ import {
 } from "@/ipc";
 import { updateReceived } from "@/perf/measure";
 import { logFailure } from "@/utils/log";
-import { settle } from "@/utils/settle";
+import { sameItems, settle } from "@/utils/settle";
 import { Marks } from "./marks";
 import { rowsOf, settleRows, type TabRow } from "./rows";
 
@@ -144,8 +144,8 @@ const sameShape = (a: BrowserShape, b: BrowserShape) =>
 
 /** `next`, or `kept` if it says the same. */
 function settleLinks(kept: PinLink[], next: PinLink[]) {
-  const same = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((item, index) => item === b[index]);
-  const sameLink = (a: PinLink, b: PinLink) => a.pin === b.pin && same(a.tabs, b.tabs) && same(a.away, b.away);
+  const sameLink = (a: PinLink, b: PinLink) =>
+    a.pin === b.pin && sameItems(a.tabs, b.tabs) && sameItems(a.away, b.away);
   return kept.length === next.length && kept.every((link, index) => sameLink(link, next[index])) ? kept : next;
 }
 
@@ -164,10 +164,6 @@ export type SpaceLink = { space: Key; link: PinLink };
 /** Each the same space and the same link. */
 const sameSpaceLinks = (a: SpaceLink[], b: SpaceLink[]) =>
   a.length === b.length && a.every((each, at) => each.space === b[at].space && each.link === b[at].link);
-
-/** Each the same element. */
-const sameItems = <T>(a: readonly T[], b: readonly T[]) =>
-  a.length === b.length && a.every((each, at) => each === b[at]);
 
 /** Every open tab's ID across `spaces`, deduplicated and sorted ascending. */
 function windowTabIds(spaces: Map<Key, SpaceTabs>): number[] {

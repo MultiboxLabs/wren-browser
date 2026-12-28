@@ -78,5 +78,4 @@ export function sample(duration: number, at: (t: number) => Keyframe): Keyframe[
 }
 
 export const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
-export const clamp = (value: number, least: number, most: number) => Math.min(most, Math.max(least, value));
 export const smoothstep = (amount: number) => amount * amount * (3 - 2 * amount);

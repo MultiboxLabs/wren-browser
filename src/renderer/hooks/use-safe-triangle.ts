@@ -7,11 +7,7 @@
 // card closes after `delay`. Entering the trigger or the card cancels
 // watching and hands closing back to Radix.
 
-import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-
-// Draws the triangle while it is in use, to see it.
-const DEBUG = false;
+import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useRef } from "react";
 
 // How long the pointer may rest inside the triangle, or cross a <wren-view>
 // gap without reaching the card, before the card closes.
@@ -25,7 +21,7 @@ type Triangle = readonly [Point, Point, Point];
  * pointer leaves it, or `REST_DELAY` ms after it stops moving inside it.
  * `leave` is for the trigger's pointerleave while `open`: it says whether
  * it takes the closing over. `cancel` stops watching, for pointerenter on
- * the trigger or the card. `overlay` draws the triangle, while debugging.
+ * the trigger or the card.
  */
 export function useSafeTriangle(
   open: boolean,
@@ -33,7 +29,6 @@ export function useSafeTriangle(
   close: () => void,
   delay: number
 ) {
-  const [shown, setShown] = useState<Triangle | null>(null);
   // Stops following the pointer, if it is.
   const stop = useRef(() => {});
   useEffect(() => {
@@ -56,7 +51,6 @@ export function useSafeTriangle(
     const end = () => {
       clearTimeout(timer);
       listeners.abort();
-      setShown(null);
       stop.current = () => {};
     };
     const schedule = (next: "rest" | "outside", ms: number) => {
@@ -89,23 +83,13 @@ export function useSafeTriangle(
     );
     document.documentElement.addEventListener("pointerleave", () => schedule("outside", delay), { signal });
     stop.current = end;
-    if (DEBUG) setShown(triangle);
     // Start a timer at once so the card still closes if no pointermove ever
     // follows (entering a <wren-view>, leaving the window, or stopping dead).
     schedule(event.relatedTarget === null ? "outside" : "rest", event.relatedTarget === null ? delay : REST_DELAY);
     return true;
   };
 
-  const overlay =
-    shown &&
-    createPortal(
-      <svg className="pointer-events-none fixed inset-0 z-[100] size-full">
-        <polygon points={shown.map(([x, y]) => `${x},${y}`).join(" ")} className="fill-red-500/25 stroke-red-500" />
-      </svg>,
-      document.body
-    );
-
-  return { leave, cancel, overlay };
+  return { leave, cancel };
 }
 
 // The triangle from `apex` to the edge of `card` that faces it.

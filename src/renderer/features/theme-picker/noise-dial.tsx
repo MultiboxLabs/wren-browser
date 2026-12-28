@@ -12,9 +12,11 @@ import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useSta
 import { press } from "@/utils/press";
 import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import { strings } from "@/strings";
+import { clamp } from "@/utils/clamp";
 import { cn } from "@/utils/cn";
 import { TEXTURES, textureImage } from "@/utils/theme/theme";
 import type { EditProps } from "./edit";
+import { valueAfterKey } from "./value-keys";
 
 const SIZE = 80;
 const CENTRE = SIZE / 2;
@@ -27,7 +29,7 @@ const STEP = 0.1;
 // What a theme with none is given when its texture is pressed.
 const START = 0.8;
 
-const snap = (value: number) => Math.round(Math.min(1, Math.max(0, value)) / STEP) * STEP;
+const snap = (value: number) => Math.round(clamp(value) / STEP) * STEP;
 
 export function NoiseDial({ doc, edit, end }: EditProps) {
   const { noise, texture } = doc.theme;
@@ -57,16 +59,9 @@ export function NoiseDial({ doc, edit, end }: EditProps) {
     end();
   };
   const key = (event: KeyboardEvent) => {
-    const change =
-      event.key === "ArrowRight" || event.key === "ArrowUp"
-        ? STEP
-        : event.key === "ArrowLeft" || event.key === "ArrowDown"
-          ? -STEP
-          : 0;
-    if (event.key === "Home") set(0);
-    else if (event.key === "End") set(1);
-    else if (change) set(noise + change);
-    else return;
+    const next = valueAfterKey(event.key, noise, STEP);
+    if (next === null) return;
+    set(next);
     event.preventDefault();
   };
 

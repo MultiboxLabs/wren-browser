@@ -9,7 +9,8 @@ import { type Card, FADE_DURATION, flatFrame, linkAt, type Travel, travelOf } fr
 import { PICTURE } from "@/features/tab-view/close-picture";
 import { colourOf, edgeOver, faceOf, pageOf, tabCard } from "@/features/tab-view/slot-dom";
 import { cssEase, EASE_DRAWER, prefersReducedMotion } from "@/utils/motion";
-import { clamp, mix, remaining, sample, settling } from "@/utils/spring";
+import { clamp } from "@/utils/clamp";
+import { mix, remaining, sample, settling } from "@/utils/spring";
 
 /** The live slot, its shared canvas, the controls and the tabs behind it. */
 export type PeekParts = {

@@ -36,7 +36,7 @@ export function HistoryButtons({ onBack, onForward }: { onBack?: () => void; onF
     );
   }
   return (
-    <ButtonGroup variant="glass">
+    <ButtonGroup>
       <Button
         icon={<Glyph icon={ChevronLeft} size={24} weight="light" />}
         iconTone="full"

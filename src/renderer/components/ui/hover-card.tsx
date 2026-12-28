@@ -152,7 +152,6 @@ export function HoverCard({
       >
         {children}
       </PopoverPanel>
-      {triangle.overlay}
     </Radix.Root>
   );
 }

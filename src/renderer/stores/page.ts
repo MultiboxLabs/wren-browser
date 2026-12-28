@@ -17,6 +17,7 @@ import {
   type Toast,
   toast
 } from "@/ipc";
+import { sameItems } from "@/utils/settle";
 import { appValue, useKept } from "./app-value";
 import { useHasTabs } from "./browser";
 
@@ -34,18 +35,13 @@ export function useSidePanel() {
   return shown?.open && hasTabs ? shown : null;
 }
 
-/**
- * Whether the app said the same marks a bubble hangs off as before: it says
- * them again as any anchor changes, as one does for each tab that opens.
- */
-const sameMarks = (was: string[], next: string[]) =>
-  was.length === next.length && was.every((mark, at) => mark === next[at]);
-
 const showing = appValue<string[]>({
   ask: anchors.showing,
   listen: anchors.onShowing,
   initial: [],
-  same: sameMarks,
+  // The app says them again as any anchor changes, as one does for each tab
+  // that opens.
+  same: sameItems,
   failed: noBrowserYet
 });
 

@@ -4,10 +4,12 @@
 // under the pointer or while it is dragged.
 
 import { type KeyboardEvent, type PointerEvent, useId, useRef, useState } from "react";
+import { clamp } from "@/utils/clamp";
 import { cn } from "@/utils/cn";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";
 import { strings } from "@/strings";
 import type { EditProps } from "./edit";
+import { valueAfterKey } from "./value-keys";
 
 const WIDTH = 224;
 const HEIGHT = 44;
@@ -24,8 +26,6 @@ const THUMB = 12;
 const TRACK_HEIGHT = 16;
 const STEP = 0.05;
 const LIFT = `200ms ${cssEase(EASE_SLIDE)}`;
-
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 export function IntensitySlider({ doc, edit, end }: EditProps) {
   const { intensity } = doc.theme;
@@ -48,16 +48,9 @@ export function IntensitySlider({ doc, edit, end }: EditProps) {
     end();
   };
   const key = (event: KeyboardEvent) => {
-    const change =
-      event.key === "ArrowRight" || event.key === "ArrowUp"
-        ? STEP
-        : event.key === "ArrowLeft" || event.key === "ArrowDown"
-          ? -STEP
-          : 0;
-    if (event.key === "Home") set(0);
-    else if (event.key === "End") set(1);
-    else if (change) set(intensity + change);
-    else return;
+    const next = valueAfterKey(event.key, intensity, STEP);
+    if (next === null) return;
+    set(next);
     event.preventDefault();
   };
 

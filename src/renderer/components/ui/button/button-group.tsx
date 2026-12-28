@@ -1,9 +1,9 @@
-// A row of buttons (button.tsx) that share a background. Put a
-// ButtonGroupSeparator between any two that need a dividing line. A glass
-// group can also hold one button alone (`single`), as a round glass button
-// of the navigation group's height that is pressed as it is.
+// A row of buttons (button.tsx) on one glass background. Put a
+// ButtonGroupSeparator between any two that need a dividing line. What draws
+// a glass box of its own as a group is drawn, and pressed, has its classes
+// (`glassGroup`).
 
-import { type ComponentProps, createContext } from "react";
+import { createContext, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
 /** Buttons in a glass group scale together on press (button.tsx). */
@@ -12,56 +12,28 @@ export const InGlassGroup = createContext(false);
 /**
  * The classes that draw a glass group and its press (button-group.css),
  * for a box that holds its glass and its `button-group-content`:
- * ButtonGroup's, or one drawn as a group, such as a title bar's search,
- * which is a `single` one while closed.
+ * ButtonGroup's, or a `single` one, whose glass is its one button, such as a
+ * title bar's search while closed.
  */
 export const glassGroup = ({ single }: { single: boolean }) =>
   cn("button-group-glass", single && "button-group-single");
 
-export function ButtonGroup({
-  variant = "plain",
-  single = false,
-  className,
-  children,
-  ...props
-}: ComponentProps<"div"> & {
-  variant?: "plain" | "glass";
-  /**
-   * A glass group of one button, whose glass is the button: it fills the
-   * glass, rim and all, and the whole glass lights up under the pointer, in
-   * place of a circle round the glyph.
-   */
-  single?: boolean;
-}) {
-  const glass = variant === "glass";
+export function ButtonGroup({ children }: { children: ReactNode }) {
   return (
-    <InGlassGroup value={glass}>
+    <InGlassGroup value={true}>
       <div
         role="group"
         className={cn(
           "inline-flex shrink-0 items-center",
-          glass && [glassGroup({ single }), "no-drag relative isolate rounded-full", !single && "px-1 py-0.75"],
-          className
+          glassGroup({ single: false }),
+          "no-drag relative isolate rounded-full px-1 py-0.75"
         )}
-        {...props}
       >
-        {glass ? (
-          <>
-            <span aria-hidden className="glass pointer-events-none absolute -z-1 rounded-full" />
-            {/* Its buttons are 30px, with 3px of glass round them, 36px in
-                all, which a single one fills. */}
-            <div
-              className={cn(
-                "button-group-content flex items-center gap-[inherit] [&>button]:rounded-full",
-                single ? "[&>button]:min-h-9 [&>button]:min-w-9" : "[&>button]:min-h-7.5 [&>button]:min-w-7.5"
-              )}
-            >
-              {children}
-            </div>
-          </>
-        ) : (
-          children
-        )}
+        <span aria-hidden className="glass pointer-events-none absolute -z-1 rounded-full" />
+        {/* Its buttons are 30px, with 3px of glass round them, 36px in all. */}
+        <div className="button-group-content flex items-center gap-[inherit] [&>button]:min-h-7.5 [&>button]:min-w-7.5 [&>button]:rounded-full">
+          {children}
+        </div>
       </div>
     </InGlassGroup>
   );

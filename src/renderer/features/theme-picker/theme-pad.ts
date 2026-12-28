@@ -10,6 +10,7 @@
 // The appearance does not change the colour. It is how the window draws it
 // (utils/theme/theme.ts).
 
+import { clamp } from "@/utils/clamp";
 import type { Hsb, SpaceTheme } from "@/ipc";
 import { hueOffsets, isBlank, rotate } from "@/utils/theme/theme";
 import type { PresetSwatch } from "./theme-presets";
@@ -30,8 +31,6 @@ type Appearance = SpaceTheme["appearance"];
 // How far from the centre the edge of the range is, so a knob at full
 // lightness is not on the pad's very border.
 const EDGE = 0.99;
-
-const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 
 // HSB's saturation and brightness as HSL's saturation and lightness, and back.
 function toHsl({ saturation, brightness }: Hsb) {

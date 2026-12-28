@@ -3,6 +3,10 @@
 // it said before is kept as the object it was, for React to see it is the
 // same and leave what draws it.
 
+/** Whether both are the same items, compared as `===` does, in the same order. */
+export const sameItems = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.length === b.length && a.every((each, at) => each === b[at]);
+
 /**
  * `next`, with each item that is the `same` as `previous`'s of its ID, by its
  * fields unless told otherwise, kept as that item; `previous` itself if no

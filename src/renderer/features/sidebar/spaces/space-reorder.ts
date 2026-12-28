@@ -22,6 +22,7 @@ import { type MouseEvent, type PointerEvent, type RefObject, useEffect, useRef, 
 import { holdDragRegions } from "@/utils/drag-regions";
 import { logFailureThen } from "@/utils/log";
 import { cssEase, EASE_SLIDE } from "@/utils/motion";
+import { rubberBand, rubberBandTaken } from "@/utils/rubber-band";
 
 /** How far the pointer goes before a press is a drag. */
 const THRESHOLD = 4;
@@ -29,7 +30,8 @@ const SLIDE_MS = 180;
 const SLIDE = `transform ${SLIDE_MS}ms ${cssEase(EASE_SLIDE)}`;
 const SETTLE = { type: "spring", duration: 0.28, bounce: 0 } as const;
 const RECENT = 80;
-const RUBBER_CONSTANT = 0.55;
+/** How much a space goes past the row's ends at first, for how far it is taken. */
+const GIVE = 0.55;
 
 /** A space's place along the row. */
 type Slot = { left: number; right: number };
@@ -49,15 +51,6 @@ type Drag = {
 
 type Sample = { at: number; x: number };
 
-function rubberband(overshoot: number, dimension: number) {
-  return (overshoot * dimension * RUBBER_CONSTANT) / (dimension + RUBBER_CONSTANT * Math.abs(overshoot));
-}
-
-function unrubberband(shown: number, dimension: number) {
-  const abs = Math.min(Math.abs(shown), dimension - 0.5);
-  return Math.sign(shown) * ((dimension * abs) / (RUBBER_CONSTANT * (dimension - abs)));
-}
-
 function boundsOf(slots: Slot[], from: number) {
   const own = slots[from];
   return {
@@ -69,15 +62,15 @@ function boundsOf(slots: Slot[], from: number) {
 
 function shownFor(slots: Slot[], from: number, by: number) {
   const { min, max, dimension } = boundsOf(slots, from);
-  if (by < min) return min + rubberband(by - min, dimension);
-  if (by > max) return max + rubberband(by - max, dimension);
+  if (by < min) return min + rubberBand(by - min, GIVE, dimension);
+  if (by > max) return max + rubberBand(by - max, GIVE, dimension);
   return by;
 }
 
 function rawFor(slots: Slot[], from: number, shown: number) {
   const { min, max, dimension } = boundsOf(slots, from);
-  if (shown < min) return min + unrubberband(shown - min, dimension);
-  if (shown > max) return max + unrubberband(shown - max, dimension);
+  if (shown < min) return min + rubberBandTaken(shown - min, GIVE, dimension, 0.5);
+  if (shown > max) return max + rubberBandTaken(shown - max, GIVE, dimension, 0.5);
   return shown;
 }
 

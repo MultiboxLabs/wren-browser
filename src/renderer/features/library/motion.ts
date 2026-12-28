@@ -23,6 +23,7 @@ import {
   useReducedMotion
 } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { clamp } from "@/utils/clamp";
 import { EASE_DRAWER, EASE_OUT, SWIPE_GLIDE } from "@/utils/motion";
 
 /** The width of the Library's rail, by which the sidebar widens. */
@@ -69,8 +70,6 @@ const steps = {
 // With reduced motion, nothing slides: the list and the sidebar's content
 // only cross-fade, and the rail is in or out at once.
 const fade = { duration: 0.15, ease: EASE_OUT } as const;
-
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 // How far the Library is pulled in once the sidebar's content has gone, and
 // its list starts to come.
