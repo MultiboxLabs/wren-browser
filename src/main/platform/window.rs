@@ -531,10 +531,11 @@ fn share_covered(window: WindowBounds, in_front: &[WindowBounds]) -> f64 {
     covered as f64 / f64::from(POINTS * POINTS)
 }
 
-/// From now on, a window that is shown or brought forward leaves the app
-/// where it is, behind the other apps' windows and without the keyboard. For
-/// a run started behind the user's windows (perf.rs), which a window coming
-/// in front would interrupt. Windows starts no run behind, and does nothing.
+/// From now on, a window that is shown or brought forward, by Wren or by
+/// Chromium, leaves the app where it is, behind the other apps' windows and
+/// without the keyboard. For a run started behind the user's windows
+/// (testing/), which a window coming in front would interrupt. Windows
+/// starts no run behind, and does nothing.
 pub fn stay_behind() {
     current::window::stay_behind();
 }

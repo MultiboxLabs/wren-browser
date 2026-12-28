@@ -11,7 +11,8 @@
 // - closing.rs: closing the window so that its closing animation shows;
 // - pointer.rs: where the pointer is, and its moves, beyond the window too;
 // - devtools.rs: the window of Chromium's undocked DevTools;
-// - key_window.rs: closing a key window of its own (⌘W).
+// - key_window.rs: closing a key window of its own (⌘W);
+// - stay_behind.rs: keeping the app behind the other apps' windows.
 
 mod closing;
 mod covered;
@@ -23,12 +24,12 @@ mod key_window;
 mod panel;
 mod pointer;
 mod state;
+mod stay_behind;
 mod title_bar;
 
 use std::cell::{Cell, RefCell};
 use std::ptr::NonNull;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use block2::RcBlock;
 use objc2::rc::Retained;
@@ -55,6 +56,7 @@ use wren::{MainThread, WebView};
 use crate::platform::{Backdrop, WindowKind, WindowSize};
 use delegate::WindowDelegate;
 use full_screen::is_full_screen;
+use stay_behind::stays_behind;
 use title_bar::TitleBar;
 
 // A Mac app keeps running with no window, as Chrome does, until the user
@@ -66,6 +68,7 @@ pub const HAS_NATIVE_WINDOW_BUTTONS: bool = true;
 
 pub use devtools::DevToolsWindow;
 pub use key_window::close_other_key_window;
+pub use stay_behind::stay_behind;
 
 // What NSNotificationCenter answers for an observer, to remove it with.
 type Observer = Retained<ProtocolObject<dyn NSObjectProtocol>>;
@@ -399,18 +402,6 @@ fn show(window: &NSWindow) {
     bring_in_front(window);
 }
 
-// Whether the app stays behind the other apps' windows (`stay_behind`). Set
-// once, as a run starts, before any window is shown.
-static STAYS_BEHIND: AtomicBool = AtomicBool::new(false);
-
-pub fn stay_behind() {
-    STAYS_BEHIND.store(true, Ordering::Relaxed);
-}
-
-fn stays_behind() -> bool {
-    STAYS_BEHIND.load(Ordering::Relaxed)
-}
-
 // Makes `window` key and brings it in front, and the app with it alone: the
 // app's other windows stay where they were. NSApplication's `activate`
 // would bring every one of them forward, as a click on the Dock's icon
@@ -419,22 +410,13 @@ fn stays_behind() -> bool {
 // app forward comes in front of the other apps' windows, and takes the
 // keyboard, with the app left as it is.
 fn bring_in_front(window: &NSWindow) {
-    // An app that stays behind is not brought forward, and a panel of its
-    // own neither comes in front of the other apps' windows nor takes the
-    // keyboard from them. The window is ordered in all the same: AppKit
-    // keeps a window of an app that is not in front under the window that
-    // has the keyboard.
-    if stays_behind() {
-        if takes_keyboard_alone(window) {
-            window.orderFront(None);
-        } else {
-            window.makeKeyAndOrderFront(None);
-        }
-        return;
-    }
     if takes_keyboard_alone(window) {
         window.orderFrontRegardless();
-        window.makeKeyWindow();
+        // A panel would take the keyboard from the app in front, which an
+        // app that stays behind leaves it (stay_behind.rs).
+        if !stays_behind() {
+            window.makeKeyWindow();
+        }
         return;
     }
     window.makeKeyAndOrderFront(None);
