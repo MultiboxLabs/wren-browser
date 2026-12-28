@@ -16,7 +16,6 @@ import {
   Star,
   Zap
 } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
 import { Favicon } from "@/components/icons/favicon";
 import { Glyph } from "@/components/ui/glyph";
 import { iconUrl, type OmniboxTarget, Suggestion, SuggestionKind } from "@/ipc";
@@ -24,13 +23,21 @@ import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { isOpenTab, type OmniboxItem, type OpenHow, openHowOf, switchesToTab } from "./items";
 
+/** How high a row is, in pixels, by which the list draws those in sight. */
+export const ROW_HEIGHT = 46;
+
 export function OmniboxRow({
   item,
+  index,
+  count,
   target,
   selected,
   onOpen
 }: {
   item: OmniboxItem;
+  /** Which of the list's `count` rows it is, said to a screen reader, as those out of sight are not drawn. */
+  index: number;
+  count: number;
   target: OmniboxTarget;
   selected: boolean;
   /** A click, with ⌘ or ⌥ (or the middle button) for a new tab. */
@@ -42,23 +49,20 @@ export function OmniboxRow({
   const [title, address] = linesOf(item);
   // A favicon sits on white while its row is selected.
   const favicon = item.type === "tab" || (item.type === "suggestion" && item.suggestion.icon !== null);
-  // The keys move the selection past the rows in view.
-  const row = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (selected) row.current?.scrollIntoView({ block: "nearest" });
-  }, [selected]);
   return (
     <div
-      ref={row}
       role="option"
       aria-selected={selected}
+      aria-posinset={index + 1}
+      aria-setsize={count}
+      style={{ height: ROW_HEIGHT }}
       // The field keeps the keyboard.
       onMouseDown={(event) => event.preventDefault()}
       // Opens on release, as a list's row does.
       onClick={(event) => onOpen(openHowOf(event))}
       onAuxClick={(event) => event.button === 1 && onOpen("new-tab")}
       className={cn(
-        "flex h-11.5 shrink-0 items-center gap-2.25 rounded-omnibox-row pr-3 pl-2.5 text-omnibox-row font-medium",
+        "flex shrink-0 items-center gap-2.25 rounded-omnibox-row pr-3 pl-2.5 text-omnibox-row font-medium",
         selected ? "bg-omnibox-selected text-white" : "text-palette-fg hover:bg-palette-hover"
       )}
     >

@@ -1,14 +1,15 @@
 // The `omnibox-find` E2E scenario: opens the omnibox, queries open tabs and
-// bangs, checks closing on a New Tab page without reopening (`give_back_keyboard`),
-// and verifies find-in-page match counting, stepping and closing on a real
-// local server page.
+// bangs, goes through a list of more tabs than it draws, checks closing on a
+// New Tab page without reopening (`give_back_keyboard`), and verifies
+// find-in-page match counting, stepping and closing on a real local server
+// page.
 
 import { browser, find, omnibox, perf } from "@/ipc";
 import { strings } from "@/strings";
 import { heardOf } from "@/e2e/run-spaces";
 import { pressNewTab } from "@/e2e/dragging";
 import { until } from "@/e2e/wait";
-import { dispatchKey, type E2EScenario, setInputValue } from "@/e2e/harness";
+import { dispatchKey, type E2EScenario, omniboxRows, openOmnibox, setInputValue } from "@/e2e/harness";
 import { sleep } from "@/perf/frames";
 
 const omniboxDialog = () =>
@@ -16,8 +17,8 @@ const omniboxDialog = () =>
     `[role="dialog"][aria-label="${strings.address.omnibox.newTab}"], [role="dialog"][aria-label="${strings.address.omnibox.commandBar}"]`
   );
 
-const omniboxInput = () =>
-  document.querySelector<HTMLInputElement>(`input[aria-label="${strings.address.omnibox.label}"]`);
+// Far more tabs than the omnibox shows at once.
+const MANY = 30;
 
 const findInput = () => document.querySelector<HTMLInputElement>(`input[aria-label="${strings.address.find.label}"]`);
 
@@ -81,16 +82,56 @@ export const omniboxFindScenario: E2EScenario = ({ url, primarySpace }) => {
           }
         },
         {
+          name: "a long list draws only the rows in sight, and the keys reach both its ends",
+          does: async () => {
+            const urls = Array.from({ length: MANY }, (_, index) => `${url}/still/${100 + index}`);
+            for (const each of urls) await browser.open(each);
+            const opened = () => heardOf(primarySpace)?.tabs.filter((tab) => urls.includes(tab.url)) ?? [];
+            await until(
+              () => opened().length === MANY,
+              () => `Only ${opened().length} of ${MANY} tabs opened.`
+            );
+            const input = await openOmnibox();
+            await until(
+              () => Number(omniboxRows()[0]?.ariaSetSize) >= MANY,
+              () => `The list has ${omniboxRows()[0]?.ariaSetSize ?? "no"} rows, fewer than the tabs.`
+            );
+            // The selected row's place in the list, once it is whole in sight.
+            const selected = () => {
+              const list = document.querySelector("#omnibox-list")?.getBoundingClientRect();
+              const row = omniboxRows().find((row) => row.ariaSelected === "true");
+              const box = row?.getBoundingClientRect();
+              return list && box && box.top >= list.top && box.bottom <= list.bottom ? Number(row?.ariaPosInSet) : null;
+            };
+            if (omniboxRows().length >= MANY) throw new Error(`The list drew all ${omniboxRows().length} of its rows.`);
+            dispatchKey(input, "ArrowUp");
+            await until(
+              () => selected() !== null && selected() === Number(omniboxRows()[0]?.ariaSetSize),
+              () => `Up from the first row did not show the last one selected, but ${selected()}.`
+            );
+            if (omniboxRows().length >= MANY)
+              throw new Error(`At its end, the list drew all ${omniboxRows().length} of its rows.`);
+            dispatchKey(input, "ArrowDown");
+            await until(
+              () => selected() === 1,
+              () => `Down from the last row did not show the first one selected, but ${selected()}.`
+            );
+            dispatchKey(input, "Escape");
+            await until(
+              () => omniboxDialog() === null,
+              () => "Escape did not close the omnibox."
+            );
+            for (const { id } of opened()) await browser.close(id);
+            await until(
+              () => opened().length === 0,
+              () => "The tabs of the long list did not close."
+            );
+          }
+        },
+        {
           name: "typing a query returns Chromium suggestions and typing a bang shows the bang row",
           does: async () => {
-            pressNewTab();
-            const input = await until(
-              () => {
-                const el = omniboxInput();
-                return el && !el.readOnly ? el : null;
-              },
-              () => "The omnibox input did not become ready."
-            );
+            const input = await openOmnibox();
 
             // Query Chromium directly for an open-tab URL fragment.
             const initial = await omnibox.query({
@@ -106,13 +147,12 @@ export const omniboxFindScenario: E2EScenario = ({ url, primarySpace }) => {
             setInputValue(input, "!gh wren");
             await until(
               () => {
-                const rows = [...document.querySelectorAll<HTMLElement>('#omnibox-list [role="option"]')];
-                const firstText = rows[0]?.textContent ?? "";
+                const firstText = omniboxRows()[0]?.textContent ?? "";
                 return firstText.includes("GitHub") && firstText.includes("wren");
               },
               () =>
                 `Typing "!gh wren" did not render a GitHub bang row (saw: "${
-                  document.querySelector('#omnibox-list [role="option"]')?.textContent ?? "none"
+                  omniboxRows()[0]?.textContent ?? "none"
                 }").`
             );
 
@@ -136,14 +176,7 @@ export const omniboxFindScenario: E2EScenario = ({ url, primarySpace }) => {
               () => "The New Tab page did not open."
             );
 
-            pressNewTab();
-            const input = await until(
-              () => {
-                const el = omniboxInput();
-                return el && !el.readOnly ? el : null;
-              },
-              () => "The omnibox did not open on the New Tab page."
-            );
+            const input = await openOmnibox();
 
             let reopened = 0;
             const stop = omnibox.onShow(() => reopened++);

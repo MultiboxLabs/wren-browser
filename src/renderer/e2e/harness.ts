@@ -2,7 +2,8 @@
 // between scenarios, tab-row and pin invariants, and deterministic DOM helpers.
 
 import { browser, pins, spaces as spacesOfApp } from "@/ipc";
-import { closeOmnibox, pinOpenTwice, tabsOf, tabWithoutRow } from "./dragging";
+import { strings } from "@/strings";
+import { closeOmnibox, pinOpenTwice, pressNewTab, tabsOf, tabWithoutRow } from "./dragging";
 import { hasHeard, heardOf, onlySpace, shownOn } from "./run-spaces";
 import { until } from "./wait";
 
@@ -127,6 +128,21 @@ export function setInputValue(input: HTMLInputElement, value: string) {
   setter.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
+
+/** The open omnibox's field, once text can be typed in it. */
+export function omniboxInput() {
+  const input = document.querySelector<HTMLInputElement>(`input[aria-label="${strings.address.omnibox.label}"]`);
+  return input?.readOnly ? null : input;
+}
+
+/** Opens the omnibox for a new tab by the New Tab row, and answers its field once text can be typed in it. */
+export function openOmnibox() {
+  pressNewTab();
+  return until(omniboxInput, () => "The omnibox did not open.");
+}
+
+/** The rows the open omnibox draws: those of its list in sight. */
+export const omniboxRows = () => [...document.querySelectorAll<HTMLElement>('#omnibox-list [role="option"]')];
 
 /** Dispatches a bubbling cancelable keydown event on `target`. */
 export function dispatchKey(

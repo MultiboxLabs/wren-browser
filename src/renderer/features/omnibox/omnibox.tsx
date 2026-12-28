@@ -15,12 +15,13 @@ import { Favicon } from "@/components/icons/favicon";
 import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import type { OmniboxTarget } from "@/ipc";
+import { useRowsInSight } from "@/hooks/use-rows-in-sight";
 import { useBrowser } from "@/stores/browser";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { useOmniboxField } from "./field";
-import type { OmniboxTabs } from "./items";
-import { OmniboxIcon, OmniboxRow } from "./row";
+import type { OmniboxItem, OmniboxTabs } from "./items";
+import { OmniboxIcon, OmniboxRow, ROW_HEIGHT } from "./row";
 
 /**
  * Where the omnibox is: at the address field's top left; without it in
@@ -34,11 +35,20 @@ export type OmniboxPlace = { left: number; top: number } | "center" | "window";
 // shorter. In the middle of the window, its top stays where the tallest
 // one's would be, so it grows down as suggestions come. A Mini Wren's window
 // on the New Tab page is the middle's size (NEW_TAB_PAGE_SIZE,
-// windows/mini_wren/mod.rs), so change the two together.
+// windows/mini_wren/mod.rs), so change the two together. `above` is the room
+// over the list's first row.
 const sizes = {
-  center: { width: 763, maxHeight: 326, field: 62 },
-  anchored: { width: 346, maxHeight: 307, field: 49 }
+  center: { width: 763, maxHeight: 326, field: 62, above: 6 },
+  anchored: { width: 346, maxHeight: 307, field: 49, above: 2 }
 };
+// The gap between two of the list's rows, and the room under the last.
+const ROWS = { height: ROW_HEIGHT, gap: 4, below: 10 };
+
+/** What a row is kept by as the list changes: a tab's by the tab, and a suggestion's by its place. */
+function rowKey(item: OmniboxItem) {
+  if (item.type === "bang") return "bang";
+  return item.type === "tab" ? `tab-${item.tab.id}` : `suggestion-${item.index}`;
+}
 
 // How far the panel dips as it pulses into keyword mode: 1%.
 const PULSE_SCALE = 0.99;
@@ -81,6 +91,10 @@ export function Omnibox({
   // Tab enters the selected suggestion's search engine, as the field says.
   const engine =
     !field.keyword && chosen?.type === "suggestion" && chosen.suggestion.keyword ? chosen.suggestion.keywordName : null;
+
+  // Every open tab has a row while nothing is typed, and few of them show.
+  const list = useRef<HTMLDivElement>(null);
+  const rows = useRowsInSight(list, items.length, field.selected, { ...ROWS, above: size.above });
 
   // Entering a search engine's keyword mode pulses it: a glow of
   // the space's colour (.omnibox-pulse), and a slight dip in scale and
@@ -209,28 +223,27 @@ export function Omnibox({
           <>
             {!anchored && <div className="mx-2.5 h-px shrink-0 bg-palette-separator" />}
             <div
+              ref={list}
               id="omnibox-list"
               role="listbox"
-              className={cn(
-                "no-drag flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2.5 scrollbar-none",
-                anchored ? "scroll-pt-0.5 scroll-pb-2.5 pt-0.5" : "scroll-pt-1.5 scroll-pb-2.5 pt-1.5"
-              )}
+              className="no-drag min-h-0 flex-1 overflow-y-auto px-2 scrollbar-none"
             >
-              {items.map((item, index) => (
-                <OmniboxRow
-                  key={
-                    item.type === "bang"
-                      ? "bang"
-                      : item.type === "tab"
-                        ? `tab-${item.tab.id}`
-                        : `suggestion-${item.index}`
-                  }
-                  item={item}
-                  target={target}
-                  selected={index === field.selected}
-                  onOpen={(how) => open(index, how)}
-                />
-              ))}
+              <div role="presentation" style={rows.style} className="flex flex-col">
+                {items.slice(rows.from, rows.to).map((item, at) => {
+                  const index = rows.from + at;
+                  return (
+                    <OmniboxRow
+                      key={rowKey(item)}
+                      item={item}
+                      index={index}
+                      count={items.length}
+                      target={target}
+                      selected={index === field.selected}
+                      onOpen={(how) => open(index, how)}
+                    />
+                  );
+                })}
+              </div>
             </div>
           </>
         )}
