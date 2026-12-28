@@ -13,7 +13,10 @@
 // - `ipc/` (except `ipc/analytics.rs`) and `menus/` never call `analytics::record`;
 // - code for one platform lives in `src/main/platform/`'s folders: no
 //   platform `cfg` elsewhere but the crate's entry points;
-// - `radix-ui` stays in `src/renderer/components/ui/`;
+// - `radix-ui` stays in `src/renderer/components/ui/`, and so does every
+//   control written by hand, but for those `STANDS_ALONE` lists;
+// - `pages/`, `features/` and `components/` take text sizes, corners and
+//   durations from the theme (`src/renderer/index.css`), not one-off numbers;
 // - `src/renderer/` imports across folders with `@/`, never `../`;
 // - its folders import one way: `pages/`, `features/`, `components/`,
 //   `stores/`, `hooks/`, then `ipc/` and `utils/`, and no page imports another;
@@ -409,6 +412,62 @@ function importIssue(file: string, from: string): string | undefined {
   return undefined;
 }
 
+/**
+ * The files of `src/renderer/` that write a control by hand, and why the
+ * shared ones in `components/ui/` can't be it.
+ */
+export const STANDS_ALONE: Record<string, string> = {
+  "features/address/field.tsx": "holds buttons",
+  "features/address/page-bar.tsx": "holds the host, which moves the window too",
+  "features/icon-picker/icon-picker.tsx": "a grid of so many cells that each stays bare",
+  "features/library/spaces.tsx": "a card that holds buttons",
+  "features/media/position.tsx": "a song's position, drawn as a hairline",
+  "features/mini-wren/toolbar.tsx": "holds buttons",
+  "features/omnibox/omnibox.tsx": "completes as it is typed in",
+  "features/sidebar/rows/item-row.tsx": "half of a row",
+  "features/sidebar/rows/rows.tsx": "a row that holds buttons, and a name edited in place",
+  "features/tab-view/find-bar.tsx": "a field in the palette's colours, which the app fills",
+  "features/theme-picker/color-pad.tsx": "a knob moved on a plane",
+  "features/theme-picker/intensity-slider.tsx": "a slider drawn as a wave",
+  "features/theme-picker/noise-dial.tsx": "a dial",
+  "features/theme-picker/preset-row.tsx": "swatches",
+  "features/window/window-controls.tsx": "Windows' caption buttons",
+  "pages/settings/controls.tsx": "the platform's pop-up buttons and previews",
+  "pages/settings/group.tsx": "the platform's rows",
+  "pages/settings/panes/shortcuts/shortcut-field.tsx": "records keys",
+  "pages/settings/panes/shortcuts/shortcut-search.tsx": "records keys",
+  "pages/settings/sidebar.tsx": "the platform's sidebar"
+};
+
+// A control by hand: its element, Motion's, or another given its role.
+const CONTROL =
+  /<(?:motion\.)?(?:button|input|select|textarea)\b|\brole="(?:button|radio|tab|switch|checkbox|slider)"/g;
+
+// A size, a corner or a duration that is no name of the theme's: a number,
+// or a step of Tailwind's own scale.
+const ONE_OFF =
+  /(?<![\w-])(?:text-(?:\[[\d.]+(?:px|r?em)\]|xs|sm|base|lg|\d?xl)|rounded(?:-(?:[trblse]|[tb][lr]|[se][se]))?-(?:\[[\d.]+(?:px|r?em)\]|xs|sm|md|lg|\d?xl)|duration-(?:\d+|\[[\d.]+m?s\]))(?![\w-])/g;
+
+/** What a file of `src/renderer/` breaks of its look: the shared controls and the theme's names. */
+function lookIssues(file: string, code: string, at: (index: number, message: string) => void) {
+  const path = file.replace("src/renderer/", "");
+  // The game is drawn in a look of its own, and a test draws nothing.
+  if (!/^(?:pages|features|components)\//.test(path) || path.startsWith("pages/game/") || /\.test\.tsx?$/.test(path))
+    return;
+  for (const match of code.matchAll(ONE_OFF)) {
+    at(match.index, `take \`${match[0]}\` from the theme's names in src/renderer/index.css`);
+  }
+  if (path.startsWith("components/ui/")) return;
+  const controls = [...code.matchAll(CONTROL)];
+  if (path in STANDS_ALONE) {
+    if (!controls.length) at(0, "writes no control by hand now, so take it off STANDS_ALONE in boundary-rules.ts");
+    return;
+  }
+  for (const match of controls) {
+    at(match.index, `use a control of src/renderer/components/ui/ in place of \`${match[0].replace("<", "")}\``);
+  }
+}
+
 /** What a file of `src/renderer/` breaks. */
 export function rendererIssues(file: string, source: string): Issue[] {
   const issues: Issue[] = [];
@@ -426,6 +485,7 @@ export function rendererIssues(file: string, source: string): Issue[] {
     const issue = importIssue(file, match[1]);
     if (issue) at(match.index, issue);
   }
+  lookIssues(file, code, at);
   if (!file.startsWith("src/renderer/ipc/")) {
     for (const match of code.matchAll(/\bwren\s*\.\s*(?:invoke|on)\b/g)) {
       at(match.index, "call the app through src/renderer/ipc/, not wren itself");

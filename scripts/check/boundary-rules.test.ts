@@ -256,6 +256,61 @@ describe("the renderer's imports", () => {
   });
 });
 
+describe("the renderer's look", () => {
+  const row = "src/renderer/features/library/rows.tsx";
+
+  test("a control written by hand fails outside components/ui, and passes inside it", () => {
+    for (const control of [
+      "<button onClick={go}>",
+      '<input type="text" />',
+      "<motion.button {...press(0.9)}>",
+      '<div role="radio">',
+      '<span role="slider" />',
+      '<button\n  type="button"\n>'
+    ]) {
+      expect(renderer(row, control)).toHaveLength(1);
+      expect(renderer("src/renderer/components/ui/search-field.tsx", control)).toEqual([]);
+      expect(renderer("src/renderer/pages/game/screens.tsx", control)).toEqual([]);
+    }
+    expect(renderer(row, "<button>")).toEqual(["use a control of src/renderer/components/ui/ in place of `button`"]);
+  });
+
+  test("a shared control, a list's own roles and a comment pass", () => {
+    expect(renderer(row, '<Button shape="row" />\n<div role="listbox" />\n// not a <button>')).toEqual([]);
+  });
+
+  test("one that stands alone passes, until it writes no control", () => {
+    const omnibox = "src/renderer/features/omnibox/omnibox.tsx";
+    expect(renderer(omnibox, "<input />")).toEqual([]);
+    expect(renderer(omnibox, "<SearchField />")).toHaveLength(1);
+  });
+
+  test("a one-off size, corner or duration fails, in components/ui too", () => {
+    for (const name of [
+      "text-[13px]",
+      "text-sm",
+      "text-2xl",
+      "rounded-[7px]",
+      "rounded-t-[7px]",
+      "rounded-lg",
+      "hover:rounded-tl-xl",
+      "duration-150",
+      "motion-safe:duration-[150ms]"
+    ]) {
+      expect(renderer(row, `<div className="flex ${name} p-1" />`)).toHaveLength(1);
+      expect(renderer("src/renderer/components/ui/menu/menu.tsx", `"${name}"`)).toHaveLength(1);
+      expect(renderer("src/renderer/pages/game/screens.tsx", `"${name}"`)).toEqual([]);
+    }
+  });
+
+  test("the theme's names, and what is worked out from them, pass", () => {
+    const names =
+      "text-ui text-fg-3 text-(--landed) rounded-control rounded-full rounded-surface-large rounded-[inherit] " +
+      "rounded-[calc(var(--radius-field)-4px)] duration-fade duration-(--settings-control-duration) size-[7px]";
+    expect(renderer(row, `<div className="${names}" />`)).toEqual([]);
+  });
+});
+
 describe("the order of the renderer's folders", () => {
   const imports = (file: string, from: string) => renderer(`src/renderer/${file}`, `import { a } from "@/${from}";`);
 

@@ -4,7 +4,15 @@ import { readdirSync, readFileSync } from "fs";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
 
-import { declaredIn, type Issue, ipcIssues, platformCrates, rendererIssues, rustIssues } from "./boundary-rules";
+import {
+  declaredIn,
+  type Issue,
+  ipcIssues,
+  platformCrates,
+  rendererIssues,
+  rustIssues,
+  STANDS_ALONE
+} from "./boundary-rules";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const read = (file: string) => readFileSync(join(root, file), "utf8");
@@ -42,6 +50,10 @@ for (const file of rustFiles) {
   declared += declaredIn(source)?.length ?? 0;
 }
 for (const file of rendererFiles) issues.push(...rendererIssues(file, read(file)));
+for (const path of Object.keys(STANDS_ALONE)) {
+  const file = `src/renderer/${path}`;
+  if (!rendererFiles.includes(file)) issues.push({ file, message: "is gone, so take it off STANDS_ALONE" });
+}
 
 if (issues.length) {
   console.error(`boundaries: found ${issues.length} violation(s):`);
