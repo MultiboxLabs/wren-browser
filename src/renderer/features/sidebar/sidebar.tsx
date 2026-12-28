@@ -10,6 +10,8 @@ import { Shelf, useShelf } from "@/features/downloads/shelf";
 import { MediaPlayer } from "@/features/media/player";
 import type { OmniboxState } from "@/features/omnibox/shown";
 import { useMakingSpace, useShownSpace, useSlide, useSwitchSpace } from "@/features/space/space-provider";
+import { BlendedColours } from "@/features/space/blended-colours";
+import type { SpaceBlend } from "@/features/space/space-blend";
 import { spacing } from "@/features/space/space-slide";
 import { useNoneSelected } from "@/stores/browser";
 import { useSpaceList } from "@/stores/window-space";
@@ -26,6 +28,8 @@ import { Toolbar, type ToolbarProps } from "./toolbar";
 import { UpdateCard } from "./update";
 
 export type SidebarProps = ToolbarProps & {
+  /** The colours mixed in as the content moves to another space. */
+  blend: SpaceBlend;
   /** The omnibox, which the address and the New Tab row open. */
   omnibox: OmniboxState;
   /** For the address field, whose box the omnibox for the active tab opens over. */
@@ -38,7 +42,7 @@ export type SidebarProps = ToolbarProps & {
   visible: boolean;
 };
 
-export function Sidebar({ open, onToggle, omnibox, address, library, swipeArea, visible }: SidebarProps) {
+export function Sidebar({ open, onToggle, blend, omnibox, address, library, swipeArea, visible }: SidebarProps) {
   const space = useShownSpace();
   const { spaces } = useSpaceList();
   const { newSpace } = useMakingSpace();
@@ -105,19 +109,21 @@ export function Sidebar({ open, onToggle, omnibox, address, library, swipeArea, 
           the bottom of the content, above it; over them, where the list is
           cut off, its hairline, which the shelf takes the place of while it
           is up, as it sits right above the footer. */}
-      <div className="relative shrink-0">
-        <ListHairline shown={cover.cutOff && !shelf.shown} y={cover.edge} />
-        <Shelf shelf={shelf} />
-        {!newSpace && <MediaPlayer cover={cover.media} room={cover.mediaRoom} />}
-        {!newSpace && <UpdateCard cover={cover.update} />}
-      </div>
+      <BlendedColours space={space} blend={blend}>
+        <div className="relative shrink-0">
+          <ListHairline shown={cover.cutOff && !shelf.shown} y={cover.edge} />
+          <Shelf shelf={shelf} />
+          {!newSpace && <MediaPlayer cover={cover.media} room={cover.mediaRoom} />}
+          {!newSpace && <UpdateCard cover={cover.update} />}
+        </div>
 
-      <Footer
-        shelf={shelf}
-        onOpenLibrary={() => library.setOpen(true)}
-        onManageSpaces={() => library.openAt({ section: "spaces" })}
-        onEditTheme={themeEditor.edit}
-      />
+        <Footer
+          shelf={shelf}
+          onOpenLibrary={() => library.setOpen(true)}
+          onManageSpaces={() => library.openAt({ section: "spaces" })}
+          onEditTheme={themeEditor.edit}
+        />
+      </BlendedColours>
       {themeEditor.popover}
     </div>
   );

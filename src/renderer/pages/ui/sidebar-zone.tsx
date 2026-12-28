@@ -5,7 +5,7 @@
 // is here, so a window without one runs none of it.
 
 import { motion, type MotionValue } from "motion/react";
-import { type ComponentProps, type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { Library } from "@/features/library/library";
 import { MakesWay } from "@/features/library/makes-way";
 import type { OmniboxState } from "@/features/omnibox/shown";
@@ -13,9 +13,11 @@ import { SIDEBAR_WIDTH, useSidebarPresentation } from "@/features/sidebar/presen
 import { Sidebar } from "@/features/sidebar/sidebar";
 import type { SavedSidebar } from "@/features/sidebar/state";
 import { SpaceBackground } from "@/features/space/space-background";
+import type { SpaceBlend } from "@/features/space/space-blend";
 import { HoldContext } from "@/hooks/hold";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { hasApp } from "@/ipc";
+import type { Space } from "@/stores/space-look";
 import { cn } from "@/utils/cn";
 
 /** What the sidebar takes of the window, for the other zones to make way for (features/sidebar/motion.ts). */
@@ -33,12 +35,15 @@ export type SidebarRoom = {
 export function SidebarZone({
   saved,
   space,
-  toward,
+  blend,
   fullScreen,
   omnibox,
   address,
   onRoom
-}: Pick<ComponentProps<typeof SpaceBackground>, "space" | "toward"> & {
+}: {
+  space: Space;
+  /** The colours mixed in as the content moves to another space. */
+  blend: SpaceBlend;
   saved: SavedSidebar;
   /** A page has the window, and the sidebar is kept out of sight. */
   fullScreen: boolean;
@@ -85,7 +90,7 @@ export function SidebarZone({
           style={sidebar.motion.panel}
           className="floating-panel pointer-events-none absolute inset-0 rounded-panel"
         >
-          <SpaceBackground space={space} toward={toward} material className="absolute inset-0 rounded-[inherit]" />
+          <SpaceBackground space={space} blend={blend} material className="absolute inset-0 rounded-[inherit]" />
         </motion.div>
         {/* What the sidebar opens holds it out while it floats. */}
         <HoldContext value={sidebar.hold}>
@@ -94,6 +99,7 @@ export function SidebarZone({
               <Sidebar
                 open={sidebar.open}
                 onToggle={sidebar.toggle}
+                blend={blend}
                 omnibox={omnibox}
                 address={address}
                 library={sidebar.library}

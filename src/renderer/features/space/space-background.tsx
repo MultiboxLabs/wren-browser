@@ -12,11 +12,13 @@
 // what is behind would show through it: a white page would lift a dark
 // theme, and a dark one would sink a light one.
 
-import { type CSSProperties, useRef } from "react";
+import { motion, type MotionStyle } from "motion/react";
+import { useRef } from "react";
 import type { Space } from "@/stores/space-look";
 import { cn } from "@/utils/cn";
 import { useAspect } from "@/hooks/use-aspect";
 import { themeColors, themeLine, themeNoise } from "@/utils/theme/theme";
+import type { SpaceBlend } from "./space-blend";
 
 // How much the stand-in for the window's blur shows: mostly, so that the
 // theme is its own, with what is behind showing only a little through it.
@@ -26,13 +28,13 @@ const FLAT = 1;
 
 export function SpaceBackground({
   space,
-  toward = null,
+  blend,
   material = false,
   className
 }: {
   space: Space;
-  /** The space the sidebar's content moves toward, whose colours are mixed in (space-blend.ts). */
-  toward?: Space | null;
+  /** The colours mixed in as the sidebar's content moves to another space; none where it doesn't. */
+  blend?: SpaceBlend;
   /** Over something other than the window's blur: a stand-in for it is under the theme. */
   material?: boolean;
   className?: string;
@@ -44,10 +46,12 @@ export function SpaceBackground({
   const shown = (theme: Space["theme"], active: boolean) =>
     themeColors(theme, { active, material: !material ? 0 : active ? MATERIAL : FLAT, floating: material });
   const [inUse, idle] = [shown(space.theme, true), shown(space.theme, false)];
+  const toward = blend?.toward;
   const [towardInUse, towardIdle] = toward ? [shown(toward.theme, true), shown(toward.theme, false)] : [];
   const line = themeLine(aspect);
   const noise = themeNoise(space.theme);
   const style = {
+    ...(blend && { "--blend": blend.amount }),
     "--theme-material": inUse.material,
     "--theme-material-idle": idle.material,
     "--theme-underlay": inUse.underlay,
@@ -67,11 +71,11 @@ export function SpaceBackground({
     "--theme-angle": line.angle,
     "--theme-from": line.first,
     "--theme-to": line.second
-  } as CSSProperties;
+  } as MotionStyle;
   return (
     // Isolated with noise, which multiplies only the theme's colours, not
     // what is under the box.
-    <div
+    <motion.div
       ref={box}
       aria-hidden
       style={style}
@@ -81,6 +85,6 @@ export function SpaceBackground({
       <span className="space-background-underlay" />
       <span className="space-background-colors" />
       {noise && <span className="space-background-noise" style={noise} />}
-    </div>
+    </motion.div>
   );
 }

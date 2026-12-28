@@ -11,11 +11,10 @@ import { cssColor } from "@/utils/theme/color";
 /**
  * A browser window's look, its space's: on the page (`useRootTheme`), and
  * on the window around it, whose blur and buttons the app draws in the
- * space's scheme. `toward`: the space the sidebar's content moves toward,
- * whose colour is mixed in (features/space/space-blend.ts).
+ * space's scheme.
  */
-export function useWindowTheme(space: Space, toward: Space | null = null) {
-  useThemedWindow(space, space.scheme, toward);
+export function useWindowTheme(space: Space) {
+  useThemedWindow(space, space.scheme);
 }
 
 /**
@@ -24,7 +23,7 @@ export function useWindowTheme(space: Space, toward: Space | null = null) {
  * to match; the space's colour is its accents' alone.
  */
 export function useMiniWrenTheme(space: Space) {
-  useThemedWindow(space, useSystemScheme(), null);
+  useThemedWindow(space, useSystemScheme());
 }
 
 /**
@@ -37,7 +36,7 @@ export function useMiniWrenTheme(space: Space) {
 export function useSystemWindowTheme() {
   const scheme = useSystemScheme();
   const space = useMemo(() => neutralSpace(scheme), [scheme]);
-  useThemedWindow(space, scheme, null);
+  useThemedWindow(space, scheme);
   const accent = useAccentColour();
   useLayoutEffect(() => {
     if (!accent) return;
@@ -54,8 +53,8 @@ export function useSystemWindowTheme() {
  * Draws the page (`useRootTheme`) and the window around it, its blur and
  * its buttons, in `scheme`, with `space`'s colour.
  */
-function useThemedWindow(space: Space, scheme: "light" | "dark", toward: Space | null) {
-  useRootTheme(space, scheme, toward);
+function useThemedWindow(space: Space, scheme: "light" | "dark") {
+  useRootTheme(space, scheme);
   useEffect(() => {
     if (hasApp) appWindow.setDark(scheme === "dark");
   }, [scheme]);
@@ -63,13 +62,12 @@ function useThemedWindow(space: Space, scheme: "light" | "dark", toward: Space |
 
 /**
  * Puts the window's look on <html>, so the colours made from it reach menus
- * and tooltips too: the space's colour (`--space-own`, which index.css mixes
- * with `toward`'s, `--space-to`, into `--space`), the scheme, whether the
+ * and tooltips too: the space's colour (`--space`), the scheme, whether the
  * window is in use, and whether it is full screen. The colour tweens as the
  * background's colours do (features/space/space-background.css), as
  * `themeKey` changes.
  */
-function useRootTheme(space: Space, scheme: "light" | "dark", toward: Space | null) {
+function useRootTheme(space: Space, scheme: "light" | "dark") {
   const active = useWindowActive();
   const fullScreen = useFullScreen();
   const maximized = useMaximized();
@@ -81,13 +79,8 @@ function useRootTheme(space: Space, scheme: "light" | "dark", toward: Space | nu
     const root = document.documentElement;
     root.toggleAttribute("data-space-picked", drawn.current === key);
     drawn.current = key;
-    root.style.setProperty("--space-own", cssColor(space.color));
+    root.style.setProperty("--space", cssColor(space.color));
   }, [key, space.color]);
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    if (toward) root.style.setProperty("--space-to", cssColor(toward.color));
-    else root.style.removeProperty("--space-to");
-  }, [toward?.color]);
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.scheme = scheme;

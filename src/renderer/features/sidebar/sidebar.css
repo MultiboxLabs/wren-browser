@@ -51,10 +51,12 @@
    white or near black, as the space is light or dark, with a little of its
    colour. */
 :root[data-scheme="light"],
+[data-content-scheme="light"],
 :root[data-system-scheme="light"] [data-scheme="system"] {
   --sidebar-card: color-mix(in oklab, var(--space) 3%, white);
 }
 :root[data-scheme="dark"],
+[data-content-scheme="dark"],
 :root[data-system-scheme="dark"] [data-scheme="system"] {
   --sidebar-card: color-mix(in oklab, var(--space) 10%, rgb(10 10 12));
 }

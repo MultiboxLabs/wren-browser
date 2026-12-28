@@ -33,10 +33,11 @@ export function useListEdges(
       setAbove(element.scrollTop > 1);
       below?.set(empty.offsetTop - element.scrollTop - element.clientHeight);
     };
-    measure();
     element.addEventListener("scroll", measure, { passive: true });
-    // As rows come and go, and as the sidebar is resized: a row that comes
-    // moves the room, and resizes the list, or the room, if it fills the rest.
+    // At first, once the frame is laid out: now, it would lay the page out
+    // an extra time, as a glide to another space starts. Then as rows come and
+    // go, and as the sidebar is resized: a row that comes moves the room, and
+    // resizes the list, or the room, if it fills the rest.
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     observer.observe(list);

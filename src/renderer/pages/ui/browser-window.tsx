@@ -51,8 +51,8 @@ import { ViewArea } from "./view-area";
 
 export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: SavedSidebar }) {
   const space = useShownSpace();
-  const toward = useSpaceBlend();
-  useWindowTheme(space, toward);
+  const blend = useSpaceBlend();
+  useWindowTheme(space);
   useShowWindow();
   useFollowDownloadHistory();
   const margins = useWindowMargins();
@@ -109,7 +109,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
           A top bar is drawn on it too, so under one it stays, and it
           comes with one that hides by itself. So is the strip. */}
       <motion.div id="window-background" style={{ opacity: background }} className="fixed inset-0">
-        <SpaceBackground space={space} toward={toward} className="absolute inset-0" />
+        <SpaceBackground space={space} blend={blend} className="absolute inset-0" />
       </motion.div>
       {/* The zones are in the order they are drawn: the later of two that
           overlap takes the clicks and, for app-region, says whether a press
@@ -136,7 +136,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
             <SidebarZone
               saved={saved}
               space={space}
-              toward={toward}
+              blend={blend}
               fullScreen={fullScreen}
               omnibox={omnibox}
               address={address}

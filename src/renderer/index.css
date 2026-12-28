@@ -9,12 +9,11 @@ body,
 }
 
 /* The browser's own UI (wren://ui), and Wren's other pages. Its colours
-   come from the space: the page sets --space-own (which becomes --space,
-   mixed with another's as the sidebar moves between spaces), and
-   data-scheme (light or dark, the space's appearance) and data-active
-   (whether the window is in use) on <html>. The space's scheme is the window's alone: what is over
-   the window (menus, tooltips, popovers, dialogs, the omnibox, the find bar)
-   takes the system's, as the platform's own do. Such a surface says so with
+   come from the space: the page sets --space, data-scheme (light or dark,
+   the space's appearance) and data-active (whether the window is in use) on
+   <html>. The space's scheme is the window's alone: what is over the window
+   (menus, tooltips, popovers, dialogs, the omnibox, the find bar) takes the
+   system's, as the platform's own do. Such a surface says so with
    data-scheme="system", and boot.tsx puts the system's on <html> as
    data-system-scheme; the palettes are its, from that element down. A
    space's content drawn while the window shows another says its own with
@@ -169,14 +168,6 @@ body,
 
 :root {
   transition: --space 0.2s ease-out;
-  /* The window's space's colour (features/window/theme.ts), mixed with the one the
-     sidebar's content moves toward by how far it has got
-     (features/space/space-blend.ts). */
-  --space: color-mix(
-    in oklab,
-    var(--space-own, transparent),
-    var(--space-to, var(--space-own, transparent)) calc(var(--blend, 0) * 100%)
-  );
   /* The space's colour as the window shows it, for what is drawn of it
      alone (the window itself is drawn with the whole theme, in
      features/space/space-background.tsx). To calm a saturated one, lower its
@@ -574,6 +565,7 @@ body,
    whose palette they draw from. Their order is the cascade's: a later rule
    wins a tie, so a file moves only with care. */
 @import "./features/space/space-background.css";
+@import "./features/space/space-blend.css";
 @import "./features/sidebar/sidebar.css";
 @import "./features/sidebar/favorite.css";
 @import "./components/ui/button/button-group.css";

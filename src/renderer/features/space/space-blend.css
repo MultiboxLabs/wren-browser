@@ -1,0 +1,18 @@
+/* How much of the space the sidebar's content moves toward is mixed in
+   (space-blend.ts), on each element that mixes it: the window's background
+   (space-background.css), and what is around the content. Not inherited, so
+   that as it changes, each frame, nothing under one is styled again for it. */
+@property --blend {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* What is around the content (blended-colours.tsx). The palettes under it make
+   their colours from --space again, as a content scheme's do (index.css). */
+[data-space-blended] {
+  --space: color-mix(in oklab, var(--space-own), var(--space-to) calc(var(--blend) * 100%));
+}
+:root[data-space-sliding] [data-space-blended] {
+  transition: none;
+}

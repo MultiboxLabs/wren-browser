@@ -2,11 +2,13 @@
    the card it opens into (--sidebar-card): what is new in an installed
    version. */
 :root[data-scheme="light"],
+[data-content-scheme="light"],
 :root[data-system-scheme="light"] [data-scheme="system"] {
   --update-edge: rgb(0 0 0 / 0.08);
   --update-accent: oklch(from var(--space) 0.58 calc(c * 1.5) h);
 }
 :root[data-scheme="dark"],
+[data-content-scheme="dark"],
 :root[data-system-scheme="dark"] [data-scheme="system"] {
   --update-edge: rgb(255 255 255 / 0.18);
   /* Bright on the black card, however vivid or muted the space: a fixed
