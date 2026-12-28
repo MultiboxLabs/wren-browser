@@ -2,8 +2,8 @@
 
 ## Progress and current state
 
-- **Status:** in progress. Stage 1 is done and passes the checks on macOS and Windows; nobody has seen it send yet.
-- **Next step:** stage 2.
+- **Status:** in progress. Stages 1 (`47ea051e`) and 2 are done. Both pass the checks on macOS and Windows; nobody has seen either send yet.
+- **Next step:** stage 3.
 
 ## Goal and non-goals
 
@@ -37,6 +37,7 @@ Every event carries `app_version`, `channel`, `os`, `os_version`, `arch` and `bu
 | `app_crashed` | At the next launch, at once                                                                      | `kind` (`panic`, `native`, `unclean_exit`), `location` for a panic                                                |
 
 - **Active minute:** a minute at whose end a Wren window is the active one. It is an estimate: Wren left in front unattended still counts.
+- **Day:** UTC's, so no date library is needed.
 - **Unclean exit:** the last run never reached `analytics::quit`. That includes a force quit or a power cut, so read it as a trend. A `native` crash without one was probably a tab's or the GPU's.
 - **Setup, on `usage` only:** layout, address bar, sidebar docked, archive after, links from apps, Picture in Picture, automatic and beta updates, ad blocker and password manager settings, default browser or not, and buckets (`0`, `1`, `2-5`, `6-20`, `21+`) of spaces, profiles, favourites, space pins and open tabs. It is not on `app_opened`, as the default browser is not known yet and onboarding has no profile open.
 
@@ -67,7 +68,7 @@ All settled by the user.
 | ------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
 | The open report: its version, day, active minutes, counts and setup | New `features/analytics/report.rs`                      | `analytics/` owns counting and delivery                    |
 | Reading the setup from settings, windows, tabs and `db`             | New `features/analytics/setup.rs`                       | Same. It reads through each feature's public queries       |
-| Saved report, unsent events, run marker                             | `db/analytics.rs`, as rows of `settings`                | It owns what analytics keeps between runs. No migration    |
+| Saved report, unsent events                                         | `db/analytics.rs`, as rows of `settings`                | It owns what analytics keeps between runs. No migration    |
 | Whether this process holds `wren.lock`                              | One query on `Db`, beside `fell_back`                   | `db/open.rs` owns the lock                                 |
 | The machine's architecture                                          | `platform/system.rs`, with each OS's code in its folder | It differs by OS, and `OS_NAME` and `os_version` are there |
 | Each new count                                                      | The action of the feature that does it                  | "Never count twice or in a translation layer"              |
@@ -76,7 +77,7 @@ There is no new `State` field: it all stays inside `Analytics`. New calls betwee
 
 **Delivery.** An event gets a UUID and is saved as unsent before the sender has it. The sender posts at once and retries every 30 seconds. It lists the UUIDs PostHog accepted, and the main thread, the only one that may use `Db`, removes those on the minute tick and after the quit flush. If Wren crashes between acceptance and removal, the event is sent again with the same UUID and time. PostHog removes such repeats eventually, not at once. At most 100 events are kept, oldest dropped first. A rejection for good (a 4xx other than 408 or 429) drops the batch, so one bad event cannot block the rest.
 
-**Only the process holding `wren.lock`** takes crashes, sets the run marker, saves or sends.
+**Only the process holding `wren.lock`** takes crashes, saves or sends.
 
 **Turning sharing off** clears the report, the unsent events, a pending crash and the sender's queue.
 
@@ -85,7 +86,7 @@ There is no new `State` field: it all stays inside `Analytics`. New calls betwee
 Each ends in a working app and one commit.
 
 1. **Delivery.** Unsent events, UUIDs, acceptance, the lock check, `arch` and `build_arch`. `app_crashed` becomes its own event, with the version saved beside a panic's location. A pending crash in the old format still reads. Existing counts go on `app_opened` until stage 2.
-2. **Daily report.** `report.rs`, the minute tick, `usage`, active minutes, the run marker and unclean exits. `app_opened` loses the counts and gains `first_window`. Quit now sends a report every time, within the existing two-second limit and after the windows are hidden.
+2. **Daily report.** `report.rs`, the minute tick, `usage`, active minutes and unclean exits. A saved report is itself the mark of a run that did not quit. `app_opened` loses the counts and gains `first_window`. Quit now sends a report every time, within the existing two-second limit and after the windows are hidden.
 3. **Cuts and setup.** `setup.rs`, refreshed on the tick so a crashed run still has one, and the dropped counts. Remove what only served them: `TabFrom`, `CloseOptions::count`, the `Closes` bookkeeping, the shelf's page event in `ipc/analytics.rs`. Run `bun run codegen:ipc`.
 4. **Additions.** The new counts, each in its feature's action. `mini_wren_opened`, `auto_pip_entered` and `update_failed` count once per occurrence, not per state change.
 

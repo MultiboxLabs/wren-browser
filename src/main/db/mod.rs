@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 
-pub use analytics::{PendingCrash, UsageCounts, record_crash};
+pub use analytics::{PendingCrash, UsageCounts, UsageReport, record_crash};
 pub use imports::{Added, ImportedPin, ImportedSpace, NamedPin};
 pub use onboarding::FirstSpace;
 pub use open::Cause;

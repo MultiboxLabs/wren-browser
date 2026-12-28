@@ -1,7 +1,7 @@
 // What analytics (features/analytics/) keeps between runs, in rows of
 // `settings` that the page never sees: the install's ID, a crash not reported
 // yet, when the last of Crashpad's reports counted was written, the usage
-// counted since `app_opened` was last sent, and the events PostHog has not
+// report being counted, and the events PostHog has not
 // accepted yet.
 
 use std::collections::BTreeMap;
@@ -9,21 +9,37 @@ use std::path::Path;
 
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::migrations::SCHEMA;
 use super::open::check_usable;
-use super::settings::{get, set};
+use super::settings::set;
 use super::{Db, FILE, sql};
 
 const ID: &str = "analyticsId";
 const PENDING_CRASH: &str = "pendingCrash";
 const LAST_CRASH_REPORT: &str = "lastCrashReport";
-const USAGE: &str = "usage";
+const REPORT: &str = "usageReport";
+/// The counts of versions before `UsageReport`, which are dropped.
+const OLD_COUNTS: &str = "usage";
 const UNSENT: &str = "unsentEvents";
 
 /// Each count's name, and what it has come to.
 pub type UsageCounts = BTreeMap<String, u64>;
+
+/// What was counted in a day of use of one run
+/// (features/analytics/report.rs). Times are in milliseconds since the epoch.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct UsageReport {
+    /// The run's version and platform.
+    pub base: Map<String, Value>,
+    pub opened: u64,
+    /// The last minute Wren was in front, if it was.
+    pub last_active: Option<u64>,
+    pub active_minutes: u64,
+    pub minutes_used: u64,
+    pub counts: UsageCounts,
+}
 
 /// A panic of the app, and the run it was in.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -90,16 +106,23 @@ impl Db {
         Ok(id)
     }
 
-    /// The usage counts saved since `app_opened` was last sent, or empty if
-    /// nothing was counted yet.
-    pub fn usage_counts(&self) -> Result<UsageCounts, String> {
-        Ok(get(&self.conn, USAGE)?.unwrap_or_default())
+    /// The report of a run that did not quit, or of this one.
+    pub fn usage_report(&self) -> Result<Option<UsageReport>, String> {
+        self.setting(REPORT)
     }
 
-    /// Saves the usage counts through `Db`'s single main-thread connection so
-    /// a crash or forced quit loses nothing.
-    pub fn save_usage_counts(&self, counts: &UsageCounts) -> Result<(), String> {
-        set(&self.conn, USAGE, counts)
+    /// Saves the report through `Db`'s single main-thread connection so a
+    /// crash or forced quit loses little.
+    pub fn save_usage_report(&self, report: &UsageReport) -> Result<(), String> {
+        set(&self.conn, REPORT, report)
+    }
+
+    pub fn forget_usage_report(&self) -> Result<(), String> {
+        self.forget(REPORT)
+    }
+
+    pub fn forget_old_counts(&self) -> Result<(), String> {
+        self.forget(OLD_COUNTS)
     }
 
     /// The events PostHog has not accepted yet, the oldest first.
@@ -143,12 +166,21 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_usage_it_saves() {
+    fn keeps_the_report_until_it_is_forgotten() {
         let db = db();
-        assert!(db.usage_counts().unwrap().is_empty());
-        let counts = super::UsageCounts::from([("tab_opened.sidebar".to_owned(), 3)]);
-        db.save_usage_counts(&counts).unwrap();
-        assert_eq!(db.usage_counts().unwrap(), counts);
+        assert_eq!(db.usage_report().unwrap(), None);
+        let report = super::UsageReport {
+            base: Default::default(),
+            opened: 1,
+            last_active: Some(2),
+            active_minutes: 3,
+            minutes_used: 4,
+            counts: super::UsageCounts::from([("space_created".to_owned(), 3)]),
+        };
+        db.save_usage_report(&report).unwrap();
+        assert_eq!(db.usage_report().unwrap(), Some(report));
+        db.forget_usage_report().unwrap();
+        assert_eq!(db.usage_report().unwrap(), None);
     }
 
     #[test]

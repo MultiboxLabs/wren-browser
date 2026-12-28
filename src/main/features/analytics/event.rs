@@ -1,6 +1,6 @@
 // What analytics counts: each event, by its name, with what it carries. None
 // is sent by itself: each adds to a count (`tally`), and the counts go to
-// PostHog with the next `app_opened`. A property is a number or one of the
+// PostHog in the usage report (report.rs). A property is a number or one of the
 // app's own names, never text from a page or the user; a setting's value is
 // the app's. A crash of the app is no count, but an event of its own
 // (`app_crashed`, analytics/mod.rs). An event marked "page" is one only a
@@ -17,10 +17,6 @@ use wren::{SuggestionKind, TabCrash};
 #[derive(Debug, Serialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
-    /// The app ran this long, to the nearest minute, before it quit.
-    MinutesUsed {
-        minutes: u64,
-    },
     /// A window's page crashed, and was reloaded.
     PageCrashed,
     /// A tab's page crashed.
@@ -106,12 +102,11 @@ impl Event {
     /// the event, then each of its properties that is a name, in the order of
     /// their names, all joined by dots; a yes or no is named with its
     /// property, as in `sidebar_toggled.docked=true`. A number is never part
-    /// of the name: it is what `tabs_archived` and `minutes_used` add, and
-    /// every other event adds 1.
+    /// of the name: it is what `tabs_archived` adds, and every
+    /// other event adds 1.
     pub fn tally(&self) -> (String, u64) {
         let amount = match self {
             Event::TabsArchived { count } => *count as u64,
-            Event::MinutesUsed { minutes } => *minutes,
             _ => 1,
         };
         let Ok(Value::Object(mut fields)) = serde_json::to_value(self) else {
@@ -256,6 +251,9 @@ pub enum CrashKind {
     Panic,
     /// Chromium's Crashpad: the browser, the GPU or a renderer.
     Native,
+    /// The last run ended without quitting: it crashed, was forced to quit,
+    /// or the machine went off.
+    UncleanExit,
 }
 
 /// How a tab's page crashed.
@@ -325,10 +323,6 @@ mod tests {
         assert_eq!(
             tally(Event::TabsArchived { count: 4 }),
             ("tabs_archived".into(), 4)
-        );
-        assert_eq!(
-            tally(Event::MinutesUsed { minutes: 25 }),
-            ("minutes_used".into(), 25)
         );
     }
 }

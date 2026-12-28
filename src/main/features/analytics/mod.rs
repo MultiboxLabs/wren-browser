@@ -6,11 +6,10 @@
 // (Help Improve Wren).
 //
 // PostHog's free tier takes a million events a month, so the app sends few:
-// `app_opened` as the first window shows, and `app_crashed` for each crash of
-// the last run. Every other event adds to a count, saved through `State.db`
-// (db/analytics.rs), and the counts since the last `app_opened` go with the
-// next one. Each install is a person in PostHog, with the app's version and
-// platform as its properties.
+// `app_opened` as the first window shows, `usage` for each day of use of a
+// run (report.rs), and `app_crashed` for each crash of the last run. Every
+// `Event` adds to a count of the usage report. Each install is a person in
+// PostHog, with the app's version and platform as its properties.
 //
 // An event is saved as unsent before it goes to a thread of its own
 // (sender.rs), and stays so until PostHog accepts it, so neither a crash nor
@@ -20,6 +19,7 @@
 mod crashes;
 mod crashpad;
 mod event;
+mod report;
 mod sender;
 mod time;
 
@@ -39,9 +39,10 @@ pub use event::{
     SplitFrom, TabFrom,
 };
 
-use crate::app::State;
 use crate::app::channel::Channel;
-use crate::db::{Db, PendingCrash, UsageCounts};
+use crate::app::{State, for_each_page_window};
+use crate::db::{Db, PendingCrash, UsageReport};
+use crate::features::onboarding;
 use crate::features::updates::VERSION;
 use crate::platform;
 use event::CrashKind;
@@ -56,7 +57,8 @@ const HOST: &str = "https://eu.i.posthog.com";
 const SEND_DEV: bool = false;
 /// The most events kept while they can't be sent; the oldest go first.
 const KEPT: usize = 100;
-/// How often the events PostHog has accepted are let go.
+/// How often the time in use is counted, and the events PostHog has accepted
+/// are let go.
 const EVERY: Duration = Duration::from_secs(60);
 
 pub struct Analytics {
@@ -64,8 +66,7 @@ pub struct Analytics {
     sending: Option<Sending>,
     /// The user shares usage data (`Settings::share_usage_data`).
     on: Cell<bool>,
-    /// When the app started, which `app_opened`'s `launch_ms` and the
-    /// minutes used count from.
+    /// When the app started, which `app_opened`'s `launch_ms` counts from.
     started: Instant,
     /// `app_opened` was sent, or would have been.
     opened: Cell<bool>,
@@ -79,17 +80,18 @@ struct Sending {
     /// The install's, the `distinct_id` of every event.
     id: String,
     /// The app's version and platform, which every event carries, and
-    /// `app_opened` sets on the install's person.
+    /// `app_opened` and `usage` set on the install's person.
     base: Map<String, Value>,
-    /// What was counted since `app_opened` was last sent.
-    counts: RefCell<UsageCounts>,
+    /// What is being counted; none while the user shares nothing, or once
+    /// the app quits.
+    report: RefCell<Option<UsageReport>>,
     /// The events PostHog has not accepted yet, as saved.
     unsent: RefCell<Vec<Value>>,
 }
 
 impl Sending {
-    // The install's ID, its base properties, and what is saved in `db`: the
-    // counts, and the events the last run could not send.
+    // The install's ID, its base properties, and the events saved
+    // in `db` that the last run could not send.
     fn start(db: &Db, channel: Channel) -> Sending {
         let id = db.analytics_id(new_id).unwrap_or_else(|error| {
             eprintln!("Wren could not keep its analytics ID: {error}");
@@ -106,10 +108,6 @@ impl Sending {
         let Value::Object(base) = base else {
             unreachable!()
         };
-        let counts = db.usage_counts().unwrap_or_else(|error| {
-            eprintln!("Wren could not read its usage counts: {error}");
-            UsageCounts::new()
-        });
         let unsent = db.unsent_events().unwrap_or_else(|error| {
             eprintln!("Wren could not read its unsent events: {error}");
             Vec::new()
@@ -118,15 +116,45 @@ impl Sending {
             sender: RefCell::new(None),
             id,
             base,
-            counts: RefCell::new(counts),
+            report: RefCell::default(),
             unsent: RefCell::new(unsent),
         }
     }
 
-    fn save(&self, db: &Db) {
-        if let Err(error) = db.save_usage_counts(&self.counts.borrow()) {
-            eprintln!("Wren could not save its usage counts: {error}");
+    // Starts counting, in a report that is saved at once: finding it at the
+    // next launch is how a run is known not to have quit.
+    fn open_report(&self, db: &Db) {
+        *self.report.borrow_mut() = Some(report::new(&self.base, SystemTime::now()));
+        self.save_report(db);
+    }
+
+    fn save_report(&self, db: &Db) {
+        if let Some(report) = &*self.report.borrow()
+            && let Err(error) = db.save_usage_report(report)
+        {
+            eprintln!("Wren could not save its usage report: {error}");
         }
+    }
+
+    // Stops counting, and gives what was counted.
+    fn close_report(&self) -> Option<UsageReport> {
+        self.report.take()
+    }
+
+    fn forget_report(&self, db: &Db) {
+        if let Err(error) = db.forget_usage_report() {
+            eprintln!("Wren could not forget its usage report: {error}");
+        }
+    }
+
+    fn send_report(&self, db: &Db, report: UsageReport) {
+        if report::is_empty(&report) {
+            return;
+        }
+        let (base, time) = (report.base.clone(), report::time(&report));
+        let mut properties = report::properties(report);
+        properties.insert("$set".into(), Value::Object(base.clone()));
+        self.send_as(db, event_json("usage", &self.id, &base, time, properties));
     }
 
     fn save_unsent(&self, db: &Db) {
@@ -138,7 +166,11 @@ impl Sending {
     // Saves the event `name` as unsent, then sends it. `properties` are its
     // own, and win over the base ones.
     fn send(&self, db: &Db, name: &str, properties: Map<String, Value>) {
-        let event = event_json(name, &self.id, &self.base, properties);
+        let now = SystemTime::now();
+        self.send_as(db, event_json(name, &self.id, &self.base, now, properties));
+    }
+
+    fn send_as(&self, db: &Db, event: Value) {
         keep(&mut self.unsent.borrow_mut(), event.clone());
         self.save_unsent(db);
         self.post(vec![event]);
@@ -186,7 +218,13 @@ impl Sending {
 
 // An event as PostHog's batch takes it. Its UUID and time stay the same
 // however often it is sent, by which PostHog tells a repeat.
-fn event_json(name: &str, id: &str, base: &Map<String, Value>, own: Map<String, Value>) -> Value {
+fn event_json(
+    name: &str,
+    id: &str,
+    base: &Map<String, Value>,
+    time: SystemTime,
+    own: Map<String, Value>,
+) -> Value {
     let mut properties = base.clone();
     properties.insert("$lib".into(), "wren".into());
     properties.extend(own);
@@ -194,7 +232,7 @@ fn event_json(name: &str, id: &str, base: &Map<String, Value>, own: Map<String, 
         "event": name,
         "uuid": uuid(&new_id()),
         "distinct_id": id,
-        "timestamp": time::rfc3339(SystemTime::now()),
+        "timestamp": time::rfc3339(time),
         "properties": properties,
     })
 }
@@ -241,16 +279,41 @@ impl Analytics {
         if !db.is_ours() {
             return analytics;
         }
+        if let Err(error) = db.forget_old_counts() {
+            eprintln!("Wren could not forget its old usage counts: {error}");
+        }
         if let Some(sending) = analytics.sending() {
             sending.resend();
         }
+        analytics.send_unfinished_run(db);
         match db.take_crash() {
             Ok(Some(crash)) => analytics.send_crash(db, panic_properties(crash)),
             Ok(None) => {}
             Err(error) => eprintln!("Wren could not read its last crash: {error}"),
         }
         analytics.send_native_crashes(db, data);
+        if let Some(sending) = analytics.sending() {
+            sending.open_report(db);
+        }
         analytics
+    }
+
+    // A report still saved is of a run that did not quit.
+    fn send_unfinished_run(&self, db: &Db) {
+        let Some(sending) = self.sending() else {
+            return;
+        };
+        match db.usage_report() {
+            Ok(Some(report)) => {
+                let mut properties = report.base.clone();
+                properties.insert("kind".into(), json!(CrashKind::UncleanExit));
+                sending.send(db, "app_crashed", properties);
+                sending.send_report(db, report);
+                sending.forget_report(db);
+            }
+            Ok(None) => {}
+            Err(error) => eprintln!("Wren could not read its usage report: {error}"),
+        }
     }
 
     fn send_crash(&self, db: &Db, properties: Map<String, Value>) {
@@ -292,8 +355,10 @@ impl Analytics {
         if amount == 0 {
             return;
         }
-        *sending.counts.borrow_mut().entry(name).or_default() += amount;
-        sending.save(db);
+        if let Some(report) = &mut *sending.report.borrow_mut() {
+            *report.counts.entry(name).or_default() += amount;
+        }
+        sending.save_report(db);
     }
 }
 
@@ -315,23 +380,38 @@ fn panic_properties(crash: PendingCrash) -> Map<String, Value> {
     properties
 }
 
-/// Lets go of the events PostHog has accepted, now and every minute.
+/// Counts the time in use from now on, each minute.
 pub fn start(mt: MainThread, state: &Rc<State>) {
-    look_over(mt, Rc::downgrade(state));
+    let weak = Rc::downgrade(state);
+    mt.after(EVERY, move |mt| minute_passed(mt, weak));
 }
 
-fn look_over(mt: MainThread, state: Weak<State>) {
-    let Some(strong) = state.upgrade() else {
+fn minute_passed(mt: MainThread, weak: Weak<State>) {
+    let Some(state) = weak.upgrade() else {
         return;
     };
-    if let Some(sending) = strong.analytics.sending() {
-        sending.settle(&strong.db);
+    if let Some(sending) = state.analytics.sending() {
+        let mut active = false;
+        for_each_page_window(&state, |_, page| active |= page.is_active());
+        let ended = sending
+            .report
+            .borrow_mut()
+            .as_mut()
+            .and_then(|report| report::minute_passed(report, SystemTime::now(), active));
+        if let Some(ended) = ended {
+            sending.send_report(&state.db, ended);
+        }
+        // In the background nothing is written: the minutes go with the next
+        // count, active minute or quit.
+        if active {
+            sending.save_report(&state.db);
+        }
+        sending.settle(&state.db);
     }
-    mt.after(EVERY, move |mt| look_over(mt, state));
+    mt.after(EVERY, move |mt| minute_passed(mt, weak));
 }
 
-/// Adds `event` to its count, saved through `State.db` for the next
-/// `app_opened`.
+/// Adds `event` to its count in the usage report, saved through `State.db`.
 pub fn record(state: &State, event: Event) {
     state.analytics.record_in(&state.db, event);
 }
@@ -339,20 +419,25 @@ pub fn record(state: &State, event: Event) {
 /// The user turned sharing usage data on or off. Turning it off drops what is
 /// counted and queued without sending.
 pub fn set_on(state: &State, on: bool) {
-    if state.analytics.on.replace(on)
-        && !on
-        && let Some(sending) = &state.analytics.sending
-    {
-        sending.clear_queue();
-        sending.counts.borrow_mut().clear();
-        sending.save(&state.db);
-        sending.unsent.borrow_mut().clear();
-        sending.save_unsent(&state.db);
+    if state.analytics.on.replace(on) == on {
+        return;
     }
+    let Some(sending) = &state.analytics.sending else {
+        return;
+    };
+    if on {
+        return sending.open_report(&state.db);
+    }
+    sending.clear_queue();
+    sending.close_report();
+    sending.forget_report(&state.db);
+    sending.unsent.borrow_mut().clear();
+    sending.save_unsent(&state.db);
 }
 
 /// A window was shown: the first sends `app_opened`, with how long the app
-/// took to open, the version it was updated from, and the saved counts.
+/// took to open, whether that window is onboarding's, and the version it was
+/// updated from.
 pub fn window_shown(state: &State) {
     if state.analytics.opened.replace(true) {
         return;
@@ -362,28 +447,31 @@ pub fn window_shown(state: &State) {
     };
     let launch_ms = state.analytics.started.elapsed().as_millis() as u64;
     let mut properties = Map::new();
-    for (name, count) in sending.counts.take() {
-        properties.insert(name, count.into());
-    }
+    let first_window = match onboarding::is_open(state) {
+        true => "onboarding",
+        false => "browser",
+    };
+    properties.insert("first_window".into(), first_window.into());
     properties.insert("launch_ms".into(), launch_ms.into());
     if let Some(from) = state.analytics.updated_from.take() {
         properties.insert("updated_from".into(), from.into());
     }
     properties.insert("$set".into(), Value::Object(sending.base.clone()));
     sending.send(&state.db, "app_opened", properties);
-    // Only now that the event has them, so a crash in between loses none.
-    sending.save(&state.db);
 }
 
-/// The app quits: counts the minutes it ran and flushes any queued events,
-/// waiting briefly at most.
+/// The app quits: sends the usage report and what is still queued, waiting
+/// briefly at most.
 pub fn quit(state: &State) {
-    let minutes = (state.analytics.started.elapsed().as_secs() + 30) / 60;
-    record(state, Event::MinutesUsed { minutes });
-    if let Some(sending) = state.analytics.sending() {
-        sending.flush();
-        sending.settle(&state.db);
+    let Some(sending) = state.analytics.sending() else {
+        return;
+    };
+    if let Some(report) = sending.close_report() {
+        sending.send_report(&state.db, report);
     }
+    sending.forget_report(&state.db);
+    sending.flush();
+    sending.settle(&state.db);
 }
 
 // `id`, 128 bits as hex, in the form of a random (version 4) UUID.
@@ -449,7 +537,14 @@ mod tests {
             version: Some("1.0.0".into()),
             channel: None,
         };
-        let event = event_json("app_crashed", "id", &base, panic_properties(crash));
+        let event = event_json(
+            "app_crashed",
+            "id",
+            &base,
+            UNIX_EPOCH,
+            panic_properties(crash),
+        );
+        assert_eq!(event["timestamp"], "1970-01-01T00:00:00.000Z");
         assert_eq!(event["uuid"].as_str().unwrap().len(), 36);
         assert_eq!(
             event["properties"],
