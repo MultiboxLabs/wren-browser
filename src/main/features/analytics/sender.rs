@@ -1,48 +1,63 @@
-// The thread that sends events to PostHog, in batches: every half minute, at
-// fifty events, or when the app quits. A batch that fails is kept and tried
-// again with the next, up to a limit, the oldest dropped first. Nothing is
-// written to disk: what is queued when the app crashes is lost.
+// The thread that posts events to PostHog: at once, then every half minute
+// for what did not get through. The caller keeps each event on disk
+// (db/analytics.rs) until it is among `take_done`, so one queued here when
+// the app crashes is sent by the next run.
 
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-const INTERVAL: Duration = Duration::from_secs(30);
-const BATCH: usize = 50;
-/// The most events kept while sending fails.
-const KEPT: usize = 500;
+const RETRY: Duration = Duration::from_secs(30);
 /// How long a quit waits for what is left to be sent.
 const FLUSH_WAIT: Duration = Duration::from_secs(2);
 
 enum Message {
-    Event(Value),
+    Events(Vec<Value>),
     /// Drops what is queued.
     Clear,
     /// Sends now, then answers.
     Flush(mpsc::Sender<()>),
 }
 
-pub struct Sender {
-    messages: mpsc::Sender<Message>,
+/// What became of a post.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Posted {
+    Accepted,
+    /// PostHog will never take it, so trying again is no use.
+    Refused,
+    /// It may get through later.
+    Failed,
 }
 
+pub struct Sender {
+    messages: mpsc::Sender<Message>,
+    done: Done,
+}
+
+/// The UUIDs of the events not to send again.
+type Done = Arc<Mutex<Vec<String>>>;
+
 impl Sender {
-    /// Starts the thread, which posts batches to `url` with `key`.
+    /// Starts the thread, which posts to `url` with `key`.
     pub fn start(url: String, key: &'static str) -> Sender {
         let (messages, received) = mpsc::channel();
+        let done = Done::default();
+        let finished = done.clone();
         let spawned = thread::Builder::new()
             .name("analytics".into())
-            .spawn(move || run(received, &url, key));
+            .spawn(move || run(received, &finished, &url, key));
         if let Err(error) = spawned {
             eprintln!("Wren could not start sending analytics: {error}");
         }
-        Sender { messages }
+        Sender { messages, done }
     }
 
-    pub fn send(&self, event: Value) {
-        let _ = self.messages.send(Message::Event(event));
+    /// Posts `events`, each with a `uuid`, in one batch with what is queued.
+    pub fn send(&self, events: Vec<Value>) {
+        let _ = self.messages.send(Message::Events(events));
     }
 
     pub fn clear(&self) {
@@ -56,69 +71,79 @@ impl Sender {
             let _ = sent.recv_timeout(FLUSH_WAIT);
         }
     }
+
+    /// The UUIDs of the events PostHog accepted or refused since last asked.
+    pub fn take_done(&self) -> Vec<String> {
+        std::mem::take(&mut self.done.lock().unwrap_or_else(PoisonError::into_inner))
+    }
 }
 
-fn run(messages: mpsc::Receiver<Message>, url: &str, key: &str) {
+fn run(messages: mpsc::Receiver<Message>, done: &Done, url: &str, key: &str) {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(10)))
         .build()
         .into();
     let post = |batch: &[Value]| {
         let body = json!({ "api_key": key, "batch": batch }).to_string();
-        agent
+        let answer = agent
             .post(url)
             .header("Content-Type", "application/json")
-            .send(&body)
-            .is_ok()
+            .send(&body);
+        match answer {
+            Ok(_) => Posted::Accepted,
+            Err(ureq::Error::StatusCode(status)) => refused_or_failed(status),
+            Err(_) => Posted::Failed,
+        }
     };
     let mut queue = Vec::new();
-    let mut next: Option<Instant> = None;
+    // When to try again; none while nothing is queued, so the thread sleeps.
+    let mut retry: Option<Instant> = None;
     loop {
-        // Sleep without polling while nothing is queued; arm the retry/batch
-        // timer only when events are waiting to be posted.
-        let message = match next {
-            Some(deadline) => {
-                messages.recv_timeout(deadline.saturating_duration_since(Instant::now()))
-            }
+        let message = match retry {
+            Some(at) => messages.recv_timeout(at.saturating_duration_since(Instant::now())),
             None => messages.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
-        match message {
-            Ok(Message::Event(event)) => {
-                queue.push(event);
-                if queue.len() >= BATCH {
-                    send(&mut queue, post);
-                }
-                next =
-                    (!queue.is_empty()).then(|| next.unwrap_or_else(|| Instant::now() + INTERVAL));
+        let flushed = match message {
+            Ok(Message::Events(events)) => {
+                queue.extend(events);
+                None
             }
             Ok(Message::Clear) => {
                 queue.clear();
-                next = None;
+                None
             }
-            Ok(Message::Flush(done)) => {
-                send(&mut queue, post);
-                next = (!queue.is_empty()).then(|| Instant::now() + INTERVAL);
-                let _ = done.send(());
-            }
-            Err(RecvTimeoutError::Timeout) => {
-                send(&mut queue, post);
-                next = (!queue.is_empty()).then(|| Instant::now() + INTERVAL);
-            }
-            Err(RecvTimeoutError::Disconnected) => return send(&mut queue, post),
+            Ok(Message::Flush(flushed)) => Some(flushed),
+            Err(RecvTimeoutError::Timeout) => None,
+            Err(RecvTimeoutError::Disconnected) => return,
+        };
+        send(&mut queue, done, post);
+        retry = (!queue.is_empty()).then(|| Instant::now() + RETRY);
+        if let Some(flushed) = flushed {
+            let _ = flushed.send(());
         }
     }
 }
 
-// Posts what is queued; on failure keeps it, at most `KEPT`.
-fn send(queue: &mut Vec<Value>, post: impl Fn(&[Value]) -> bool) {
-    if queue.is_empty() {
+// A 4xx is the batch's own fault, but for a timeout or too many requests.
+fn refused_or_failed(status: u16) -> Posted {
+    match status {
+        408 | 429 => Posted::Failed,
+        400..=499 => Posted::Refused,
+        _ => Posted::Failed,
+    }
+}
+
+// Posts what is queued, and keeps it only if it may get through later.
+fn send(queue: &mut Vec<Value>, done: &Done, post: impl Fn(&[Value]) -> Posted) {
+    if queue.is_empty() || post(queue) == Posted::Failed {
         return;
     }
-    if post(queue) {
-        queue.clear();
-    } else if queue.len() > KEPT {
-        queue.drain(..queue.len() - KEPT);
-    }
+    let uuids = queue
+        .drain(..)
+        .filter_map(|event| event["uuid"].as_str().map(str::to_owned));
+    done.lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .extend(uuids);
 }
 
 #[cfg(test)]
@@ -126,13 +151,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keeps_what_fails_up_to_its_limit() {
-        let mut queue: Vec<Value> = (0..KEPT + 10).map(Value::from).collect();
-        send(&mut queue, |_| false);
-        assert_eq!(queue.len(), KEPT);
-        // The oldest went.
-        assert_eq!(queue[0], Value::from(10));
-        send(&mut queue, |_| true);
-        assert!(queue.is_empty());
+    fn keeps_what_failed_until_it_is_accepted_or_refused() {
+        for end in [Posted::Accepted, Posted::Refused] {
+            let done = Done::default();
+            let mut queue = vec![json!({ "uuid": "a" }), json!({ "uuid": "b" })];
+            send(&mut queue, &done, |_| Posted::Failed);
+            assert_eq!(queue.len(), 2);
+            assert!(done.lock().unwrap().is_empty());
+            send(&mut queue, &done, |_| end);
+            assert!(queue.is_empty());
+            assert_eq!(*done.lock().unwrap(), ["a", "b"]);
+        }
+    }
+
+    #[test]
+    fn gives_up_only_on_what_posthog_will_never_take() {
+        assert_eq!(refused_or_failed(400), Posted::Refused);
+        assert_eq!(refused_or_failed(413), Posted::Refused);
+        assert_eq!(refused_or_failed(408), Posted::Failed);
+        assert_eq!(refused_or_failed(429), Posted::Failed);
+        assert_eq!(refused_or_failed(503), Posted::Failed);
     }
 }

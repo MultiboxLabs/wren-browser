@@ -1,8 +1,9 @@
 // What analytics counts: each event, by its name, with what it carries. None
 // is sent by itself: each adds to a count (`tally`), and the counts go to
 // PostHog with the next `app_opened`. A property is a number or one of the
-// app's own names, never text from a page or the user; a crash's place and a
-// setting's value are the app's. An event marked "page" is one only a
+// app's own names, never text from a page or the user; a setting's value is
+// the app's. A crash of the app is no count, but an event of its own
+// (`app_crashed`, analytics/mod.rs). An event marked "page" is one only a
 // window's page knows of, which it records with `analytics.record`
 // (ipc/analytics.rs).
 
@@ -16,14 +17,6 @@ use wren::{SuggestionKind, TabCrash};
 #[derive(Debug, Serialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
-    /// The app crashed: it panicked in its last run, at `location`, a file
-    /// and line of its source; or Chromium's Crashpad caught a crash
-    /// (analytics/crashpad.rs).
-    AppCrashed {
-        kind: CrashKind,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        location: Option<String>,
-    },
     /// The app ran this long, to the nearest minute, before it quit.
     MinutesUsed {
         minutes: u64,
@@ -255,7 +248,7 @@ pub enum LibrarySection {
     Downloads,
 }
 
-/// What caught a crash of the app.
+/// What caught a crash of the app, as `app_crashed` has it.
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CrashKind {
@@ -328,13 +321,6 @@ mod tests {
                 value: json!("12h"),
             }),
             ("setting_changed.archive_after.12h".into(), 1)
-        );
-        assert_eq!(
-            tally(Event::AppCrashed {
-                kind: CrashKind::Panic,
-                location: Some("src/main/app.rs:10".into()),
-            }),
-            ("app_crashed.panic.src/main/app.rs:10".into(), 1)
         );
         assert_eq!(
             tally(Event::TabsArchived { count: 4 }),

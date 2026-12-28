@@ -4,7 +4,10 @@ use std::ffi::c_void;
 
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
-use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
+use windows::Win32::System::SystemInformation::{
+    IMAGE_FILE_MACHINE, IMAGE_FILE_MACHINE_AMD64, IMAGE_FILE_MACHINE_ARM64, OSVERSIONINFOW,
+};
+use windows::Win32::System::Threading::{GetCurrentProcess, IsWow64Process2};
 use windows::core::{PCWSTR, s, w};
 
 pub const OS_NAME: &str = "windows";
@@ -31,6 +34,17 @@ pub fn os_version() -> String {
     match os_version_numbers() {
         Some((major, minor, build)) => format!("{major}.{minor}.{build}"),
         None => "10.0.0".into(),
+    }
+}
+
+pub fn machine_arch() -> Option<&'static str> {
+    let mut process = IMAGE_FILE_MACHINE::default();
+    let mut native = IMAGE_FILE_MACHINE::default();
+    unsafe { IsWow64Process2(GetCurrentProcess(), &mut process, Some(&mut native)) }.ok()?;
+    match native {
+        IMAGE_FILE_MACHINE_ARM64 => Some("aarch64"),
+        IMAGE_FILE_MACHINE_AMD64 => Some("x86_64"),
+        _ => None,
     }
 }
 

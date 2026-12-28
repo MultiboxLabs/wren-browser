@@ -10,6 +10,13 @@ pub fn os_version() -> String {
     current::system::os_version()
 }
 
+/// The machine's architecture, named as `std::env::consts::ARCH` names a
+/// build's. The two differ where the system translates the build, as Rosetta
+/// does. None if the system does not say.
+pub fn machine_arch() -> Option<&'static str> {
+    current::system::machine_arch()
+}
+
 /// The colour the user chose for the system's controls, such as a switch
 /// that is on or a selected row, as `#rrggbb` in sRGB.
 pub fn accent_colour() -> String {

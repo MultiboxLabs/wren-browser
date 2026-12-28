@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use super::*;
 use crate::db::migrations::SCHEMA;
-use crate::db::record_crash;
+use crate::db::{PendingCrash, record_crash};
 
 const STEPS: usize = SCHEMA.steps.len();
 
@@ -207,7 +207,12 @@ fn a_schema_this_build_cannot_use_is_left_alone() {
     };
     drop(open(&folder.0, &next).unwrap());
     assert_eq!(cause(folder.open()), Cause::Newer);
-    assert!(record_crash(&folder.0, "src/main/lib.rs:1").is_err());
+    let crash = PendingCrash {
+        location: "src/main/lib.rs:1".into(),
+        version: None,
+        channel: None,
+    };
+    assert!(record_crash(&folder.0, &crash).is_err());
     assert!(folder.backups("damaged").is_empty());
     // The build that made it, and one that knows the step, still open it.
     drop(open(&folder.0, &next).unwrap());

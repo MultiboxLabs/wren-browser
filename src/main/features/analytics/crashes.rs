@@ -9,7 +9,8 @@ use std::rc::Rc;
 use super::{Event, record, sends};
 use crate::app::State;
 use crate::app::channel::Channel;
-use crate::db;
+use crate::db::{self, PendingCrash};
+use crate::features::updates::VERSION;
 use crate::platform::PageWindow;
 
 /// Records `Event::PageCrashed` if the UI page hosted by `page` crashes.
@@ -23,7 +24,7 @@ pub fn watch_page_crashes(state: &Rc<State>, page: &PageWindow) {
 }
 
 /// Keeps where the app panics, if this build sends, for the next run to
-/// report (`Event::AppCrashed`). The panic goes on as it would.
+/// report (`app_crashed`). The panic goes on as it would.
 pub fn catch_panics(data: PathBuf, channel: Channel, perf: bool) {
     if !sends(channel, perf) {
         return;
@@ -32,7 +33,12 @@ pub fn catch_panics(data: PathBuf, channel: Channel, perf: bool) {
     panic::set_hook(Box::new(move |info| {
         if let Some(location) = info.location() {
             let location = format!("{}:{}", source_file(location.file()), location.line());
-            let _ = db::record_crash(&data, &location);
+            let crash = PendingCrash {
+                location,
+                version: Some(VERSION.into()),
+                channel: Some(channel.name().into()),
+            };
+            let _ = db::record_crash(&data, &crash);
         }
         previous(info);
     }));

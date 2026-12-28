@@ -22,7 +22,7 @@ use wren::{MainThread, Profile};
 use channel::Channel;
 
 use crate::db::{Db, Settings};
-use crate::features::analytics::Analytics;
+use crate::features::analytics::{self, Analytics};
 use crate::features::commands::{self, Commands};
 use crate::features::downloads::Downloads;
 use crate::features::extensions::Extensions;
@@ -191,6 +191,7 @@ impl State {
         }
         updates::start(self, mt);
         tabs::archive::start(mt, self);
+        analytics::start(mt, self);
         windows::mini_wren::take_key(self, mt);
         // Restoring from now, while the profile opens: the windows wait for
         // their Browsers, which a Mini Wren must not make first

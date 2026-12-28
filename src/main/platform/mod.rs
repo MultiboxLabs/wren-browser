@@ -43,8 +43,8 @@ pub use property_list::macos_read_property_list;
 pub use secrets::{BrowserKey, chromium_key, decrypt};
 pub use shortcut::GlobalShortcut;
 pub use system::{
-    HAS_MAIN_MENU, HAS_QUIT_WARNING, OS_NAME, accent_colour, macos_open_full_disk_access,
-    os_version,
+    HAS_MAIN_MENU, HAS_QUIT_WARNING, OS_NAME, accent_colour, machine_arch,
+    macos_open_full_disk_access, os_version,
 };
 pub use updater::{Updater, UpdaterOptions, UpdaterState, windows_installer_hooks};
 pub use window::{

@@ -1,5 +1,7 @@
 // macOS's side of platform/system.rs.
 
+use std::ffi::{CStr, c_char, c_int, c_void};
+
 use objc2_app_kit::{NSColor, NSColorSpace, NSWorkspace};
 use objc2_foundation::{NSProcessInfo, NSString, NSURL};
 
@@ -14,6 +16,39 @@ pub fn os_version() -> String {
         "{}.{}.{}",
         version.majorVersion, version.minorVersion, version.patchVersion
     )
+}
+
+unsafe extern "C" {
+    // From libSystem, which every app links (`man 3 sysctlbyname`).
+    fn sysctlbyname(
+        name: *const c_char,
+        old: *mut c_void,
+        old_size: *mut usize,
+        new: *mut c_void,
+        new_size: usize,
+    ) -> c_int;
+}
+
+pub fn machine_arch() -> Option<&'static str> {
+    const ARM64: &CStr = c"hw.optional.arm64";
+    // 1 on Apple silicon, for a translated process too. An Intel Mac has no
+    // such name.
+    let mut arm64: c_int = 0;
+    let mut size = size_of::<c_int>();
+    let status = unsafe {
+        sysctlbyname(
+            ARM64.as_ptr(),
+            (&raw mut arm64).cast(),
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    Some(if status == 0 && arm64 == 1 {
+        "aarch64"
+    } else {
+        "x86_64"
+    })
 }
 
 pub fn accent_colour() -> String {

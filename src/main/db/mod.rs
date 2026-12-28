@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 
-pub use analytics::{UsageCounts, record_crash};
+pub use analytics::{PendingCrash, UsageCounts, record_crash};
 pub use imports::{Added, ImportedPin, ImportedSpace, NamedPin};
 pub use onboarding::FirstSpace;
 pub use open::Cause;
@@ -51,7 +51,7 @@ pub struct Db {
     conn: Connection,
     source: Source,
     /// What makes the file this process's (open.rs), let go with it.
-    _lock: Option<File>,
+    lock: Option<File>,
 }
 
 /// Where what the database holds is from.
@@ -75,7 +75,7 @@ impl Db {
             Ok(opened) => Db {
                 conn: opened.conn,
                 source: opened.source,
-                _lock: opened.lock,
+                lock: opened.lock,
             },
             Err(error) => {
                 eprintln!("Wren could not open its database: {error}");
@@ -85,7 +85,7 @@ impl Db {
                         cause: error.cause,
                         data: data.to_owned(),
                     },
-                    _lock: None,
+                    lock: None,
                 }
             }
         }
@@ -95,6 +95,12 @@ impl Db {
     /// open or migrate `wren.sqlite`.
     pub fn fell_back(&self) -> bool {
         self.failure().is_some()
+    }
+
+    /// Whether the file is this process's. It is not in a second launch, which
+    /// opens it while the first uses it, nor in a run without the file.
+    pub fn is_ours(&self) -> bool {
+        self.lock.is_some()
     }
 
     /// Whether it holds what the last run left in it. A backup, a database
@@ -154,7 +160,7 @@ pub(crate) fn test_db() -> Db {
     Db {
         conn: in_memory(),
         source: Source::AsLeft,
-        _lock: None,
+        lock: None,
     }
 }
 
