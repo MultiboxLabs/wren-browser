@@ -1,7 +1,7 @@
 // The platform's own window buttons, where it has ones that Wren places
-// (macOS): in the sidebar's top row (sidebar/motion.ts), or in the top bar,
-// where the window has one (features/window/window-buttons.ts). One of the
-// two places them at a time.
+// (macOS): in the sidebar's top row (sidebar/motion.ts), in the top bar, where
+// the window has one (features/window/window-buttons.ts), or in a Mini Wren's
+// toolbar. One of them places them at a time.
 
 import { cancelFrame, frame, type MotionValue } from "motion/react";
 import { useEffect } from "react";
@@ -65,4 +65,17 @@ export function useNativeButtonsInTopBar({ reach }: AutoHideCaption) {
     if (topBar === "fixed") return placeNativeButtons(() => [inset, inset], []);
     return placeNativeButtons(() => (reach.get() > 0 ? [inset, inset + reach.get() - CAPTION_HEIGHT] : null), [reach]);
   }, [topBar]);
+}
+
+/**
+ * Puts the window's buttons at the toolbar's left, as far in from the
+ * window's top and left as the sidebar has them, which is the middle of the
+ * toolbar's height (features/mini-wren/toolbar.tsx). On the New Tab page it has none: its omnibox has a
+ * button that closes it.
+ */
+export function useNativeButtonsInMiniWren(onNewTabPage: boolean | undefined) {
+  useEffect(() => {
+    if (!hasApp || !hasNativeWindowButtons() || onNewTabPage === undefined) return;
+    appWindow.setButtons(onNewTabPage ? null : [WINDOW_BUTTONS.inset, WINDOW_BUTTONS.inset]);
+  }, [onNewTabPage]);
 }

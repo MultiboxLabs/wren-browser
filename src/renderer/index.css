@@ -53,7 +53,7 @@ body,
   --radius-panel: max(0px, calc(var(--window-corner-restored) - 5px));
   /* The address field. */
   --radius-field: 11px;
-  /* A Mini Wren's toolbar (pages/ui/mini-wren.tsx): its field and its button, 6px in
+  /* A Mini Wren's toolbar (features/mini-wren/toolbar.tsx): its field and its button, 6px in
      from the window's edge, and the buttons in the field, 2px further. Each
      is the window's corner less how far in it is, so its curve runs beside
      the window's. */

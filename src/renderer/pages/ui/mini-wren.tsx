@@ -22,38 +22,25 @@
 // and so does going to another window or app. A dialog over the window
 // takes the omnibox away, and it opens afresh once the dialog has closed.
 
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect } from "react";
-import { ReloadButton, WayButton } from "@/features/address/navigation";
-import { PageInfoButton } from "@/features/address/page-info";
-import { Favicon } from "@/components/icons/favicon";
+import { MiniWrenToolbar } from "@/features/mini-wren/toolbar";
 import { Omnibox } from "@/features/omnibox/omnibox";
 import { useShownOmnibox } from "@/features/omnibox/shown";
 import { WindowOmnibox } from "@/features/omnibox/window-omnibox";
-import { WINDOW_BUTTONS } from "@/features/window/native-buttons";
-import { SpaceIcon } from "@/features/space/space-icon";
+import { useShownSpace } from "@/features/space/space-provider";
 import { TabView } from "@/features/tab-view/tab-view";
-import { Button } from "@/components/ui/button/button";
-import { Keycap } from "@/components/ui/keycap";
-import { Menu, type MenuItem } from "@/components/ui/menu/menu";
+import { useNativeButtonsInMiniWren } from "@/features/window/native-buttons";
 import { ProfileMoveDialog } from "@/features/window/profile-move-dialog";
 import { QuitDialog } from "@/features/window/quit-dialog";
-import { BrowserToast } from "@/features/window/toast";
-import { onTitleBarContextMenu, WindowControls } from "@/features/window/window-controls";
-import { appWindow, type BrowserTab, hasApp, type WindowMiniWren } from "@/ipc";
-import { useBrowser, useTabShape } from "@/stores/browser";
-import { useShortcut } from "@/stores/shortcuts";
-import { useShownSpace } from "@/features/space/space-provider";
-import { useSpaceList } from "@/stores/window-space";
 import { useMiniWrenTheme } from "@/features/window/theme";
+import { BrowserToast } from "@/features/window/toast";
 import { useShowWindow } from "@/hooks/use-show-window";
+import { appWindow, type WindowMiniWren } from "@/ipc";
+import { useBrowser, useTabShape } from "@/stores/browser";
 import { useWindowBlocked, useWindowOnNewTabPage } from "@/stores/window";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 import { hasNativeWindowButtons } from "@/utils/platform";
-import { formatKeys } from "@/utils/shortcut";
-import { address, isNewTab } from "@/utils/url";
 
 export function MiniWrenWindow({ miniWren }: { miniWren: WindowMiniWren }) {
   const space = useShownSpace();
@@ -62,7 +49,7 @@ export function MiniWrenWindow({ miniWren }: { miniWren: WindowMiniWren }) {
   // other first.
   const onNewTabPage = useWindowOnNewTabPage();
   useShowWindow(onNewTabPage !== undefined);
-  useNativeButtons(onNewTabPage);
+  useNativeButtonsInMiniWren(onNewTabPage);
   if (onNewTabPage === undefined) return null;
   return onNewTabPage ? <NewTabOmnibox /> : <PageWithToolbar miniWren={miniWren} />;
 }
@@ -100,7 +87,7 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
   return (
     <div data-scheme="system" inert={blocked} className="relative flex h-full flex-col">
       {!fullScreen && (
-        <Toolbar
+        <MiniWrenToolbar
           tab={current}
           target={target}
           onOpenCommandBar={miniWren.address ? () => omnibox.toggle("current") : undefined}
@@ -117,162 +104,6 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
       <QuitDialog />
       <ProfileMoveDialog />
       <WindowOmnibox omnibox={omnibox} />
-    </div>
-  );
-}
-
-// Puts the window's buttons at the toolbar's left, as far in from the
-// window's top and left as the sidebar has them, which is the middle of the
-// toolbar's height. On the New Tab page it has none: its omnibox has a
-// button that closes it.
-function useNativeButtons(onNewTabPage: boolean | undefined) {
-  useEffect(() => {
-    if (!hasApp || !hasNativeWindowButtons() || onNewTabPage === undefined) return;
-    appWindow.setButtons(onNewTabPage ? null : [WINDOW_BUTTONS.inset, WINDOW_BUTTONS.inset]);
-  }, [onNewTabPage]);
-}
-
-// The window's title bar, with the window's blur showing through it. A
-// press that misses its controls moves the window. On macOS it leaves the
-// window's buttons their room at its left, and as much again after them as
-// there is before. On Windows they are in a caption row above it, so the
-// address keeps the window's whole width. The app makes the window as much
-// taller than the page asked as this is (TOOLBAR and CAPTION,
-// windows/mini_wren/mod.rs), so change them together.
-function Toolbar({
-  tab,
-  target,
-  onOpenCommandBar
-}: {
-  tab?: BrowserTab;
-  /** Where the page goes, as the button names it: a space, or Wren. */
-  target: string;
-  /** A click on the address, in a Mini Wren that shows one: the omnibox for the page. */
-  onOpenCommandBar?: () => void;
-}) {
-  const nativeButtons = hasNativeWindowButtons();
-  return (
-    <header onContextMenu={onTitleBarContextMenu} className="drag shrink-0 border-b border-separator">
-      {!nativeButtons && <Caption tab={tab} />}
-      <div
-        className={cn(
-          // 40px with the header's hairline.
-          "flex h-[39px] items-center gap-1.5 pr-1.5",
-          nativeButtons ? "pl-[calc(var(--window-buttons)+12px)]" : "pl-1.5"
-        )}
-      >
-        {(tab?.canGoBack || tab?.canGoForward) && <History tab={tab} />}
-        <AddressField tab={tab} onOpenCommandBar={onOpenCommandBar} />
-        <OpenButton disabled={!tab} target={target} />
-      </div>
-    </header>
-  );
-}
-
-// The row atop the toolbar on Windows, as its title bars are: the page's icon
-// and title at the left, and the window's buttons at the right.
-function Caption({ tab }: { tab?: BrowserTab }) {
-  return (
-    <div className="flex h-8 items-center gap-2 pl-3">
-      {tab && (
-        <>
-          <Favicon url={tab.url} icon={tab.favicon} />
-          <span className="min-w-0 truncate text-subtitle text-fg">{tab.title}</span>
-        </>
-      )}
-      <div className="flex-1" />
-      <WindowControls />
-    </div>
-  );
-}
-
-// Open, which moves the page to a tab, with its shortcut after the space it
-// names, and beside it, joined to it, a menu of every space to move it to
-// instead, of any profile, in the user's order. A private page stays in its
-// profile, so it has no menu.
-function OpenButton({ disabled, target }: { disabled: boolean; target: string }) {
-  const { spaces, profile } = useSpaceList();
-  const openKeys = useShortcut("open-as-tab")?.keys;
-  const items: MenuItem<string>[] = spaces.map((space) => ({
-    id: String(space.id),
-    label: space.name,
-    mark: <SpaceIcon icon={space.icon} size={14} />
-  }));
-  const open = (space: number | null) => void appWindow.openAsTab(space).catch(logFailure);
-  const choosing = !profile?.offTheRecord && items.length > 0;
-  return (
-    <div className="no-drag flex shrink-0 gap-px">
-      <Button
-        variant="filled"
-        disabled={disabled}
-        onClick={() => open(null)}
-        className={cn("gap-1 rounded-mini-wren-bar px-2 text-fg-2", choosing && "rounded-r-none")}
-      >
-        {strings.miniWren.toolbar.openIn({ target: <span className="font-semibold text-fg">{target}</span> })}
-        {openKeys && <Keycap>{formatKeys(openKeys)}</Keycap>}
-      </Button>
-      {choosing && (
-        <Menu
-          disabled={disabled}
-          trigger={
-            <Button
-              variant="filled"
-              icon={ChevronDown}
-              iconSize={14}
-              label={strings.miniWren.toolbar.openInAnotherSpace}
-              className="w-5.5 rounded-l-none rounded-r-mini-wren-bar"
-            />
-          }
-          items={items}
-          onSelect={(id) => open(Number(id))}
-          align="end"
-        />
-      )}
-    </div>
-  );
-}
-
-// Back and forward, as plain chevrons, which suit a bar this small. Back
-// shows once the page has somewhere to go back or forward, and forward only
-// while it can go forward, to save room in the toolbar.
-function History({ tab }: { tab: BrowserTab }) {
-  return (
-    <div className="flex shrink-0">
-      <WayButton way="back" tab={tab} icon={ChevronLeft} iconSize={18} />
-      {tab.canGoForward && <WayButton way="forward" tab={tab} icon={ChevronRight} iconSize={18} />}
-    </div>
-  );
-}
-
-// Where the page is: page info, which the site's bubbles hang off, the
-// page's host in the field's middle, and reload. Its two sides are as wide,
-// so the text is in the middle. It is lit while the address is hovered or
-// pressed, as the sidebar's field is. A Mini Wren that shows no address
-// (`onOpenCommandBar` is undefined) has its page's title there, and no page info.
-function AddressField({ tab, onOpenCommandBar }: { tab?: BrowserTab; onOpenCommandBar?: () => void }) {
-  const url = tab && !isNewTab(tab.url) ? tab.url : "";
-  return (
-    <div className="no-drag flex h-7 min-w-0 flex-1 items-center rounded-mini-wren-bar bg-fill px-0.5 text-fg-2 has-[>[role=button]:hover]:bg-hover has-[>[role=button]:active]:bg-pressed">
-      <div className="flex size-6 shrink-0">
-        {onOpenCommandBar && (
-          <PageInfoButton tab={tab} miniWren iconSize={16} className="size-6 rounded-mini-wren-field" />
-        )}
-      </div>
-      {onOpenCommandBar ? (
-        <div
-          role="button"
-          tabIndex={-1}
-          aria-label={strings.address.field.openCommandBar}
-          title={url || undefined}
-          onClick={onOpenCommandBar}
-          className="flex min-w-0 flex-1 items-center justify-center self-stretch px-1"
-        >
-          <span className="truncate">{url ? address(url) : tab?.title}</span>
-        </div>
-      ) : (
-        <span className="min-w-0 flex-1 truncate px-1 text-center">{tab?.title}</span>
-      )}
-      <ReloadButton loading={tab?.loading ?? false} className="size-6 rounded-mini-wren-field" />
     </div>
   );
 }

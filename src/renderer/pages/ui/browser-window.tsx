@@ -30,8 +30,7 @@ import { useOpenWithoutActiveTab, useShownOmnibox } from "@/features/omnibox/sho
 import type { SavedSidebar } from "@/features/sidebar/state";
 import { SpaceBackground } from "@/features/space/space-background";
 import { Strip } from "@/features/strip/strip";
-import { CAPTION_HEIGHT, useAutoHideCaption } from "@/features/window/auto-hide-caption";
-import { useNativeButtonsInTopBar } from "@/features/window/native-buttons";
+import { CAPTION_HEIGHT } from "@/features/window/auto-hide-caption";
 import { BarButtons } from "@/features/window/window-caption";
 import type { LayoutMode } from "@/ipc";
 import { useTabShape } from "@/stores/browser";
@@ -40,12 +39,11 @@ import { partsOf } from "@/features/window/layout-mode";
 import { pageInset, useWindowMargins } from "@/features/window/margins";
 import { useShownSpace } from "@/features/space/space-provider";
 import { useSpaceBlend } from "@/features/space/space-blend";
-import { useButtonPlaces } from "@/features/window/window-buttons";
-import { useFullScreen, useWindowBlocked } from "@/stores/window";
+import { useTopBar } from "@/features/window/use-top-bar";
+import { useWindowBlocked } from "@/stores/window";
 import { useShowWindow } from "@/hooks/use-show-window";
 import { useWindowTheme } from "@/features/window/theme";
 import { cn } from "@/utils/cn";
-import { hasNativeWindowButtons } from "@/utils/platform";
 import { Overlay } from "./overlay";
 import { type SidebarRoom, SidebarZone } from "./sidebar-zone";
 import { TopBar } from "./top-bar";
@@ -86,31 +84,14 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
 
   const canvas = useCanvas(parts.canvas ? selected : null);
 
-  const { topBar } = useButtonPlaces();
-  const fixedBar = topBar === "fixed" && !fullScreen;
-  // Across the window, rather than over the view area alone.
-  const barAcross = fixedBar || strip;
-  // Full screen, macOS has the window's buttons in a title bar of its own, and
-  // the bar that hides would come out empty.
-  const systemTitleBar = useFullScreen() && hasNativeWindowButtons();
-  const caption = useAutoHideCaption({
-    left: sidebar?.right ?? 0,
-    enabled: topBar === "autoHide" && !fullScreen && !systemTitleBar
+  const { caption, fixed, across, barBottom, insetTop, taken, pageTop } = useTopBar({
+    fullScreen,
+    strip,
+    left: sidebar?.right ?? 0
   });
-  useNativeButtonsInTopBar(caption);
-  // How far down the window the top bar reaches.
-  const barBottom = useTransform(() => (fixedBar ? CAPTION_HEIGHT : caption.reach.get()));
-  // The gap above the page: none under the fixed top bar, which is one, nor in
-  // full screen, where only the toast keeps to `pageTop`.
-  const insetTop = fixedBar || fullScreen ? 0 : inset;
-  // How much of that gap the bar that hides takes up, before it pushes the page.
-  const taken = useTransform(() => Math.min(insetTop, caption.reach.get()));
-  // How far down the window the page starts: below the top bar, and what is
-  // left of the gap.
-  const pageTop = useTransform(() => (fullScreen ? inset : barBottom.get() + insetTop - taken.get()));
 
   // Whether the page has the whole window but for the docked sidebar.
-  const covered = !margins && !fixedBar && shown !== null;
+  const covered = !margins && !fixed && shown !== null;
   const background = useTransform(() =>
     covered ? Math.max(sidebar?.docked.get() ?? 0, caption.reach.get() / CAPTION_HEIGHT) : 1
   );
@@ -136,12 +117,12 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
           which reaches up over it. What goes past the window's edges is cut
           off there, and nothing scrolls it back in. */}
       <div id="window" inert={blocked} className="drag relative flex h-full flex-col overflow-clip">
-        {barAcross && topBarZone}
+        {across && topBarZone}
         {/* The room a fixed bar leaves. One that hides pushes it down whole
             instead, past the window's bottom, so the pages keep their size. */}
-        <div id="window-body" className={cn("relative flex", fixedBar ? "min-h-0 flex-1" : "h-full shrink-0")}>
+        <div id="window-body" className={cn("relative flex", fixed ? "min-h-0 flex-1" : "h-full shrink-0")}>
           <motion.div style={{ paddingLeft: beside }} className="flex min-w-0 flex-1 flex-col">
-            {!barAcross && topBarZone}
+            {!across && topBarZone}
             <ViewArea
               insetTop={insetTop}
               taken={taken}

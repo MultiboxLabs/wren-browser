@@ -48,7 +48,7 @@ const CAPTION: f64 = if platform::HAS_NATIVE_WINDOW_BUTTONS {
 };
 
 /// The height of a Mini Wren's toolbar, in points, its `CAPTION` in it,
-/// which the page draws above its page (pages/ui/mini-wren.tsx). The size a
+/// which the page draws above its page (features/mini-wren/toolbar.tsx). The size a
 /// page asks for is its own, so the window is this much taller.
 const TOOLBAR: f64 = CAPTION + 40.0;
 
