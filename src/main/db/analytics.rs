@@ -39,6 +39,10 @@ pub struct UsageReport {
     pub active_minutes: u64,
     pub minutes_used: u64,
     pub counts: UsageCounts,
+    /// How Wren was set up when last in front (features/analytics/setup.rs).
+    /// Empty in a run too short to have read it.
+    #[serde(default)]
+    pub setup: Map<String, Value>,
 }
 
 /// A panic of the app, and the run it was in.
@@ -176,6 +180,7 @@ mod tests {
             active_minutes: 3,
             minutes_used: 4,
             counts: super::UsageCounts::from([("space_created".to_owned(), 3)]),
+            setup: Default::default(),
         };
         db.save_usage_report(&report).unwrap();
         assert_eq!(db.usage_report().unwrap(), Some(report));

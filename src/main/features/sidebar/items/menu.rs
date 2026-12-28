@@ -12,7 +12,6 @@ use wren::{Browser, BrowserTab, MainThread, SplitLayout, TabGroup, TabGroupColor
 use super::{Destination, ItemRef, Target, move_items, tab_of};
 use crate::app::State;
 use crate::db::{PinId, PinKind, PinRow};
-use crate::features::analytics::TabFrom;
 use crate::features::pins;
 use crate::features::tabs;
 use crate::features::windows::{Place, WindowId};
@@ -400,7 +399,7 @@ fn on_listed(
             state,
             browser,
             &[tab],
-            tabs::closes::CloseOptions::counted(TabFrom::Sidebar),
+            tabs::closes::CloseOptions::default(),
         ),
         command::CLOSE_OTHERS => tabs::closes::close_others(state, browser, tab),
         command::CLOSE_BELOW => tabs::closes::close_below(state, browser, tab),
@@ -455,9 +454,7 @@ fn on_group(
 ) -> Result<(), String> {
     let members = tabs::in_group(browser, group);
     let done = match chosen {
-        command::NEW_TAB_IN_GROUP => {
-            tabs::groups::new_tab(state, mt, browser, group, TabFrom::Sidebar)
-        }
+        command::NEW_TAB_IN_GROUP => tabs::groups::new_tab(state, mt, browser, group),
         command::UNGROUP => tabs::groups::ungroup(mt, &members),
         command::CLOSE_GROUP => tabs::closes::try_close(
             state,

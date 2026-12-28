@@ -7,7 +7,6 @@ use std::rc::Rc;
 use wren::{Browser, MainThread};
 
 use crate::app::State;
-use crate::features::analytics::TabFrom;
 use crate::features::commands;
 use crate::features::downloads;
 use crate::features::quit_warning;
@@ -106,7 +105,7 @@ pub fn close_tab(state: &Rc<State>, mt: MainThread, window: &BrowserWindow) {
         .and_then(|browser| Some((browser.active_tab()?, browser)));
     match active {
         Some((tab, browser)) => {
-            let closed = tabs::closes::close_active(state, &browser, tab, TabFrom::Command);
+            let closed = tabs::closes::close_active(state, &browser, tab);
             if let Err(error) = closed {
                 eprintln!("Wren could not close the tab: {error}");
             }

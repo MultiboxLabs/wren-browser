@@ -2,8 +2,8 @@
 
 ## Progress and current state
 
-- **Status:** in progress. Stages 1 (`47ea051e`) and 2 are done. Both pass the checks on macOS and Windows; nobody has seen either send yet.
-- **Next step:** stage 3.
+- **Status:** in progress. Stages 1 (`47ea051e`), 2 (`b9248671`) and 3 are done. All pass the checks on macOS and Windows; nobody has seen any of it send yet.
+- **Next step:** stage 4. The user asked not to be asked between stages, the second reader included.
 
 ## Goal and non-goals
 
@@ -87,7 +87,7 @@ Each ends in a working app and one commit.
 
 1. **Delivery.** Unsent events, UUIDs, acceptance, the lock check, `arch` and `build_arch`. `app_crashed` becomes its own event, with the version saved beside a panic's location. A pending crash in the old format still reads. Existing counts go on `app_opened` until stage 2.
 2. **Daily report.** `report.rs`, the minute tick, `usage`, active minutes and unclean exits. A saved report is itself the mark of a run that did not quit. `app_opened` loses the counts and gains `first_window`. Quit now sends a report every time, within the existing two-second limit and after the windows are hidden.
-3. **Cuts and setup.** `setup.rs`, refreshed on the tick so a crashed run still has one, and the dropped counts. Remove what only served them: `TabFrom`, `CloseOptions::count`, the `Closes` bookkeeping, the shelf's page event in `ipc/analytics.rs`. Run `bun run codegen:ipc`.
+3. **Cuts and setup.** `setup.rs`, refreshed on the tick so a crashed run still has one, and the dropped counts. Remove what only served them: `TabFrom`, `CloseOptions::count`, the `Closes` bookkeeping, the shelf's page event in `ipc/analytics.rs`. Run `bun run codegen:ipc`. A run of under a minute has no setup, as the Browsers have closed by the time Wren hears of a quit.
 4. **Additions.** The new counts, each in its feature's action. `mini_wren_opened`, `auto_pip_entered` and `update_failed` count once per occurrence, not per state change.
 
 Each stage also corrects the comments and README facts it makes stale: `analytics/README.md`, the page event exception and the closes row in `src/main/README.md`, and `tabs/README.md`. Stage 3 rewords the root `README.md`: "anonymous feature counts, basic setup and crash reports". Any change to a rule's meaning is proposed in its own commit.

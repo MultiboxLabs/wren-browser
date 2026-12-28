@@ -55,7 +55,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, set: SetPinned| {
         with_browser(page, |_, browser| {
-            extensions::set_pinned(&*page.state()?, browser, &set.id, set.pinned)
+            extensions::set_pinned(browser, &set.id, set.pinned)
         })
     });
 

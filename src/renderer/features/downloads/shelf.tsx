@@ -8,7 +8,7 @@
 
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { analytics, downloads, hasApp } from "@/ipc";
+import { downloads, hasApp } from "@/ipc";
 import { useHoldWhile } from "@/hooks/hold";
 import { lastChanged, newestFirst, useDownloads } from "@/stores/downloads";
 import { ago } from "@/utils/ago";
@@ -17,7 +17,6 @@ import { EASE_OUT } from "@/utils/motion";
 import { strings } from "@/strings";
 import { statusLine } from "./format";
 import { DownloadRow } from "./row";
-import { logFailure } from "@/utils/log";
 
 /** How many downloads it shows. */
 const COUNT = 5;
@@ -92,7 +91,6 @@ export function useShelf(visible: boolean) {
   const wasShown = useRef(false);
   useEffect(() => {
     if (wasShown.current && !shown && hasApp) void downloads.shelfDone();
-    if (!wasShown.current && shown && hasApp) analytics.record({ event: "downloads_shelf_opened" }).catch(logFailure);
     wasShown.current = shown;
   }, [shown]);
 

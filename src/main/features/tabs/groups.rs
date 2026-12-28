@@ -7,7 +7,6 @@ use ts_rs::TS;
 use wren::{Browser, BrowserTab, Error, MainThread, TabGroup, TabGroupColor};
 
 use crate::app::{State, strings};
-use crate::features::analytics::{self, Event, TabFrom};
 
 /// Gives a group the colour at `at` in `COLORS`, which the Colour menu names
 /// it by; any other text changes nothing.
@@ -149,7 +148,6 @@ pub fn new_tab(
     mt: MainThread,
     browser: &Browser,
     group: TabGroup,
-    from: TabFrom,
 ) -> Result<(), Error> {
     let listed = super::listed(state, browser);
     let members = in_group(browser, group);
@@ -162,9 +160,7 @@ pub fn new_tab(
         group: Some(group),
         beside: None,
     };
-    super::open_new(state, mt, browser, "", place, true)?;
-    analytics::record(state, Event::TabOpened { from });
-    Ok(())
+    super::open_new(state, mt, browser, "", place, true)
 }
 
 /// Removes `tabs` from whatever tab group they belong to.

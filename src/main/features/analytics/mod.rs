@@ -21,6 +21,7 @@ mod crashpad;
 mod event;
 mod report;
 mod sender;
+mod setup;
 mod time;
 
 use std::cell::{Cell, RefCell};
@@ -36,7 +37,7 @@ use wren::MainThread;
 pub use crashes::{catch_panics, watch_page_crashes};
 pub use event::{
     Crash, Event, LibrarySection, OmniboxPick, OpensIn, PinKind, PinTo, Setting, SpaceField,
-    SplitFrom, TabFrom,
+    SplitFrom,
 };
 
 use crate::app::channel::Channel;
@@ -404,6 +405,14 @@ fn minute_passed(mt: MainThread, weak: Weak<State>) {
         // In the background nothing is written: the minutes go with the next
         // count, active minute or quit.
         if active {
+            match setup::read(&state, mt) {
+                Ok(setup) => {
+                    if let Some(report) = &mut *sending.report.borrow_mut() {
+                        report.setup = setup;
+                    }
+                }
+                Err(error) => eprintln!("Wren could not read how it is set up: {error}"),
+            }
             sending.save_report(&state.db);
         }
         sending.settle(&state.db);

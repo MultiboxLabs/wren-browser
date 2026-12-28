@@ -5,7 +5,7 @@ Usage analytics and crash reporting. See [src/main/README.md](../../README.md) f
 ## Owns
 
 - Typed event definitions (`event.rs::Event`), counting and PostHog delivery (`mod.rs::Analytics`, `sender.rs`).
-- The usage report, one for each day of use of a run (`report.rs`).
+- The usage report, one for each day of use of a run (`report.rs`), with how Wren is set up (`setup.rs`).
 - UI page crash watching, Rust panic capture and path sanitisation (`crashes.rs`), and finding new Crashpad minidumps (`crashpad.rs`).
 
 ## Does not own

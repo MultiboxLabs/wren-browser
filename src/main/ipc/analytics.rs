@@ -21,14 +21,12 @@ contract! {
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum PageEvent {
     LibraryOpened { section: LibrarySection },
-    DownloadsShelfOpened,
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
     on(web_view, window, |page, record: Record| {
         let event = match record.event {
             PageEvent::LibraryOpened { section } => Event::LibraryOpened { section },
-            PageEvent::DownloadsShelfOpened => Event::DownloadsShelfOpened,
         };
         let state = page.state()?;
         analytics::record(&state, event);

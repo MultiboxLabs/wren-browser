@@ -42,7 +42,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, show: Show| {
         with_browser(page, |_, browser| {
-            windows::show_side_panel(&*page.state()?, browser, &show.id)
+            windows::show_side_panel(browser, &show.id)
         })
     });
 

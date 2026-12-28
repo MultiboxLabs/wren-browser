@@ -37,7 +37,7 @@ use wren::{Browser, BrowserTab, MainThread, SplitLayout, TabGroup};
 
 use crate::app::State;
 use crate::db::{PinId, PinPage, SpaceId};
-use crate::features::analytics::{self, Event, SplitFrom, TabFrom};
+use crate::features::analytics::{self, Event, SplitFrom};
 use crate::features::pins::{self, PinTarget};
 use crate::features::tabs::{self, SplitHalf};
 use crate::features::windows::{self, Place, WindowId};
@@ -706,19 +706,12 @@ fn count_move(state: &State, moved: Moved) {
     analytics::record(state, event);
 }
 
-// Counts what an address dropped on the sidebar made.
+// Counts an address dropped on the sidebar that became a pin.
 fn count_add(state: &State, added: Added) {
-    analytics::record(
-        state,
-        match added {
-            Added::Tab => Event::TabOpened {
-                from: TabFrom::Drop,
-            },
-            Added::Pin => Event::PinAdded {
-                kind: analytics::PinKind::Address,
-            },
-        },
-    );
+    if matches!(added, Added::Pin) {
+        let kind = analytics::PinKind::Address;
+        analytics::record(state, Event::PinAdded { kind });
+    }
 }
 
 #[cfg(test)]

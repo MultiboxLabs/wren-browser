@@ -47,7 +47,7 @@ use wren::{
 
 use crate::app::State;
 use crate::db::Db;
-use crate::features::analytics::{self, Crash, Event, SplitFrom, TabFrom};
+use crate::features::analytics::{self, Crash, Event, SplitFrom};
 use crate::features::clipboard;
 use crate::features::peeks;
 use crate::features::pins;
@@ -56,8 +56,8 @@ use crate::features::sidebar::items;
 use crate::features::windows;
 
 /// What `tabs/` keeps between calls: tab roles, placeholder tabs, divider drag
-/// state, preview capture tracking, input locks, pending close counts and the
-/// videos put in Picture in Picture, and the tabs' rows.
+/// state, preview capture tracking, input locks, the videos put in Picture in
+/// Picture, and the tabs' rows.
 #[derive(Default)]
 pub struct Tabs {
     pub(crate) roles: roles::Roles,
@@ -66,7 +66,6 @@ pub struct Tabs {
     pub(crate) divider: divider::Divider,
     pub(crate) previews: previews::Previews,
     pub(crate) input: input::Input,
-    pub(crate) closes: closes::Closes,
     pub(crate) auto_pip: auto_pip::AutoPip,
 }
 
@@ -100,7 +99,6 @@ pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) -> bool {
     // as a page loads or the pointer goes over its links, and each of these
     // asks Chromium of every tab it has kept.
     if change.kind == ChangeKind::Tabs {
-        closes::settle(state);
         roles::forget_closed(state);
         input::forget_closed(state);
         auto_pip::forget_closed(state);
@@ -133,7 +131,6 @@ pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) -> bool {
 /// with it.
 pub fn browser_closed(state: &State, browser: &Browser) {
     roles::forget_closed(state);
-    closes::forget_gone(state);
     previews::forget(state, browser);
     input::forget_closed(state);
     auto_pip::forget_closed(state);
@@ -261,20 +258,10 @@ pub fn used_before(state: &State, browser: &Browser, tab: BrowserTab) -> Option<
 }
 
 /// A tab on `url`, at the top of the list, as the sidebar shows new tabs.
-/// `from` says who asked, where a person did, and is counted.
-pub fn open(
-    state: &State,
-    browser: &Browser,
-    url: &str,
-    from: Option<TabFrom>,
-) -> Result<(), Error> {
+pub fn open(state: &State, browser: &Browser, url: &str) -> Result<(), Error> {
     browser
         .add_tab(url, Some(at_list(state, browser, 0)), true)
-        .map(drop)?;
-    if let Some(from) = from {
-        analytics::record(state, Event::TabOpened { from });
-    }
-    Ok(())
+        .map(drop)
 }
 
 /// Where a new tab goes: its index in the list, its group there (None: none),

@@ -47,7 +47,7 @@ pub(super) fn open_held(state: &Rc<State>, mt: MainThread) {
     let urls = state.windows.held_tabs.take();
     // The first ends up first in the list, and in front.
     for url in urls.iter().rev() {
-        if let Err(error) = tabs::open(state, &browser, url, None) {
+        if let Err(error) = tabs::open(state, &browser, url) {
             eprintln!("Wren could not open {url}: {error:?}");
         }
     }

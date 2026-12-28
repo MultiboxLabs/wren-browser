@@ -34,12 +34,6 @@ pub enum Event {
     SpaceCustomized {
         field: SpaceField,
     },
-    TabOpened {
-        from: TabFrom,
-    },
-    TabClosed {
-        from: TabFrom,
-    },
     /// Tabs left unused long enough were archived (Archive Tabs After).
     TabsArchived {
         count: usize,
@@ -76,11 +70,6 @@ pub enum Event {
     TabSwitcherUsed,
     /// The user opened the find bar.
     FindOpened,
-    /// A side panel was opened (which is not sent: it may be an extension's).
-    SidePanelOpened,
-    ExtensionPinned {
-        pinned: bool,
-    },
     /// A window was opened on a profile.
     ProfileWindowOpened,
     /// The user changed a setting, to `value`, the setting's own.
@@ -92,9 +81,6 @@ pub enum Event {
     LibraryOpened {
         section: LibrarySection,
     },
-    /// The downloads shelf was shown, hovering over the Library's button
-    /// (page).
-    DownloadsShelfOpened,
 }
 
 impl Event {
@@ -135,21 +121,6 @@ pub enum SpaceField {
     Name,
     Icon,
     Theme,
-}
-
-/// Where a tab was opened or closed from.
-#[derive(Clone, Copy, Debug, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TabFrom {
-    /// Its button or its menu, in the sidebar.
-    Sidebar,
-    /// A web address or a file dropped on the sidebar's list.
-    Drop,
-    /// The keyboard (⌘W) or the main menu.
-    Command,
-    /// Go Back, on a tab with nothing to go back to, which closes it and
-    /// returns to the tab that opened it (tabs/back.rs).
-    Back,
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]

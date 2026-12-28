@@ -77,7 +77,6 @@ use std::rc::Rc;
 use wren::{Browser, MainThread};
 
 use crate::app::{State, strings};
-use crate::features::analytics::{self, Event};
 use crate::features::onboarding;
 use crate::features::recovery;
 
@@ -109,13 +108,11 @@ pub fn update_title(state: &State, window: &BrowserWindow) {
         .set_title(title.as_deref().unwrap_or(strings::common::app::NAME));
 }
 
-/// Opens `browser`'s side panel of `id`, Chromium's name for it, and counts it.
-pub fn show_side_panel(state: &State, browser: &Browser, id: &str) -> Result<(), String> {
+/// Opens `browser`'s side panel of `id`, Chromium's name for it.
+pub fn show_side_panel(browser: &Browser, id: &str) -> Result<(), String> {
     browser
         .show_side_panel(id)
-        .map_err(|error| format!("{error:?}"))?;
-    analytics::record(state, Event::SidePanelOpened);
-    Ok(())
+        .map_err(|error| format!("{error:?}"))
 }
 
 /// Opens the Mini Wren and the tabs held, if the app can now: not before

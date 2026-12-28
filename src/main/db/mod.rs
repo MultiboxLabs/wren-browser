@@ -35,7 +35,7 @@ pub use onboarding::FirstSpace;
 pub use open::Cause;
 pub use pins::{NewPin, PinId, PinKind, PinLayout, PinPage, PinPlace, PinRow};
 pub use rows::TabRow;
-pub use settings::{AddressBar, LayoutMode, LinksFromApps, Settings, SettingsChange};
+pub use settings::{AddressBar, ArchiveAfter, LayoutMode, LinksFromApps, Settings, SettingsChange};
 pub use shortcuts::{ChosenKeys, Keys, Preference, ShortcutChange, ShortcutChanges};
 pub use sidebar::{SidebarState, SidebarStore};
 pub use spaces::{DEFAULT_ICON, NewSpace, SpaceChange, SpaceId, SpaceRow, is_valid_space_icon};

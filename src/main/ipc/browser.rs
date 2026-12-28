@@ -10,7 +10,6 @@ use wren::{Browser, BrowserTab, Error, MainThread, WebView};
 
 use super::contract::{contract, on, on_later_try, send};
 use super::{WindowRef, with_browser, with_window};
-use crate::features::analytics::TabFrom;
 use crate::features::tabs;
 use crate::features::tabs::history::{self, OpenIn, Way};
 use crate::features::windows::BrowserWindow;
@@ -110,8 +109,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on(web_view, window, |page, open: Open| {
         with_browser(page, |_, browser| {
-            tabs::open(&*page.state()?, browser, &open.url, Some(TabFrom::Sidebar))
-                .map_err(|error| error.to_string())
+            tabs::open(&*page.state()?, browser, &open.url).map_err(|error| error.to_string())
         })
     });
 
@@ -191,7 +189,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
                 &*page.state()?,
                 browser,
                 &[tab],
-                tabs::closes::CloseOptions::counted(TabFrom::Sidebar),
+                tabs::closes::CloseOptions::default(),
             )
             .map_err(|error| error.to_string())
         })
@@ -200,8 +198,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, move |page, of: CloseRow| {
         with_browser(page, |_, browser| {
             let tab = tab(mt, browser, of.id)?;
-            tabs::close_row(&*page.state()?, browser, tab, TabFrom::Sidebar)
-                .map_err(|error| error.to_string())
+            tabs::close_row(&*page.state()?, browser, tab).map_err(|error| error.to_string())
         })
     });
 

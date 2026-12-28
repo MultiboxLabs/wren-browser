@@ -22,6 +22,7 @@ pub fn new(base: &Map<String, Value>, now: SystemTime) -> UsageReport {
         active_minutes: 0,
         minutes_used: 0,
         counts: UsageCounts::new(),
+        setup: Map::new(),
     }
 }
 
@@ -58,11 +59,13 @@ pub fn time(report: &UsageReport) -> SystemTime {
 
 /// What its event carries, over the base properties.
 pub fn properties(report: UsageReport) -> Map<String, Value> {
-    let mut properties: Map<String, Value> = report
-        .counts
-        .into_iter()
-        .map(|(name, count)| (name, count.into()))
-        .collect();
+    let mut properties = report.setup;
+    properties.extend(
+        report
+            .counts
+            .into_iter()
+            .map(|(name, count)| (name, count.into())),
+    );
     properties.insert("active_minutes".into(), report.active_minutes.into());
     properties.insert("minutes_used".into(), report.minutes_used.into());
     properties
@@ -112,14 +115,16 @@ mod tests {
     }
 
     #[test]
-    fn carries_the_counts_beside_the_minutes() {
+    fn carries_the_counts_and_the_setup_beside_the_minutes() {
         let mut report = new(&Map::new(), at(10, 0));
         report.counts.insert("tabs_archived".into(), 4);
+        report.setup.insert("spaces".into(), "2-5".into());
         report.minutes_used = 30;
         report.active_minutes = 12;
         assert_eq!(
             Value::Object(properties(report)),
             serde_json::json!({
+                "spaces": "2-5",
                 "tabs_archived": 4,
                 "minutes_used": 30,
                 "active_minutes": 12,

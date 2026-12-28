@@ -8,7 +8,6 @@ use std::rc::Rc;
 use wren::{BrowserTab, TabState};
 
 use crate::app::State;
-use crate::features::analytics::TabFrom;
 use crate::features::windows::{self, BrowserWindow};
 
 use super::closes;
@@ -46,11 +45,11 @@ pub fn go_back(state: &Rc<State>, window: &BrowserWindow) -> Result<(), String> 
     // As its Close button takes it, and the tab behind it comes forward as
     // it closes (peeks/).
     if super::roles::behind(state, tab).is_some() {
-        return closes::close_active(state, &browser, tab, TabFrom::Back);
+        return closes::close_active(state, &browser, tab);
     }
     let weak = Rc::downgrade(state);
     let id = window.id;
-    closes::close_active_then(state, &browser, tab, TabFrom::Back, move || {
+    closes::close_active_then(state, &browser, tab, move || {
         let Some(state) = weak.upgrade() else { return };
         let Some(window) = state.windows.get(id) else {
             return;

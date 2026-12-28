@@ -8,7 +8,7 @@ use super::place::{
     close_gap, descendants, kept_spot, make_room, position_at, resolve, sibling_count, spot,
 };
 use super::{
-    COLUMNS, Kept, NewPin, PinId, PinLayout, PinPage, PinPlace, PinRow, RawKind, build,
+    COLUMNS, Kept, NewPin, PinId, PinLayout, PinPage, PinPlace, PinRow, PinTotals, RawKind, build,
     clamp_ratio, kept, trimmed,
 };
 use crate::db::{Db, SpaceId, now, sql};
@@ -52,6 +52,23 @@ impl Db {
     /// A space's pins, at the top, in order, each folder with what is in it.
     pub fn space_pins(&self, space: SpaceId) -> Result<Vec<PinRow>, String> {
         self.pin_tree("space_id = ?1", space)
+    }
+
+    /// How many pins there are in every profile, folders not among them.
+    pub fn pin_totals(&self) -> Result<PinTotals, String> {
+        self.conn
+            .query_row(
+                "SELECT COUNT(*) - COUNT(space_id), COUNT(space_id) FROM pins
+                 WHERE kind != 'folder'",
+                [],
+                |row| {
+                    Ok(PinTotals {
+                        favorites: row.get::<_, i64>(0)? as usize,
+                        in_spaces: row.get::<_, i64>(1)? as usize,
+                    })
+                },
+            )
+            .map_err(sql)
     }
 
     // The pins `filter` picks, as a tree.

@@ -1,26 +1,15 @@
-// The single pre-close gate for closing Chromium tabs, plus pending analytics
-// tracking until Chromium confirms each tab has gone (`tabs::changed`).
+// The single pre-close gate for closing Chromium tabs.
 //
 // A tab asked to close may stay open if its page's "Leave site?" prompt
-// cancels the close, so analytics and teardown run only after Chromium reports
+// cancels the close, so teardown runs only after Chromium reports
 // `ChangeKind::Tabs`. Every tab close in the app goes through `try_close` or
 // `try_close_then`.
-
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::rc::Rc;
 
 use wren::{Browser, BrowserTab, BrowserType, Error};
 
 use crate::app::State;
-use crate::features::analytics::{self, Event, TabFrom};
 use crate::features::peeks;
 use crate::features::pins;
-
-/// Tabs asked to close by the user, and where from. One the user kept stays
-/// here until it closes, unless it goes with its Browser (`forget_gone`).
-#[derive(Clone, Default)]
-pub(crate) struct Closes(Rc<RefCell<HashMap<BrowserTab, TabFrom>>>);
 
 /// How a tab-close request runs before and during Chromium's close.
 #[derive(Clone, Copy, Debug)]
@@ -40,8 +29,6 @@ pub struct CloseOptions {
     /// Open any stand-in placeholder behind the active tab so Chromium shows
     /// the closing tab while asking `beforeunload`.
     pub keep_active_on_prompt: bool,
-    /// Record `Event::TabClosed { from }` once Chromium confirms each tab closed.
-    pub count: Option<TabFrom>,
 }
 
 impl Default for CloseOptions {
@@ -51,21 +38,12 @@ impl Default for CloseOptions {
             best_effort: false,
             with_peeks: true,
             keep_active_on_prompt: false,
-            count: None,
         }
     }
 }
 
 impl CloseOptions {
-    /// Atomic user-initiated close counted in analytics under `from`.
-    pub fn counted(from: TabFrom) -> Self {
-        Self {
-            count: Some(from),
-            ..Self::default()
-        }
-    }
-
-    /// Bulk uncounted close where one page keeping its tab does not block others.
+    /// Bulk close where one page keeping its tab does not block others.
     pub fn best_effort() -> Self {
         Self {
             best_effort: true,
@@ -73,7 +51,7 @@ impl CloseOptions {
         }
     }
 
-    /// Uncounted close without asking `beforeunload`, for internal app teardown
+    /// Close without asking `beforeunload`, for internal app teardown
     /// (closing a hidden placeholder or rolling back half-created tabs).
     pub fn forced() -> Self {
         Self {
@@ -103,8 +81,8 @@ pub fn try_close(
 /// Requests Chromium to close `tabs` in `browser` according to `options`,
 /// calling `done` once Chromium finishes (or cancels via `beforeunload`).
 ///
-/// Handles peek expansion, Normal-Browser stand-in placeholders and pending
-/// analytics tracking in one place. Returns `Err` only if pre-close setup
+/// Handles peek expansion and Normal-Browser stand-in placeholders in one
+/// place. Returns `Err` only if pre-close setup
 /// (such as opening a placeholder) fails synchronously, in which case `done`
 /// is not called.
 pub fn try_close_then(
@@ -130,73 +108,38 @@ pub fn try_close_then(
             super::placeholder::stand_in(state, browser, &closing)?;
         }
     }
-    if let Some(from) = options.count {
-        let mut asked = state.tabs.closes.0.borrow_mut();
-        for tab in tabs {
-            asked.insert(*tab, from);
-        }
-    }
     if options.force || options.best_effort {
-        let (first_error, failed) = close_each(&closing, |tab| {
+        done(close_each(&closing, |tab| {
             if options.force {
                 tab.close_without_asking()
             } else {
                 tab.close()
             }
-        });
-        if !failed.is_empty() {
-            let mut asked = state.tabs.closes.0.borrow_mut();
-            for tab in failed {
-                asked.remove(&tab);
-            }
-        }
-        done(first_error.map_or(Ok(()), Err));
+        }));
     } else {
-        let tracked: Vec<BrowserTab> = options.count.map_or_else(Vec::new, |_| tabs.to_vec());
-        let closes = state.tabs.closes.clone();
-        BrowserTab::close_all(&closing, move |result| {
-            if result.is_err() && !tracked.is_empty() {
-                let mut asked = closes.0.borrow_mut();
-                for tab in tracked {
-                    asked.remove(&tab);
-                }
-            }
-            done(result);
-        });
+        BrowserTab::close_all(&closing, done);
     }
     Ok(())
 }
 
-// Closes every item in `items` without stopping on the first error, returning
-// the first error seen (if any) and every item whose close failed.
-fn close_each<T: Copy, E>(
-    items: &[T],
-    mut close: impl FnMut(T) -> Result<(), E>,
-) -> (Option<E>, Vec<T>) {
-    let mut first_error = None;
-    let mut failed = Vec::new();
+// Closes every item in `items` without stopping on the first error, which it
+// returns.
+fn close_each<T: Copy, E>(items: &[T], mut close: impl FnMut(T) -> Result<(), E>) -> Result<(), E> {
+    let mut result = Ok(());
     for &item in items {
-        if let Err(error) = close(item) {
-            failed.push(item);
-            first_error.get_or_insert(error);
-        }
+        result = result.and(close(item));
     }
-    (first_error, failed)
+    result
 }
 
 /// Closes an active `tab` (such as from ⌘W) according to its role: peeks close
 /// via `peeks::close`, pin tabs close all tabs of their pin via `pins::close`,
 /// and listed tabs close via `try_close`.
-pub fn close_active(
-    state: &State,
-    browser: &Browser,
-    tab: BrowserTab,
-    from: TabFrom,
-) -> Result<(), String> {
+pub fn close_active(state: &State, browser: &Browser, tab: BrowserTab) -> Result<(), String> {
     if super::roles::behind(state, tab).is_some() {
         return peeks::close(state, tab);
     }
-    close_active_then(state, browser, tab, from, || {})
+    close_active_then(state, browser, tab, || {})
 }
 
 /// Closes an active non-peek `tab` according to its role and calls `gone` once
@@ -205,7 +148,6 @@ pub fn close_active_then(
     state: &State,
     browser: &Browser,
     tab: BrowserTab,
-    from: TabFrom,
     gone: impl FnOnce() + 'static,
 ) -> Result<(), String> {
     match super::roles::pin_of(state, tab) {
@@ -214,7 +156,7 @@ pub fn close_active_then(
             state,
             browser,
             &[tab],
-            CloseOptions::counted(from),
+            CloseOptions::default(),
             move |result| match result {
                 Ok(()) => gone(),
                 Err(Error::Cancelled) => {}
@@ -272,14 +214,9 @@ pub fn close_below(state: &State, browser: &Browser, tab: BrowserTab) -> Result<
 
 /// Closes `tab` and the other tab of its split, if it is in one: its row,
 /// closing whole or not at all.
-pub fn close_row(
-    state: &State,
-    browser: &Browser,
-    tab: BrowserTab,
-    from: TabFrom,
-) -> Result<(), Error> {
+pub fn close_row(state: &State, browser: &Browser, tab: BrowserTab) -> Result<(), Error> {
     let row = super::with_split(tab);
-    try_close(state, browser, &row, CloseOptions::counted(from))
+    try_close(state, browser, &row, CloseOptions::default())
 }
 
 fn others_in<T: Copy + PartialEq>(listed: &[T], row: &[T]) -> Vec<T> {
@@ -313,42 +250,14 @@ pub fn clear(state: &State, browser: &Browser) -> Result<(), Error> {
     )
 }
 
-/// Counts the tabs asked to close that have gone (`tabs::changed`).
-pub fn settle(state: &State) {
-    for from in take_gone(state) {
-        analytics::record(state, Event::TabClosed { from });
-    }
-}
-
-/// A Browser closed: drop pending tab close counts for tabs that went with it.
-pub fn forget_gone(state: &State) {
-    take_gone(state);
-}
-
-fn take_gone(state: &State) -> Vec<TabFrom> {
-    let tracked: Vec<BrowserTab> = state.tabs.closes.0.borrow().keys().copied().collect();
-    let closed: Vec<BrowserTab> = tracked
-        .into_iter()
-        .filter(|tab| tab.browser().is_none())
-        .collect();
-    if closed.is_empty() {
-        return Vec::new();
-    }
-    let mut map = state.tabs.closes.0.borrow_mut();
-    closed
-        .into_iter()
-        .filter_map(|tab| map.remove(&tab))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn close_each_visits_remaining_tabs_after_error_and_reports_failures() {
+    fn close_each_visits_remaining_tabs_after_error() {
         let mut closed = Vec::new();
-        let (first_error, failed) = close_each(&[1, 2, 3, 4], |tab| match tab {
+        let result = close_each(&[1, 2, 3, 4], |tab| match tab {
             2 => Err("two"),
             4 => Err("four"),
             other => {
@@ -357,8 +266,7 @@ mod tests {
             }
         });
         assert_eq!(closed, vec![1, 3]);
-        assert_eq!(first_error, Some("two"));
-        assert_eq!(failed, vec![2, 4]);
+        assert_eq!(result, Err("two"));
     }
 
     #[test]

@@ -31,6 +31,13 @@ pub enum PinPlace {
     },
 }
 
+/// How many pins there are.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PinTotals {
+    pub favorites: usize,
+    pub in_spaces: usize,
+}
+
 /// A page a pin opens on, as it was when last seen.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PinPage {

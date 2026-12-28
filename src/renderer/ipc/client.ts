@@ -601,7 +601,7 @@ export type OpenIn = "current" | "new-tab" | "background-tab";
 export type Owner = { kind: "command"; id: string } | { kind: "wren" } | { kind: "nobody" };
 
 /** An event only a window's page knows of. */
-export type PageEvent = { event: "library_opened"; section: LibrarySection } | { event: "downloads_shelf_opened" };
+export type PageEvent = { event: "library_opened"; section: LibrarySection };
 
 /**
  * A peek, drawn in front of `behind`, the tab that opened it, until it is

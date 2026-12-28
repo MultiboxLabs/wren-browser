@@ -158,6 +158,27 @@ fn a_pin_goes_only_into_a_folder_of_its_space() {
 }
 
 #[test]
+fn totals_leave_out_folders_but_not_what_is_in_them() {
+    let db = db();
+    let space = space(&db, "a");
+    let favorites = PinPlace::Favorites {
+        profile: "a".into(),
+    };
+    db.create_pin(&favorites, None, tab("https://a/")).unwrap();
+    let folder = db
+        .create_pin(&top(space), None, NewPin::Folder { name: "F".into() })
+        .unwrap();
+    let inside = PinPlace::Space {
+        space,
+        parent: Some(folder),
+    };
+    db.create_pin(&inside, None, tab("https://b/")).unwrap();
+    db.create_pin(&top(space), None, tab("https://c/")).unwrap();
+    let totals = db.pin_totals().unwrap();
+    assert_eq!((totals.favorites, totals.in_spaces), (1, 2));
+}
+
+#[test]
 fn deleting_closes_the_gap_and_takes_a_folders_pins() {
     let db = db();
     let space = space(&db, "a");

@@ -22,7 +22,7 @@ Most browsers dump work, home and everything else into one row of tabs and leave
 
 ## Privacy
 
-Wren never sends what you browse. Release builds send anonymous feature counts and crash reports so we can see what breaks and what gets used. Turn off Help Improve Wren in Settings to send nothing.
+Wren never sends what you browse. Release builds send anonymous feature counts, basic setup and crash reports so we can see what breaks and what gets used. Turn off Help Improve Wren in Settings to send nothing.
 
 ## Requirements
 
