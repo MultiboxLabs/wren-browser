@@ -135,14 +135,14 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
     ? // Its fill is its own element (`button-glass-fill`), which grows in
       // place of the button, as glass drops under a scale.
       {
-        off: "button-glass relative isolate text-overlay-fg",
+        off: "button-glass relative isolate text-overlay-fg disabled:text-overlay-fg/40",
         on: "button-glass button-glass-pressed relative isolate text-overlay-fg"
       }
     : // A peek's colour under its page (`--overlay*` in index.css), and edges
       // that match a peek's card so it stands out of the darkened page behind
       // it.
       {
-        off: "bg-overlay text-overlay-fg shadow-overlay transition-[scale] duration-quick ease-out enabled:active:bg-overlay-pressed motion-safe:enabled:hover:scale-110",
+        off: "bg-overlay text-overlay-fg shadow-overlay transition-[scale] duration-quick ease-out enabled:active:bg-overlay-pressed motion-safe:enabled:hover:scale-110 disabled:text-overlay-fg/40",
         on: "bg-overlay-pressed text-overlay-fg shadow-overlay"
       },
   // Brightening to the glyphs' colour, solid: white (black in light).
@@ -217,6 +217,7 @@ export function Button({
   // scales, but reports the box it rests in: what hangs off it must not move
   // as it scales.
   const opens = rest["aria-haspopup"] !== undefined;
+  // One in the text's colour is as faint as the text is while disabled.
   const tone = tones[iconTone ?? variantTone(variant, pressed)];
   // The element is the forwarded ref's too. Neither is written as the button
   // draws, so React Compiler compiles it, and a button is drawn again only
@@ -241,7 +242,7 @@ export function Button({
       >
         {glass && <span aria-hidden className="button-glass-fill glass" />}
         {Icon && (
-          <span className={cn("grid", tone, "group-disabled/button:glyph-4")}>
+          <span className={cn("grid", tone, tone && "group-disabled/button:glyph-4")}>
             {isValidElement(Icon) ? Icon : <Icon size={iconSize} strokeWidth={glyphStroke(iconSize)} />}
           </span>
         )}

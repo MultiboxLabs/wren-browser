@@ -49,7 +49,7 @@
 .button-glass > :not(.button-glass-fill) {
   scale: calc(var(--glass-scale) * var(--glass-own));
   /* A filter, so it doesn't take the place of the glyph's own opacity
-     (`glyph-4` while disabled). */
+     (`glyph-2`, for one drawn dim). */
   filter: opacity(var(--glass-opacity));
 }
 
