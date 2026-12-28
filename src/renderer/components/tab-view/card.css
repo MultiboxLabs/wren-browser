@@ -97,25 +97,36 @@
 }
 
 /* The glow round the active one of the pages side by side, a split's or a
-   canvas's (canvas/canvas.ts): the space's colour, muted, at a middling
-   lightness, deeper than a light window and lighter than a dark one. Much deeper
-   on a light window, it would pass for a shadow beside a dark page, and much
-   lighter on a dark one, it glares. It is tight, nearly a line at the card's edge
-   and gone 9px from it, inside the gap to the next page. It is round the card's
-   shape, not the card's own, which its clip would cut off. */
+   canvas's (canvas/canvas.ts).
+
+   On a dark window it is see-through white, which lightens whatever the window is
+   there: the window mixes the space's colour with the blur behind it, and a theme of
+   two or three colours changes hue across it. White shows less the lighter what it
+   is on, so there is more of it the lighter the space's colour, up to where it
+   would glare. On a light window it is the space's hue, far more vivid than the
+   window. Black, which would deepen it as white lightens a dark one, passes for the
+   card's shadow beside a dark page. A space with little or no colour has only grey
+   to glow in, so there is more of it.
+
+   It is gone 10px from the card's edge, the gap to the next page, as any further it
+   would show over that page. It is round the card's shape, not the card's own, which
+   its clip would cut off. With Window Margins off there is none: the cards fill the
+   window to its edges, which would cut it off. */
 .card-glow {
-  --glow: light-dark(oklch(from var(--space) 0.58 min(c * 1.2, 0.1) h), oklch(from var(--space) 0.5 min(c, 0.085) h));
+  --glow: light-dark(
+    oklch(from var(--space) clamp(0.52, l - 0.24, 0.66) min(c * 3.5, 0.21) h / calc(0.85 - 0.3 * min(c * 25, 1))),
+    oklch(from var(--space) 1 0 h / min(0.14 / (1 - 0.8 * l), 0.5))
+  );
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-card);
   box-shadow:
-    0 0 1.5px 1.5px var(--glow),
-    0 0 7px 2px var(--glow);
+    0 0 1px 1px var(--glow),
+    0 0 8.5px 1.5px var(--glow);
   opacity: 0;
   transition: opacity 0.15s ease-out;
   pointer-events: none;
 }
-.card-glow[data-active] {
+[data-cards-apart] .card-glow[data-active] {
   opacity: 1;
 }
 

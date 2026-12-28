@@ -18,7 +18,7 @@ export type Placement = {
   style?: CSSProperties;
   /** The edges that meet another page's card. */
   meets?: readonly Edge[];
-  /** It is one of pages side by side, the active one of which glows (card.css). */
+  /** It is one of pages side by side, the active one of which glows with margins (card.css). */
   beside?: boolean;
   /** Its address bar has a button that closes it, as there is another page to go on with. */
   closable?: boolean;
