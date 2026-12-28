@@ -13,11 +13,15 @@ export function answerOf(event: KeyboardEvent): "default" | "cancel" | null {
   return null;
 }
 
-/** For a whole page: the keys press `press`, or `cancel` if it has one. Holding one down answers once. */
+/**
+ * For a whole page: the keys press `press`, or `cancel` if it has one.
+ * Holding one down answers once, and one that something in the page has
+ * taken, as a dialog over it does, is not the page's to answer.
+ */
 export function useAnswerKeys(press: () => void, cancel?: () => void) {
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
-      if (event.repeat) return;
+      if (event.repeat || event.defaultPrevented) return;
       const answer = answerOf(event);
       if (!answer) return;
       event.preventDefault();
