@@ -130,7 +130,7 @@ const variants: Record<ButtonVariant, { off: string; on: string }> = {
   // Flat, with a hairline of light along its top and no glow: a page's
   // colour is its own, and the button stays out of it.
   solid: {
-    off: "bg-solid text-solid-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] enabled:active:brightness-90 disabled:opacity-45",
+    off: "bg-solid text-solid-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] enabled:active:brightness-90 disabled:text-solid-fg disabled:opacity-45",
     on: "bg-solid text-solid-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] brightness-90"
   },
   // A peek's colour under its page, with the system (`--overlay*` in
