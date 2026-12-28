@@ -3,7 +3,7 @@
 // dialogs, the tab switcher, the omnibox, and the light as Wren has updated.
 
 import { motion, type MotionValue, useTransform } from "motion/react";
-import { Omnibox } from "@/features/omnibox/omnibox";
+import { WindowOmnibox } from "@/features/omnibox/window-omnibox";
 import type { OmniboxState } from "@/features/omnibox/shown";
 import { TabSwitcher } from "@/features/tab-switcher/tab-switcher";
 import { ProfileMoveDialog } from "@/features/window/profile-move-dialog";
@@ -43,14 +43,7 @@ export function Overlay({
       <QuitDialog />
       <ProfileMoveDialog />
       <TabSwitcher />
-      {omnibox.shown && (
-        <Omnibox
-          key={omnibox.shown.key}
-          target={omnibox.shown.target}
-          place={omnibox.shown.place}
-          onDone={omnibox.done}
-        />
-      )}
+      <WindowOmnibox omnibox={omnibox} />
       {/* Over all else, the window's own. */}
       <Updated />
     </div>

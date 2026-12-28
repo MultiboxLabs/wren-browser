@@ -134,7 +134,7 @@ export function Omnibox({
         // a window, a press that moves on its background moves the window,
         // as its title bar's would; its field, rows and buttons say no-drag.
         className={cn(
-          "omnibox surface surface-over-page absolute isolate flex flex-col",
+          "omnibox palette surface surface-over-page absolute isolate flex flex-col",
           place === "center" && "left-1/2 -translate-x-1/2",
           fills && "drag inset-0"
         )}
@@ -155,9 +155,9 @@ export function Omnibox({
             {tab ? (
               <Favicon url={tab.url} icon={tab.favicon} />
             ) : chosen ? (
-              <OmniboxIcon item={chosen} glyph="text-omnibox-typed" />
+              <OmniboxIcon item={chosen} glyph="text-palette-typed" />
             ) : (
-              <Glyph icon={Search} size={15} weight="medium" className="text-omnibox-typed" />
+              <Glyph icon={Search} size={15} weight="medium" className="text-palette-typed" />
             )}
           </span>
           {field.keyword && (
@@ -182,14 +182,14 @@ export function Omnibox({
             autoCapitalize="off"
             autoCorrect="off"
             className={cn(
-              "no-drag min-w-0 flex-1 bg-transparent text-omnibox-typed outline-none select-text selection:bg-omnibox-text-selection placeholder:text-omnibox-placeholder",
+              "no-drag min-w-0 flex-1 bg-transparent text-palette-typed outline-none select-text selection:bg-palette-text-selection placeholder:text-palette-placeholder",
               anchored ? "text-omnibox-row" : "text-omnibox-large font-medium"
             )}
           />
           {engine && (
-            <span className="flex shrink-0 items-center gap-2.25 text-omnibox-row font-medium text-omnibox-dim">
+            <span className="flex shrink-0 items-center gap-2.25 text-omnibox-row font-medium text-palette-dim">
               {strings.address.omnibox.searchEngine({ engine })}
-              <kbd className="grid h-6 place-items-center rounded-control bg-omnibox-tile px-1.25 font-[inherit] text-omnibox-arrow">
+              <kbd className="grid h-6 place-items-center rounded-control bg-palette-tile px-1.25 font-[inherit] text-palette-arrow">
                 {strings.address.omnibox.tabKey}
               </kbd>
             </span>
@@ -200,14 +200,14 @@ export function Omnibox({
               iconSize={16}
               label={strings.common.buttons.close}
               onClick={close}
-              className="-mr-1.5 bg-omnibox-tile"
+              className="-mr-1.5 bg-palette-tile"
             />
           )}
         </div>
 
         {items.length > 0 && (
           <>
-            {!anchored && <div className="mx-2.5 h-px shrink-0 bg-omnibox-separator" />}
+            {!anchored && <div className="mx-2.5 h-px shrink-0 bg-palette-separator" />}
             <div
               id="omnibox-list"
               role="listbox"

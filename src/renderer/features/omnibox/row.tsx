@@ -59,7 +59,7 @@ export function OmniboxRow({
       onAuxClick={(event) => event.button === 1 && onOpen("new-tab")}
       className={cn(
         "flex h-11.5 shrink-0 items-center gap-2.25 rounded-omnibox-row pr-3 pl-2.5 text-omnibox-row font-medium",
-        selected ? "bg-omnibox-selected text-white" : "text-omnibox-fg hover:bg-omnibox-hover"
+        selected ? "bg-omnibox-selected text-white" : "text-palette-fg hover:bg-palette-hover"
       )}
     >
       <span
@@ -68,31 +68,31 @@ export function OmniboxRow({
           selected && favicon && "bg-white"
         )}
       >
-        <OmniboxIcon item={item} glyph={selected ? "text-white" : "text-omnibox-glyph"} />
+        <OmniboxIcon item={item} glyph={selected ? "text-white" : "text-palette-glyph"} />
       </span>
       {/* A long title is kept to two thirds of the row. */}
       <span className="max-w-[64%] min-w-0 truncate">
         {title}
-        {address && <span className={selected ? "text-white/60" : "text-omnibox-dim"}> — {address}</span>}
+        {address && <span className={selected ? "text-white/60" : "text-palette-dim"}> — {address}</span>}
       </span>
       <span className="flex-1" />
       {item.type === "bang" && (
         <kbd
           className={cn(
             "grid h-6 shrink-0 place-items-center rounded-control px-1.25 font-[inherit]",
-            selected ? "bg-white text-omnibox-selected" : "bg-omnibox-tile text-omnibox-arrow"
+            selected ? "bg-white text-omnibox-selected" : "bg-palette-tile text-palette-arrow"
           )}
         >
           !{item.bang.trigger}
         </kbd>
       )}
       {switches && (
-        <span className={cn("flex shrink-0 items-center gap-2.25", selected ? "text-white" : "text-omnibox-dim")}>
+        <span className={cn("flex shrink-0 items-center gap-2.25", selected ? "text-white" : "text-palette-dim")}>
           {strings.address.omnibox.switchToTab}
           <span
             className={cn(
               "grid size-6 place-items-center rounded-control",
-              selected ? "bg-white text-omnibox-selected" : "bg-omnibox-tile text-omnibox-arrow"
+              selected ? "bg-white text-omnibox-selected" : "bg-palette-tile text-palette-arrow"
             )}
           >
             <Glyph icon={ArrowRight} size={17} />

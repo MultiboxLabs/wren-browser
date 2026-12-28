@@ -1,0 +1,42 @@
+/* The colours of what the keyboard drives over the page: the omnibox, the
+   find bar and the tab switcher, which each have the class `palette` with
+   their surface (surface.css). Rows' text (fg), the field's text and its icon
+   (typed), the list's glyphs, what is dim (an address, "Switch to Tab"), and
+   the faint tiles behind a glyph or the Tab key. */
+@theme inline {
+  --color-palette-fg: var(--palette-fg);
+  --color-palette-typed: var(--palette-typed);
+  --color-palette-glyph: var(--palette-glyph);
+  --color-palette-placeholder: var(--palette-placeholder);
+  --color-palette-dim: var(--palette-dim);
+  --color-palette-separator: var(--palette-separator);
+  --color-palette-hover: var(--palette-hover);
+  --color-palette-tile: var(--palette-tile);
+  --color-palette-arrow: var(--palette-arrow);
+  --color-palette-text-selection: var(--palette-text-selection);
+}
+
+:root[data-system-scheme="dark"] .palette {
+  --palette-fg: rgb(255 255 255 / 0.82);
+  --palette-typed: rgb(255 255 255 / 0.9);
+  --palette-glyph: rgb(255 255 255 / 0.72);
+  --palette-placeholder: rgb(255 255 255 / 0.55);
+  --palette-dim: rgb(255 255 255 / 0.33);
+  --palette-separator: rgb(255 255 255 / 0.1);
+  --palette-hover: rgb(255 255 255 / 0.04);
+  --palette-tile: rgb(255 255 255 / 0.05);
+  --palette-arrow: rgb(255 255 255 / 0.7);
+  --palette-text-selection: rgb(255 255 255 / 0.35);
+}
+:root[data-system-scheme="light"] .palette {
+  --palette-fg: rgb(0 0 0 / 0.82);
+  --palette-typed: rgb(0 0 0 / 0.88);
+  --palette-glyph: rgb(0 0 0 / 0.6);
+  --palette-placeholder: rgb(0 0 0 / 0.4);
+  --palette-dim: rgb(0 0 0 / 0.38);
+  --palette-separator: rgb(0 0 0 / 0.08);
+  --palette-hover: rgb(0 0 0 / 0.04);
+  --palette-tile: rgb(0 0 0 / 0.05);
+  --palette-arrow: rgb(0 0 0 / 0.6);
+  --palette-text-selection: rgb(0 0 0 / 0.15);
+}

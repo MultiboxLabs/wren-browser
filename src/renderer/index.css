@@ -541,6 +541,7 @@ body,
 @import "./components/ui/button/button-glass.css";
 @import "./components/ui/fluent.css";
 @import "./components/ui/surface.css";
+@import "./components/ui/palette.css";
 @import "./components/ui/menu/menu.css";
 @import "./components/ui/menu/menu.mac.css";
 @import "./components/ui/menu/menu.windows.css";

@@ -1,11 +1,10 @@
 /* The omnibox (omnibox.tsx), a command bar: a surface over the page
    (ui/surface.css), neutral but for its selected row, which is the space's
-   colour. Its palette, here, is the find bar's (find-bar.tsx) and the tab
-   switcher's (tab-switcher/tab-switcher.css) too. */
+   colour. Its other colours are the palette's (ui/palette.css). */
 
 /* Its rows' corners, and the tile's a selected row's favicon sits on; its
    rows' text, and its field's in the middle of the window. Not
-   --text-omnibox-fg and the like, which would clash with its colours. */
+   --text-palette-fg and the like, which would clash with its colours. */
 @theme {
   --radius-omnibox-row: 8px;
   --radius-omnibox-icon: 5px;
@@ -14,16 +13,6 @@
 }
 
 @theme inline {
-  --color-omnibox-fg: var(--omnibox-fg);
-  --color-omnibox-typed: var(--omnibox-typed);
-  --color-omnibox-glyph: var(--omnibox-glyph);
-  --color-omnibox-placeholder: var(--omnibox-placeholder);
-  --color-omnibox-dim: var(--omnibox-dim);
-  --color-omnibox-separator: var(--omnibox-separator);
-  --color-omnibox-hover: var(--omnibox-hover);
-  --color-omnibox-tile: var(--omnibox-tile);
-  --color-omnibox-arrow: var(--omnibox-arrow);
-  --color-omnibox-text-selection: var(--omnibox-text-selection);
   --color-omnibox-selected: var(--omnibox-selected);
   --shadow-omnibox-chip: 0 0 10px var(--omnibox-glow);
 }
@@ -46,39 +35,6 @@
 }
 :root[data-scheme][data-active="false"] .omnibox[data-place="window"] {
   background: var(--surface-over-page);
-}
-
-/* Its palette, and the find bar's and the tab switcher's: rows' text (fg),
-   the field's text and its icon (typed), the list's glyphs, what is dim (an
-   address, "Switch to Tab"), and the faint tiles behind a glyph or the Tab
-   key. */
-:root[data-system-scheme="dark"] .omnibox,
-:root[data-system-scheme="dark"] .find-bar,
-:root[data-system-scheme="dark"] .tab-switcher {
-  --omnibox-fg: rgb(255 255 255 / 0.82);
-  --omnibox-typed: rgb(255 255 255 / 0.9);
-  --omnibox-glyph: rgb(255 255 255 / 0.72);
-  --omnibox-placeholder: rgb(255 255 255 / 0.55);
-  --omnibox-dim: rgb(255 255 255 / 0.33);
-  --omnibox-separator: rgb(255 255 255 / 0.1);
-  --omnibox-hover: rgb(255 255 255 / 0.04);
-  --omnibox-tile: rgb(255 255 255 / 0.05);
-  --omnibox-arrow: rgb(255 255 255 / 0.7);
-  --omnibox-text-selection: rgb(255 255 255 / 0.35);
-}
-:root[data-system-scheme="light"] .omnibox,
-:root[data-system-scheme="light"] .find-bar,
-:root[data-system-scheme="light"] .tab-switcher {
-  --omnibox-fg: rgb(0 0 0 / 0.82);
-  --omnibox-typed: rgb(0 0 0 / 0.88);
-  --omnibox-glyph: rgb(0 0 0 / 0.6);
-  --omnibox-placeholder: rgb(0 0 0 / 0.4);
-  --omnibox-dim: rgb(0 0 0 / 0.38);
-  --omnibox-separator: rgb(0 0 0 / 0.08);
-  --omnibox-hover: rgb(0 0 0 / 0.04);
-  --omnibox-tile: rgb(0 0 0 / 0.05);
-  --omnibox-arrow: rgb(0 0 0 / 0.6);
-  --omnibox-text-selection: rgb(0 0 0 / 0.15);
 }
 
 /* The pulse as the field enters a search engine's keyword mode: the panel

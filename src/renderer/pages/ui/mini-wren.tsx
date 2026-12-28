@@ -29,6 +29,7 @@ import { PageInfoButton } from "@/features/address/page-info";
 import { Favicon } from "@/components/icons/favicon";
 import { Omnibox } from "@/features/omnibox/omnibox";
 import { useShownOmnibox } from "@/features/omnibox/shown";
+import { WindowOmnibox } from "@/features/omnibox/window-omnibox";
 import { WINDOW_BUTTONS } from "@/features/window/native-buttons";
 import { SpaceIcon } from "@/features/space/space-icon";
 import { TabView } from "@/features/tab-view/tab-view";
@@ -88,13 +89,9 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
   const { current, fullScreen } = useBrowser();
   const { id } = useTabShape();
   const shown = fullScreen ?? current;
-  // What is chosen in the omnibox opens in the page's place. A dialog over
-  // the window closes it, as in a browser window.
+  // What is chosen in the omnibox opens in the page's place.
   const omnibox = useShownOmnibox(null, id !== null);
   const blocked = useWindowBlocked();
-  useEffect(() => {
-    if (blocked) omnibox.done();
-  }, [blocked]);
   // The space its page goes to, while that is the one the window takes its
   // colour from. The app finds another if it has gone
   // (windows/mini_wren/as_tab.rs), which the button does not name.
@@ -119,14 +116,7 @@ function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
       </main>
       <QuitDialog />
       <ProfileMoveDialog />
-      {omnibox.shown && (
-        <Omnibox
-          key={omnibox.shown.key}
-          target={omnibox.shown.target}
-          place={omnibox.shown.place}
-          onDone={omnibox.done}
-        />
-      )}
+      <WindowOmnibox omnibox={omnibox} />
     </div>
   );
 }

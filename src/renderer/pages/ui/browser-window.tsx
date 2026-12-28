@@ -24,7 +24,7 @@
 // `strip`, `top-bar`, `view-area` and `overlay`.
 
 import { motion, useTransform } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useCanvas } from "@/features/canvas/canvas";
 import { useOpenWithoutActiveTab, useShownOmnibox } from "@/features/omnibox/shown";
 import type { SavedSidebar } from "@/features/sidebar/state";
@@ -70,18 +70,7 @@ export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: Sa
   const address = useRef<HTMLDivElement>(null);
   const omnibox = useShownOmnibox(address, browser !== null);
   useOpenWithoutActiveTab(omnibox, ready);
-  // The omnibox is the space's: it closes as the window switches.
-  const lastSpace = useRef(space.id);
-  useEffect(() => {
-    if (space.id !== lastSpace.current) omnibox.done();
-    lastSpace.current = space.id;
-  }, [space.id]);
-  // A dialog over the window blocks the page, and closes the omnibox, as it
-  // would leave Chrome's.
   const blocked = useWindowBlocked();
-  useEffect(() => {
-    if (blocked) omnibox.done();
-  }, [blocked]);
 
   // A stack's: the strip in the sidebar's place, and the canvas of its pages.
   const parts = partsOf(layout);

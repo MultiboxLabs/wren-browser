@@ -17,7 +17,7 @@
   --surface-radius: var(--radius-tab-switcher);
   /* Kept between light and dark, so the ring shows on either panel. */
   --tab-switcher-selected: oklch(from var(--space) clamp(0.5, l, 0.68) min(c, 0.22) h);
-  --tab-switcher-hover: color-mix(in oklab, var(--omnibox-fg) 22%, transparent);
+  --tab-switcher-hover: color-mix(in oklab, var(--palette-fg) 22%, transparent);
 }
 
 /* The opacity of a site's favicon under a title that isn't selected, and
@@ -46,7 +46,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px var(--omnibox-separator);
+  box-shadow: inset 0 0 0 1px var(--palette-separator);
   pointer-events: none;
 }
 [aria-selected="false"]:hover > .tab-switcher-preview {

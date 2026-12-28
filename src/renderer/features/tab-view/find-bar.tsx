@@ -88,7 +88,7 @@ function FindField({ find: { bar, request, claim } }: { find: FindState }) {
           // Over the page: light or dark as the system is, not the space.
           data-scheme="system"
           className={cn(
-            "find-bar surface surface-over-page surface-shadow-small no-drag flex h-10 w-75 items-center gap-0.5 pr-1.5 pl-3.5",
+            "find-bar palette surface surface-over-page surface-shadow-small no-drag flex h-10 w-75 items-center gap-0.5 pr-1.5 pl-3.5",
             present && "pointer-events-auto"
           )}
         >
@@ -104,9 +104,9 @@ function FindField({ find: { bar, request, claim } }: { find: FindState }) {
             spellCheck={false}
             autoCapitalize="off"
             autoCorrect="off"
-            className="mr-1.5 min-w-0 flex-1 bg-transparent text-omnibox-row font-semibold text-omnibox-typed outline-none select-text selection:bg-omnibox-text-selection"
+            className="mr-1.5 min-w-0 flex-1 bg-transparent text-omnibox-row font-semibold text-palette-typed outline-none select-text selection:bg-palette-text-selection"
           />
-          <span aria-live="polite" className="mr-1 text-caption text-omnibox-dim tabular-nums">
+          <span aria-live="polite" className="mr-1 text-caption text-palette-dim tabular-nums">
             {tally}
           </span>
           {/* Their corners run beside the bar's, 6px in from its edge. */}

@@ -11,6 +11,8 @@
 
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { appWindow, hasApp, omnibox, type OmniboxTarget } from "@/ipc";
+import { useWindowBlocked } from "@/stores/window";
+import { useWindowSpace } from "@/stores/window-space";
 import { logFailure, logFailureThen } from "@/utils/log";
 import type { OmniboxPlace } from "./omnibox";
 
@@ -82,6 +84,19 @@ export function useShownOmnibox(address: RefObject<HTMLElement | null> | null, h
   };
   useEffect(() => (hasApp ? omnibox.onShow(({ target, toggles }) => show(target, toggles)) : undefined), []);
   useEffect(() => (hasApp ? omnibox.onHide(() => (latest.current || preparing.current) && hide()) : undefined), []);
+  // It is the space's: it closes as the window switches.
+  const space = useWindowSpace();
+  const lastSpace = useRef(space);
+  useEffect(() => {
+    if (lastSpace.current !== null && space !== lastSpace.current) done();
+    lastSpace.current = space;
+  }, [space]);
+  // A dialog over the window blocks the page, and closes it, as it would
+  // leave Chrome's.
+  const blocked = useWindowBlocked();
+  useEffect(() => {
+    if (blocked) done();
+  }, [blocked]);
   // The app is told which is open, for ⌘W.
   const target = shown?.target ?? null;
   useEffect(() => {

@@ -111,7 +111,7 @@ export function TabSwitcher() {
           // Over the window: light or dark as the system is, not the space.
           data-scheme="system"
           // Scrolled to a card, its ring stays clear of the edge.
-          className="tab-switcher surface surface-large surface-over-page pointer-events-auto flex max-w-full scroll-px-4 gap-4 overflow-x-auto p-4 scrollbar-none"
+          className="tab-switcher palette surface surface-large surface-over-page pointer-events-auto flex max-w-full scroll-px-4 gap-4 overflow-x-auto p-4 scrollbar-none"
         >
           <Cards ids={shown.tabs} selected={selected} onChoose={(id) => go(id, true)} />
         </div>
@@ -196,7 +196,7 @@ function Card({
       // reads with its ring.
       className={cn(
         "flex w-42 shrink-0 flex-col gap-3",
-        selected ? "text-omnibox-typed" : "text-omnibox-placeholder hover:text-omnibox-fg"
+        selected ? "text-palette-typed" : "text-palette-placeholder hover:text-palette-fg"
       )}
     >
       <span
@@ -264,7 +264,7 @@ function TabPreview({ tab, iconSize, className }: { tab: BrowserTab; iconSize: n
     };
   }, [tab.id]);
   return (
-    <span className={cn("grid min-h-0 min-w-0 flex-1 place-items-center overflow-hidden bg-omnibox-tile", className)}>
+    <span className={cn("grid min-h-0 min-w-0 flex-1 place-items-center overflow-hidden bg-palette-tile", className)}>
       {url ? (
         <img aria-hidden src={url} onError={() => setUrl(null)} className="size-full object-cover object-top" />
       ) : (
