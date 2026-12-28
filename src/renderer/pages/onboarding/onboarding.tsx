@@ -1,5 +1,5 @@
 // The onboarding window (src/main/onboarding.rs): what the user goes through
-// before the app is theirs, a step at a time, in the order of `STEPS`, but
+// before the app is theirs, a step at a time, in the order of `STEPS` (flow.ts), but
 // for those what they chose makes no use of (starting fresh brings nothing
 // over, and spaces that come over bring their own icons and colours, so the
 // first space's are not asked for). Bringing things over runs as soon as
@@ -22,42 +22,8 @@ import { useSystemScheme } from "@/hooks/use-system-scheme";
 import { useWindowTheme } from "@/features/window/theme";
 import { logFailureThen } from "@/utils/log";
 import { defaultTheme } from "@/utils/theme/theme";
+import { nextIndex, paintedFor, stepsFor } from "./flow";
 import type { Choices, Step } from "./step";
-import { AdBlock } from "./steps/ad-block";
-import { Bring } from "./steps/bring";
-import { Colour } from "./steps/colour";
-import { DefaultBrowser } from "./steps/default-browser";
-import { GetStarted } from "./steps/get-started";
-import { Icon } from "./steps/icon";
-import { Import } from "./steps/import";
-import { Migrating } from "./steps/migrating";
-import { PasswordManager } from "./steps/password-manager";
-
-// What comes over, and its run, only from a browser.
-const importing = ({ importFrom }: Choices) => !!importFrom;
-
-// The first space's icon and colour, unless spaces came over with their own.
-const making = ({ spaces }: Choices) => !spaces;
-
-// From the colour on, drawn in the space's theme, if the user chose one.
-const STEPS: Step[] = [
-  { Content: GetStarted, painted: false },
-  { Content: Import, painted: false },
-  { Content: Bring, painted: false, shown: importing },
-  { Content: Migrating, painted: false, shown: importing },
-  { Content: Icon, painted: false, shown: making },
-  { Content: Colour, painted: true, shown: making },
-  { Content: AdBlock, painted: making },
-  { Content: PasswordManager, painted: making },
-  { Content: DefaultBrowser, painted: making }
-];
-
-// Whether `step` is drawn in the chosen theme, with what the user chose.
-const paintedFor = (step: Step, choices: Choices) =>
-  typeof step.painted === "function" ? step.painted(choices) : step.painted;
-
-// The steps for the user, with what they have chosen.
-const stepsFor = (choices: Choices) => STEPS.filter(({ shown }) => shown?.(choices) ?? true);
 
 // How far a step slides as the next comes in, or the last comes back.
 const SLIDE = 24;
@@ -147,17 +113,12 @@ function Steps({
   const [finishing, setFinishing] = useState(false);
   const choose = (change: Partial<Choices>) => setChoices({ ...choices, ...change });
   const steps = stepsFor(choices);
-  // What the step chose decides the steps after it, so they are found anew.
-  // The next is the first after this one in `STEPS` that is for the user,
-  // whether this one still is or not (Skip leaves the run's behind).
   const next = (change: Partial<Choices> = {}) => {
     if (finishing) return;
     const chosen = { ...choices, ...change };
     setChoices(chosen);
-    const here = STEPS.indexOf(steps[at.index]);
-    const after = stepsFor(chosen);
-    const index = after.filter((step) => STEPS.indexOf(step) <= here).length;
-    if (index < after.length) return setAt({ index, direction: 1 });
+    const index = nextIndex(steps[at.index], chosen);
+    if (index !== null) return setAt({ index, direction: 1 });
     if (!hasApp) return;
     setFinishing(true);
     // The first space's only if the user made it.

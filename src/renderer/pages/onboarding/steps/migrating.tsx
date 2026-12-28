@@ -4,6 +4,7 @@
 // as when the browser could not be read or a profile could not be made, the
 // user may try again from the import step, or skip it and start fresh.
 
+import { shareOf } from "@/features/migrate/summary";
 import { ThingIcon } from "@/features/migrate/thing-icons";
 import { landedText, NAMES } from "@/features/migrate/thing-text";
 import type { ThingProgress } from "@/ipc";
@@ -88,7 +89,7 @@ function Progress({ progress: { state, done, total, note, thing } }: { progress:
       <span className="h-1 w-30 overflow-hidden rounded-full bg-fill">
         <span
           className="block h-full rounded-full bg-fg-2 transition-[width] duration-300"
-          style={{ width: `${total ? Math.min(done / total, 1) * 100 : 0}%` }}
+          style={{ width: `${shareOf({ state, done, total }) * 100}%` }}
         />
       </span>
     );

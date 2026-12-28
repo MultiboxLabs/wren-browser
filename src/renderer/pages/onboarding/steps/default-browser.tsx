@@ -5,40 +5,34 @@
 // to ask. The step shows the same status as Settings.
 
 import { Building2, CircleCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LaterIcon } from "@/components/icons/option-icons";
 import { WrenTile } from "@/components/icons/tile-icon";
 import { Glyph } from "@/components/ui/glyph";
-import { defaultBrowser, type DefaultBrowser as State, hasApp } from "@/ipc";
+import { hasApp } from "@/ipc";
 import { Choice } from "@/pages/onboarding/choice";
 import { Split } from "@/pages/onboarding/split";
 import type { StepProps } from "@/pages/onboarding/step";
+import { useDefaultBrowser } from "@/stores/settings";
 import { strings } from "@/strings";
-import { logFailure } from "@/utils/log";
 import { isMac } from "@/utils/platform";
 
 export function DefaultBrowser({ next, back, finishing, last }: StepProps) {
   const [make, setMake] = useState(true);
+  const { state: said, set } = useDefaultBrowser();
   // Until the app says otherwise, one the user may make the default.
-  const [state, setState] = useState<State>({ isDefault: false, canSet: true });
+  const state = said ?? { isDefault: false, canSet: true };
   const already = state.isDefault === true;
   const [asking, setAsking] = useState(false);
-  useEffect(() => {
-    if (!hasApp) return;
-    defaultBrowser.get().then(setState, logFailure);
-  }, []);
   const go = () => {
     if (asking) return;
     if (!make || already || !state.canSet || !hasApp) return next();
     setAsking(true);
     // On, whether the user kept their browser or not: they were asked.
-    defaultBrowser
-      .set()
-      .then(setState, logFailure)
-      .finally(() => {
-        setAsking(false);
-        next();
-      });
+    void set().finally(() => {
+      setAsking(false);
+      next();
+    });
   };
   return (
     <Split

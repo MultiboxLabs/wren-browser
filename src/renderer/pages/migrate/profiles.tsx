@@ -73,9 +73,9 @@ export function Destination({ profiles: [profile], choices, context, onChange }:
 function landingName(landing: Landing, context: MigrateContext) {
   switch (landing.kind) {
     case "this":
-      return context.profile?.name ?? "Wren";
+      return context.profile?.name ?? strings.common.app.name;
     case "existing":
-      return context.profiles.find(({ id }) => id === landing.id)?.name ?? "Profile";
+      return context.profiles.find(({ id }) => id === landing.id)?.name ?? strings.import.landing.unnamed;
     case "new":
       return landing.name;
   }

@@ -128,7 +128,7 @@ export function HoverCard({
         onBlur={(event) => event.preventDefault()}
         onPointerEnter={enter}
         // Open, it stays as the pointer goes over to it
-        // (hooks/use-safe-triangle.tsx).
+        // (hooks/use-safe-triangle.ts).
         onPointerLeave={(event) => {
           if (open && triangle.leave(event)) event.preventDefault();
         }}

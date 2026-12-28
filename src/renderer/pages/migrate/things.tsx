@@ -2,11 +2,11 @@
 // switch, and says how much of it there is; once it flies, each says how far
 // it has come, then what landed.
 
+import { shareOf, type ThingSummary } from "@/features/migrate/summary";
 import { ThingIcon } from "@/features/migrate/thing-icons";
 import { detail, landedText, NAMES } from "@/features/migrate/thing-text";
 import { Switch } from "@/components/ui/switch/switch";
 import type { Thing, ThingProgress } from "@/ipc";
-import type { ThingSummary } from "@/features/migrate/use-migrate";
 import { cn } from "@/utils/cn";
 import { strings } from "@/strings";
 import { Group, Row } from "./group";
@@ -65,7 +65,7 @@ function Progress({ progress: { state, done, total, note, thing } }: { progress:
       <span className="h-1 w-30 overflow-hidden rounded-full bg-(--fill)">
         <span
           className="block h-full rounded-full bg-(--space) transition-[width] duration-300"
-          style={{ width: `${total ? Math.min(done / total, 1) * 100 : 0}%` }}
+          style={{ width: `${shareOf({ state, done, total }) * 100}%` }}
         />
       </span>
     );

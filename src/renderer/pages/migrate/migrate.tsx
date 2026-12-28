@@ -5,6 +5,7 @@
 // Components (`relay.migrate`, ipc/relay.ts); its state is
 // features/migrate/use-migrate.ts.
 
+import { shareOf } from "@/features/migrate/summary";
 import { motion, MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button/button";
@@ -111,9 +112,7 @@ const decoded = (url: string) => {
 function flight({ phase, run }: MigrateState): Flight {
   if (phase === "landed") return "landed";
   if (phase !== "flying" || !run) return "waiting";
-  const shares = run.things.map(({ state, done, total }) =>
-    state === "landed" || state === "failed" ? 1 : total ? done / total : 0
-  );
+  const shares = run.things.map(shareOf);
   return shares.reduce((sum, share) => sum + share, 0) / Math.max(1, shares.length);
 }
 

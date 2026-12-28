@@ -152,6 +152,7 @@ import {
 } from "lucide-react";
 import { DotIcon } from "@/components/icons/icons";
 import type { Icon } from "@/components/ui/glyph";
+import { strings } from "@/strings";
 
 /** One choice: a Lucide icon or an emoji, as a space keeps it. */
 export type IconChoice = {
@@ -183,7 +184,7 @@ const emoji = (char: string, words: string): IconChoice => ({
 export const CATEGORIES: Category[] = [
   {
     id: "work",
-    label: "Work",
+    label: strings.pickers.iconCategories.work,
     glyph: Briefcase,
     icons: [
       icon("briefcase", Briefcase, "work job work"),
@@ -224,7 +225,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "home",
-    label: "Home",
+    label: strings.pickers.iconCategories.home,
     glyph: House,
     icons: [
       icon("house", House, "home home"),
@@ -265,7 +266,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "study",
-    label: "Study",
+    label: strings.pickers.iconCategories.study,
     glyph: GraduationCap,
     icons: [
       icon("book", Book, "study"),
@@ -306,7 +307,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "play",
-    label: "Play",
+    label: strings.pickers.iconCategories.play,
     glyph: Gamepad2,
     icons: [
       icon("gamepad-2", Gamepad2, "games gaming play"),
@@ -347,7 +348,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "travel",
-    label: "Travel",
+    label: strings.pickers.iconCategories.travel,
     glyph: Plane,
     icons: [
       icon("plane", Plane, "flight trip travel"),
@@ -388,7 +389,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "food",
-    label: "Food",
+    label: strings.pickers.iconCategories.food,
     glyph: Coffee,
     icons: [
       icon("coffee", Coffee, "food"),
@@ -429,7 +430,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "life",
-    label: "Life",
+    label: strings.pickers.iconCategories.life,
     glyph: Heart,
     icons: [
       icon("heart", Heart, "life"),
@@ -470,7 +471,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "nature",
-    label: "Nature",
+    label: strings.pickers.iconCategories.nature,
     glyph: Leaf,
     icons: [
       icon("leaf", Leaf, "nature"),
@@ -511,7 +512,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "symbols",
-    label: "Symbols",
+    label: strings.pickers.iconCategories.symbols,
     glyph: Sparkles,
     icons: [
       icon("dot", DotIcon, "circle default symbols"),
@@ -553,7 +554,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "faces",
-    label: "Faces",
+    label: strings.pickers.iconCategories.faces,
     glyph: Smile,
     icons: [],
     emoji: [

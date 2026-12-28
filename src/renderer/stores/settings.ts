@@ -115,7 +115,7 @@ export const useSetting = <K extends keyof Settings>(key: K): Settings[K] | unde
 
 /**
  * Whether Wren is the default browser, asked as the page mounts and followed
- * as it changes; null until macOS says. `set` asks the user to make it so.
+ * as it changes; null until macOS says. `set` asks the user to make it so, and is done once they have answered.
  */
 export function useDefaultBrowser() {
   const [shown, setShown] = useState<DefaultBrowser | null>(null);
@@ -123,8 +123,8 @@ export function useDefaultBrowser() {
     if (!hasApp) return;
     return follow(defaultBrowser.get, defaultBrowser.onChanged, setShown);
   }, []);
-  const set = () => {
-    if (hasApp) defaultBrowser.set().then(setShown, logFailure);
+  const set = async () => {
+    if (hasApp) await defaultBrowser.set().then(setShown, logFailure);
   };
   return { state: shown, set };
 }

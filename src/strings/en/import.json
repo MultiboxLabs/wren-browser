@@ -111,6 +111,7 @@
   "landing": {
     "profiles": "Profiles",
     "bringInto": "Bring into",
+    "unnamed": "Profile",
     "thisProfile": "This Profile ({profile})",
     "newProfile": "New Profile “{profile}”",
     "newShort": "New “{profile}”"

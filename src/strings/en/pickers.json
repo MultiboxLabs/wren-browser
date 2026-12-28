@@ -9,6 +9,18 @@
     "nothingMatches": "Nothing matches “{query}”.",
     "categories": "Categories"
   },
+  "iconCategories": {
+    "work": "Work",
+    "home": "Home",
+    "study": "Study",
+    "play": "Play",
+    "travel": "Travel",
+    "food": "Food",
+    "life": "Life",
+    "nature": "Nature",
+    "symbols": "Symbols",
+    "faces": "Faces"
+  },
   "theme": {
     "appearance": "Appearance",
     "automatic": "Automatic Appearance",

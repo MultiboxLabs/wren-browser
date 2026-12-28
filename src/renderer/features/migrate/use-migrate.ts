@@ -5,28 +5,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  type AccessNeeded,
   type Landing,
   type migrate,
   type MigrateContext,
   type MigrateRun,
   type MigrateSource,
-  type StoreExtension,
   type Survey,
   type Thing
 } from "@/ipc";
-
-/** What may be brought over, in the order it is. */
-const THINGS: Thing[] = ["spaces", "bookmarks", "history", "cookies", "extensions"];
-
-/** What the page shows. */
-export type Phase = "loading" | "incognito" | "none" | "choose" | "flying" | "landed";
+import { accessOf, phaseOf, storeExtensionsOf, summariesOf } from "./summary";
 
 /** A source's profile as the user has it: whether it comes, and where to. */
 export type ProfileChoice = { on: boolean; landing: Landing };
-
-/** One thing, summed over the profiles switched on: how much of it there is, unless it is `locked` and is counted only as it comes over. */
-export type ThingSummary = { thing: Thing; count: number; pins?: number; locked?: boolean };
 
 /** A survey's key: its source's and profile's IDs. */
 const surveyKey = (source: string, profile: string) => `${source}/${profile}`;
@@ -104,53 +94,19 @@ export function useMigrate(calls: typeof migrate) {
     ? chosen.map(({ id }) => surveys[surveyKey(source.id, id)]).filter((each): each is Survey => !!each)
     : [];
   const surveyed = !!source && chosenSurveys.length === chosen.length;
-  const access: AccessNeeded | undefined =
-    source?.access === "fullDiskAccess" || chosenSurveys.some((each) => each.access === "fullDiskAccess")
-      ? "fullDiskAccess"
-      : source?.access === "browserOpen" || chosenSurveys.some((each) => each.access === "browserOpen")
-        ? "browserOpen"
-        : undefined;
+  const access = accessOf(source, chosenSurveys);
 
-  // Every store extension of the profiles chosen, once each: on if any of
-  // them has it on. Each profile gets those it has of the ones chosen.
-  const byId = new Map<string, StoreExtension>();
-  for (const each of chosenSurveys)
-    for (const extension of each.extensions ?? [])
-      if (!byId.get(extension.id)?.enabled) byId.set(extension.id, extension);
-  const storeExtensions = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  // Each profile gets those it has of the ones chosen.
+  const storeExtensions = storeExtensionsOf(chosenSurveys);
   const chosenExtensions = extensions ?? new Set(storeExtensions.filter((each) => each.enabled).map(({ id }) => id));
 
-  const summaries: ThingSummary[] = THINGS.flatMap((thing): ThingSummary[] => {
-    if (thing === "spaces") {
-      if (!source?.keepsSpaces) return [];
-      const surveyed = chosenSurveys.map((each) => each.spaces);
-      if (surveyed.includes("locked")) return [{ thing, count: 0, locked: true }];
-      const counted = surveyed.filter((each) => typeof each === "object");
-      const spaces = counted.reduce((sum, each) => sum + each.spaces, 0);
-      const pins = counted.reduce((sum, each) => sum + each.pins, 0);
-      return spaces ? [{ thing, count: spaces, pins }] : [];
-    }
-    if (thing === "extensions") return storeExtensions.length ? [{ thing, count: storeExtensions.length }] : [];
-    const count = chosenSurveys.reduce((sum, each) => sum + (each[thing] ?? 0), 0);
-    return count ? [{ thing, count }] : [];
-  });
+  const summaries = summariesOf(source, chosenSurveys, storeExtensions);
 
   const things = summaries
     .map(({ thing }) => thing)
     .filter((thing) => !off.has(thing) && (thing !== "extensions" || chosenExtensions.size > 0));
 
-  const phase: Phase =
-    context?.incognito === true
-      ? "incognito"
-      : run && !seenRun
-        ? run.finished
-          ? "landed"
-          : "flying"
-        : !context || !sources
-          ? "loading"
-          : sources.length === 0
-            ? "none"
-            : "choose";
+  const phase = phaseOf({ context, sources, run: seenRun ? null : run });
 
   // The sources are in, so the sky has its source and the list its
   // browsers from the start.
