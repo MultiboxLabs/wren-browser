@@ -115,11 +115,14 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
     setRevealed(null);
     filter.reset();
   };
-  useEffect(() => {
-    if (!reveal) return;
+  // Gone to as it is drawn, not in an effect, so the section it opens at is
+  // the first it shows, and the one counted.
+  const [seen, setSeen] = useState<LibraryReveal | null>(null);
+  if (reveal && reveal !== seen) {
+    setSeen(reveal);
     choose(reveal.section);
     if (reveal.section === "downloads") setRevealed(reveal.download);
-  }, [reveal]);
+  }
 
   return (
     // Closed, it is not laid out at all: its box, over the sidebar's and
