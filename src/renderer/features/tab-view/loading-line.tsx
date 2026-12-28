@@ -39,8 +39,7 @@ export function LoadingLine({
   const opacity = useMotionValue(0);
   // With Reduced Motion the line does not travel: it fades in whole, and out.
   const still = useReducedMotion();
-  // What the last run of the effect saw, and the animations it started,
-  // the first of which is the one that says when they are done.
+  // The current animation comes first, followed by any fade running alongside it.
   const latest = useRef({ loading: false, progress, running: [] as Running[] });
 
   useEffect(() => {
@@ -91,7 +90,9 @@ export function LoadingLine({
       animate(opacity, 1, { duration: 0.1, ease: "easeOut" })
     );
     void push.then(() => {
-      if (current(push)) run(animate(at, to + (LATE - to) * CREEP, { duration: 12, ease: "easeOut" }));
+      // At zero progress the push finishes at once. Let the fade-in finish
+      // while the head creeps forward.
+      if (current(push)) state.running[0] = animate(at, to + (LATE - to) * CREEP, { duration: 12, ease: "easeOut" });
     });
   }, [loading, progress, still, at, opacity]);
 
