@@ -23,6 +23,7 @@ import {
 } from "motion/react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Arranged } from "@/features/tab-view/placement";
+import { useStableCallback } from "@/hooks/use-stable-callback";
 import { useTabShape } from "@/stores/browser";
 import { prefersReducedMotion } from "@/utils/motion";
 import { useClosing } from "./closing";
@@ -98,10 +99,10 @@ export function useCanvas(active: number | null): Canvas {
   const { space, rows: tabRows, tab: shown } = closing.shown;
   const { lift, gripOf } = useLift(tabRows, (row) => scrolls.of(row));
   const held = lift?.tab;
-  const order = lift && String(lift.order);
+  const order = lift?.order;
   const rows = useMemo(
-    () => tabRows.map((row, at): ScrolledRow => ({ ...layOut(liftedRow(row, lift), at), scroll: scrolls.of(row.id) })),
-    [tabRows, order]
+    () => tabRows.map((row, at): ScrolledRow => ({ ...layOut(liftedRow(row, order), at), scroll: scrolls.of(row.id) })),
+    [tabRows, order, scrolls]
   );
   const row = (shown !== null && rows.find(({ tabs }) => tabs.includes(shown))) || null;
   const at = row && shown !== null ? row.tabs.indexOf(shown) : -1;
@@ -165,6 +166,11 @@ export function useCanvas(active: number | null): Canvas {
     ...(held === undefined ? [] : [held])
   ];
   const inSight = [...(row?.tabs.slice(sight.first, sight.last + 1) ?? []), held];
+  // Its card moves now, and the row with it. The same all along, so that no
+  // page's slot is drawn again for it.
+  const onHeld = useStableCallback((tab: number) => {
+    if (begin(tab) && row) glide(row, at, RESIZE);
+  });
   const arranged: Arranged = {
     shows: row !== null,
     style: {
@@ -180,10 +186,7 @@ export function useCanvas(active: number | null): Canvas {
     kept: closing.kept,
     onPictured: closing.pictured,
     gripOf,
-    // Its card moves now, and the row with it.
-    onHeld: (tab) => {
-      if (begin(tab) && row) glide(row, at, RESIZE);
-    }
+    onHeld
   };
   return {
     row,

@@ -20,7 +20,6 @@ const folders = ["features", "components", "stores", "hooks"].map((folder) => `s
 // shorter: a file that compiles comes off it, and none goes on.
 const SKIPPED = new Set(
   [
-    "canvas/canvas.ts",
     "peek/peek.tsx",
     "strip/drag.ts",
     "tab-switcher/recent.ts",

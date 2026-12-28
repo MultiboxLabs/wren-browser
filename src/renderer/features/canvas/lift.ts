@@ -45,11 +45,11 @@ export type Lift = {
   pickedUp: MotionValue<number>;
 };
 
-/** `row` in the order `lift` shows it; as it is, if it has other tabs than when that was picked up. */
-export function liftedRow(row: TabRow, lift: Lift | null): TabRow {
-  if (!lift || lift.order.length !== row.tabs.length || row.tabs.some((tab) => !lift.order.includes(tab))) return row;
-  if (String(lift.order) === String(row.tabs)) return row;
-  return { ...row, tabs: [...lift.order], widths: lift.order.map((tab) => row.widths[row.tabs.indexOf(tab)]) };
+/** `row` with its tabs in `order`, that of the page held (`Lift.order`), if it has those tabs and no others. */
+export function liftedRow(row: TabRow, order: readonly number[] | undefined): TabRow {
+  if (!order || order.length !== row.tabs.length || row.tabs.some((tab) => !order.includes(tab))) return row;
+  if (String(order) === String(row.tabs)) return row;
+  return { ...row, tabs: [...order], widths: order.map((tab) => row.widths[row.tabs.indexOf(tab)]) };
 }
 
 type Held = {
@@ -181,7 +181,7 @@ function begin(
       if (!kept || inZone) show((lift = { ...lift, order: row.tabs }));
       const to = moveIn(units, lift.order, tab);
       const asked = to && canvas.move(tab, to).catch(logFailure);
-      const now = layOut(liftedRow(row, lift), 0);
+      const now = layOut(liftedRow(row, lift.order), 0);
       const at = now.tabs.indexOf(tab);
       const rest = restFor(now, at, scroll.get());
       // The app tells of the new order before it answers.
