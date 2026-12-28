@@ -23,7 +23,7 @@ import {
 import { HOLDOUT_MARK } from "@/features/sidebar/rows/folding";
 import { MARKED_MARK } from "@/features/sidebar/rows/rows";
 import { NESTED_INDENT } from "@/features/sidebar/rows/metrics";
-import { AHEAD_MARK } from "@/features/sidebar/sidebar";
+import { AHEAD_MARK } from "@/features/sidebar/spaces/space-strip";
 import {
   appWindow,
   type BrowserTab,
