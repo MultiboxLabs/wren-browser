@@ -8,18 +8,11 @@ import { Glyph, type Icon } from "@/components/ui/glyph";
 
 const PREFIX = "lucide:";
 
-/** The icons of a window on a profile, which a space can't have. */
+/** The icons of a window on a profile, which a space can't have (stores/space-look.ts). */
 const PROFILE_ICONS: Record<string, Icon> = {
   "circle-user-round": CircleUserRound,
   "hat-glasses": HatGlasses
 };
-
-/** A profile's icon, and its off-the-record side's. */
-export const PROFILE_ICON = `${PREFIX}circle-user-round`;
-export const OFF_THE_RECORD_ICON = `${PREFIX}hat-glasses`;
-
-/** What a new space has: a dot, as the space switcher shows one being made. */
-export const DEFAULT_ICON = `${PREFIX}dot`;
 
 const segmenter = new Intl.Segmenter();
 

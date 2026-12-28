@@ -12,7 +12,7 @@
 import { type DragEvent, useLayoutEffect, useRef, useState } from "react";
 import { noteDrop } from "@/features/sidebar/rows/arrival";
 import { type Destination, items } from "@/ipc";
-import { useDrawnSpace } from "@/stores/space";
+import { useDrawnSpace } from "@/features/space/space-provider";
 import { logFailure, logFailureThen } from "@/utils/log";
 import { useDropSide } from "./drop-side";
 import { addressesOf } from "./dropped-address";

@@ -24,7 +24,7 @@ import {
   useProfiles
 } from "@/stores/profiles";
 import { deleteSpace, reloadSpaces, updateSpace, useSpaces } from "@/stores/spaces";
-import { useSpace } from "@/stores/space";
+import { useMakingSpace } from "@/features/space/space-provider";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
@@ -96,7 +96,7 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
     void reloadSpaces();
   }, [steps.present]);
   const filter = useDownloadsFilter(profiles);
-  const { startNewSpace } = useSpace();
+  const { startNewSpace } = useMakingSpace();
   const shown = sections.find(({ id }) => id === section)!;
   const railX = useTransform(() => railShift(steps));
   const railTop = useTransform(() => -overhang.get());

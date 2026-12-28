@@ -9,14 +9,15 @@
 // was on becomes the one mixed in, as far off as the new one was.
 
 import { useLayoutEffect, useState } from "react";
-import { type Space, useSpace } from "./space";
+import type { Space } from "@/stores/space-look";
+import { useSlide } from "./space-provider";
 
 /**
  * Keeps `--blend` and `data-space-sliding` on <html> as the content moves;
  * returns the space it moves toward, whose colours are mixed in, or null.
  */
 export function useSpaceBlend(): Space | null {
-  const { slide, beside } = useSpace();
+  const { slide, beside } = useSlide();
   // The slot the strip moves toward: the nearest one drawn beside, past
   // where it has got, the way it has moved, or the furthest drawn short of
   // it; 0 while it is in place.

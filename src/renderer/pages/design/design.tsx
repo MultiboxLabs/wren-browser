@@ -10,10 +10,9 @@ import { ThemeLayers, ThemeSwatch } from "@/features/theme-picker/theme-swatch";
 import { Button } from "@/components/ui/button/button";
 import { TooltipProvider } from "@/components/ui/tooltip/tooltip";
 import type { SpaceTheme } from "@/ipc";
-import { NEW_SPACE, personal, type Space } from "@/stores/space";
+import { draftSpace, personal } from "@/stores/space-look";
 import { useWindowTheme } from "@/features/window/theme";
 import { useWindowAspect } from "@/hooks/use-aspect";
-import { contentScheme, primaryHex } from "@/utils/theme/theme";
 import { Samples } from "./samples";
 
 // Where the theme picked last is kept, so a reload keeps it. The page's
@@ -38,19 +37,10 @@ function keep(theme: SpaceTheme) {
   }
 }
 
-// The page as a space being made: its colours are drawn at once as they are
-// picked, not tweened to (`themeKey`).
-const drawn = (theme: SpaceTheme): Space => ({
-  ...personal,
-  id: NEW_SPACE,
-  theme,
-  color: primaryHex(theme),
-  scheme: contentScheme(theme)
-});
-
 export function Design() {
   const [theme, setTheme] = useState(keptTheme);
-  const space = useMemo(() => drawn(theme), [theme]);
+  // As a space being made, its colours are drawn at once as they are picked.
+  const space = useMemo(() => draftSpace(theme), [theme]);
   useWindowTheme(space);
   const pick = (next: SpaceTheme) => {
     setTheme(next);

@@ -18,7 +18,8 @@
 // drag has waited as long again.
 
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
-import { useSpace } from "@/stores/space";
+import { useSlide, useSwitchSpace } from "@/features/space/space-provider";
+import { useSpaceList } from "@/stores/window-space";
 import { whenDragEnds } from "@/utils/drag-hold";
 import { carriedToSpaces } from "./space-drop";
 
@@ -45,7 +46,9 @@ export function useEdgeSwitch(
   sidebar: RefObject<HTMLElement | null>,
   neighbour: (side: Side) => { id: number } | undefined
 ) {
-  const { spaces, slide, show } = useSpace();
+  const { spaces } = useSpaceList();
+  const { slide } = useSlide();
+  const { show } = useSwitchSpace();
   // For the drag the edges hear, from its first move over the page to its
   // end: whether it has been away from them, or null between drags.
   const armed = useRef<boolean | null>(null);

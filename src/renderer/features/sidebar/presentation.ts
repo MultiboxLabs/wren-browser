@@ -9,7 +9,7 @@ import { downloads, hasApp, menu } from "@/ipc";
 import { useAddressBar } from "@/features/address/address-bar";
 import { useTabShape } from "@/stores/browser";
 import { useShowing } from "@/stores/page";
-import { useSpace } from "@/stores/space";
+import { useMakingSpace } from "@/features/space/space-provider";
 import { useHolds } from "@/hooks/hold";
 import type { LibraryReveal } from "@/features/library/library";
 import { LIBRARY_RAIL, useLibraryMotion } from "@/features/library/motion";
@@ -69,7 +69,7 @@ export function useSidebarPresentation(
   const { active, ready } = useTabShape();
   const showing = useShowing();
   const bubbleOpen = useAddressBar() === "sidebar" && showing.length > 0;
-  const making = useSpace().newSpace !== null;
+  const making = useMakingSpace().newSpace !== null;
   // A space with no tab shows no page, so the floating sidebar stays out
   // until one opens. Before the app has said the tabs, it is not known to
   // be empty; a page that has the window keeps it away.

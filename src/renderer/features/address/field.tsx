@@ -12,7 +12,7 @@
 
 import { Search } from "lucide-react";
 import type { Ref } from "react";
-import { type ExtensionAction, extensions } from "@/ipc";
+import { type BrowserTab, type ExtensionAction, extensions } from "@/ipc";
 import { Anchor } from "./anchor";
 import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
@@ -22,7 +22,6 @@ import { useExtensionActions, useShowing } from "@/stores/page";
 import { useButtonPlaces } from "@/features/window/window-buttons";
 import { strings } from "@/strings";
 import { ExtensionIcon, PageInfoButton } from "./page-info";
-import type { Tab } from "@/stores/space";
 
 export function AddressField({
   tab,
@@ -30,7 +29,7 @@ export function AddressField({
   marked,
   onOpenCommandBar
 }: {
-  tab?: Tab;
+  tab?: BrowserTab;
   /** Its box, which the omnibox opens over. */
   ref: Ref<HTMLDivElement>;
   /**

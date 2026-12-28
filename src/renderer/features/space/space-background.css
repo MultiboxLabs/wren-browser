@@ -64,7 +64,7 @@
   --shown-material: var(--theme-material);
   --shown-underlay: var(--theme-underlay);
   /* Its colours mixed with those of the space the sidebar's content moves
-     toward (`-to`), by how far it has got (--blend, stores/space-blend.ts);
+     toward (`-to`), by how far it has got (--blend, features/space/space-blend.ts);
      its blur's stand-in and underlay, which are its light or dark, not. */
   --shown-first: color-mix(
     in oklab,

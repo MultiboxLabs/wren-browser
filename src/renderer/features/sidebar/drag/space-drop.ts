@@ -10,9 +10,10 @@
 // the drag goes on there: to a place in its sidebar, or to another space's
 // button.
 
-import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type DragEvent, useEffect, useRef, useState } from "react";
 import { type Destination, items, type SpaceEntry } from "@/ipc";
-import { useSpace } from "@/stores/space";
+import { useShownSpace, useSwitchSpace } from "@/features/space/space-provider";
+import { useSpaceList } from "@/stores/window-space";
 import { whenDragEnds } from "@/utils/drag-hold";
 import { type Carried, carriedIn } from "./item-drag";
 import { logFailure } from "@/utils/log";
@@ -38,16 +39,13 @@ export function carriedToSpaces(data: DataTransfer, spaces: SpaceEntry[]) {
  * button shows, and the handlers for each space's button.
  */
 export function useSpaceDrop() {
-  const { space, spaces, show } = useSpace();
+  const space = useShownSpace();
+  const { spaces } = useSpaceList();
+  const { show } = useSwitchSpace();
   const [over, setOver] = useState<number | null>(null);
   // As set last, for the handlers between renders.
   const latest = useRef<number | null>(null);
   const spring = useRef(0);
-  // As it is now, for the spring's timer.
-  const latestShow = useRef(show);
-  useLayoutEffect(() => {
-    latestShow.current = show;
-  });
 
   const leave = () => {
     window.clearTimeout(spring.current);
@@ -80,7 +78,7 @@ export function useSpaceDrop() {
       latest.current = id;
       setOver(id);
       whenDragEnds(leave);
-      if (switches) spring.current = window.setTimeout(() => latestShow.current(id), SPRING_MS);
+      if (switches) spring.current = window.setTimeout(() => show(id), SPRING_MS);
     },
     onDragLeave: (event: DragEvent<HTMLElement>) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;

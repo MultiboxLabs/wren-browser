@@ -18,6 +18,7 @@ import { Popover } from "@/components/ui/popover/popover";
 import { press } from "@/utils/press";
 import { Tooltip } from "@/components/ui/tooltip/tooltip";
 import {
+  type BrowserTab,
   browser,
   type ExtensionAction,
   extensions,
@@ -30,7 +31,6 @@ import {
   type SitePermission
 } from "@/ipc";
 import { usePermissionPrompt, useShowing, useSidePanel, useSite } from "@/stores/page";
-import type { Tab } from "@/stores/space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
@@ -60,7 +60,7 @@ export function PageInfoButton({
   className,
   iconSize = 18
 }: {
-  tab?: Tab;
+  tab?: BrowserTab;
   actions?: ExtensionAction[];
   miniWren?: boolean;
   /** It carries the mark: false for a copy of it the bubbles don't hang off. */
@@ -164,7 +164,7 @@ function PageInfo({
   miniWren,
   onClose
 }: {
-  tab?: Tab;
+  tab?: BrowserTab;
   site: Site | null;
   actions: ExtensionAction[];
   /**

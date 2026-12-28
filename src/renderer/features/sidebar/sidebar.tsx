@@ -25,8 +25,17 @@ import { useItems } from "./items";
 import { usePinsOf } from "@/stores/pins";
 import { type SettingsState, useSettings } from "@/stores/settings";
 import { useShortcut } from "@/stores/shortcuts";
-import { type DrawnBeside, NEW_SPACE, type Space, useDrawnSpace, useSpace, useSpaceList } from "@/stores/space";
-import { SLIDE, spacing } from "@/stores/space-slide";
+import {
+  type DrawnBeside,
+  useDrawnSpace,
+  useMakingSpace,
+  useShownSpace,
+  useSlide,
+  useSwitchSpace
+} from "@/features/space/space-provider";
+import { SLIDE, spacing } from "@/features/space/space-slide";
+import { NEW_SPACE, type Space } from "@/stores/space-look";
+import { useSpaceList } from "@/stores/window-space";
 import { useButtonPlaces } from "@/features/window/window-buttons";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
@@ -146,7 +155,7 @@ function SpacePage({
   x: MotionValue<number>;
   /** How far apart the pages are, in points. */
   pitch: MotionValue<number>;
-  /** How much of `x` and `pitch` the pages are drawn at (stores/space-slide.ts). */
+  /** How much of `x` and `pitch` the pages are drawn at (features/space/space-slide.ts). */
   travel: MotionValue<number>;
   /** Whether it fades as it moves, read as it moves. */
   fades: () => boolean;
@@ -210,18 +219,11 @@ export function Sidebar({
   swipeArea,
   visible
 }: SidebarProps) {
-  const {
-    space,
-    spaces,
-    profile,
-    newSpace,
-    startNewSpace,
-    show,
-    showNow,
-    slide,
-    beside: drawnBeside,
-    ahead: drawnAhead
-  } = useSpace();
+  const space = useShownSpace();
+  const { spaces, profile } = useSpaceList();
+  const { newSpace, startNewSpace } = useMakingSpace();
+  const { show, showNow } = useSwitchSpace();
+  const { slide, beside: drawnBeside, ahead: drawnAhead } = useSlide();
   // While the omnibox for a new tab is open, the New Tab row is the selected
   // one, and no tab's is.
   useNoneSelected(omnibox.shown?.target === "new-tab");

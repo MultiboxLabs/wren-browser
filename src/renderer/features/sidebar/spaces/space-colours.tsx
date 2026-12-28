@@ -4,7 +4,8 @@
 // the spaces beside the window's as they are.
 
 import type { CSSProperties, ReactNode } from "react";
-import { DrawnSpace, type Space } from "@/stores/space";
+import { DrawnSpace } from "@/features/space/space-provider";
+import type { Space } from "@/stores/space-look";
 import { cn } from "@/utils/cn";
 import { cssColor } from "@/utils/theme/color";
 

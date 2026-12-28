@@ -12,7 +12,7 @@ import { Search } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useBrowser, useTabShape } from "@/stores/browser";
 import { drawnSides, type FolderItem, itemTitle, type TabItem, useSides } from "@/features/sidebar/items";
-import { useSpace } from "@/stores/space";
+import { useSlide } from "@/features/space/space-provider";
 import { useWindowActive } from "@/stores/window";
 import { cn } from "@/utils/cn";
 import { ago } from "@/utils/ago";
@@ -51,7 +51,7 @@ export function FolderMenu({
 }) {
   const [open, setOpen] = useState(false);
   // The content slides between spaces while the spaces beside are drawn.
-  const { beside } = useSpace().slide;
+  const { beside } = useSlide().slide;
   // The pointer rests on the row as the window goes out of use, and nothing
   // closes the menu then.
   const active = useWindowActive();

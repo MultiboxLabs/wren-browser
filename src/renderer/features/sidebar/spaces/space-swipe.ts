@@ -4,7 +4,7 @@
 //
 // The content follows the fingers at their pace, as if the spaces lay
 // side by side, a sidebar's width and a gap apart, and gives less and less
-// past the first and the last (stores/space-slide.ts draws it). As the
+// past the first and the last (features/space/space-slide.ts draws it). As the
 // fingers lift it goes on to the space nearest where its speed would carry
 // it, so a flick goes on and fingers that slow down at a space land there;
 // never further than the next along. If that is another space, the window
@@ -26,7 +26,7 @@
 
 import { type RefObject, useEffect, useEffectEvent } from "react";
 import type { LibraryPull } from "@/features/library/motion";
-import type { SpaceSlide } from "@/stores/space-slide";
+import type { SpaceSlide } from "@/features/space/space-slide";
 import { prefersReducedMotion } from "@/utils/motion";
 
 // How far the content moves for the fingers' scroll.

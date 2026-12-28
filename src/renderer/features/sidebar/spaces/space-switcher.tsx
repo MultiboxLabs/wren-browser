@@ -19,10 +19,12 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSpaceDrop } from "@/features/sidebar/drag/space-drop";
 import { FOOTER_BUTTON } from "@/features/sidebar/footer-button";
-import { DEFAULT_ICON, isEmoji, SpaceIcon } from "@/features/space/space-icon";
+import { isEmoji, SpaceIcon } from "@/features/space/space-icon";
 import { Button } from "@/components/ui/button/button";
 import type { SpaceEntry } from "@/ipc";
-import { useSpace } from "@/stores/space";
+import { useMakingSpace, useShownSpace, useSwitchSpace } from "@/features/space/space-provider";
+import { DEFAULT_ICON } from "@/stores/space-look";
+import { useSpaceList } from "@/stores/window-space";
 import { moveSpace } from "@/stores/spaces";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
@@ -54,7 +56,9 @@ type SpaceSwitcherProps = {
 };
 
 export function SpaceSwitcher({ onEditTheme, onManage }: SpaceSwitcherProps) {
-  const { space, spaces, profile, newSpace } = useSpace();
+  const space = useShownSpace();
+  const { spaces, profile } = useSpaceList();
+  const { newSpace } = useMakingSpace();
   if (profile) return null;
   // Before the app has said, the space shown alone.
   if (!newSpace && !spaces.some(({ id }) => id === space.id)) {
@@ -72,7 +76,10 @@ export function SpaceSwitcher({ onEditTheme, onManage }: SpaceSwitcherProps) {
 }
 
 function SpaceRow({ onEditTheme, onManage }: SpaceSwitcherProps) {
-  const { space, spaces, newSpace, show } = useSpace();
+  const space = useShownSpace();
+  const { spaces } = useSpaceList();
+  const { newSpace } = useMakingSpace();
+  const { show } = useSwitchSpace();
   const box = useRef<HTMLDivElement>(null);
   // The room the row has, read before it is first drawn.
   const [width, setWidth] = useState(0);

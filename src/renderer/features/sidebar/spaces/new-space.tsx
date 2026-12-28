@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Menu } from "@/components/ui/menu/menu";
 import { TextField } from "@/components/ui/text-field";
-import type { NewSpaceState, SpaceDraft } from "@/stores/new-space";
+import type { NewSpaceState, SpaceDraft } from "@/features/space/new-space";
 import { createProfile, useProfiles } from "@/stores/profiles";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";

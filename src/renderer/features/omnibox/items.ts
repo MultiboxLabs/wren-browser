@@ -4,6 +4,7 @@
 // or nothing for an untouched field. Otherwise the list is Chromium's.
 
 import {
+  type BrowserTab,
   browser,
   type BangDisposition,
   type OmniboxTarget,
@@ -12,18 +13,20 @@ import {
   type Suggestion,
   type Suggestions
 } from "@/ipc";
-import type { Tab } from "@/stores/space";
 import type { BangMatch } from "./bangs";
 import { modifiersOf } from "@/utils/shortcut";
+
+/** What a row says of one of the window's tabs. */
+export type OmniboxTab = Pick<BrowserTab, "id" | "title" | "url" | "favicon">;
 
 /** A row of the list: the bang typed, one of the window's tabs, or one of Chromium's suggestions, by its index in them. */
 export type OmniboxItem =
   | { type: "bang"; bang: BangMatch }
-  | { type: "tab"; tab: Tab; current: boolean }
+  | { type: "tab"; tab: OmniboxTab; current: boolean }
   | { type: "suggestion"; suggestion: Suggestion; index: number };
 
 /** The window's tabs, and which is active. */
-export type OmniboxTabs = { list: Tab[]; active?: Tab["id"] };
+export type OmniboxTabs = { list: OmniboxTab[]; active?: number };
 
 /**
  * The list: Chromium's suggestions, after the bang typed (`bang`); and while nothing is typed (`idle`), the tabs before them,

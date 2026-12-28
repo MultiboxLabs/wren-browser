@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import type { Suggestion, Suggestions } from "@/ipc";
-import type { Tab } from "@/stores/space";
 import type { BangMatch } from "./bangs";
 import {
   bangDisposition,
@@ -10,6 +9,7 @@ import {
   isOpenTab,
   itemsOf,
   type OmniboxItem,
+  type OmniboxTab,
   openHowOf,
   switchesToTab
 } from "./items";
@@ -32,8 +32,8 @@ function makeSuggestion(overrides: Partial<Suggestion> = {}): Suggestion {
   };
 }
 
-function makeTab(id: number, url: string): Tab {
-  return { id, title: `Tab ${id}`, url };
+function makeTab(id: number, url: string): OmniboxTab {
+  return { id, title: `Tab ${id}`, url, favicon: null };
 }
 
 const sampleBang: BangMatch = {

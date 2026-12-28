@@ -13,7 +13,7 @@
 // theme, and a dark one would sink a light one.
 
 import { type CSSProperties, useRef } from "react";
-import type { Space } from "@/stores/space";
+import type { Space } from "@/stores/space-look";
 import { cn } from "@/utils/cn";
 import { useAspect } from "@/hooks/use-aspect";
 import { themeColors, themeLine, themeNoise } from "@/utils/theme/theme";
@@ -31,7 +31,7 @@ export function SpaceBackground({
   className
 }: {
   space: Space;
-  /** The space the sidebar's content moves toward, whose colours are mixed in (stores/space-blend.ts). */
+  /** The space the sidebar's content moves toward, whose colours are mixed in (space-blend.ts). */
   toward?: Space | null;
   /** Over something other than the window's blur: a stand-in for it is under the theme. */
   material?: boolean;

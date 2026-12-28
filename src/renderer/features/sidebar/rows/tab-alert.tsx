@@ -9,8 +9,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CameraIcon, CaptureIcon, MicrophoneIcon, ScreenShareIcon, SoundIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button/button";
 import { Tooltip } from "@/components/ui/tooltip/tooltip";
-import { browser } from "@/ipc";
-import type { Tab } from "@/stores/space";
+import { type BrowserTab, browser } from "@/ipc";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { scaleTo } from "@/utils/motion";
@@ -19,14 +18,14 @@ import { ROW_CONTENT_GAP, ROW_END_MARK } from "./rows";
 
 /** The marks, most exposing first. A camera's mark is read as the microphone too; a microphone's is not read as the camera. */
 const MARKS = [
-  { on: (tab: Tab) => tab.capturingScreen, key: "screen", Icon: ScreenShareIcon, color: "text-alert-screen" },
-  { on: (tab: Tab) => tab.beingCaptured, key: "captured", Icon: CaptureIcon, color: "text-alert-captured" },
-  { on: (tab: Tab) => tab.camera, key: "camera", Icon: CameraIcon, color: "text-alert-camera" },
-  { on: (tab: Tab) => tab.microphone, key: "microphone", Icon: MicrophoneIcon, color: "text-alert-microphone" }
+  { on: (tab: BrowserTab) => tab.capturingScreen, key: "screen", Icon: ScreenShareIcon, color: "text-alert-screen" },
+  { on: (tab: BrowserTab) => tab.beingCaptured, key: "captured", Icon: CaptureIcon, color: "text-alert-captured" },
+  { on: (tab: BrowserTab) => tab.camera, key: "camera", Icon: CameraIcon, color: "text-alert-camera" },
+  { on: (tab: BrowserTab) => tab.microphone, key: "microphone", Icon: MicrophoneIcon, color: "text-alert-microphone" }
 ];
 
 /** All that a tab's marks stand for, in their order. */
-function markLabel(tab: Tab) {
+function markLabel(tab: BrowserTab) {
   const devices =
     tab.camera && tab.microphone
       ? strings.sidebar.alerts.usingCameraAndMicrophone
@@ -49,7 +48,7 @@ function markLabel(tab: Tab) {
  * reaches into their gaps. After the title (`trailing`), it takes its full
  * width to keep the button inside the row.
  */
-export function TabAlert({ tab, trailing = false }: { tab?: Tab; trailing?: boolean }) {
+export function TabAlert({ tab, trailing = false }: { tab?: BrowserTab; trailing?: boolean }) {
   const still = useReducedMotion();
   const mark = tab && MARKS.find(({ on }) => on(tab));
   const closed = still ? { opacity: 0 } : { width: 0, marginRight: -ROW_CONTENT_GAP, opacity: 0 };

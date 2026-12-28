@@ -10,7 +10,7 @@ import { BrowserProvider, useTabShape } from "@/stores/browser";
 import { useLayoutModeSetting } from "@/features/window/layout-mode";
 import { useWindowMarginsSetting, WindowMarginsContext } from "@/features/window/margins";
 import { PinsProvider } from "@/stores/pins";
-import { SpaceProvider } from "@/stores/space";
+import { SpaceProvider } from "@/features/space/space-provider";
 import { lockTabInput } from "@/ipc/tab-input-lock";
 import { useWindowMiniWren } from "@/stores/window";
 import {
@@ -45,7 +45,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <BrowserProvider>
         <Perf />
-        <SpaceProvider miniWren={miniWren}>
+        <SpaceProvider>
           <TabInputLockContext value={lockTabInput}>
             <TooltipProvider>
               {miniWren ? (

@@ -14,7 +14,7 @@ import { Glyph } from "@/components/ui/glyph";
 import type { FavoritesPerRow } from "@/ipc";
 import type { TabItem } from "./items";
 import type { SettingsState } from "@/stores/settings";
-import { useSpaceList } from "@/stores/space";
+import { useSpaceList } from "@/stores/window-space";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { DropMarkView } from "./drag/drop-mark";

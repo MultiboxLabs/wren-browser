@@ -12,17 +12,16 @@
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useMemo, useState } from "react";
 import { SpaceBackground } from "@/features/space/space-background";
-import { DEFAULT_ICON } from "@/features/space/space-icon";
 import { TooltipProvider } from "@/components/ui/tooltip/tooltip";
 import { onTitleBarContextMenu, WindowControls } from "@/features/window/window-controls";
-import { hasApp, migrate as migrateIpc, onboarding, type SpaceTheme } from "@/ipc";
+import { hasApp, migrate as migrateIpc, onboarding } from "@/ipc";
 import { type MigrateState, useMigrate } from "@/features/migrate/use-migrate";
-import { NEW_SPACE, neutralSpace, personal, type Space } from "@/stores/space";
+import { DEFAULT_ICON, draftSpace, neutralSpace } from "@/stores/space-look";
 import { useShowWindow } from "@/hooks/use-show-window";
 import { useSystemScheme } from "@/hooks/use-system-scheme";
 import { useWindowTheme } from "@/features/window/theme";
 import { logFailureThen } from "@/utils/log";
-import { contentScheme, defaultTheme, primaryHex } from "@/utils/theme/theme";
+import { defaultTheme } from "@/utils/theme/theme";
 import type { Choices, Step } from "./step";
 import { AdBlock } from "./steps/ad-block";
 import { Bring } from "./steps/bring";
@@ -79,7 +78,7 @@ export function Onboarding() {
   const painted = paintedFor(step, choices);
   const scheme = useSystemScheme();
   const space = useMemo(
-    () => (painted ? themed(choices.theme) : neutralSpace(scheme)),
+    () => (painted ? draftSpace(choices.theme) : neutralSpace(scheme)),
     [painted, choices.theme, scheme]
   );
   useWindowTheme(space);
@@ -216,14 +215,3 @@ function Steps({
     </div>
   );
 }
-
-// The window as the first space's will be, in `theme`: as the space being
-// made, whose colours are drawn at once as the user picks them, not tweened
-// to (`themeKey`).
-const themed = (theme: SpaceTheme): Space => ({
-  ...personal,
-  id: NEW_SPACE,
-  theme,
-  color: primaryHex(theme),
-  scheme: contentScheme(theme)
-});

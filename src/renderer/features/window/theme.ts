@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useSystemScheme } from "@/hooks/use-system-scheme";
 import { appWindow, hasApp } from "@/ipc";
-import { neutralSpace, type Space, themeKey } from "@/stores/space";
+import { neutralSpace, type Space, themeKey } from "@/stores/space-look";
 import { useAccentColour, useFullScreen, useMaximized, useWindowActive } from "@/stores/window";
 import { cssColor } from "@/utils/theme/color";
 
@@ -12,7 +12,7 @@ import { cssColor } from "@/utils/theme/color";
  * A browser window's look, its space's: on the page (`useRootTheme`), and
  * on the window around it, whose blur and buttons the app draws in the
  * space's scheme. `toward`: the space the sidebar's content moves toward,
- * whose colour is mixed in (stores/space-blend.ts).
+ * whose colour is mixed in (features/space/space-blend.ts).
  */
 export function useWindowTheme(space: Space, toward: Space | null = null) {
   useThemedWindow(space, space.scheme, toward);

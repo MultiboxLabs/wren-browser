@@ -38,8 +38,8 @@ import { useTabShape } from "@/stores/browser";
 import { useFollowDownloadHistory } from "@/stores/downloads";
 import { partsOf } from "@/features/window/layout-mode";
 import { pageInset, useWindowMargins } from "@/features/window/margins";
-import { useSpace } from "@/stores/space";
-import { useSpaceBlend } from "@/stores/space-blend";
+import { useShownSpace } from "@/features/space/space-provider";
+import { useSpaceBlend } from "@/features/space/space-blend";
 import { useButtonPlaces } from "@/features/window/window-buttons";
 import { useFullScreen, useWindowBlocked } from "@/stores/window";
 import { useShowWindow } from "@/hooks/use-show-window";
@@ -52,7 +52,7 @@ import { TopBar } from "./top-bar";
 import { ViewArea } from "./view-area";
 
 export function BrowserWindow({ layout, saved }: { layout: LayoutMode; saved: SavedSidebar }) {
-  const { space } = useSpace();
+  const space = useShownSpace();
   const toward = useSpaceBlend();
   useWindowTheme(space, toward);
   useShowWindow();

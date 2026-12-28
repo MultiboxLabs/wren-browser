@@ -42,7 +42,8 @@ import { onTitleBarContextMenu, WindowControls } from "@/features/window/window-
 import { appWindow, type BrowserTab, hasApp, type WindowMiniWren } from "@/ipc";
 import { useBrowser, useTabShape } from "@/stores/browser";
 import { useShortcut } from "@/stores/shortcuts";
-import { useSpace } from "@/stores/space";
+import { useShownSpace } from "@/features/space/space-provider";
+import { useSpaceList } from "@/stores/window-space";
 import { useMiniWrenTheme } from "@/features/window/theme";
 import { useShowWindow } from "@/hooks/use-show-window";
 import { useWindowBlocked, useWindowOnNewTabPage } from "@/stores/window";
@@ -54,7 +55,7 @@ import { formatKeys } from "@/utils/shortcut";
 import { address, isNewTab } from "@/utils/url";
 
 export function MiniWrenWindow({ miniWren }: { miniWren: WindowMiniWren }) {
-  const { space } = useSpace();
+  const space = useShownSpace();
   useMiniWrenTheme(space);
   // Drawn only once the app has said which it is, so it never shows as the
   // other first.
@@ -83,7 +84,7 @@ function NewTabOmnibox() {
 
 // The toolbar, and the page under it.
 function PageWithToolbar({ miniWren }: { miniWren: WindowMiniWren }) {
-  const { space } = useSpace();
+  const space = useShownSpace();
   const { current, fullScreen } = useBrowser();
   const { id } = useTabShape();
   const shown = fullScreen ?? current;
@@ -200,7 +201,7 @@ function Caption({ tab }: { tab?: BrowserTab }) {
 // instead, of any profile, in the user's order. A private page stays in its
 // profile, so it has no menu.
 function OpenButton({ disabled, target }: { disabled: boolean; target: string }) {
-  const { spaces, profile } = useSpace();
+  const { spaces, profile } = useSpaceList();
   const openKeys = useShortcut("open-as-tab")?.keys;
   const items: MenuItem<string>[] = spaces.map((space) => ({
     id: String(space.id),

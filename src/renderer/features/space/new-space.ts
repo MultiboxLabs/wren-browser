@@ -2,14 +2,11 @@
 // far, which the window is drawn with, and making it.
 
 import { useMemo, useState } from "react";
-import { DEFAULT_ICON } from "@/features/space/space-icon";
 import { appWindow, type ProfileEntry, type SpaceTheme, spaces } from "@/ipc";
+import { DEFAULT_ICON } from "@/stores/space-look";
 import { logFailureThen } from "@/utils/log";
 import { defaultTheme } from "@/utils/theme/theme";
 import type { SpaceSlide } from "./space-slide";
-
-/** What is coloured by a profile while its colour is not known: the profiles are not read yet. */
-export const NO_PROFILE_COLOR = "#8e8e93";
 
 export type SpaceDraft = {
   name: string;

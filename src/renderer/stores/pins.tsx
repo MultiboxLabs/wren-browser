@@ -9,7 +9,8 @@ import { createContext, type ReactNode, useEffect, useState, useSyncExternalStor
 import { hasApp, type Pin, type Pins, type PinUsed, pins as pinsIpc, type WindowProfile } from "@/ipc";
 import { logFailure, logFailureThen } from "@/utils/log";
 import { useProvided } from "./provided";
-import { type Space, useSpace } from "./space";
+import { NEW_SPACE, type Space } from "./space-look";
+import { useSpaceList, useWindowSpace } from "./window-space";
 
 type PinFolder = Extract<Pin, { kind: "folder" }>;
 
@@ -98,11 +99,13 @@ const PinsContext = createContext<PinsStore | null>(null);
  * window on a profile, that profile's favourites.
  */
 export function PinsProvider({ children }: { children: ReactNode }) {
-  const { space, spaces, profile } = useSpace();
+  const { spaces, profile } = useSpaceList();
+  const at = useWindowSpace();
   const [store] = useState(() => new PinsStore());
-  const owners: Owner[] = profile
-    ? [null]
-    : [...new Set([...spaces.map(({ id }) => id), space.id])].filter((id) => id > 0);
+  // The window's space too, which the app may say before it lists it.
+  const ids = spaces.map(({ id }) => id);
+  const unlisted = at !== null && at !== NEW_SPACE && !ids.includes(at);
+  const owners: Owner[] = profile ? [null] : unlisted ? [...ids, at] : ids;
 
   // Read again as the spaces change, not as the window switches among them.
   const key = owners.join();

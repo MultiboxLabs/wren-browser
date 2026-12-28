@@ -151,7 +151,7 @@ body,
   transition: --space 0.2s ease-out;
   /* The window's space's colour (features/window/theme.ts), mixed with the one the
      sidebar's content moves toward by how far it has got
-     (stores/space-blend.ts). */
+     (features/space/space-blend.ts). */
   --space: color-mix(
     in oklab,
     var(--space-own, transparent),

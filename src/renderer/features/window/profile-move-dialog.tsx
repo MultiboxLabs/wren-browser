@@ -12,12 +12,15 @@ import { SpaceIcon } from "@/features/space/space-icon";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog/dialog";
 import { hasApp, type MoveQuestion, profileMove, settings } from "@/ipc";
-import { type Space, spaceOf, useSpace } from "@/stores/space";
+import { useShownSpace } from "@/features/space/space-provider";
+import { type Space, spaceOf } from "@/stores/space-look";
+import { useSpaceList } from "@/stores/window-space";
 import { strings } from "@/strings";
 import { logFailure } from "@/utils/log";
 
 export function ProfileMoveDialog() {
-  const { space: shown, spaces } = useSpace();
+  const shown = useShownSpace();
+  const { spaces } = useSpaceList();
   // The last question stays as the dialog goes, so its text does not change
   // as it fades.
   const [question, setQuestion] = useState<MoveQuestion | null>(null);

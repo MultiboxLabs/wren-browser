@@ -1,6 +1,6 @@
 // Editing a space's theme, from its menu in the space switcher
 // (space-actions.tsx). The window is the preview: it goes to the space, and is
-// drawn with the theme as it is picked (`pickTheme`, stores/space.tsx), and the
+// drawn with the theme as it is picked (`pickTheme`, space-provider.tsx), and the
 // picker is beside the sidebar, which it leaves in sight. Save keeps the theme.
 // Closed any other way, by Cancel, Escape, a press elsewhere, or going to
 // another space or the Library, it leaves the theme as it was.
@@ -9,7 +9,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ThemePopover } from "@/features/space/space-fields";
 import { PickerAnswers } from "@/features/theme-picker/answers";
 import type { SpaceEntry } from "@/ipc";
-import { useSpace } from "@/stores/space";
+import { useShownSpace, useSwitchSpace, useThemePicking } from "@/features/space/space-provider";
+import { useSpaceList } from "@/stores/window-space";
 import { logFailure } from "@/utils/log";
 
 /**
@@ -18,7 +19,10 @@ import { logFailure } from "@/utils/log";
  * the sidebar's place.
  */
 export function useSpaceThemeEditor(libraryOpen: boolean): { edit: (space: SpaceEntry) => void; popover: ReactNode } {
-  const { space: shown, spaces, show, pickTheme } = useSpace();
+  const shown = useShownSpace();
+  const { spaces } = useSpaceList();
+  const { show } = useSwitchSpace();
+  const { pickTheme } = useThemePicking();
   // The space edited, which stays set as the popover closes, for its exit;
   // `serial` makes each opening one of its own.
   const [editing, setEditing] = useState<{ space: number; open: boolean; serial: number } | null>(null);
@@ -66,7 +70,7 @@ export function useSpaceThemeEditor(libraryOpen: boolean): { edit: (space: Space
 
 /** Cancel, and Save, once the theme is another. If the app can't save it, the picker stays, and says so. */
 function Answers({ space, onClose }: { space: SpaceEntry; onClose: () => void }) {
-  const { pickedTheme, savePickedTheme } = useSpace();
+  const { pickedTheme, savePickedTheme } = useThemePicking();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const changed = pickedTheme !== null && JSON.stringify(pickedTheme.theme) !== JSON.stringify(space.theme);

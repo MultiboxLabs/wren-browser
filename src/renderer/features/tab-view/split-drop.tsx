@@ -29,7 +29,7 @@ import { type Carried, type TabFace, useCarried } from "@/features/sidebar/drag/
 import { dropSpace } from "@/features/sidebar/drag/item-drop";
 import { browser, type ItemRef, items, type SplitSide } from "@/ipc";
 import { useBrowser, useTab, useWindowPeeks, useWindowSplits } from "@/stores/browser";
-import { useSpace } from "@/stores/space";
+import { useShownSpace } from "@/features/space/space-provider";
 import { splitOf } from "@/stores/tabs";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
@@ -140,7 +140,7 @@ function useBack(tab: number, showing: boolean): number | null {
 }
 
 function Cover({ tab, shown, onPreview, onLand, carried, face }: CoverProps & { carried: Carried; face: TabFace }) {
-  const { space } = useSpace();
+  const space = useShownSpace();
   const target = useSplitTarget(tab);
   // A tab makes no split with itself: shown, the page goes back.
   const showsDragged = target !== null && sameItem(carried.items[0], target);

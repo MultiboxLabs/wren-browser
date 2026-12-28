@@ -16,7 +16,7 @@ import { useMarkSource } from "@/stores/browser";
 import { type Item, itemKey, type Items, markIds, type TabItem } from "./items";
 import type { Marks } from "@/stores/marks";
 import { useProvided } from "@/stores/provided";
-import { useDrawnSpace, useSpace } from "@/stores/space";
+import { useDrawnSpace, useShownSpace } from "@/features/space/space-provider";
 
 /** The marks of one space's sidebar, for its handlers: nothing here draws again as they change. */
 export type Marking = {
@@ -122,7 +122,7 @@ export function useMarking() {
  */
 export function useSpaceMarking(items: Items): Marking {
   const { marks, selected } = useMarkSource();
-  const shown = useSpace().space.id === useDrawnSpace().id;
+  const shown = useShownSpace().id === useDrawnSpace().id;
   const [marking] = useState(() => new SpaceMarking(marks));
   useLayoutEffect(() => marking.draws(items, selected, shown));
   return marking;
