@@ -14,7 +14,7 @@ import { MediaCard } from "./card";
 import { useMediaCards } from "./cards";
 import { useFan } from "./fan";
 import { comesFrom, goesTo, isInstant, LEAVE, type Moment, transitionsOf } from "./motion";
-import { pileHeight, placeInPile } from "./pile";
+import { pileHeight, placeInPile, stepInPile } from "./pile";
 
 // The room above it, as above the update.
 const ABOVE = 8;
@@ -136,6 +136,10 @@ function Pile({ cards, control, cover, room }: ReturnType<typeof useMediaCards> 
   );
 }
 
+// A card's colour by its step back in the pile. All are solid: a card seen
+// through would take the space's colour and read as a shadow.
+const FACES = ["bg-(--media-card)", "bg-(--media-card-behind)", "bg-(--media-card-last)"] as const;
+
 type PiledCardProps = { at: number; depth: number; moment: Moment; children: ReactNode };
 
 /** A card's place, `at` so many from the back of the pile and `depth` behind the front one, and how it moves there. */
@@ -151,7 +155,11 @@ function PiledCard({ at, depth, moment, children }: PiledCardProps) {
       exit={{ ...goesTo(depth, moment), ...(open && { zIndex: -1 }), transition: LEAVE }}
       transition={transitionsOf(moment).card}
       style={{ zIndex: at, originY: 0 }}
-      className="absolute inset-x-0 bottom-0 rounded-field bg-(--media-card) shadow-(--media-edge)"
+      className={cn(
+        "absolute bottom-0 rounded-field shadow-(--media-edge)",
+        FACES[open ? 0 : stepInPile(depth)],
+        !isInstant(moment) && "transition-[background-color] duration-move ease-out-strong"
+      )}
     >
       {/* Behind another, only its edge is seen. What is on it is cut off by that
           edge, which passes over it as the card folds. */}

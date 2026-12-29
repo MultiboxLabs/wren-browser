@@ -1,12 +1,17 @@
 /* The sidebar's media player (player.tsx): its cards, black or white as the
    space is dark or light, with none of its colour, and what sets them off the
    sidebar, a hairline of light on a black one, and a faint shadow under a white
-   one. */
+   one. Those behind the front one in the pile step towards grey, so that each
+   edge parts from the next. */
 :root[data-scheme="light"] {
   --media-card: white;
+  --media-card-behind: #f7f7f7;
+  --media-card-last: #f0f0f0;
   --media-edge: 0 0.5px 2px rgb(0 0 0 / 0.1);
 }
 :root[data-scheme="dark"] {
   --media-card: black;
+  --media-card-behind: #121212;
+  --media-card-last: #1a1a1a;
   --media-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.14);
 }

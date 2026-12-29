@@ -5,29 +5,34 @@
 /** A card's height, closed and open. */
 export const CARD = { closed: 35, open: 97 } as const;
 
-// How much of a card behind shows above the one in front of it, how many do,
-// how much narrower each is, and how much fainter.
-const EDGE = 4;
-const EDGES = 2;
-const NARROWER = 0.05;
-const FAINTER = 0.3;
+// How far above the front card each card behind it reaches, the last of them
+// with less of it seen; those further back are hidden under it.
+const REACHES = [0, 4, 7] as const;
+// How much further in from each side a card is than the one in front of it. In
+// points, so that its corners stay the front card's at any width of the sidebar.
+const INSET = 5;
 // Between cards fanned out.
 const GAP = 8;
+
+/** How many cards back one is drawn in the pile: those past the last edge seen are where it is. */
+export const stepInPile = (depth: number) => (depth === 0 ? 0 : depth === 1 ? 1 : 2);
 
 /** The height of the pile of `count` cards, or of its fan. */
 export function pileHeight(count: number, open: boolean) {
   if (count === 0) return 0;
-  return open ? count * (CARD.open + GAP) - GAP : CARD.closed + Math.min(count - 1, EDGES) * EDGE;
+  return open ? count * (CARD.open + GAP) - GAP : CARD.closed + REACHES[stepInPile(count - 1)];
 }
 
 /** Where the card `depth` cards behind the front one is, up from the pile's bottom, and how it is drawn. */
 export function placeInPile(depth: number, open: boolean) {
-  if (open) return { y: -depth * (CARD.open + GAP) || 0, scale: 1, opacity: 1, height: CARD.open };
-  const behind = Math.min(depth, EDGES);
+  if (open) return { y: -depth * (CARD.open + GAP) || 0, left: 0, right: 0, scale: 1, opacity: 1, height: CARD.open };
+  const step = stepInPile(depth);
   return {
-    y: -behind * EDGE || 0,
-    scale: 1 - behind * NARROWER,
-    opacity: depth > EDGES ? 0 : 1 - behind * FAINTER,
+    y: -REACHES[step] || 0,
+    left: step * INSET,
+    right: step * INSET,
+    scale: 1,
+    opacity: depth > step ? 0 : 1,
     height: CARD.closed
   };
 }
