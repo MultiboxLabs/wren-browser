@@ -1663,6 +1663,11 @@ export const downloads = {
    */
   onHistoryChanged: (listener: (value: Array<Download>) => void) =>
     appLink.on<Array<Download>>("downloads.historyChanged", listener),
+  /**
+   * Looks whether the files of finished downloads are still there. Those
+   * moved or deleted come as changes to the lists.
+   */
+  checkFiles: () => appLink.invoke<null>("downloads.checkFiles", {}),
   /** Null while no download runs. */
   indicator: () => appLink.invoke<DownloadIndicator | null>("downloads.indicator", {}),
   onIndicator: (listener: (value: DownloadIndicator | null) => void) =>

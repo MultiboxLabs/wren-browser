@@ -6,8 +6,9 @@
 
 import { useEffect, useState } from "react";
 import { type Download, type DownloadIndicator, downloads, follow, hasApp, iconUrl, noBrowserYet } from "@/ipc";
-import { logFailureThen } from "@/utils/log";
+import { logFailure, logFailureThen } from "@/utils/log";
 import { appValue, kept, useKept } from "./app-value";
+import { useWindowActive } from "./window";
 
 /** The downloads the window's shelf lists, Chrome's bubble's. */
 export const useDownloads = () => useKept(shelf);
@@ -49,6 +50,18 @@ export function useFollowDownloadHistory() {
     ];
     return () => stops.forEach((stop) => stop());
   }, []);
+}
+
+/**
+ * Has the app look for downloads whose files were moved or deleted, as a list
+ * of them shows and as the user comes back to it from another app, where they
+ * may have done so. Chromium doesn't watch the files.
+ */
+export function useCheckDownloadFiles(shown: boolean) {
+  const active = useWindowActive();
+  useEffect(() => {
+    if (shown && active && hasApp) downloads.checkFiles().catch(logFailure);
+  }, [shown, active]);
 }
 
 /** `history` with each of `changed` in place of the download of its ID. */

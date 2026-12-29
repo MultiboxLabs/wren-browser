@@ -10,7 +10,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, use
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { downloads, hasApp } from "@/ipc";
 import { useHoldWhile } from "@/hooks/hold";
-import { lastChanged, newestFirst, useDownloads } from "@/stores/downloads";
+import { lastChanged, newestFirst, useCheckDownloadFiles, useDownloads } from "@/stores/downloads";
 import { ago } from "@/utils/ago";
 import { useNow } from "@/hooks/use-now";
 import { EASE_OUT } from "@/utils/motion";
@@ -45,6 +45,7 @@ export function useShelf(visible: boolean) {
   // Oldest first, so the newest is nearest the button.
   const latest = useMemo(() => [...list].sort(newestFirst).slice(0, COUNT).reverse(), [list]);
   const [shown, setShown] = useState(false);
+  useCheckDownloadFiles(shown);
 
   // What keeps it: the pointer on the button or on the shelf, a row's menu, or
   // the drag of its file.

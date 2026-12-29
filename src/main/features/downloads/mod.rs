@@ -63,6 +63,17 @@ pub fn history(state: &State, browser: &Browser) -> Vec<Item> {
     items(state, browser, Profile::download_history)
 }
 
+/// Has Chromium look whether the files of the finished downloads `browser`'s
+/// window lists are still there, as it doesn't watch them. Returns at once:
+/// each found gone comes as a change to its download. A profile that fails
+/// doesn't keep the rest from being checked.
+pub fn check_files(browser: &Browser) -> Result<(), Error> {
+    listed(browser)
+        .iter()
+        .map(Profile::check_download_files)
+        .fold(Ok(()), Result::and)
+}
+
 /// Of `changed`, each download with its own Profile, those `browser`'s
 /// window lists, as it lists them; not one Chromium no longer has.
 pub fn items_of<'a>(

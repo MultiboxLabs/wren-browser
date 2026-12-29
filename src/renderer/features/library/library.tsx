@@ -12,6 +12,7 @@ import { useMakingSpace } from "@/features/space/space-provider";
 import { useKeyboardWhile } from "@/hooks/use-keyboard-while";
 import { useOpening } from "@/hooks/use-opening";
 import { analytics, hasApp } from "@/ipc";
+import { useCheckDownloadFiles } from "@/stores/downloads";
 import { reloadProfiles, useProfiles } from "@/stores/profiles";
 import { reloadSpaces, useSpaces } from "@/stores/spaces";
 import { cn } from "@/utils/cn";
@@ -59,6 +60,7 @@ export function Library({ open, onClose, width, motion: steps, overhang, reveal 
     void reloadProfiles();
     void reloadSpaces();
   }, [steps.present]);
+  useCheckDownloadFiles(steps.present && section === "downloads");
   const filter = useDownloadsFilter(profiles);
   const { startNewSpace } = useMakingSpace();
   const shown = sections.find(({ id }) => id === section)!;

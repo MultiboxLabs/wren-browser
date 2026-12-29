@@ -27,6 +27,9 @@ contract! {
     /// Hears downloads of the history whose progress or state changed, each
     /// whole, while the history's list stays as it was.
     event HistoryChanged = "downloads.historyChanged" (Vec<Item>);
+    /// Looks whether the files of finished downloads are still there. Those
+    /// moved or deleted come as changes to the lists.
+    call CheckFiles = "downloads.checkFiles" {} -> ();
     /// Null while no download runs.
     call GetIndicator = "downloads.indicator" {} -> Option<Indicator>;
     event IndicatorChanged = "downloads.indicator" (Option<Indicator>);
@@ -80,6 +83,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             let history = downloads::history(&*page.state()?, browser);
             window.told.note_history(&history);
             Ok(history)
+        })
+    });
+
+    on(web_view, window, |page, _: CheckFiles| {
+        with_browser(page, |_, browser| {
+            downloads::check_files(browser).map_err(|error| error.to_string())
         })
     });
 
