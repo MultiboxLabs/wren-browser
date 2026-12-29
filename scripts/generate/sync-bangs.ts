@@ -29,8 +29,10 @@ for (const { s, t, ts = [], u, x } of bangs) {
   rows.push([s, u, ...triggers]);
 }
 
-await Bun.write(TARGET_PATH, JSON.stringify(rows));
+// Both are fetched before either is written, so the list never goes without its licence.
 const license = await fetch(LICENSE_URL);
 if (!license.ok) throw new Error(`Failed to fetch the bangs' licence: ${license.status} ${license.statusText}`);
-await Bun.write(LICENSE_PATH, await license.text());
+const licenseText = await license.text();
+await Bun.write(TARGET_PATH, JSON.stringify(rows));
+await Bun.write(LICENSE_PATH, licenseText);
 console.log(`Wrote ${rows.length} bangs (${taken.size} triggers) to ${TARGET_PATH}`);
