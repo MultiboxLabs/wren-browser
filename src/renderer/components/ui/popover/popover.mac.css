@@ -5,12 +5,10 @@
    rim inside, brightest at the top and bottom. The blur is as wide as the
    system's, so that an edge behind it, such as the sidebar's against a page,
    shows as a soft change of colour and not a line. The system's fill levels
-   off over a bright page, which a CSS fill can't, so in dark this one is
-   denser than the system's, as over a white page its text would be lost.
-
-   TODO(Wren Runtime): Once brightness() works in a blur Core Animation draws,
-   and colours are clipped between filters, cap the bright end in the blur and
-   make the dark fill clearer, so that colours show as vivid as the system's.
+   off over a bright page. A CSS fill can't, so in dark the blur is dimmed, or
+   text would be lost over a white page. It is dimmed before it is saturated,
+   which brings a colour back to full strength and leaves white dim, so the
+   fill can be clear enough for colours to show vivid.
 
    It only sets tokens, a surface's (surface.css) and the lines', so that
    Reduce Transparency still makes it solid. Each rule is more specific than
@@ -29,8 +27,8 @@
   --popover-rim-width: 1px;
 }
 :root[data-platform="mac"][data-system-scheme="dark"] .popover[data-scheme="system"]:where(.surface-large) {
-  --surface-glass: rgb(72 72 72 / 0.58);
-  --surface-blur: blur(16px) saturate(2.3);
+  --surface-glass: rgb(84 84 84 / 0.42);
+  --surface-blur: blur(16px) brightness(0.65) saturate(2.3);
   --surface-highlight: rgb(255 255 255 / 0.1);
   --popover-rim-lit: rgb(255 255 255 / 0.28);
   --popover-rim-width: 2px;
