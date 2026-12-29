@@ -2,14 +2,15 @@
 // (features/media/player.tsx), from what each plays (`TabMedia`) and which
 // are on screen. A card comes as media plays in a tab out of sight, and stays
 // while it is paused, so it can be played again; it goes once the tab is on
-// screen or closed, or a moment after its media stops. Media paused before its
-// tab was left has none, or every tab with a video half watched would leave one.
+// screen or closed, once its Stop button has ended its media, or a moment after
+// the media ends by itself. Media paused before its tab was left has none, or
+// every tab with a video half watched would leave one.
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import { media as calls, type MediaAction, type TabMedia } from "@/ipc";
 import { type BrowserShape, useTabShape, useWindowTabIds } from "@/stores/browser";
 import { type HeardMedia, useHeardMedia } from "@/stores/media";
-import { logFailure } from "@/utils/log";
+import { logFailureThen } from "@/utils/log";
 
 /**
  * How long a tab is kept before its card shows, in milliseconds. A video goes
@@ -20,9 +21,10 @@ export const COME_AFTER = 200;
 
 /**
  * How long a card stays once its tab has no media, in milliseconds. A page has
- * none for a moment between two tracks, and its card would go and come back.
+ * none for a moment between two tracks, and its card would go and come back. One
+ * stopped from its card doesn't wait.
  */
-export const GO_AFTER = 1000;
+export const GO_AFTER = 1500;
 
 /** The tabs on screen: the active one or, while that is a peek, the tab behind it too; and the other of either's split. */
 export function onScreen({ active, selected, splits }: Pick<BrowserShape, "active" | "selected" | "splits">) {
@@ -44,13 +46,15 @@ export type Kept<T extends Played = Played> = {
   since: number;
   /** Since when it has had none, its card still showing; null while it has. */
   gone: number | null;
+  /** Stop was pressed on its card, which goes as soon as its media does. */
+  stopped: boolean;
 };
 
 /** Plays, or has its video in Picture in Picture. */
 const isActive = ({ playing, pictureInPicture }: Played) => playing || pictureInPicture;
 
-/** Its media has been gone too long for its card to stay. */
-const expired = ({ gone }: Kept, now: number) => gone !== null && now - gone >= GO_AFTER;
+/** Its media is gone, and was stopped from its card or has been gone too long for the card to stay. */
+const expired = ({ gone, stopped }: Kept, now: number) => gone !== null && (stopped || now - gone >= GO_AFTER);
 
 /** It has a card. */
 const shows = (kept: Kept, now: number) =>
@@ -61,7 +65,8 @@ const shows = (kept: Kept, now: number) =>
  * before and the media `heard` now, by which tabs are `seen` and which `open`. A
  * video in Picture in Picture is kept as if it played: as that window closes,
  * which may pause it, its card comes. A card that shows stays for `GO_AFTER`
- * once its media is gone, while its tab is open and out of sight.
+ * once its media is gone, unless it was stopped, while its tab is open and out
+ * of sight.
  */
 export function nextKept<T extends Played>(
   was: readonly Kept<T>[],
@@ -80,15 +85,21 @@ export function nextKept<T extends Played>(
     if (!media) {
       if (shows(kept, now) && open.has(tab) && !seen.has(tab)) stayed.push({ ...kept, gone: kept.gone ?? now });
     } else if (isActive(media) && !isActive(kept.media)) {
-      started.push({ ...kept, media, gone: null });
+      // Played again, it is no longer stopped.
+      started.push({ ...kept, media, gone: null, stopped: false });
     } else {
       stayed.push({ ...kept, media, gone: null });
     }
   }
   for (const media of unseen.values()) {
-    if (isActive(media)) started.push({ media, since: now, gone: null });
+    if (isActive(media)) started.push({ media, since: now, gone: null, stopped: false });
   }
   return [...stayed, ...started];
+}
+
+/** The tabs `kept`, with `tab` marked as stopped from its card or not. */
+export function withStopped<T extends Played>(kept: readonly Kept<T>[], tab: number, stopped: boolean): Kept<T>[] {
+  return kept.map((each) => (each.media.tab === tab ? { ...each, stopped } : each));
 }
 
 /** The media with a card, of the tabs `kept`, in their order. */
@@ -128,6 +139,13 @@ export function useMediaCards() {
     return () => clearTimeout(timer);
   }, [kept, now]);
 
-  const control = (tab: number, action: MediaAction) => void calls.control(tab, action).catch(logFailure);
+  const control = (tab: number, action: MediaAction) => {
+    const markStopped = (stopped: boolean) => {
+      if (action === "stop") setKept((was) => withStopped(was, tab, stopped));
+    };
+    // Marked first: its media may be gone before the call is answered.
+    markStopped(true);
+    calls.control(tab, action).catch(logFailureThen(() => markStopped(false)));
+  };
   return { cards: cardsOf(kept, now), control };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cardsOf, COME_AFTER, GO_AFTER, type Kept, nextDue, nextKept, onScreen } from "./cards";
+import { cardsOf, COME_AFTER, GO_AFTER, type Kept, nextDue, nextKept, onScreen, withStopped } from "./cards";
 
 const media = (tab: number, playing = true, pictureInPicture = false) => ({ tab, playing, pictureInPicture });
 const none = new Set<number>();
@@ -32,7 +32,7 @@ describe("nextKept", () => {
   test("keeps one that is paused, until its tab is seen", () => {
     const kept = nextKept([], [media(1)], unseen, 0);
     const paused = nextKept(kept, [media(1, false)], unseen, 10);
-    expect(paused).toEqual([{ media: media(1, false), since: 0, gone: null }]);
+    expect(paused).toEqual([{ media: media(1, false), since: 0, gone: null, stopped: false }]);
     expect(nextKept(paused, [media(1, false)], { seen: new Set([1]), open }, 20)).toEqual([]);
   });
 
@@ -60,6 +60,25 @@ describe("nextKept", () => {
     expect(nextKept(between, [], unseen, 500 + GO_AFTER)).toEqual([]);
     const back = nextKept(between, [media(1)], unseen, 5000);
     expect(back[0]?.since).toBe(5000);
+  });
+
+  test("lets a card go with its media once it was stopped, and not before", () => {
+    const stopped = withStopped(nextKept([], [media(1), media(2)], unseen, 0), 1, true);
+    expect(cardsOf(stopped, 500)).toEqual([media(1), media(2)]);
+    const paused = nextKept(stopped, [media(1, false), media(2)], unseen, 500);
+    expect(cardsOf(nextKept(paused, [], unseen, 510), 510)).toEqual([media(2)]);
+  });
+
+  test("lets a card go at once if it is stopped between two tracks", () => {
+    const between = nextKept(nextKept([], [media(1)], unseen, 0), [], unseen, 500);
+    expect(cardsOf(withStopped(between, 1, true), 600)).toEqual([]);
+  });
+
+  test("waits between tracks again once stopped media has been played again", () => {
+    const stopped = withStopped(nextKept([], [media(1)], unseen, 0), 1, true);
+    const paused = nextKept(stopped, [media(1, false)], unseen, 500);
+    const again = nextKept(paused, [media(1)], unseen, 600);
+    expect(cardsOf(nextKept(again, [], unseen, 700), 700)).toEqual([media(1)]);
   });
 
   test("lets it go at once if its tab is seen or closed, or had no card yet", () => {
