@@ -6,15 +6,14 @@
 // controls (fan.ts, card.tsx). How it moves is motion.ts's.
 
 import { AnimatePresence, motion, type MotionValue, useIsPresent, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { useHoldWhile } from "@/hooks/hold";
-import type { HeardMedia } from "@/stores/media";
-import { useMediaCards } from "./cards";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { MediaCard } from "./card";
+import { useMediaCards } from "./cards";
 import { useFan } from "./fan";
-import { comesFrom, goesTo, LEAVE, type Moment, transitionsOf } from "./motion";
+import { comesFrom, goesTo, isInstant, LEAVE, type Moment, transitionsOf } from "./motion";
 import { pileHeight, placeInPile } from "./pile";
 
 // The room above it, as above the update.
@@ -28,11 +27,42 @@ type Reach = {
 };
 
 export function MediaPlayer(reach: Reach) {
-  const cards = useMediaCards();
-  return <AnimatePresence initial={false}>{cards.length > 0 && <Pile cards={cards} {...reach} />}</AnimatePresence>;
+  const { cards, control } = useMediaCards();
+  return (
+    <AnimatePresence initial={false}>
+      {cards.length > 0 && <Pile cards={cards} control={control} {...reach} />}
+    </AnimatePresence>
+  );
 }
 
-function Pile({ cards, cover, room }: { cards: HeardMedia[] } & Reach) {
+/** Keeps `cover` and `room` as high as `box` and `outer` are drawn, `box` past the `rest` of the pile; 0 once they are gone. */
+function useReach(
+  outer: RefObject<HTMLElement | null>,
+  box: RefObject<HTMLElement | null>,
+  rest: number,
+  { cover, room }: Reach
+) {
+  useLayoutEffect(() => {
+    const [outside, inside] = [outer.current, box.current];
+    if (!outside || !inside) return;
+    const observer = new ResizeObserver(() => {
+      room.set(outside.offsetHeight);
+      cover.set(Math.max(0, inside.offsetHeight - rest));
+    });
+    observer.observe(outside);
+    observer.observe(inside);
+    return () => observer.disconnect();
+  }, [outer, box, rest, cover, room]);
+  useLayoutEffect(
+    () => () => {
+      room.set(0);
+      cover.set(0);
+    },
+    [cover, room]
+  );
+}
+
+function Pile({ cards, control, cover, room }: ReturnType<typeof useMediaCards> & Reach) {
   const { fan, order, handlers } = useFan(cards.map(({ tab }) => tab));
   const { open } = fan;
   // The last card is going, and the player with it.
@@ -48,24 +78,7 @@ function Pile({ cards, cover, room }: { cards: HeardMedia[] } & Reach) {
   const taken = ABOVE + rest;
   const outer = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const [outside, inside] = [outer.current, box.current];
-    if (!outside || !inside) return;
-    const observer = new ResizeObserver(() => {
-      room.set(outside.offsetHeight);
-      cover.set(Math.max(0, inside.offsetHeight - rest));
-    });
-    observer.observe(outside);
-    observer.observe(inside);
-    return () => observer.disconnect();
-  }, [rest]);
-  useLayoutEffect(
-    () => () => {
-      room.set(0);
-      cover.set(0);
-    },
-    []
-  );
+  useReach(outer, box, rest, { cover, room });
 
   return (
     // Its room alone: the cards come and go themselves. With Reduce Motion, it
@@ -101,7 +114,19 @@ function Pile({ cards, cover, room }: { cards: HeardMedia[] } & Reach) {
             <AnimatePresence>
               {order.map((tab, at) => {
                 const media = cards.find((card) => card.tab === tab);
-                return media && <PiledCard key={tab} media={media} at={at} of={order.length} moment={moment} />;
+                if (!media) return null;
+                const depth = order.length - 1 - at;
+                return (
+                  <PiledCard key={tab} at={at} depth={depth} moment={moment}>
+                    <MediaCard
+                      media={media}
+                      control={(action) => control(tab, action)}
+                      open={open}
+                      instant={isInstant(moment)}
+                      front={depth === 0}
+                    />
+                  </PiledCard>
+                );
               })}
             </AnimatePresence>
           </div>
@@ -111,12 +136,12 @@ function Pile({ cards, cover, room }: { cards: HeardMedia[] } & Reach) {
   );
 }
 
-/** The card `at` a place in the pile `of` so many, the front one last. */
-function PiledCard({ media, at, of, moment }: { media: HeardMedia; at: number; of: number; moment: Moment }) {
-  const { open, byKey, present, still } = moment;
-  const depth = of - 1 - at;
+type PiledCardProps = { at: number; depth: number; moment: Moment; children: ReactNode };
+
+/** A card's place, `at` so many from the back of the pile and `depth` behind the front one, and how it moves there. */
+function PiledCard({ at, depth, moment, children }: PiledCardProps) {
+  const { open, present } = moment;
   const behind = !open && depth > 0;
-  const instant = still || byKey;
   return (
     <motion.div
       inert={behind}
@@ -133,14 +158,14 @@ function PiledCard({ media, at, of, moment }: { media: HeardMedia; at: number; o
       <div
         className={cn(
           "relative size-full overflow-clip rounded-[inherit]",
-          !instant && "transition-opacity ease-out-strong",
+          !isInstant(moment) && "transition-opacity ease-out-strong",
           // One that comes to the front shows what is on it once the card that
           // left has faded, or both would be seen at once.
           open || behind ? "duration-quick" : "delay-60 duration-quick",
           behind && "opacity-0"
         )}
       >
-        <MediaCard media={media} open={open} instant={instant} front={depth === 0} />
+        {children}
       </div>
     </motion.div>
   );

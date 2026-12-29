@@ -4,11 +4,11 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useState } from "react";
 import { media as calls } from "@/ipc";
 import type { HeardMedia } from "@/stores/media";
-import { positionAt } from "./cards";
 import { strings } from "@/strings";
+import { clamp } from "@/utils/clamp";
 import { cn } from "@/utils/cn";
-import { logFailure } from "@/utils/log";
-import { clock } from "./time";
+import { logFailureThen } from "@/utils/log";
+import { clock, positionAt } from "./time";
 
 // How often it is drawn again as the media plays, in milliseconds: the time
 // is in whole seconds.
@@ -41,7 +41,7 @@ function usePosition(media: HeardMedia, shown: boolean) {
   const [sought, setSought] = useState<{ to: number; heardAt: number } | null>(null);
   const waiting = sought?.heardAt === media.heardAt ? sought.to : null;
   const duration = media.position?.duration ?? 0;
-  const within = (to: number) => Math.max(0, Math.min(to, duration));
+  const within = (to: number) => clamp(to, 0, duration);
   return {
     at: dragged ?? waiting ?? played,
     duration,
@@ -51,10 +51,7 @@ function usePosition(media: HeardMedia, shown: boolean) {
     dragging: dragged !== null,
     seek: (to: number) => {
       setSought({ to: within(to), heardAt: media.heardAt });
-      calls.seek(media.tab, Math.round(within(to))).catch((error: unknown) => {
-        setSought(null);
-        logFailure(error);
-      });
+      calls.seek(media.tab, Math.round(within(to))).catch(logFailureThen(() => setSought(null)));
     }
   };
 }
@@ -65,7 +62,8 @@ const TIME = "-translate-y-[0.5px]";
 
 /** The line, between the time and the length; empty, without them, for a stream with no end. Kept up only while it is `shown`. */
 export function PositionLine({ media, shown }: { media: HeardMedia; shown: boolean }) {
-  const { at, duration, seekable, drag, dragging, seek } = usePosition(media, shown);
+  const position = usePosition(media, shown);
+  const { at, duration } = position;
   if (at === null || duration === 0) {
     return (
       <div aria-hidden className={ROW}>
@@ -73,6 +71,17 @@ export function PositionLine({ media, shown }: { media: HeardMedia; shown: boole
       </div>
     );
   }
+  return (
+    <div className={ROW}>
+      <span className={TIME}>{clock(at)}</span>
+      <SeekBar {...position} at={at} />
+      <span className={TIME}>{clock(duration)}</span>
+    </div>
+  );
+}
+
+/** The line itself, filled as far as the media has got: a press, a drag or the arrow keys seek with it. */
+function SeekBar({ at, duration, seekable, drag, dragging, seek }: ReturnType<typeof usePosition> & { at: number }) {
   const under = (event: PointerEvent<HTMLElement>) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     return ((event.clientX - left) / width) * duration;
@@ -91,44 +100,40 @@ export function PositionLine({ media, shown }: { media: HeardMedia; shown: boole
     seek(to);
   };
   return (
-    <div className={ROW}>
-      <span className={TIME}>{clock(at)}</span>
+    <div
+      role="slider"
+      tabIndex={seekable ? 0 : -1}
+      aria-label={strings.media.player.position}
+      aria-disabled={!seekable}
+      aria-valuemin={0}
+      aria-valuemax={Math.round(duration / 1000)}
+      aria-valuenow={Math.round(at / 1000)}
+      aria-valuetext={strings.media.player.positionOf({ at: clock(at), duration: clock(duration) })}
+      // Much taller than the line, to be easy to press: a press that misses it
+      // goes to the tab.
+      className={cn(
+        "group/line relative flex h-full flex-1 before:absolute before:inset-x-0 before:-inset-y-1.5 touch-none items-center rounded-full",
+        !seekable && "pointer-events-none"
+      )}
+      onKeyDown={onKeyDown}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag(under(event));
+      }}
+      onPointerMove={(event) => dragging && drag(under(event))}
+      onPointerUp={(event) => dragging && seek(under(event))}
+      onLostPointerCapture={() => drag(null)}
+    >
       <div
-        role="slider"
-        tabIndex={seekable ? 0 : -1}
-        aria-label={strings.media.player.position}
-        aria-disabled={!seekable}
-        aria-valuemin={0}
-        aria-valuemax={Math.round(duration / 1000)}
-        aria-valuenow={Math.round(at / 1000)}
-        aria-valuetext={strings.media.player.positionOf({ at: clock(at), duration: clock(duration) })}
-        // Much taller than the line, to be easy to press: a press that misses it
-        // goes to the tab.
         className={cn(
-          "group/line relative flex h-full flex-1 before:absolute before:inset-x-0 before:-inset-y-1.5 touch-none items-center rounded-full",
-          !seekable && "pointer-events-none"
+          "h-0.5 w-full overflow-hidden rounded-full bg-pressed transition-[height] duration-quick ease-out",
+          "group-hover/line:h-1 group-focus-visible/line:h-1",
+          dragging && "h-1"
         )}
-        onKeyDown={onKeyDown}
-        onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          drag(under(event));
-        }}
-        onPointerMove={(event) => dragging && drag(under(event))}
-        onPointerUp={(event) => dragging && seek(under(event))}
-        onLostPointerCapture={() => drag(null)}
       >
-        <div
-          className={cn(
-            "h-0.5 w-full overflow-hidden rounded-full bg-pressed transition-[height] duration-quick ease-out",
-            "group-hover/line:h-1 group-focus-visible/line:h-1",
-            dragging && "h-1"
-          )}
-        >
-          <div className="h-full rounded-full bg-fg-2" style={{ width: `${(at / duration) * 100}%` }} />
-        </div>
+        <div className="h-full rounded-full bg-fg-2" style={{ width: `${(at / duration) * 100}%` }} />
       </div>
-      <span className={TIME}>{clock(duration)}</span>
     </div>
   );
 }

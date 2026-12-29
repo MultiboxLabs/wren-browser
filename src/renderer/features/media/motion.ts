@@ -42,18 +42,27 @@ const AWAY = 0.95;
 /** What the player goes by as it moves: its fan, whether it is staying, and Reduce Motion, with which things only fade. */
 export type Moment = Fan & { present: boolean; still: boolean };
 
-/** How each of the player's boxes moves at this moment. */
-export function transitionsOf({ open, fanning, byKey, present, still }: Moment) {
-  const atOnce = still || byKey;
-  const move = atOnce ? AT_ONCE : fanning ? FAN : MOVE;
+/** It opens and closes at once, with no motion. */
+export const isInstant = ({ byKey, still }: Moment) => still || byKey;
+
+/**
+ * How each of the player's boxes moves at this moment: the `room` it takes under
+ * the list, its `reach` up over the list, and a `card`.
+ */
+export function transitionsOf(moment: Moment) {
+  const { open, fanning, byKey, present, still } = moment;
+  if (!present) {
+    const closes = still ? AT_ONCE : ROOM_CLOSES;
+    return { room: closes, reach: closes, card: LEAVE };
+  }
+  const instant = isInstant(moment);
+  const move = instant ? AT_ONCE : fanning ? FAN : MOVE;
   const fade = byKey ? AT_ONCE : fanning ? FAN : FADE_IN;
-  const gapCloses = open && !fanning && !atOnce;
+  const gapCloses = open && !fanning && !instant;
   return {
-    /** The room the player takes under the list. */
-    room: still ? AT_ONCE : present ? MOVE : ROOM_CLOSES,
-    /** How far up over the list it reaches. */
-    reach: present ? (gapCloses ? COVER_CLOSES : move) : still ? AT_ONCE : ROOM_CLOSES,
-    card: present ? { ...move, opacity: fade } : LEAVE
+    room: still ? AT_ONCE : MOVE,
+    reach: gapCloses ? COVER_CLOSES : move,
+    card: { ...move, opacity: fade }
   };
 }
 

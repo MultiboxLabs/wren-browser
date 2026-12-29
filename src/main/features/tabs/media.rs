@@ -128,33 +128,17 @@ pub fn changes(state: &State, window: &BrowserWindow, batch: &[Change]) -> Optio
     let mut changed = false;
     let mut listed = false;
     for change in batch {
-        if !change
+        let ours = change
             .browser
             .as_ref()
-            .is_some_and(|browser| window.has_browser(browser))
-        {
+            .is_some_and(|browser| window.has_browser(browser));
+        if !ours {
             continue;
         }
         match (change.kind, change.tab) {
             (ChangeKind::Tabs, _) => listed = true,
             (ChangeKind::Tab, Some(tab)) => {
-                let fields = change.tab_fields;
-                if fields.contains(TabFields::MEDIA_METADATA) {
-                    state.pages.artwork.mark_stale(tab.id());
-                }
-                let mut media = window.media.0.borrow_mut();
-                changed |= if fields.contains(TabFields::MEDIA) {
-                    let had = media.remove(&tab);
-                    let has = has_media(tab) && media.insert(tab);
-                    if had && !has {
-                        state.pages.artwork.forget(tab.id());
-                    }
-                    had || has
-                } else {
-                    // An alert says that its video is in Picture in Picture.
-                    fields.intersects(TabFields::MEDIA_METADATA | TabFields::ALERTS)
-                        && media.contains(&tab)
-                };
+                changed |= tab_changed(&state.pages.artwork, window, tab, change.tab_fields);
             }
             _ => {}
         }
@@ -167,6 +151,33 @@ pub fn changes(state: &State, window: &BrowserWindow, batch: &[Change]) -> Optio
     changed.then(|| snapshot(state, window))
 }
 
+/// Tracks `tab` again for its changed `fields`. Whether what the page shows of
+/// its media changed.
+fn tab_changed(
+    artwork: &TabImages,
+    window: &BrowserWindow,
+    tab: BrowserTab,
+    fields: TabFields,
+) -> bool {
+    if fields.contains(TabFields::MEDIA_METADATA) {
+        artwork.mark_stale(tab.id());
+    }
+    let mut media = window.media.0.borrow_mut();
+    if !fields.contains(TabFields::MEDIA) {
+        // An alert says that its video is in Picture in Picture.
+        return fields.intersects(TabFields::MEDIA_METADATA | TabFields::ALERTS)
+            && media.contains(&tab);
+    }
+    let had = media.remove(&tab);
+    let has = has_media(tab) && media.insert(tab);
+    if had && !has {
+        artwork.forget(tab.id());
+    }
+    had || has
+}
+
+/// Tracks every tab of `window` that has media. Whether they are others than
+/// before.
 fn refresh(window: &BrowserWindow) -> bool {
     let tabs: HashSet<BrowserTab> = window
         .browsers()

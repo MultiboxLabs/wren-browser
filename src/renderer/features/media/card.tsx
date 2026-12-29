@@ -7,16 +7,16 @@ import { X } from "lucide-react";
 import { type MouseEvent, type ReactElement, useState } from "react";
 import { Favicon } from "@/components/icons/favicon";
 import { SoundIcon } from "@/components/icons/icons";
-import { NextTrackIcon, PauseIcon, PlayIcon, PreviousTrackIcon } from "./media-icons";
 import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
-import { Notes } from "./notes";
 import { artworkUrl, browser, media as calls, type MediaAction } from "@/ipc";
 import { useWindowTab } from "@/stores/browser";
 import type { HeardMedia } from "@/stores/media";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
+import { NextTrackIcon, PauseIcon, PlayIcon, PreviousTrackIcon } from "./media-icons";
+import { Notes } from "./notes";
 import { CARD } from "./pile";
 import { PositionLine } from "./position";
 
@@ -33,8 +33,10 @@ const ACTIONS: Record<MediaAction, { icon: ReactElement; label: string }> = {
   nextTrack: { icon: <NextTrackIcon />, label: strings.media.actions.nextTrack }
 };
 
+type Control = (action: MediaAction) => void;
+
 /** A button for one of the media's actions, dimmed while the page doesn't offer it. */
-function Act({ media, action }: { media: HeardMedia; action: MediaAction }) {
+function Act({ media, action, control }: { media: HeardMedia; action: MediaAction; control: Control }) {
   const { icon, label } = ACTIONS[action];
   return (
     <Button
@@ -42,13 +44,15 @@ function Act({ media, action }: { media: HeardMedia; action: MediaAction }) {
       label={label}
       className={BUTTON}
       disabled={!media.actions.includes(action)}
-      onClick={() => void calls.control(media.tab, action).catch(logFailure)}
+      onClick={() => control(action)}
     />
   );
 }
 
 type CardProps = {
   media: HeardMedia;
+  /** Asks its media for an action. */
+  control: Control;
   /** The pile is fanned out, and it shows all it has. */
   open: boolean;
   /** It opens and closes at once, with no motion. */
@@ -56,7 +60,7 @@ type CardProps = {
 };
 
 /** `front`: it is the pile's front card, the only one notes come off. */
-export function MediaCard({ media, open, instant, front }: CardProps & { front: boolean }) {
+export function MediaCard({ media, control, open, instant, front }: CardProps & { front: boolean }) {
   const tab = useWindowTab(media.tab);
   const muted = tab?.muted ?? false;
   const show = () => void calls.show(media.tab).catch(logFailure);
@@ -68,7 +72,7 @@ export function MediaCard({ media, open, instant, front }: CardProps & { front: 
         if (!(event.target as Element).closest("button, [role=slider]")) show();
       }}
     >
-      <Details media={media} open={open} instant={instant} />
+      <Details media={media} control={control} open={open} instant={instant} />
       <div
         className="absolute inset-x-0 bottom-0 flex items-center justify-between px-1.5"
         style={{ height: CARD.closed }}
@@ -88,9 +92,9 @@ export function MediaCard({ media, open, instant, front }: CardProps & { front: 
           onClick={show}
         />
         <div className="flex gap-2">
-          <Act media={media} action="previousTrack" />
-          <Act media={media} action={media.playing ? "pause" : "play"} />
-          <Act media={media} action="nextTrack" />
+          <Act media={media} action="previousTrack" control={control} />
+          <Act media={media} action={media.playing ? "pause" : "play"} control={control} />
+          <Act media={media} action="nextTrack" control={control} />
         </div>
         <Button
           icon={<SoundIcon muted={muted} size={16} />}
@@ -108,7 +112,7 @@ export function MediaCard({ media, open, instant, front }: CardProps & { front: 
  * and Stop in the corner. Its edges are in line with the icons at the bar's
  * ends, 12 points in.
  */
-function Details({ media, open, instant }: CardProps) {
+function Details({ media, control, open, instant }: CardProps) {
   return (
     <div
       inert={!open}
@@ -130,7 +134,7 @@ function Details({ media, open, instant }: CardProps) {
         </span>
       </div>
       <span className="absolute top-[3.5px] right-0 grid">
-        <Act media={media} action="stop" />
+        <Act media={media} action="stop" control={control} />
       </span>
       <div className="pt-2">
         <PositionLine media={media} shown={open} />
