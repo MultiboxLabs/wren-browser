@@ -37,7 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   matchPageColour: true,
   askBeforeProfileMove: true,
   autoPictureInPicture: true,
-  linksFromApps: "miniWren"
+  linksFromApps: "miniWren",
+  tabSwitcher: "visual"
 };
 
 /**

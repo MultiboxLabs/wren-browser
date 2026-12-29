@@ -85,6 +85,12 @@
     "miniWren": "Mini Wren",
     "newTab": "New Tab"
   },
+  "tabSwitcher": {
+    "name": "Tab Switcher",
+    "about": "Visual shows previews of your recent tabs.",
+    "visual": "Visual",
+    "classic": "Classic"
+  },
   "archiveTabsAfter": {
     "name": "Archive Tabs After",
     "about": "Close unused tabs. Pinned tabs stay open.",

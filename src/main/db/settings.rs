@@ -141,6 +141,8 @@ settings! {
     auto_picture_in_picture: bool = true, in "autoPictureInPicture";
     /// Where a link from another app opens (windows/open_urls.rs).
     links_from_apps: LinksFromApps = LinksFromApps::default(), in "linksFromApps";
+    /// What the tab switcher's keys do (features/tab_switcher.rs).
+    tab_switcher: TabSwitcherMode = TabSwitcherMode::default(), in "tabSwitcher";
 }
 
 /// How a browser window is laid out: with its tabs in the sidebar, or as a
@@ -171,6 +173,17 @@ pub enum LinksFromApps {
     #[default]
     MiniWren,
     Tab,
+}
+
+/// What the tab switcher's keys do. Visual shows the tabs used last, to choose
+/// one as the key's modifier is let go. Classic goes straight to the next tab
+/// or the one before, in the order the window lists them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum TabSwitcherMode {
+    #[default]
+    Visual,
+    Classic,
 }
 
 /// How many favourites go in a row of the sidebar: as many as its width has
@@ -469,6 +482,13 @@ mod tests {
         assert_eq!(
             db.update_settings(change).unwrap().links_from_apps,
             LinksFromApps::Tab
+        );
+        // The tab switcher is the visual one until changed.
+        assert_eq!(settings.tab_switcher, TabSwitcherMode::Visual);
+        let change: SettingsChange = serde_json::from_str(r#"{"tabSwitcher":"classic"}"#).unwrap();
+        assert_eq!(
+            db.update_settings(change).unwrap().tab_switcher,
+            TabSwitcherMode::Classic
         );
         // Favourites fit the sidebar's width until given a number, which
         // the page sends and reads as a string.

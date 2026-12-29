@@ -18,7 +18,7 @@ use crate::app::State;
 use crate::features::peeks;
 use crate::features::popovers::find_bar;
 use crate::features::shortcuts::SwitcherStep;
-use crate::features::tab_switcher;
+use crate::features::tab_switcher::{self, Stepped};
 use crate::features::tabs;
 use crate::features::tabs::roles;
 use crate::testing::{self as perf, Counts, PageCounts, RunData};
@@ -202,9 +202,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
 
     on(web_view, window, |page, _: StepTabSwitcher| {
         let state = run(page)?;
-        tab_switcher::step(&state, SwitcherStep::Forward, ShortcutModifiers::CONTROL)
-            .then_some(())
-            .ok_or_else(|| "The window has no tab switcher now.".to_string())
+        match tab_switcher::step(&state, SwitcherStep::Forward, ShortcutModifiers::CONTROL) {
+            Stepped::Switcher => Ok(()),
+            Stepped::Command(_) | Stepped::Nothing => {
+                Err("The window has no tab switcher now.".into())
+            }
+        }
     });
 
     // Once the call is answered.

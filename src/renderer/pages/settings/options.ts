@@ -1,6 +1,14 @@
 // What each setting with a choice can be, as its menu names them.
 
-import type { AddressBar, ArchiveAfter, Channel, FavoritesPerRow, LayoutMode, LinksFromApps } from "@/ipc";
+import type {
+  AddressBar,
+  ArchiveAfter,
+  Channel,
+  FavoritesPerRow,
+  LayoutMode,
+  LinksFromApps,
+  TabSwitcherMode
+} from "@/ipc";
 import { strings } from "@/strings";
 
 /** How a browser window can be laid out, as the menu names each. */
@@ -35,6 +43,12 @@ export const archiveAfterOptions: { id: ArchiveAfter; label: string }[] = [
   { id: "24h", label: strings.settings.archiveTabsAfter.hours24 },
   { id: "7d", label: strings.settings.archiveTabsAfter.days7 },
   { id: "30d", label: strings.settings.archiveTabsAfter.days30 }
+];
+
+/** How the tab switcher's keys can switch tabs, as the menu names each. */
+export const tabSwitcherOptions: { id: TabSwitcherMode; label: string }[] = [
+  { id: "visual", label: strings.settings.tabSwitcher.visual },
+  { id: "classic", label: strings.settings.tabSwitcher.classic }
 ];
 
 export const updateChannels: { id: Exclude<Channel, "dev">; label: string }[] = [

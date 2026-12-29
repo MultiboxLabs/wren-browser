@@ -6,7 +6,8 @@
 // (shortcuts/) and the release (platform/keyboard.rs), and tells the page
 // (ipc/tab_switcher.rs); the page keeps the order the tabs were used in, and
 // draws the switcher (features/tab-switcher/), each card with its tab's
-// picture (`tabs.preview`).
+// picture (`tabs.preview`). That is Settings' Visual; with Classic, the keys
+// run Select Next Tab and Select Previous Tab, and no switcher shows.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -14,7 +15,9 @@ use std::rc::Rc;
 use wren::ShortcutModifiers;
 
 use crate::app::State;
+use crate::db::TabSwitcherMode;
 use crate::features::analytics::{self, Event};
+use crate::features::commands::FixedCommand;
 use crate::features::shortcuts::SwitcherStep;
 use crate::features::windows::{Kind, WindowId};
 use crate::ipc;
@@ -52,11 +55,23 @@ pub fn watch_keys(state: &Rc<State>) {
     *state.tab_switcher.keys.borrow_mut() = keys;
 }
 
-/// Moves the tab switcher by `step`, opening it if it is closed, for a key
-/// that holds `held`. Whether it could: only a browser window with tabs has
-/// one, so elsewhere, as in DevTools' window, the key goes on. A window
-/// under a dialog, Chromium's or Wren's, switches no tabs.
-pub fn step(state: &State, step: SwitcherStep, held: ShortcutModifiers) -> bool {
+/// What becomes of a key of the tab switcher's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stepped {
+    /// The switcher took it.
+    Switcher,
+    /// It runs this command instead, which is the caller's to run.
+    Command(FixedCommand),
+    /// It goes on, as there are no tabs to switch.
+    Nothing,
+}
+
+/// Takes a key of the tab switcher's that holds `held`: moves the switcher by
+/// `step`, opening it if it is closed, or names the command to run where
+/// Settings has no switcher show. Only a browser window with tabs switches
+/// them, so elsewhere, as in DevTools' window, the key goes on. A window under
+/// a dialog, Chromium's or Wren's, switches no tabs.
+pub fn step(state: &State, step: SwitcherStep, held: ShortcutModifiers) -> Stepped {
     let switcher = &state.tab_switcher;
     let open = switcher.open.get();
     let window = open
@@ -64,8 +79,14 @@ pub fn step(state: &State, step: SwitcherStep, held: ShortcutModifiers) -> bool 
         .or_else(|| state.windows.active(Kind::Tabbed))
         .filter(|window| window.browser_with_tabs(state).is_some() && !window.has_dialog());
     let Some(window) = window else {
-        return false;
+        return Stepped::Nothing;
     };
+    if mode(state) == TabSwitcherMode::Classic {
+        return Stepped::Command(match step {
+            SwitcherStep::Forward => FixedCommand::SelectNextTab,
+            SwitcherStep::Back => FixedCommand::SelectPreviousTab,
+        });
+    }
     // Counted as it opens, however it closes, and not for each step.
     if open.is_none_or(|open| open.window != window.id) {
         analytics::record(state, Event::TabSwitcherUsed);
@@ -86,7 +107,17 @@ pub fn step(state: &State, step: SwitcherStep, held: ShortcutModifiers) -> bool 
             held,
         }));
     }
-    true
+    Stepped::Switcher
+}
+
+// What the keys do. Settings that can't be read show the switcher, as they do
+// by default.
+fn mode(state: &State) -> TabSwitcherMode {
+    state
+        .db
+        .settings()
+        .map(|settings| settings.tab_switcher)
+        .unwrap_or_default()
 }
 
 // The modifiers that hold the switcher open in `window` after a key that

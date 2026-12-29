@@ -871,6 +871,8 @@ export type Settings = {
   autoPictureInPicture: boolean;
   /** Where a link from another app opens (windows/open_urls.rs). */
   linksFromApps: LinksFromApps;
+  /** What the tab switcher's keys do (features/tab_switcher.rs). */
+  tabSwitcher: TabSwitcherMode;
   /**
    * The installed build's channel, independent of the updates the
    * user wants. It is no setting, and has no row.
@@ -899,6 +901,7 @@ export type SettingsChange = {
   askBeforeProfileMove?: boolean;
   autoPictureInPicture?: boolean;
   linksFromApps?: LinksFromApps;
+  tabSwitcher?: TabSwitcherMode;
 };
 
 /** Pages the Settings window can open in a browser tab. */
@@ -1207,6 +1210,13 @@ export type TabSplit = {
  * link with the keyboard, which the page shows over it; null for none.
  */
 export type TabStatus = { tab: number; link: string | null };
+
+/**
+ * What the tab switcher's keys do. Visual shows the tabs used last, to choose
+ * one as the key's modifier is let go. Classic goes straight to the next tab
+ * or the one before, in the order the window lists them.
+ */
+export type TabSwitcherMode = "visual" | "classic";
 
 /** The colour along the top of a tab's page. */
 export type TabTopColour = {

@@ -26,7 +26,7 @@ use crate::features::quit_warning;
 use crate::features::settings;
 use crate::features::shortcuts;
 use crate::features::spaces;
-use crate::features::tab_switcher;
+use crate::features::tab_switcher::{self, Stepped};
 use crate::features::tabs;
 use crate::features::tabs::rows::{self, Toward};
 use crate::features::updates;
@@ -174,21 +174,22 @@ pub(crate) fn shortcut(state: &Rc<State>, mt: MainThread, event: &ShortcutEvent)
     if shortcuts::passes_on(state, event) {
         return ShortcutAnswer::Pass;
     }
-    // Not in `later`, as its modifiers may be released before it runs.
-    if let Some((step, held)) = shortcuts::switcher_step(state, event) {
-        return if tab_switcher::step(state, step, held) {
-            ShortcutAnswer::Handled
-        } else {
-            ShortcutAnswer::Pass
-        };
-    }
-    let ShortcutAction::App(id) = &event.action else {
+    let id = if let Some((step, held)) = shortcuts::switcher_step(state, event) {
+        // Not in `later`, as its modifiers may be released before it runs.
+        match tab_switcher::step(state, step, held) {
+            Stepped::Switcher => return ShortcutAnswer::Handled,
+            Stepped::Command(command) => command.id(),
+            Stepped::Nothing => return ShortcutAnswer::Pass,
+        }
+    } else if let ShortcutAction::App(id) = &event.action {
+        id
+    } else {
         return ShortcutAnswer::Handled;
     };
     if !is_id_allowed(id, front::compute(state)) {
         return ShortcutAnswer::Pass;
     }
-    let (state, id, browser) = (state.clone(), id.clone(), event.browser.clone());
+    let (state, id, browser) = (state.clone(), id.to_owned(), event.browser.clone());
     mt.later(move |mt| menu_command(&state, mt, &id, browser));
     ShortcutAnswer::Handled
 }

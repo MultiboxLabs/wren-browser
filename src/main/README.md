@@ -42,7 +42,7 @@ Architecture guide, call-direction rules and invariants index for the Rust main 
 | [`shortcuts/`](features/shortcuts/README.md)   | Shortcut table, user customisations and Wren Runtime shortcut list generation                                       |
 | [`sidebar/`](features/sidebar/README.md)       | Sidebar persistence, drag/drop resolution (`items/`) and cross-window/cross-profile moves                           |
 | `spaces.rs`                                    | Space CRUD, ordering, deletion and space-change broadcasts                                                          |
-| `tab_switcher.rs`                              | ⌃Tab switcher state and global modifier-release watching                                                            |
+| `tab_switcher.rs`                              | What ⌃Tab does, the switcher's state and global modifier-release watching                                           |
 | [`tabs/`](features/tabs/README.md)             | Tab lifecycle, roles, listed-index moves, groups, splits, rows, closes, history, previews, auto-PiP and input locks |
 | `updates.rs`                                   | Update checks, downloads, About status, update card state and quit-time install                                     |
 | [`windows/`](features/windows/README.md)       | Chromium-hosting windows (`BrowserWindow`, Mini Wren, undocked DevTools), spaces/Browsers, sessions and layout mode |
