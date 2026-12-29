@@ -1,7 +1,7 @@
 // The keys and menu items that go from tab to tab of the canvas, from row to row,
 // and resize the active page (`CanvasStep`). The page takes them, as it has the
 // rows and what shows of them. Those that move a tab are the app's
-// (src/main/tabs/rows.rs).
+// (src/main/features/tabs/rows.rs).
 
 import { type RefObject, useEffect, useEffectEvent } from "react";
 import { browser, canvas, type CanvasStep, hasApp } from "@/ipc";

@@ -3,7 +3,7 @@
 // each with a switch, and which extensions. Import starts the run at once,
 // and the next step shows it (migrating.tsx). Each profile comes into a new
 // one of its name, and the empty profile Wren started on goes
-// (src/main/onboarding.rs).
+// (src/main/features/onboarding.rs).
 
 import { useState } from "react";
 import { ExtensionsDialog } from "@/features/migrate/extensions-dialog";

@@ -1,6 +1,6 @@
 // The colour along the top of a tab's page, which the address bar atop it is
 // drawn in (features/address/page-bar.tsx). The app reads it from the page's
-// pixels (src/main/tabs/top_colour.rs), for one follower of each tab, its slot
+// pixels (src/main/features/tabs/top_colour.rs), for one follower of each tab, its slot
 // (features/tab-view/tab-slot.tsx). What it says is kept here, by tab, for all
 // that is drawn on that bar. With Match Page Colour off, no page is followed and
 // no bar has a colour of its page's.

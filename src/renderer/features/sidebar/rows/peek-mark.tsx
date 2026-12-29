@@ -1,7 +1,7 @@
 // The favicon of the peek in front of a tab, drawn on that tab's row: at
 // its right end, or on the top right corner of a favourite's tile. A peek
 // has no row of its own while it is open, so this is where it shows in the
-// sidebar (src/main/peeks/).
+// sidebar (src/main/features/peeks/).
 //
 // It moves as the peek did, out of its tab. On a tile it travels from toward
 // the tile's middle up to the corner, and back. In a row its room opens as a

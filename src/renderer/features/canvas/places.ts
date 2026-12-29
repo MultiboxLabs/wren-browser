@@ -9,7 +9,7 @@ export type Unit = {
   tabs: number[];
   start: number;
   end: number;
-  /** A pin's, which no tab goes before (src/main/tabs/rows.rs). */
+  /** A pin's, which no tab goes before (src/main/features/tabs/rows.rs). */
   pinned: boolean;
 };
 

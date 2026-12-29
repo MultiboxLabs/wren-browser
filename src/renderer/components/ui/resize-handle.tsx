@@ -40,7 +40,7 @@ export function ResizeHandle({
   };
   // A drag ends however it goes, as the handle leaves the page under the
   // pointer, as a split's does as another tab is switched to by a key: what
-  // follows the drag waits for its end (src/main/tabs/divider.rs).
+  // follows the drag waits for its end (src/main/features/tabs/divider.rs).
   const ending = useRef(end);
   useLayoutEffect(() => {
     ending.current = end;

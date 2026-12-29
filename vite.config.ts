@@ -10,7 +10,7 @@ import { codegen } from "./scripts/generate/vite.ts";
 // The renderer: an entry for each page, src/renderer/pages/<page>/index.html,
 // which the app serves as wren://<page>/. Each entry's HTML preloads all of
 // its page's code. A debug build started with WREN_DEV_URL fetches them from
-// this dev server instead (src/main/dev_server.rs).
+// this dev server instead (src/main/pages/dev_server.rs).
 //
 // The pages are the folders there: the renderer knows them as `__PAGES__`,
 // and build.rs checks the app has a `Page` for each (src/main/pages/mod.rs).

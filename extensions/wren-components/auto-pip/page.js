@@ -1,6 +1,6 @@
 // Says how a page with a video being watched in it is, for the app to play the
 // video in Picture in Picture while the page is out of sight
-// (src/main/tabs/auto_pip.rs). A page may enter Picture in Picture only as the
+// (src/main/features/tabs/auto_pip.rs). A page may enter Picture in Picture only as the
 // person clicks or types in it, so the app does that part.
 //
 // A port to the service worker (worker.js) opens as a video that could be

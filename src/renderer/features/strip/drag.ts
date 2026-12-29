@@ -2,7 +2,7 @@
 // it gets a row of its own (landing.ts). It is the platform's own drag, as the
 // sidebar's is (sidebar/drag/item-drag.ts), but of a tab of this strip and taken
 // by it alone. A page dragged here from the canvas is taken too, by the same places
-// (canvas/lift.ts). The app moves the tab (src/main/tabs/rows.rs), and the pills
+// (canvas/lift.ts). The app moves the tab (src/main/features/tabs/rows.rs), and the pills
 // then slide to their new places (slide.ts).
 
 import { type DragEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";

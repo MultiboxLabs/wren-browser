@@ -1,4 +1,4 @@
-// What a peek has beside its page (src/main/peeks/): a clear layer over the
+// What a peek has beside its page (src/main/features/peeks/): a clear layer over the
 // tabs behind it, which closes it when clicked, and its three buttons, in a
 // column to the right of its card, which close it, make it a tab of the
 // list, or set it down in a split beside the page behind it. They are glass

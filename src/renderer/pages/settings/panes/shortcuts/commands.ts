@@ -11,7 +11,7 @@ export const preferenceOptions: { id: Preference; label: string }[] = [
   { id: "wren", label: strings.settings.shortcuts.preferWren }
 ];
 
-/** A command of the pane's, by the main process's ID (src/main/shortcuts/commands.rs), under its name. */
+/** A command of the pane's, by the main process's ID (src/main/features/shortcuts/commands.rs), under its name. */
 export type ShortcutCommand = { id: string; name: string };
 
 /** Commands that act on one kind of thing, such as windows or tabs, under its name. */
@@ -19,7 +19,7 @@ export type ShortcutGroup = { title: string; commands: ShortcutCommand[] };
 
 /**
  * The commands with shortcuts, by what they act on. Each of the main
- * process's is here once, which a test in src/main/shortcuts/commands.rs
+ * process's is here once, which a test in src/main/features/shortcuts/commands.rs
  * checks. A main menu item's command has the item's name.
  */
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [

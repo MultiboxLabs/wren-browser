@@ -66,7 +66,7 @@ Run them before every commit:
 bun run check
 ```
 
-It writes the generated modules that aren't kept in git (`bun run codegen strings cn`), then checks that something reads each of the UI's strings (`scripts/check/strings.ts`), that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check/chrome-pages.ts`), that React Compiler compiles every component and hook of the sidebar and the window's state (`scripts/check/compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check/boundaries.ts`). Then it runs `cargo clippy --all-targets -- -D warnings`, which fails on any warning, checks that the pages' side of the IPC is as `src/main/ipc/` declares it (`bun run codegen:ipc --check`), and runs TypeScript's type checker. Clippy compiles only the platform it runs on, so code for one platform is checked only there. `bun run format` formats the repository with Prettier and rustfmt.
+It writes the generated modules that aren't kept in git (`bun run codegen strings cn`), then checks that something reads each of the UI's strings (`scripts/check/strings.ts`), that what Wren restyles on Chromium's own pages is still in the Chromium it runs (`scripts/check/chrome-pages.ts`), that React Compiler compiles every component and hook of the renderer's features, controls, stores and hooks (`scripts/check/compiler.ts`), and that platform, UI, import and IPC boundaries hold (`scripts/check/boundaries.ts`). Then it runs `cargo clippy --all-targets -- -D warnings`, which fails on any warning, checks that the pages' side of the IPC is as `src/main/ipc/` declares it (`bun run codegen:ipc --check`), and runs TypeScript's type checker. Clippy compiles only the platform it runs on, so code for one platform is checked only there. `bun run format` formats the repository with Prettier and rustfmt.
 
 `bun run check` compiles the Rust unit tests and type checks the TypeScript unit tests, but doesn't run them. To run the TypeScript unit tests (which need no Wren Runtime):
 
@@ -159,7 +159,7 @@ In the renderer, a placeholder may take a React node, and the function then retu
 
 - `codegen:strings` writes the modules that read the UI's text, from `src/strings/en/`.
 - `codegen:cn` writes `cn`'s class-merging tables, from `src/renderer/utils/cn.config.ts` and `src/renderer/index.css`.
-- `codegen:ipc` writes the pages' side of every call and message, `src/renderer/ipc/client.ts`, from the `contract!` declarations in `src/main/ipc/`.
+- `codegen:ipc` writes the pages' side of every call and message, `src/renderer/ipc/client.ts` and, for `wren://` pages in tabs, `src/renderer/ipc/relay.ts`, from the `contract!` declarations in `src/main/ipc/`.
 
 The first two are not kept in git, and the commands that need them run them first, so you rarely have to. The IPC client is kept in git, as writing it compiles the main process and so needs Wren Runtime. After you change a declaration or a type it names, run `bun run codegen:ipc` and commit the client with it. `bun run dev` runs it too, and `bun run check` fails if the client is out of date.
 

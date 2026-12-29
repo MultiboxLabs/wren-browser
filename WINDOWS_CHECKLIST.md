@@ -22,9 +22,9 @@ Goal: bootstrap Windows development, fix Windows build/test blockers, implement 
 
 ### Cross-platform Rust & renderer bugs that block Plan 1
 
-- [x] Fix `src/main/import/snapshot.rs` unit test (`glances_sqlite_db_with_uri_special_characters_in_filename`): `?` is illegal in Windows filenames; use a Windows-valid filename (`history #1 100%.sqlite`) for the live `glance()` test and keep `?` coverage in pure `immutable_uri()` tests
-- [x] Fix `src/main/windows/open_urls.rs` unit test (`takes_the_sending_app_only_from_an_app_with_an_id`): `RunningApp::from_sender()` returns `None` on Windows (Wren Runtime reports `OpenURLsSource::Unknown`), so gate or split the test so `bun run test:cargo` passes on Windows
-- [x] Fix `src/main/analytics/crashpad.rs` to also scan `Crashpad/reports` (where Crashpad writes `.dmp` files on Windows) alongside `pending` and `completed`
+- [x] Fix `src/main/features/import/snapshot.rs` unit test (`glances_sqlite_db_with_uri_special_characters_in_filename`): `?` is illegal in Windows filenames; use a Windows-valid filename (`history #1 100%.sqlite`) for the live `glance()` test and keep `?` coverage in pure `immutable_uri()` tests
+- [x] Fix `src/main/features/windows/open_urls.rs` unit test (`takes_the_sending_app_only_from_an_app_with_an_id`): `RunningApp::from_sender()` returns `None` on Windows (Wren Runtime reports `OpenURLsSource::Unknown`), so gate or split the test so `bun run test:cargo` passes on Windows
+- [x] Fix `src/main/features/analytics/crashpad.rs` to also scan `Crashpad/reports` (where Crashpad writes `.dmp` files on Windows) alongside `pending` and `completed`
 - [x] Fix `src/renderer/features/sidebar/drag/dropped-address.ts` (`fileAddress`) to convert Windows drive paths (`C:\...`) and UNC paths (`\\server\share\...`) into valid `file:///` / `file://` URLs when dropping files from File Explorer
 
 ### Crate & platform wiring
@@ -97,7 +97,7 @@ Goal: build the Windows-specific UI surfaces (Window Control buttons and menu ba
   - Settings window (fixed width on macOS; `WindowSize::Resizable` with Maximize/Restore & Snap Layouts on Windows/other platforms, coordinating with top-right `PaneToolbar`)
   - Onboarding window (`WindowSize::Fixed` — non-maximizable variant)
 - [x] Expose `window.close` IPC on Settings and Onboarding windows (`handle_page` / `PageRef` in `src/main/ipc/window.rs`), not only browser/Mini Wren windows
-- [x] Add cross-platform maximized-state observation (`is_maximized` / `watch_maximized` on `PageWindow`, `false` / no-op on macOS) plus minimize, maximize/restore, and maximized-state IPC in `src/main/ipc/window.rs` and `src/renderer/ipc/window.ts`
+- [x] Add cross-platform maximized-state observation (`is_maximized` / `watch_maximized` on `PageWindow`, `false` / no-op on macOS) plus minimize, maximize/restore, and maximized-state IPC in `src/main/ipc/window.rs` and `src/renderer/ipc/client.ts`
 - [x] Add Windows 11 Snap Layouts hover support for the maximize button (`windows_set_maximize_button_rect` + layered `HTMAXBUTTON` overlay `HWND` and hover state)
 - [x] Optional: add `windows_show_system_menu` for title bar right-click / `Alt+Space` native Win32 system menu (`GetSystemMenu`)
 - [x] Implement the Window Control buttons component (maximizable and non-maximizable variants) in `src/renderer/` and wire it into main window, Mini Wren, Settings, and Onboarding
@@ -144,16 +144,16 @@ Goal: replace every Plan 1 stub (except `updater.rs`) with full native Windows i
 
 ### Browser import on Windows
 
-- [x] Fix `Snapshot::drop` in `src/main/import/snapshot.rs`: drop `db: Connection` _before_ `fs::remove_dir_all(&self.folder)` so Windows does not fail with `ERROR_SHARING_VIOLATION` and leak `%TEMP%\wren-import-*` copies
-- [x] Design locked-database and unreadable-profile handling for Windows in `src/main/import/source.rs`, `src/main/import/listing.rs`, and `src/strings/en/import.json` (open Chromium browsers lock `Cookies`/`History` on Windows; surface a clear "close the browser and retry" message instead of silently dropping browsers or showing raw OS errors / macOS Full Disk Access prompts)
+- [x] Fix `Snapshot::drop` in `src/main/features/import/snapshot.rs`: drop `db: Connection` _before_ `fs::remove_dir_all(&self.folder)` so Windows does not fail with `ERROR_SHARING_VIOLATION` and leak `%TEMP%\wren-import-*` copies
+- [x] Design locked-database and unreadable-profile handling for Windows in `src/main/features/import/source.rs`, `src/main/features/import/listing.rs`, and `src/strings/en/import.json` (open Chromium browsers lock `Cookies`/`History` on Windows; surface a clear "close the browser and retry" message instead of silently dropping browsers or showing raw OS errors / macOS Full Disk Access prompts)
 - [x] Gate macOS `1024 / 824` squircle icon padding compensation in `src/renderer/features/migrate/source-icon.tsx` to macOS so Windows browser icons are not scaled up ~1.24x
 - [x] Add `aes-gcm` dependency in `Cargo.toml` matching the existing `aes 0.9` / `cipher 0.5` versions in `Cargo.lock`
 - [x] `src/main/platform/windows/installed_apps.rs`: implement `is_app_installed(id)` and `installed_app_icon(id, size, scale)` (App Paths registry / known install paths / MSIX package lookup + high-res icon extraction to PNG)
 - [x] `src/main/platform/windows/secrets.rs`: read Chromium `Local State` `os_crypt.encrypted_key`, unwrap via DPAPI (`CryptUnprotectData`), and decrypt `v10` AES-256-GCM cookies (returning `None` cleanly for undecryptable / `v20` App-Bound Encrypted cookies so left-out counts report accurately)
-- [x] Refactor `src/main/import/sources.rs` into per-OS source definitions with Windows app IDs and Local/Roaming data paths:
+- [x] Refactor `src/main/features/import/sources.rs` into per-OS source definitions with Windows app IDs and Local/Roaming data paths:
   - Local (`%LOCALAPPDATA%`): Chrome (`Google/Chrome/User Data`), Edge (`Microsoft/Edge/User Data`), Brave (`BraveSoftware/Brave-Browser/User Data`), Vivaldi (`Vivaldi/User Data`), Helium, Arc (MSIX package path), Dia (if available on Windows)
   - Roaming (`%APPDATA%`): Firefox (`Mozilla/Firefox`), Zen (`zen`), Opera (`Opera Software/Opera Stable`)
-- [ ] Audit browser-specific import adapters for Windows (`src/main/import/browsers/arc.rs` machine-ID fallback updated for Windows; `src/main/import/browsers/dia/mod.rs` open-folder state safely returns empty, but Windows `tabs.db` key derivation and live Windows Arc/Dia layouts are still unverified against real installs)
+- [ ] Audit browser-specific import adapters for Windows (`src/main/features/import/browsers/arc.rs` machine-ID fallback updated for Windows; `src/main/features/import/browsers/dia/mod.rs` open-folder state safely returns empty, but Windows `tabs.db` key derivation and live Windows Arc/Dia layouts are still unverified against real installs)
 - [x] Verify live browser import on Windows (verified on Edge in `Wren\Wren.exe`, with `v20` cookies reported in left-out count)
 
 ---
@@ -167,7 +167,7 @@ Items deferred until after Plans 1–3 deliver a complete local Windows browser.
 - [ ] Fix hardcoded `metaKey` in `src/renderer/e2e/dragging.ts` so `sidebar-drags` multi-select scenarios dispatch `ctrlKey` on Windows
 - [ ] Port `scripts/run/usage.ts` process CPU/RSS sampling off Unix `ps -axww` so `bun run test:perf` works on Windows
 - [ ] Fix Windows `launchApp` / `stopApp` in `scripts/run/launch.ts`: honour `background` and `newInstance` semantics for `scripts/run/page-run.ts`, and scope `stopApp` to the test bundle process rather than `taskkill /IM Wren.exe` (which would kill a user's installed Wren)
-- [ ] Run and fix any remaining Windows issues across all 5 scenarios in `bun run test:e2e` (`sidebar-drags`, `peeks`, `spaces`, `omnibox-find`, `downloads`) and `bun run test:perf`
+- [ ] Run and fix any remaining Windows issues across all 7 scenarios in `bun run test:e2e` (`sidebar-drags`, `peeks`, `spaces`, `omnibox-find`, `downloads`, `window`, `layouts`) and `bun run test:perf`
 
 ### Windows auto-updater (`src/main/platform/windows/updater/`, `.agent/plans/completed/windows-updater.md`)
 

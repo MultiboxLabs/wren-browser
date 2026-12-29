@@ -1,4 +1,4 @@
-// The onboarding window (src/main/onboarding.rs): what the user goes through
+// The onboarding window (src/main/features/onboarding.rs): what the user goes through
 // before the app is theirs, a step at a time, in the order of `STEPS` (flow.ts), but
 // for those what they chose makes no use of (starting fresh brings nothing
 // over, and spaces that come over bring their own icons and colours, so the

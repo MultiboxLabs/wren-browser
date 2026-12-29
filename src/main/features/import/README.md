@@ -5,6 +5,7 @@ Importing spaces, bookmarks, history, cookies and extensions from other browsers
 ## Owns
 
 - Supported browser definitions (`sources.rs`, `browsers/`) and engine readers (`engines/{chromium,gecko,safari}/`).
+- The hashes and ciphers for what a browser keeps encrypted on disk (`crypto.rs`), and choosing each pin's favicon from what an engine kept (`favicons.rs`).
 - Discovering installed sources and listing available profile surveys (`listing.rs`).
 - Running one migration at a time, landing data into Wren profiles (`run/`, `land/`), and sweeping stale temporary snapshot folders at startup (`mod.rs::start`).
 

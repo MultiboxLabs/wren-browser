@@ -1,4 +1,4 @@
-// The Settings window (src/main/settings/window.rs): a sidebar of panes
+// The Settings window (src/main/features/settings/window.rs): a sidebar of panes
 // (pane-list.tsx) under a search field, and the one chosen beside it, drawn
 // as the platform's own settings are. A search keeps
 // the panes it finds by section, pane name or setting. It is light or dark

@@ -82,7 +82,7 @@ export function useSplits(
 ) {
   // The user's drag of the shown split's divider, ahead of Chromium's word on it.
   // Once it ends, `from` is the split's ratio as the app had it then: the
-  // drag's steps are not sent back (src/main/tabs/divider.rs), so the drag's
+  // drag's steps are not sent back (src/main/features/tabs/divider.rs), so the drag's
   // ratio stays until the app's word on the split differs from it.
   const [drag, setDrag] = useState<{ split: string; ratio: number; from?: number } | null>(null);
   const dragged = splits.find(

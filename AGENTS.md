@@ -32,7 +32,7 @@ Stop and ask when no README gives a piece a home, when a rule would have to chan
 - **An action is `feature::action(state, …)`** and counts what a person asked for, once. Only `src/main/app/mod.rs` defines methods on `State`, so misplaced methods cannot hide.
 - **One funnel per stateful write.** When a Chromium or DB call needs pre-work (placeholders, peeks, broadcasts, analytics) or cleanup, wrap it in one function taking options and forbid calling the raw primitive elsewhere. Keep requesting a change separate from reacting once Chromium confirms it.
 - **`src/main/features/tabs/roles.rs` alone says what a tab is.** A tab two places describe differently stays open with no row in the sidebar.
-- **A call is declared once,** in the `contract!` of `src/main/ipc/<name>.rs`. `bun run codegen:ipc` writes `src/renderer/ipc/client.ts`. Commit both together, and never edit the client.
+- **A call is declared once,** in the `contract!` of `src/main/ipc/<name>.rs`. `bun run codegen:ipc` writes `client.ts` and `relay.ts` in `src/renderer/ipc/`. Commit them with it, and never edit either.
 - **Platform code lives in `src/main/platform/`** behind a cross-platform interface. `objc2`/AppKit stay in `platform/macos/`, `windows`/`windows_sys` in `platform/windows/`, as neither machine compiles the other's code.
 - **UI text lives in `src/strings/en/`,** read by its whole path (`strings.file.group.key`, `strings::file::group::KEY`), so `bun run check` finds unread keys.
 

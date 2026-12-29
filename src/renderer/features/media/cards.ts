@@ -12,7 +12,7 @@ import { type HeardMedia, useHeardMedia } from "@/stores/media";
 
 /**
  * How long a tab is kept before its card shows, in milliseconds. A video goes
- * in Picture in Picture a moment after its tab is left (main/tabs/auto_pip.rs),
+ * in Picture in Picture a moment after its tab is left (src/main/features/tabs/auto_pip.rs),
  * and its card would show until then.
  */
 export const COME_AFTER = 200;
