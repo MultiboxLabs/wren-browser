@@ -143,6 +143,25 @@ pub fn build(
             false,
         );
     }
+    // On Windows, Alt+F4 closes the window too, whatever key Close Window has.
+    // Wren has it before the page, and after it for when a page has it first,
+    // as for a command that prefers Wren (`push_row`).
+    let close_window = Keys::new("F4").alt();
+    if matches!(platform, Platform::Windows)
+        && !list.has(
+            &close_window.key,
+            keys::modifiers(&close_window, platform),
+            platform,
+        )
+    {
+        let action = ShortcutAction::App(FixedCommand::CloseWindow.id().into());
+        for moment in [ShortcutMoment::BeforePage, ShortcutMoment::AfterPage] {
+            list.push(
+                entry(&close_window, action.clone(), moment, platform),
+                false,
+            );
+        }
+    }
     // Escape closes the active peek, but only once the page and Close Find
     // have left it: Close Find takes it after the page while a find is open,
     // and an entry after the text editing runs after those.
@@ -225,11 +244,11 @@ mod tests {
             // Every command, nine spaces' among them, the default `also`
             // keys (Primary+= for Zoom In, those of Widen and Narrow Page on
             // macOS and F12 for Developer Tools on Windows), nine favourites,
-            // Escape, and F11 for full screen on Windows, with the twelve that
-            // prefer Wren listed twice.
+            // Escape, and on Windows F11 for full screen and Alt+F4 for Close
+            // Window, with the twelve that prefer Wren and Alt+F4 listed twice.
             let extra = match platform {
                 Platform::Mac => 3,
-                Platform::Windows => 3,
+                Platform::Windows => 5,
             };
             assert_eq!(list.entries.len(), 53 + 12 + extra + 9 + 1, "{platform:?}");
         }
@@ -258,6 +277,28 @@ mod tests {
                     "{platform:?}: {entry:?}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn alt_f4_closes_the_window_on_windows_alone() {
+        for platform in Platform::ALL {
+            let list = build(&rows::defaults(platform), &[], &spaces(), vec![], platform);
+            let closes: Vec<_> = list
+                .entries
+                .iter()
+                .filter(|entry| entry.key == "F4" && entry.modifiers == Held::ALT)
+                .map(|entry| (entry.action.clone(), entry.moment))
+                .collect();
+            let close = ShortcutAction::App(FixedCommand::CloseWindow.id().into());
+            let expected = match platform {
+                Platform::Mac => vec![],
+                Platform::Windows => vec![
+                    (close.clone(), ShortcutMoment::BeforePage),
+                    (close, ShortcutMoment::AfterPage),
+                ],
+            };
+            assert_eq!(closes, expected, "{platform:?}");
         }
     }
 
