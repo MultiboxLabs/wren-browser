@@ -14,7 +14,7 @@ Wren Browser is built on Wren Runtime, a library that wraps a prebuilt Chromium.
 
 ## Run from source
 
-You need Bun, Rust 1.85 or later (with the `rustfmt` and `clippy` components), and Wren Runtime's `wren` command on your `PATH`:
+You need Bun, Rust 1.89 or later (with the `rustfmt` and `clippy` components), and Wren Runtime's `wren` command on your `PATH`:
 
 - **macOS (Apple silicon):** install `wren` once with:
 

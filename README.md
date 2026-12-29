@@ -33,7 +33,7 @@ Linux is planned.
 
 ## Build from source
 
-Install Bun, Rust 1.85 or later, and Wren Runtime's `wren` command. On Windows, you also need Visual Studio Build Tools with the C++ desktop workload and CMake.
+Install Bun, Rust 1.89 or later, and Wren Runtime's `wren` command. On Windows, you also need Visual Studio Build Tools with the C++ desktop workload and CMake.
 
 On macOS:
 
