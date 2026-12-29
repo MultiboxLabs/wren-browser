@@ -61,6 +61,9 @@ pub fn handle(web_view: &WebView, window: &WindowRef) {
 
     on(web_view, window, |page, of: Menu| {
         with_browser(page, |_, browser| {
+            // TODO(Wren Runtime): pass where the click was, once the runtime
+            // takes a position. Until then a right click in page info's popover
+            // opens the menu at the address field's button instead.
             browser
                 .show_extension_action_menu(&of.id)
                 .map_err(|error| error.to_string())
