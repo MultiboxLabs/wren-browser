@@ -16,12 +16,6 @@ use wren::{
 
 pub const SCHEME: &str = "wren";
 
-/// The query a page with `glass` loads with where this Mac draws glass
-/// (utils/glass.ts in the renderer). The page can't tell by its CSS: the
-/// web view is made with glass on every Mac, for its Core Animation blurs,
-/// so `-wren-glass` is there even where glass never draws.
-const GLASS_DRAWS: &str = "?glass";
-
 /// A page of the renderer, src/renderer/pages/<host>, shown as
 /// wren://<host>/.
 pub struct Page {
@@ -44,9 +38,9 @@ pub struct Page {
     pub wheel_phases: bool,
     /// Its page may fetch the icons the app names to it (`icons::PATH`).
     pub icons: bool,
-    /// Its page may draw elements as Liquid Glass (`-wren-glass`), and its
-    /// `backdrop-filter` blurs draw beside the glass, with Core Animation.
-    /// Its address says whether this Mac draws the glass (`GLASS_DRAWS`).
+    /// Its page may draw elements as Liquid Glass. Its CSS has `-wren-glass`
+    /// only where this Mac draws it, by which the page tells
+    /// (utils/glass.ts in the renderer).
     pub glass: bool,
     /// The page takes clicks in drag areas. Without this, a press there
     /// starts moving the window straight away.
@@ -224,11 +218,6 @@ impl Page {
     /// (`platform::PageWindow`): the browser's UI, see-through where the
     /// page draws nothing, and dragging the window where the page lets it.
     pub fn web_view(&self, profile: &Profile) -> Option<WebView> {
-        let draws_glass = self.glass && WebView::can_draw_glass();
-        // Every Mac makes the web view with glass, for its Core Animation
-        // blurs, whether glass draws or not. Windows draws no glass, and a
-        // web view made with it draws nothing more.
-        let glass = self.glass && (cfg!(target_os = "macos") || draws_glass);
         let options = WebViewOptions {
             kind: WebViewKind::BrowserUi,
             // Only Toggle UI Devtools opens the UI's DevTools, not Inspect.
@@ -237,17 +226,14 @@ impl Page {
             embeds_views: self.embeds_views,
             anchors: self.anchors,
             wheel_phases: self.wheel_phases,
-            glass,
+            wren_glass: self.glass && WebView::can_draw_glass(),
             drags_window: true,
             drag_area_clicks: self.drag_area_clicks,
             transparent: true,
+            wren_backdrop_blur: true,
             ..Default::default()
         };
-        let mut url = self.url();
-        if draws_glass {
-            url.push_str(GLASS_DRAWS);
-        }
-        WebView::new(profile, &url, &options)
+        WebView::new(profile, &self.url(), &options)
     }
 }
 
