@@ -4,6 +4,10 @@
 
 export const SCENARIOS = [
   {
+    name: "sidebar-drags",
+    description: "Sidebar drags, menus, multi-select, folders, favourites and cross-space moves"
+  },
+  {
     name: "peeks",
     description: "Opening peeks from pins, back-tab state, closing, expanding to tab and splitting"
   },
@@ -26,12 +30,6 @@ export const SCENARIOS = [
   {
     name: "layouts",
     description: "Switching Layout Mode with no page reloaded, and a stack's rows, moves, widths and margins"
-  },
-  // TODO(Wren Runtime): the last, as after it pages opened may go on saying
-  // that they load, and any order does once an update of the runtime mends it.
-  {
-    name: "sidebar-drags",
-    description: "Sidebar drags, menus, multi-select, folders, favourites and cross-space moves"
   }
 ] as const;
 
