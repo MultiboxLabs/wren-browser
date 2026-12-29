@@ -11,7 +11,7 @@ import { PreviewChoices } from "@/pages/settings/controls";
 import { ChoiceRow, Group, SliderRow, SwitchRow } from "@/pages/settings/group";
 import type { SliderTick } from "@/components/ui/slider/slider";
 import type { PaneProps, PaneSetting } from "@/pages/settings/pane";
-import { addressBarOptions, favoritesPerRowOptions, layoutModeOptions } from "@/pages/settings/options";
+import { addressBarOptions, favoritesPerRowOptions } from "@/pages/settings/options";
 import { DEFAULT_SETTINGS } from "@/stores/settings";
 import { addressBarFor } from "@/features/address/address-bar";
 import { partsOf } from "@/features/window/layout-mode";
@@ -41,7 +41,6 @@ function offsetTicks(min: number, max: number): SliderTick[] {
 
 /** Its rows, for the search. */
 export const appearanceSettings: PaneSetting[] = [
-  { name: strings.settings.layoutMode.name, options: layoutModeOptions },
   { ...strings.settings.favouritesPerRow, options: favoritesPerRowOptions },
   { ...strings.settings.windowMargins, needs: "marginsOptional" },
   { ...strings.settings.autoHideTopBar, needs: "topBar" },
@@ -58,13 +57,14 @@ export function AppearancePane({ settings: { values, update } }: PaneProps) {
   const { sidebar, marginsOptional } = partsOf(values.layoutMode);
   return (
     <Group>
+      {/* TODO: show Layout Mode again, here and in `appearanceSettings`, once the stack layout is finished.
       <ChoiceRow
         label={strings.settings.layoutMode.name}
         options={layoutModeOptions}
         chosen={values.layoutMode}
         byDefault={DEFAULT_SETTINGS.layoutMode}
         onChoose={(layoutMode) => update({ layoutMode })}
-      />
+      /> */}
       {sidebar && (
         <PreviewChoices
           label={strings.settings.addressBar.name}

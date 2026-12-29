@@ -179,28 +179,30 @@ pub(super) fn tab_menu(rows: bool) -> MenuItem {
             item(FixedCommand::MoveTabUp, up),
             item(FixedCommand::MoveTabDown, down),
             MenuItem::Separator,
+            // TODO: list these again, here and in popup.rs, once the stack layout
+            // is finished.
             // Among a stack's rows; greyed out in any other layout.
-            item(
-                FixedCommand::MoveTabLeft,
-                strings::menus::tab::MOVE_TAB_LEFT,
-            ),
-            item(
-                FixedCommand::MoveTabRight,
-                strings::menus::tab::MOVE_TAB_RIGHT,
-            ),
-            item(
-                FixedCommand::MoveTabToRowAbove,
-                strings::menus::tab::MOVE_TAB_TO_ROW_ABOVE,
-            ),
-            item(
-                FixedCommand::MoveTabToRowBelow,
-                strings::menus::tab::MOVE_TAB_TO_ROW_BELOW,
-            ),
-            MenuItem::Separator,
+            // item(
+            //     FixedCommand::MoveTabLeft,
+            //     strings::menus::tab::MOVE_TAB_LEFT,
+            // ),
+            // item(
+            //     FixedCommand::MoveTabRight,
+            //     strings::menus::tab::MOVE_TAB_RIGHT,
+            // ),
+            // item(
+            //     FixedCommand::MoveTabToRowAbove,
+            //     strings::menus::tab::MOVE_TAB_TO_ROW_ABOVE,
+            // ),
+            // item(
+            //     FixedCommand::MoveTabToRowBelow,
+            //     strings::menus::tab::MOVE_TAB_TO_ROW_BELOW,
+            // ),
+            // MenuItem::Separator,
             // Beside the others of its row; greyed out as those are.
-            item(FixedCommand::WidenPage, strings::menus::tab::WIDEN_PAGE),
-            item(FixedCommand::NarrowPage, strings::menus::tab::NARROW_PAGE),
-            MenuItem::Separator,
+            // item(FixedCommand::WidenPage, strings::menus::tab::WIDEN_PAGE),
+            // item(FixedCommand::NarrowPage, strings::menus::tab::NARROW_PAGE),
+            // MenuItem::Separator,
             MenuItem::chromium(Command::CloseOtherTabs),
             // The tabs after it are below it in the sidebar.
             MenuItem::Chromium {
