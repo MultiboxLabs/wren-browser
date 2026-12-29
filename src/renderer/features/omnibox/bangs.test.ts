@@ -52,6 +52,11 @@ describe("bangs", () => {
     });
   });
 
+  test("passes over a word that names no bang, which stays in the query", () => {
+    expect(findBangIn(table, "!wow !yt cats")).toMatchObject({ trigger: "yt", query: "!wow cats" });
+    expect(findBangIn(table, "!yt cats !gh")).toMatchObject({ trigger: "yt", query: "cats !gh" });
+  });
+
   test("returns null for unknown triggers or non-word-boundary exclamation marks", () => {
     expect(findBangIn(table, "!doesnotexist query")).toBeNull();
     expect(findBangIn(table, "hello!yt world")).toBeNull();

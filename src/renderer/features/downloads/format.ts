@@ -44,8 +44,13 @@ const BYTE_UNITS = [
 
 // The unit to say `bytes` in, and how many decimals it takes.
 function unitOf(bytes: number) {
-  const power = bytes < 1000 ? 0 : Math.min(BYTE_UNITS.length - 1, Math.floor(Math.log10(bytes) / 3));
-  return { power, decimals: power >= 3 ? 2 : power === 2 ? 1 : 0 };
+  const last = BYTE_UNITS.length - 1;
+  const decimalsOf = (power: number) => (power >= 3 ? 2 : power === 2 ? 1 : 0);
+  const power = bytes < 1000 ? 0 : Math.min(last, Math.floor(Math.log10(bytes) / 3));
+  // What would round up to a thousand of a unit is one of the next.
+  const full = power < last && Number((bytes / 1000 ** power).toFixed(decimalsOf(power))) >= 1000;
+  const shown = full ? power + 1 : power;
+  return { power: shown, decimals: decimalsOf(shown) };
 }
 
 function inUnit(bytes: number, { power, decimals }: ReturnType<typeof unitOf>) {

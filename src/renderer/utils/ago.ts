@@ -24,5 +24,6 @@ export function ago(time: number, now: number, inNumbers = false) {
   for (const [unit, length] of UNITS) {
     if (seconds >= length) return format.format(-Math.floor(seconds / length), unit);
   }
-  return format.format(0, "second");
+  // -0 is in the past, "0 seconds ago", where 0 is to come, "in 0 seconds".
+  return format.format(-0, "second");
 }

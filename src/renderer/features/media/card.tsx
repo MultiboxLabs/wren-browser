@@ -145,6 +145,7 @@ function Artwork({ id }: { id: string }) {
   if (failed) return null;
   return (
     <img
+      aria-hidden
       src={artworkUrl(id)}
       draggable={false}
       onError={() => setFailed(true)}

@@ -49,17 +49,18 @@ export function loadBangs() {
   return loading;
 }
 
-/** Finds the first matching bang in `text` using `table`, or null if none matches. */
+/** The first word of `text` that starts with "!" and names a bang of `table`, or null if none does. Any other such word is part of the query. */
 export function findBangIn(table: ReadonlyMap<string, Bang>, text: string): BangMatch | null {
-  const match = /(^|\s)!(\S+)/.exec(text);
-  const found = match && table.get(match[2].toLowerCase());
+  const words = [...text.matchAll(/(?<=^|\s)!(\S+)\s*/g)];
+  const match = words.find(([, trigger]) => table.has(trigger.toLowerCase()));
+  const found = match && table.get(match[1].toLowerCase());
   if (!match || !found) return null;
-  const query = text.replace(/(^|\s)!\S+\s*/, "$1").trim();
+  const query = (text.slice(0, match.index) + text.slice(match.index + match[0].length)).trim();
   // "/" stays as it is, for the sites whose searches are paths.
   const url = query
     ? found.url.replace("{{{s}}}", encodeURIComponent(query).replace(/%2F/g, "/"))
     : new URL(found.url).origin;
-  return { trigger: match[2], name: found.name, url, query, text };
+  return { trigger: match[1], name: found.name, url, query, text };
 }
 
 /**
