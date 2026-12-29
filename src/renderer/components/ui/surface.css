@@ -33,11 +33,10 @@
 /* Fills: solid, for a dialog, which dims the window and stands alone, and
    for Reduce Transparency; glass, over Wren's own UI, whose blur shows
    through; deep, a little denser, to stand off the sidebar under it; and
-   over a page, denser still, as on Windows backdrop-filter blurs nothing of
-   a page in a tab (its own view, under Wren's), and a busy page would show
-   through; it is blurred less and saturated more, so that the sidebar's colour
-   still shows bright through the denser fill. A tooltip's is its own,
-   between glass and over a page: small, it may lie over either. */
+   over a page, denser still, as a busy page would show through; it is blurred
+   less and saturated more, so that the sidebar's colour still shows bright
+   through the denser fill. A tooltip's is its own, between glass and over a
+   page: small, it may lie over either. */
 :root[data-scheme="light"],
 :root[data-system-scheme="light"] [data-scheme="system"] {
   --surface: rgb(246 246 246);

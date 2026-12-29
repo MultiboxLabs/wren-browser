@@ -56,15 +56,10 @@
   --fluent-card: rgb(255 255 255 / 0.7);
   --fluent-card-stroke: rgb(0 0 0 / 0.058);
 
-  /* Its window shows in it by a little of its space's colour, and not by
-     thinning the fill: nothing on Windows blurs a page in a tab, whose text
-     would show through. The alpha is set last, as a window with no space's
-     colour mixes in `transparent`, which would thin it too.
-
-     TODO(Wren Runtime): Once a backdrop-filter blurs the page in a tab on
-     Windows, thin this fill, in light and dark, and drop the space's colour
-     for the blur (--fluent-flyout-blur). */
-  --fluent-flyout: rgb(from color-mix(in oklab, var(--space) 8%, rgb(249 249 249)) r g b / 0.96);
+  /* As thin as the acrylic of the context menus the app draws
+     (src/main/platform/windows/context_menu/theme.rs), so that what is behind
+     shows the same through both. */
+  --fluent-flyout: rgb(252 252 252 / 0.765);
   --fluent-flyout-inactive: rgb(243 243 243);
   --fluent-flyout-stroke: rgb(0 0 0 / 0.058);
   --fluent-flyout-shadow: 0 8px 16px rgb(0 0 0 / 0.14);
@@ -104,7 +99,7 @@
   --fluent-card: rgb(255 255 255 / 0.051);
   --fluent-card-stroke: rgb(0 0 0 / 0.1);
 
-  --fluent-flyout: rgb(from color-mix(in oklab, var(--space) 10%, rgb(44 44 44)) r g b / 0.96);
+  --fluent-flyout: rgb(31 31 31 / 0.765);
   --fluent-flyout-inactive: rgb(40 40 40);
   --fluent-flyout-stroke: rgb(0 0 0 / 0.2);
   --fluent-flyout-shadow: 0 8px 16px rgb(0 0 0 / 0.26);
