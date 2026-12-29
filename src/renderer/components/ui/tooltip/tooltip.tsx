@@ -11,9 +11,11 @@ import { TooltipSurface } from "./tooltip-surface";
 
 export type { TooltipSide } from "./tooltip-store";
 
-// What can't be used now says nothing, as a disabled control's tooltip
-// would only name what it can't do.
-const usable = (element: HTMLElement) => !element.matches(":disabled, [aria-disabled='true']");
+// Whether something may show its tooltip now. A disabled control's would only
+// name what it can't do, and that of a button whose popover or menu is open
+// would lie over it.
+const takesTooltip = (element: HTMLElement) =>
+  !element.matches(":disabled, [aria-disabled='true'], [aria-haspopup][aria-expanded='true']");
 
 const TooltipContext = createContext<{ store: TooltipStore; id: string } | null>(null);
 
@@ -50,9 +52,11 @@ export function TooltipProvider({ children }: { children: ReactNode }) {
 
 /**
  * Labels `children`, which must take its events (a DOM element). No label,
- * no tooltip, and none while `children` is disabled. It shows as the pointer
- * rests on `children` or the keyboard moves focus to it, and goes as either
- * leaves, or on a press.
+ * no tooltip, and none while `children` is disabled or its popover or menu is
+ * open. It shows as the pointer rests on `children` or the keyboard moves focus
+ * to it, and goes as either leaves, or on a press. A press with the keyboard
+ * leaves it be unless it opens something, as `label` may change to say what was
+ * done.
  */
 export function Tooltip({
   label,
@@ -75,12 +79,17 @@ export function Tooltip({
     <Slot.Root
       aria-describedby={showing ? tooltips.id : undefined}
       onPointerEnter={(event) => {
-        if (event.pointerType !== "touch" && usable(event.currentTarget)) store.enter(target(event.currentTarget));
+        if (event.pointerType !== "touch" && takesTooltip(event.currentTarget))
+          store.enter(target(event.currentTarget));
       }}
       onPointerLeave={() => store.leave(id)}
       onPointerDown={store.dismiss}
+      onClick={(event) => {
+        // What it opens would come up over the tooltip.
+        if (event.currentTarget.hasAttribute("aria-haspopup")) store.dismiss();
+      }}
       onFocus={(event) => {
-        if (event.currentTarget.matches(":focus-visible") && usable(event.currentTarget)) {
+        if (event.currentTarget.matches(":focus-visible") && takesTooltip(event.currentTarget)) {
           store.focus(target(event.currentTarget));
         }
       }}
