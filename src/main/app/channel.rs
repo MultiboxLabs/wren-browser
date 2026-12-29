@@ -98,3 +98,18 @@ impl Channel {
         startup.app_version = Some(env!("CARGO_PKG_VERSION").into());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn channels_that_share_data_share_its_key() {
+        let shared = Channel::Stable.data_folder();
+        assert_eq!(Channel::Beta.data_folder(), shared);
+        assert_ne!(Channel::Dev.data_folder(), shared);
+        assert!(matches!(Channel::Stable.keychain(), Keychain::System));
+        assert!(matches!(Channel::Beta.keychain(), Keychain::System));
+        assert!(matches!(Channel::Dev.keychain(), Keychain::Mock));
+    }
+}

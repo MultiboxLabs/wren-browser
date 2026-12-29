@@ -108,3 +108,26 @@ pub fn run() -> ExitStatus {
 
 #[cfg(windows)]
 wren::app_main!(run);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn switches(list: &[&str]) -> Vec<String> {
+        list.iter().map(|&switch| switch.into()).collect()
+    }
+
+    #[test]
+    fn disabled_features_become_one_switch() {
+        assert_eq!(
+            merge_disabled_features(switches(&[
+                "--a",
+                "--disable-features=X,Y",
+                "--b",
+                "--disable-features=Z",
+            ])),
+            switches(&["--a", "--disable-features=X,Y,Z", "--b"])
+        );
+        assert_eq!(merge_disabled_features(switches(&["--a"])), ["--a"]);
+    }
+}

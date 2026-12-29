@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fileAddress } from "./dropped-address";
+import { addressesOf, fileAddress } from "./dropped-address";
 
 describe("fileAddress", () => {
   test("encodes POSIX absolute paths", () => {
@@ -23,5 +23,20 @@ describe("fileAddress", () => {
   test("strips Windows extended-length prefixes", () => {
     expect(fileAddress("\\\\?\\C:\\Users\\Alice\\file.txt")).toBe("file:///C:/Users/Alice/file.txt");
     expect(fileAddress("\\\\?\\UNC\\server\\share\\file name.txt")).toBe("file://server/share/file%20name.txt");
+  });
+});
+
+describe("addressesOf", () => {
+  const link = (list: string) => ({ files: [], getData: () => list }) as unknown as DataTransfer;
+
+  test("takes the first link, past any comment", () => {
+    expect(addressesOf(link("# A page\r\nhttps://a.example/\r\nhttps://b.example/"))).toEqual(["https://a.example/"]);
+  });
+
+  test("takes only web and file addresses", () => {
+    expect(addressesOf(link("file:///Users/alice/a.html"))).toEqual(["file:///Users/alice/a.html"]);
+    expect(addressesOf(link("javascript:alert(1)"))).toEqual([]);
+    expect(addressesOf(link("data:text/html,a"))).toEqual([]);
+    expect(addressesOf(link(""))).toEqual([]);
   });
 });
