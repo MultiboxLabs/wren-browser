@@ -11,9 +11,10 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, w};
 use wren::{Browser, NativeView};
 
-use super::focus::LastFocus;
 use super::frame::{cursor_monitor, monitor_dpi, monitor_info};
-use super::{children, client_rect, detach, executable_icon, fill, follow_size, instance};
+use super::{
+    children, client_rect, detach, executable_icon, fill, follow_size, instance, show_in_front,
+};
 
 const DEVTOOLS_CLASS: PCWSTR = w!("WrenBrowserDevTools");
 const DEVTOOLS_CONTENT_CLASS: PCWSTR = w!("WrenBrowserDevToolsContent");
@@ -21,7 +22,6 @@ const DEVTOOLS_CONTENT_CLASS: PCWSTR = w!("WrenBrowserDevToolsContent");
 struct DevToolsState {
     browser: Browser,
     content: Cell<HWND>,
-    focus: LastFocus,
 }
 
 fn register_devtools_classes() {
@@ -92,20 +92,6 @@ unsafe extern "system" fn devtools_procedure(
                 }
             }
         }
-        WM_ACTIVATE => {
-            state.focus.activate(hwnd, wparam);
-            return LRESULT(0);
-        }
-        WM_SETFOCUS => {
-            if let Some(tab) = state.browser.active_tab()
-                && let Some(view) = tab.view()
-            {
-                state.focus.pass_on(hwnd, HWND(view.as_ptr()), || {
-                    let _ = tab.focus();
-                });
-            }
-            return LRESULT(0);
-        }
         WM_CLOSE => {
             state.browser.close(|_| {});
             return LRESULT(0);
@@ -169,7 +155,6 @@ impl DevToolsWindow {
         let raw_state = Rc::into_raw(Rc::new(DevToolsState {
             browser: browser.clone(),
             content: Cell::new(HWND::default()),
-            focus: LastFocus::default(),
         }));
         let hwnd = unsafe {
             CreateWindowExW(
@@ -219,9 +204,7 @@ impl DevToolsWindow {
             content,
         };
         window.show_active_tab();
-        if let Some(state) = devtools_state(hwnd) {
-            state.focus.show(hwnd, SW_SHOW);
-        }
+        show_in_front(hwnd, SW_SHOW);
         window
     }
 

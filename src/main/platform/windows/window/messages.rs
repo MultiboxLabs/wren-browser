@@ -150,21 +150,7 @@ pub(super) unsafe extern "system" fn window_procedure(
                 }
             }
         }
-        WM_ACTIVATE => {
-            state.focus.activate(hwnd, wparam);
-            notify_activation_changed();
-            return LRESULT(0);
-        }
-        WM_SETFOCUS => {
-            if let Some(web_view) = state.web_view.upgrade() {
-                let view = HWND(web_view.view().as_ptr());
-                state.focus.pass_on(hwnd, view, || {
-                    let _ = web_view.focus();
-                });
-            }
-            return LRESULT(0);
-        }
-        WM_ACTIVATEAPP => {
+        WM_ACTIVATE | WM_ACTIVATEAPP => {
             notify_activation_changed();
         }
         WM_DPICHANGED => {

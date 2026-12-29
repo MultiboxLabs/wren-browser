@@ -7,7 +7,6 @@
 // - messages.rs: the window's and its content area's window procedures;
 // - backdrop.rs: the system backdrop, or a solid colour where there is none;
 // - caption.rs: top resize-border overlay and WM_NCCALCSIZE border helper;
-// - focus.rs: the keyboard, passed from a window to the view that had it last;
 // - covered.rs: which windows are in front of it;
 // - frame.rs: sizing, DPI conversion, cascading, placement, and SavedFrame;
 // - full_screen.rs: borderless monitor full screen and style/placement restore;
@@ -20,7 +19,6 @@ mod backdrop;
 mod caption;
 mod covered;
 mod devtools;
-mod focus;
 mod frame;
 mod full_screen;
 mod key_window;
@@ -30,7 +28,7 @@ mod state;
 
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 use std::sync::Once;
 
 use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
@@ -56,7 +54,6 @@ use caption::{
     CAPTION_CLASS, MAXIMISE, TOP_EDGE, arrange, caption_procedure, fixed_border_x, fixed_border_y,
     resize_border_x, resize_border_y,
 };
-use focus::LastFocus;
 use full_screen::FullScreenRestore;
 use messages::{content_procedure, window_procedure};
 use pointer::{POINTER_TIMER_ID, PointerWatch};
@@ -121,8 +118,6 @@ struct State {
     pending_minimize: Cell<bool>,
     full_screen: Cell<Option<FullScreenRestore>>,
     full_screen_allowed: Cell<bool>,
-    web_view: Weak<WebView>,
-    focus: LastFocus,
     dark: Cell<bool>,
     backdrop: Cell<Backdrop>,
     dwm_backdrop: Cell<bool>,
@@ -324,6 +319,14 @@ fn style_for(size: WindowSize) -> WINDOW_STYLE {
     }
 }
 
+// Shows `hwnd` for the first time, in front.
+fn show_in_front(hwnd: HWND, command: SHOW_WINDOW_CMD) {
+    unsafe {
+        let _ = ShowWindow(hwnd, command);
+        let _ = SetForegroundWindow(hwnd);
+    }
+}
+
 fn show_hwnd(hwnd: HWND) {
     let Some(state) = state(hwnd) else {
         return;
@@ -334,9 +337,9 @@ fn show_hwnd(hwnd: HWND) {
     if state.pending_minimize.replace(false) {
         let _ = unsafe { ShowWindow(hwnd, SW_SHOWMINNOACTIVE) };
     } else if state.pending_maximize.replace(false) {
-        state.focus.show(hwnd, SW_SHOWMAXIMIZED);
+        show_in_front(hwnd, SW_SHOWMAXIMIZED);
     } else {
-        state.focus.show(hwnd, SW_SHOW);
+        show_in_front(hwnd, SW_SHOW);
     }
 }
 
@@ -389,8 +392,6 @@ impl PageWindow {
                     ..
                 }
             )),
-            web_view: Rc::downgrade(web_view),
-            focus: LastFocus::default(),
             dark: Cell::new(false),
             backdrop: Cell::new(Backdrop::Window),
             dwm_backdrop: Cell::new(false),
@@ -506,6 +507,9 @@ impl PageWindow {
             };
             arrange(hwnd, &state);
             fill(content, HWND(web_view.view().as_ptr()));
+            // Wren Runtime gives the page the keyboard once the window is in
+            // use, and gives it back to whatever had it each time after.
+            let _ = web_view.focus();
         }
 
         PageWindow { hwnd }
