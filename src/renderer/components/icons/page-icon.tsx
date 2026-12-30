@@ -8,6 +8,7 @@
 // has a globe from here too, in lines.
 
 import { type ReactNode, useId } from "react";
+import { cn } from "@/utils/cn";
 import { WREN_BOX, wrenShapes } from "./icons";
 import { CUT } from "./tile-icon";
 
@@ -151,10 +152,17 @@ export const SITE_GLYPH: Glyph = (id) => (
 );
 
 /** A page's glyph, in the text's colour, as large as a favicon would be. */
-export function PageIcon({ glyph, size }: { glyph: Glyph; size: number }) {
+export function PageIcon({ glyph, size, className }: { glyph: Glyph; size: number; className?: string }) {
   const id = useId();
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" fill="currentColor" aria-hidden className="shrink-0">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="currentColor"
+      aria-hidden
+      className={cn("shrink-0", className)}
+    >
       {glyph(id)}
     </svg>
   );

@@ -99,6 +99,18 @@
     "days7": "7 days",
     "days30": "30 days"
   },
+  "unloadTabsAfter": {
+    "name": "Unload Tabs After",
+    "about": "Free up memory from inactive tabs.",
+    "off": "Off",
+    "minutes5": "5 minutes",
+    "minutes15": "15 minutes",
+    "minutes30": "30 minutes",
+    "minutes45": "45 minutes",
+    "hour1": "1 hour",
+    "hours3": "3 hours",
+    "hours5": "5 hours"
+  },
   "askBeforeMovingTabs": {
     "name": "Ask Before Moving Tabs",
     "about": "Ask before moving tabs to another profile."

@@ -64,6 +64,8 @@
     "copyLink": "Copy Link",
     "muteTab": "Mute Tab",
     "unmuteTab": "Unmute Tab",
+    "unloadTab": "Unload Tab",
+    "unloadTabs": "Unload Tabs",
     "goBackToPinnedUrl": "Go Back to Pinned URL",
     "updateToCurrentUrl": "Update to Current URL",
     "addTabToNewGroup": "Add Tab to New Group",

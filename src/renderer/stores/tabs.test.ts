@@ -14,6 +14,7 @@ function makeTab(id: number, overrides: Partial<BrowserTab> = {}): BrowserTab {
     canGoBack: false,
     canGoForward: false,
     crashed: false,
+    discarded: false,
     signingInWithApple: false,
     capturingScreen: false,
     beingCaptured: false,

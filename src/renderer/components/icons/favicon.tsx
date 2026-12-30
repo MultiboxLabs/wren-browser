@@ -1,4 +1,5 @@
 import { iconUrl } from "@/ipc";
+import { cn } from "@/utils/cn";
 import { enginePage, ownPage } from "@/utils/url";
 import { OWN_PAGE_GLYPHS, PAGE_GLYPHS, PageIcon, SITE_GLYPH } from "./page-icon";
 
@@ -13,16 +14,28 @@ const glyphOf = (glyphs: typeof PAGE_GLYPHS, page: string | null) =>
 export function Favicon({
   url,
   icon,
-  size = 16
+  size = 16,
+  faded = false
 }: {
   url: string;
   /** The ID of the tab's own icon, once the app has given it. */
   icon?: string | null;
   size?: number;
+  /** Drawn grey and see-through. */
+  faded?: boolean;
 }) {
+  const look = faded ? "opacity-65 grayscale" : undefined;
   const glyph = glyphOf(PAGE_GLYPHS, enginePage(url)) ?? glyphOf(OWN_PAGE_GLYPHS, ownPage(url));
-  if (glyph) return <PageIcon glyph={glyph} size={size} />;
+  if (glyph) return <PageIcon glyph={glyph} size={size} className={look} />;
   if (icon)
-    return <img aria-hidden src={iconUrl(icon)} width={size} height={size} className="shrink-0 rounded-favicon" />;
-  return <PageIcon glyph={SITE_GLYPH} size={size} />;
+    return (
+      <img
+        aria-hidden
+        src={iconUrl(icon)}
+        width={size}
+        height={size}
+        className={cn("shrink-0 rounded-favicon", look)}
+      />
+    );
+  return <PageIcon glyph={SITE_GLYPH} size={size} className={look} />;
 }

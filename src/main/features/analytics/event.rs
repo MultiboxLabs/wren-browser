@@ -79,6 +79,11 @@ pub enum Event {
     TabsArchived {
         count: usize,
     },
+    /// Tabs were unloaded.
+    TabsUnloaded {
+        count: usize,
+        by: UnloadedBy,
+    },
     /// A tab became a favourite or a space's pin.
     TabPinned {
         to: PinTo,
@@ -129,11 +134,11 @@ impl Event {
     /// the event, then each of its properties that is a name, in the order of
     /// their names, all joined by dots; a yes or no is named with its
     /// property, as in `sidebar_toggled.docked=true`. A number is never part
-    /// of the name: it is what `tabs_archived` adds, and every
-    /// other event adds 1.
+    /// of the name: it is what `tabs_archived` and `tabs_unloaded` add, and
+    /// every other event adds 1.
     pub fn tally(&self) -> (String, u64) {
         let amount = match self {
-            Event::TabsArchived { count } => *count as u64,
+            Event::TabsArchived { count } | Event::TabsUnloaded { count, .. } => *count as u64,
             _ => 1,
         };
         let Ok(Value::Object(mut fields)) = serde_json::to_value(self) else {
@@ -162,6 +167,15 @@ pub enum SpaceField {
     Name,
     Icon,
     Theme,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnloadedBy {
+    /// The user, from a tab's menu.
+    Menu,
+    /// Wren, as they were left unused long enough (Unload Tabs After).
+    Unused,
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -239,6 +253,7 @@ pub enum OpensIn {
 #[serde(rename_all = "snake_case")]
 pub enum Setting {
     ArchiveAfter,
+    UnloadAfter,
     AutoPictureInPicture,
     AutomaticUpdates,
     BetaUpdates,
@@ -391,6 +406,13 @@ mod tests {
         assert_eq!(
             tally(Event::TabsArchived { count: 4 }),
             ("tabs_archived".into(), 4)
+        );
+        assert_eq!(
+            tally(Event::TabsUnloaded {
+                count: 3,
+                by: UnloadedBy::Unused,
+            }),
+            ("tabs_unloaded.unused".into(), 3)
         );
     }
 }

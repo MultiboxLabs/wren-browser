@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use wren::{Browser, BrowserTab, CaptureOptions, ImageFormat, TabCrash};
 
-use super::placeholder;
+use super::{is_shown, placeholder};
 use crate::app::State;
 
 /// The largest a picture is, in pixels, wide or high: for a card of 160
@@ -102,12 +102,6 @@ fn can_take(state: &State, tab: BrowserTab) -> bool {
         && tab
             .state()
             .is_ok_and(|state| !state.discarded && !state.unloaded && state.crash == TabCrash::None)
-}
-
-// Whether the tab is on show in its Browser (`tabs::shown`).
-fn is_shown(state: &State, tab: BrowserTab) -> bool {
-    tab.browser()
-        .is_some_and(|browser| super::shown(state, &browser).contains(&tab))
 }
 
 // Takes a picture of the tab's page, no more than `SIZE` pixels wide or

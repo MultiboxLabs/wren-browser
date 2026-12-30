@@ -83,6 +83,8 @@ macro_rules! settings {
 
 settings! {
     archive_after: ArchiveAfter = ArchiveAfter::default(), in "archiveAfter";
+    /// Tabs left unused this long unload (tabs/unload.rs).
+    unload_after: UnloadAfter = UnloadAfter::default(), in "unloadAfter";
     /// The user closed the box that shows where favourites go while there
     /// are none.
     favorites_tip_dismissed: bool = false, in "favoritesTipDismissed";
@@ -227,6 +229,46 @@ impl ArchiveAfter {
     }
 }
 
+/// How long a tab goes unused before it unloads, if it does by itself.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+pub enum UnloadAfter {
+    #[default]
+    #[serde(rename = "off")]
+    Off,
+    #[serde(rename = "5m")]
+    FiveMinutes,
+    #[serde(rename = "15m")]
+    FifteenMinutes,
+    #[serde(rename = "30m")]
+    ThirtyMinutes,
+    #[serde(rename = "45m")]
+    FortyFiveMinutes,
+    #[serde(rename = "1h")]
+    OneHour,
+    #[serde(rename = "3h")]
+    ThreeHours,
+    #[serde(rename = "5h")]
+    FiveHours,
+}
+
+impl UnloadAfter {
+    /// None while it is off.
+    pub fn duration(self) -> Option<Duration> {
+        const MINUTE: u64 = 60;
+        let minutes = match self {
+            UnloadAfter::Off => return None,
+            UnloadAfter::FiveMinutes => 5,
+            UnloadAfter::FifteenMinutes => 15,
+            UnloadAfter::ThirtyMinutes => 30,
+            UnloadAfter::FortyFiveMinutes => 45,
+            UnloadAfter::OneHour => 60,
+            UnloadAfter::ThreeHours => 3 * 60,
+            UnloadAfter::FiveHours => 5 * 60,
+        };
+        Some(Duration::from_secs(minutes * MINUTE))
+    }
+}
+
 impl Db {
     /// How browser windows are laid out, without reading every setting.
     pub fn layout_mode(&self) -> LayoutMode {
@@ -367,6 +409,21 @@ mod tests {
             assert_eq!(settings.beta_updates, beta);
             assert!(settings.automatic_updates);
         }
+    }
+
+    #[test]
+    fn unload_after_is_off_until_a_time_is_chosen() {
+        let db = db();
+        assert_eq!(db.settings().unwrap().unload_after.duration(), None);
+        let change = SettingsChange {
+            unload_after: Some(UnloadAfter::FortyFiveMinutes),
+            ..SettingsChange::default()
+        };
+        db.update_settings(change).unwrap();
+        assert_eq!(
+            db.settings().unwrap().unload_after.duration(),
+            Some(Duration::from_secs(45 * 60))
+        );
     }
 
     #[test]

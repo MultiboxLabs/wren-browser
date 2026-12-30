@@ -27,13 +27,16 @@ import { ROW_END_MARK } from "./rows";
  */
 type Placement = "row" | "split" | "tile";
 
-/** How a badge looks: its side, its favicon's, and its corners and fill. */
-type Look = { size: number; icon: number; fill: string };
+/**
+ * How a badge looks: its side, its favicon's, its corners and fill, and
+ * whether an unloaded peek's favicon stays in colour.
+ */
+type Look = { size: number; icon: number; fill: string; keepsColour?: boolean };
 
 // In a row, the favicon on the row's own faint fill. On a tile, over its
 // corner, the favicon filling most of a near black square.
 const ROW_BADGE: Look = { size: 24, icon: 14, fill: "rounded-control bg-hover" };
-const TILE_BADGE: Look = { size: 20, icon: 16, fill: "rounded-mark bg-badge" };
+const TILE_BADGE: Look = { size: 20, icon: 16, fill: "rounded-mark bg-badge", keepsColour: true };
 // How far past the tile's top right corner the badge sits, on both sides.
 const TILE_OVERHANG = 6;
 // How much of the way from its corner to the tile's middle the badge starts
@@ -158,7 +161,7 @@ function Badge({ peek, space, look }: { peek: number; space: number | null; look
           exit={{ opacity: 0, ...scaleTo(still, 0.8), transition: TILE_OUT }}
           className={cn("grid place-items-center", look.fill)}
         >
-          <BadgeIcon peek={peek} space={space} size={look.icon} />
+          <BadgeIcon peek={peek} space={space} look={look} />
         </motion.span>
       </AnimatePresence>
     </span>
@@ -166,7 +169,8 @@ function Badge({ peek, space, look }: { peek: number; space: number | null; look
 }
 
 /** The peek's favicon, kept as it was while its badge goes. */
-function BadgeIcon({ peek, space, size }: { peek: number; space: number | null; size: number }) {
+function BadgeIcon({ peek, space, look }: { peek: number; space: number | null; look: Look }) {
   const tab = useTab(peek, space);
-  return tab ? <Favicon url={tab.url} icon={tab.favicon} size={size} /> : null;
+  if (!tab) return null;
+  return <Favicon url={tab.url} icon={tab.favicon} size={look.icon} faded={tab.discarded && !look.keepsColour} />;
 }

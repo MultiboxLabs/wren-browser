@@ -68,6 +68,11 @@ export type BrowserTab = {
   canGoBack: boolean;
   canGoForward: boolean;
   crashed: boolean;
+  /**
+   * Its page was let go to free its memory, and waits to load again until
+   * the tab is selected (tabs/unload.rs).
+   */
+  discarded: boolean;
   /** A native Sign in with Apple request is in progress for this page. */
   signingInWithApple: boolean;
   /** Its page captures a window or a screen. */
@@ -781,6 +786,8 @@ export type ScreenFrame = { x: number; y: number; width: number; height: number 
 /** Every setting, as the page has them. */
 export type Settings = {
   archiveAfter: ArchiveAfter;
+  /** Tabs left unused this long unload (tabs/unload.rs). */
+  unloadAfter: UnloadAfter;
   /**
    * The user closed the box that shows where favourites go while there
    * are none.
@@ -883,6 +890,7 @@ export type Settings = {
 /** What a change sets; each it leaves out stays as it is. */
 export type SettingsChange = {
   archiveAfter?: ArchiveAfter;
+  unloadAfter?: UnloadAfter;
   favoritesTipDismissed?: boolean;
   favoritesPerRow?: FavoritesPerRow;
   defaultBrowserCardDismissed?: boolean;
@@ -1280,6 +1288,9 @@ export type Toast = {
   /** Something is under way: a spinner in place of its icon. */
   busy: boolean;
 };
+
+/** How long a tab goes unused before it unloads, if it does by itself. */
+export type UnloadAfter = "off" | "5m" | "15m" | "30m" | "45m" | "1h" | "3h" | "5h";
 
 /** The update as the window's page first reads it. */
 export type UpdateFirst = {

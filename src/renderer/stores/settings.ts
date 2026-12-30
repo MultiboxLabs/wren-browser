@@ -19,6 +19,7 @@ import { kept, useKept } from "./app-value";
 /** The app's own (db/settings.rs), but that it has betas on in Wren Beta. */
 export const DEFAULT_SETTINGS: Settings = {
   archiveAfter: "12h",
+  unloadAfter: "off",
   favoritesTipDismissed: false,
   favoritesPerRow: "auto",
   defaultBrowserCardDismissed: false,

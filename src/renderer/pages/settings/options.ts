@@ -7,7 +7,8 @@ import type {
   FavoritesPerRow,
   LayoutMode,
   LinksFromApps,
-  TabSwitcherMode
+  TabSwitcherMode,
+  UnloadAfter
 } from "@/ipc";
 import { strings } from "@/strings";
 
@@ -43,6 +44,18 @@ export const archiveAfterOptions: { id: ArchiveAfter; label: string }[] = [
   { id: "24h", label: strings.settings.archiveTabsAfter.hours24 },
   { id: "7d", label: strings.settings.archiveTabsAfter.days7 },
   { id: "30d", label: strings.settings.archiveTabsAfter.days30 }
+];
+
+/** How long a tab can go unused before it unloads, as the menu names each. */
+export const unloadAfterOptions: { id: UnloadAfter; label: string }[] = [
+  { id: "off", label: strings.settings.unloadTabsAfter.off },
+  { id: "5m", label: strings.settings.unloadTabsAfter.minutes5 },
+  { id: "15m", label: strings.settings.unloadTabsAfter.minutes15 },
+  { id: "30m", label: strings.settings.unloadTabsAfter.minutes30 },
+  { id: "45m", label: strings.settings.unloadTabsAfter.minutes45 },
+  { id: "1h", label: strings.settings.unloadTabsAfter.hour1 },
+  { id: "3h", label: strings.settings.unloadTabsAfter.hours3 },
+  { id: "5h", label: strings.settings.unloadTabsAfter.hours5 }
 ];
 
 /** How the tab switcher's keys can switch tabs, as the menu names each. */

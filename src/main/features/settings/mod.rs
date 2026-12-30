@@ -1,7 +1,7 @@
 // The user's settings (db/settings.rs keeps them): what follows a change to
 // them, and whether Wren is the default browser, which the Settings window
 // shows beside them (window.rs) and the Library's card offers to change. A
-// shorter time to archive tabs after archives those it makes due at once,
+// shorter time to archive or unload tabs after does so at once to those due,
 // the updater follows Automatic Updates and Update Channel, and every profile
 // follows the password manager and autofill. Analytics hears of each setting
 // the user changes, once it may.
@@ -21,7 +21,7 @@ use crate::db::{AddressBar, Settings, SettingsChange};
 use crate::features::analytics::{self, Event, Setting};
 use crate::features::commands;
 use crate::features::profiles::filling::{self, Filler};
-use crate::features::tabs::archive;
+use crate::features::tabs::{archive, unload};
 use crate::features::updates;
 use crate::features::windows;
 use crate::ipc;
@@ -97,6 +97,9 @@ fn apply_update(
     if change.archive_after.is_some() {
         archive::archive_due(state);
     }
+    if change.unload_after.is_some() {
+        unload::unload_due(state);
+    }
     Ok(settings)
 }
 
@@ -110,6 +113,9 @@ fn changed(before: &Settings, after: &Settings) -> Vec<(Setting, Value)> {
     let mut out = Vec::new();
     if before.archive_after != after.archive_after {
         out.push((Setting::ArchiveAfter, value(after.archive_after)));
+    }
+    if before.unload_after != after.unload_after {
+        out.push((Setting::UnloadAfter, value(after.unload_after)));
     }
     if before.auto_picture_in_picture != after.auto_picture_in_picture {
         out.push((

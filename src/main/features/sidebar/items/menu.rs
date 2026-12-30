@@ -31,6 +31,7 @@ pub enum What {
         browser: Browser,
         tab: BrowserTab,
         muted: bool,
+        can_unload: bool,
         in_group: bool,
         other_groups: Vec<(String, String)>,
         split_layout: Option<SplitLayout>,
@@ -49,6 +50,7 @@ pub enum What {
         away: Vec<usize>,
         side: usize,
         muted: Option<bool>,
+        can_unload: bool,
         split_layout: Option<SplitLayout>,
     },
     Folder(PinRow),
@@ -63,6 +65,7 @@ pub enum What {
         browser: Browser,
         tabs: Vec<BrowserTab>,
         other_groups: Vec<(String, String)>,
+        can_unload: bool,
     },
     /// Several pinned tabs of the window's space, marked together, in the
     /// pins' order, and the space's folders, each by its ID and its name.
@@ -71,6 +74,7 @@ pub enum What {
         browser: Option<Browser>,
         folders: Vec<(PinId, String)>,
         has_open_pins: bool,
+        can_unload: bool,
     },
 }
 
@@ -104,10 +108,12 @@ impl Subject {
                     return Err("Only tabs of the list are marked with one.".into());
                 }
                 let other_groups = other_groups(&browser, None);
+                let can_unload = tabs::unload::can_unload(state, &tabs);
                 What::Marked {
                     browser,
                     tabs,
                     other_groups,
+                    can_unload,
                 }
             }
             ItemRef::Pin(_) if marked.len() > 1 => {
@@ -122,16 +128,17 @@ impl Subject {
                     })
                     .collect::<Result<_, _>>()?;
                 let folders = pins::folders_in_space(state, space)?;
-                let has_open_pins = browser.as_ref().is_some_and(|browser| {
-                    pins::open_pins(state, browser)
-                        .iter()
-                        .any(|open| pins.contains(&open.pin))
-                });
+                let open = browser
+                    .as_ref()
+                    .map(|browser| open_tabs(state, browser, &pins))
+                    .unwrap_or_default();
+                let can_unload = tabs::unload::can_unload(state, &open);
                 What::MarkedPins {
                     pins,
                     browser,
                     folders,
-                    has_open_pins,
+                    has_open_pins: !open.is_empty(),
+                    can_unload,
                 }
             }
             ItemRef::Tab(id) => {
@@ -149,6 +156,7 @@ impl Subject {
                     browser,
                     tab,
                     muted,
+                    can_unload: tabs::unload::can_unload(state, &[tab]),
                     in_group: own.is_some(),
                     other_groups,
                     split_layout,
@@ -182,6 +190,7 @@ impl Subject {
                     });
                     let pressed = tabs.get(side).or(tabs.first()).copied();
                     let muted = pressed.map(|tab| tab.state().is_ok_and(|state| state.muted));
+                    let can_unload = tabs::unload::can_unload(state, &tabs);
                     let split_layout = pressed.and_then(split_layout_of);
                     What::Kept {
                         pin,
@@ -191,6 +200,7 @@ impl Subject {
                         away,
                         side,
                         muted,
+                        can_unload,
                         split_layout,
                     }
                 }
@@ -287,7 +297,7 @@ fn act(
 ) -> Result<Option<PinId>, String> {
     // What acts on the Chromium tab pressed, a list's and a pin's alike.
     if let Some(tab) = subject.tab()
-        && on_tab(tab, chosen)?
+        && on_tab(state, tab, chosen)?
     {
         return Ok(None);
     }
@@ -367,9 +377,10 @@ fn keeping(state: &State, what: &What, chosen: &str) -> Result<Option<Keeping>, 
 }
 
 // Whether `chosen` was one of these, done.
-fn on_tab(tab: BrowserTab, chosen: &str) -> Result<bool, String> {
+fn on_tab(state: &State, tab: BrowserTab, chosen: &str) -> Result<bool, String> {
     let done = match chosen {
         command::RELOAD => tabs::reload(tab),
+        command::UNLOAD => tabs::unload::unload(state, &[tab]),
         command::MUTE => tabs::toggle_muted(tab),
         command::SWAP => tabs::splits::swap(tab),
         command::LAYOUT => tabs::splits::toggle_layout(tab),
@@ -483,6 +494,7 @@ fn on_marked(
     let all: Vec<BrowserTab> = tabs.iter().flat_map(|tab| tabs::with_split(*tab)).collect();
     let done = match chosen {
         command::NEW_GROUP => tabs::new_group(state, mt, browser, &all).map(drop),
+        command::UNLOAD => tabs::unload::unload(state, tabs),
         command::CLOSE => tabs::closes::try_close(
             state,
             browser,
@@ -513,8 +525,17 @@ fn split_layout_of(tab: BrowserTab) -> Option<SplitLayout> {
     tabs::split_of(tab).and_then(|split| split.state().ok().map(|state| state.layout))
 }
 
-// What is done to marked pinned tabs at once: their tabs closed, which
-// leaves them unopened, or the pins removed.
+// The Chromium tabs of those of `pins` open in the Browser.
+fn open_tabs(state: &State, browser: &Browser, pins: &[PinId]) -> Vec<BrowserTab> {
+    pins::open_pins(state, browser)
+        .into_iter()
+        .filter(|open| pins.contains(&open.pin))
+        .flat_map(|open| open.tabs)
+        .collect()
+}
+
+// What is done to marked pinned tabs at once: their tabs unloaded, or
+// closed, which leaves them unopened, or the pins removed.
 fn on_marked_pins(
     state: &State,
     browser: Option<&Browser>,
@@ -522,6 +543,10 @@ fn on_marked_pins(
     chosen: &str,
 ) -> Result<(), String> {
     match (chosen, browser) {
+        (command::UNLOAD, Some(browser)) => {
+            tabs::unload::unload(state, &open_tabs(state, browser, pins))
+                .map_err(|error| error.to_string())
+        }
         (command::CLOSE, Some(browser)) => pins::close_many(state, browser, pins),
         (command::REMOVE, _) => pins::delete_many(state, pins),
         _ => Ok(()),

@@ -1,9 +1,9 @@
-// Tabs sets how the tab switcher works, when unused tabs close, whether
-// Wren asks before moving tabs to another profile, and whether a video plays
-// on in Picture in Picture.
+// Tabs sets how the tab switcher works, when unused tabs close and unload,
+// whether Wren asks before moving tabs to another profile, and whether a video
+// plays on in Picture in Picture.
 
 import { ChoiceRow, Group, SwitchRow } from "@/pages/settings/group";
-import { archiveAfterOptions, tabSwitcherOptions } from "@/pages/settings/options";
+import { archiveAfterOptions, tabSwitcherOptions, unloadAfterOptions } from "@/pages/settings/options";
 import { DEFAULT_SETTINGS } from "@/stores/settings";
 import { strings } from "@/strings";
 import type { PaneProps, PaneSetting } from "@/pages/settings/pane";
@@ -12,6 +12,7 @@ import type { PaneProps, PaneSetting } from "@/pages/settings/pane";
 export const tabsSettings: PaneSetting[] = [
   { ...strings.settings.tabSwitcher, options: tabSwitcherOptions },
   { ...strings.settings.archiveTabsAfter, options: archiveAfterOptions },
+  { ...strings.settings.unloadTabsAfter, options: unloadAfterOptions },
   strings.settings.askBeforeMovingTabs,
   strings.settings.autoPictureInPicture
 ];
@@ -34,6 +35,14 @@ export function TabsPane({ settings: { values, update } }: PaneProps) {
         chosen={values.archiveAfter}
         byDefault={DEFAULT_SETTINGS.archiveAfter}
         onChoose={(archiveAfter) => update({ archiveAfter })}
+      />
+      <ChoiceRow
+        label={strings.settings.unloadTabsAfter.name}
+        description={strings.settings.unloadTabsAfter.about}
+        options={unloadAfterOptions}
+        chosen={values.unloadAfter}
+        byDefault={DEFAULT_SETTINGS.unloadAfter}
+        onChoose={(unloadAfter) => update({ unloadAfter })}
       />
       <SwitchRow
         label={strings.settings.askBeforeMovingTabs.name}

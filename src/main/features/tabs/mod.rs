@@ -29,6 +29,8 @@ mod recreate;
 pub mod roles;
 pub mod rows;
 pub mod top_colour;
+pub mod unload;
+pub mod unused;
 
 pub use closes::{clear, close_row, may_ask_before_close, with_peeks};
 pub use groups::{group, in_group, new_group};
@@ -151,10 +153,10 @@ pub fn record_crash(state: &State, change: &Change) {
     }
 }
 
-/// When `tab` was last in use: what archiving counts from, and a pin's last
-/// use (pins/). Now while it is shown or its Browser's active tab, even in a
-/// window not on screen; Chromium keeps it across launches, so a tab left a
-/// long while ago counts from then.
+/// When `tab` was last in use: what archiving and unloading count from, and
+/// a pin's last use (pins/). Now while it is shown or its Browser's active
+/// tab, even in a window not on screen; Chromium keeps it across launches, so
+/// a tab left a long while ago counts from then.
 pub fn last_active(tab: BrowserTab) -> SystemTime {
     tab.state()
         .map_or_else(|_| SystemTime::now(), |state| last_active_in(&state))
@@ -217,6 +219,12 @@ pub fn shown(state: &State, browser: &Browser) -> Vec<BrowserTab> {
         .active_tab()
         .map(|active| shown_with(state, active))
         .unwrap_or_default()
+}
+
+/// Whether `tab` is on show in its Browser (`shown`).
+fn is_shown(state: &State, tab: BrowserTab) -> bool {
+    tab.browser()
+        .is_some_and(|browser| shown(state, &browser).contains(&tab))
 }
 
 /// The tabs on show while `active` is its Browser's active tab: `active`, its

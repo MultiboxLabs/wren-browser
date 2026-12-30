@@ -190,7 +190,7 @@ impl State {
             return mt.quit();
         }
         updates::start(self, mt);
-        tabs::archive::start(mt, self);
+        tabs::unused::start(mt, self);
         analytics::start(mt, self);
         windows::mini_wren::take_key(self, mt);
         // Restoring from now, while the profile opens: the windows wait for

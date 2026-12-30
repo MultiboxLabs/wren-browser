@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use wren::{DefaultBrowser, MainThread};
 
 use crate::app::State;
-use crate::db::{AddressBar, ArchiveAfter, LayoutMode, LinksFromApps};
+use crate::db::{AddressBar, ArchiveAfter, LayoutMode, LinksFromApps, UnloadAfter};
 use crate::features::{clipboard, settings, sidebar, tabs};
 
 /// Only settings' own values and rough numbers: what the user named or
@@ -20,6 +20,7 @@ struct Setup {
     #[serde(skip_serializing_if = "Option::is_none")]
     sidebar_docked: Option<bool>,
     archive_after: ArchiveAfter,
+    unload_after: UnloadAfter,
     links_from_apps: LinksFromApps,
     auto_picture_in_picture: bool,
     automatic_updates: bool,
@@ -72,6 +73,7 @@ pub fn read(state: &State, mt: MainThread) -> Result<Map<String, Value>, String>
         address_bar: chosen.address_bar,
         sidebar_docked: sidebar::load_state(state).map(|saved| saved.is_docked()),
         archive_after: chosen.archive_after,
+        unload_after: chosen.unload_after,
         links_from_apps: chosen.links_from_apps,
         auto_picture_in_picture: chosen.auto_picture_in_picture,
         automatic_updates: chosen.automatic_updates,

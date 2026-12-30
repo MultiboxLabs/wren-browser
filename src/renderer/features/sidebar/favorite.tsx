@@ -52,7 +52,7 @@ export function Favorite({
   // itself, so the tile draws its own, by an ID of its own.
   const filter = `favorite-ring-${useId().replace(/[^\w-]/g, "")}`;
   const split = sides.length > 1;
-  const icons = sides.map((side, at) => <SideIcon key={at} side={side} />);
+  const icons = sides.map((side, at) => <SideIcon key={at} side={side} keepsColour />);
   // The glow's and the ring's, blurred over the whole tile: the icons fill
   // the box that is stretched over it, a split's two side by side, so their
   // colours reach every edge.

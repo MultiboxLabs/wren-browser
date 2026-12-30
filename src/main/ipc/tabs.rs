@@ -60,6 +60,9 @@ pub struct Tab {
     can_go_back: bool,
     can_go_forward: bool,
     crashed: bool,
+    /// Its page was let go to free its memory, and waits to load again until
+    /// the tab is selected (tabs/unload.rs).
+    discarded: bool,
     /// A native Sign in with Apple request is in progress for this page.
     signing_in_with_apple: bool,
     /// Its page captures a window or a screen.
@@ -203,6 +206,7 @@ fn drawn() -> TabFields {
         | TabFields::LOAD_PROGRESS
         | TabFields::NAVIGATION_HISTORY
         | TabFields::CRASHED
+        | TabFields::DISCARDED
         | TabFields::SIGN_IN_WITH_APPLE
         | TabFields::ALERTS
         | TabFields::MUTED
@@ -446,6 +450,7 @@ fn tab_of(app: &State, window: &BrowserWindow, info: TabInfo) -> Tab {
         can_go_back: back::can_go_back_in(window, &state),
         can_go_forward: state.can_go_forward,
         crashed: state.crash != TabCrash::None,
+        discarded: state.discarded,
         signing_in_with_apple: state.sign_in_with_apple == SignInWithApple::SigningIn,
         capturing_screen: alert(TabAlerts::CAPTURING_SCREEN),
         being_captured: alert(TabAlerts::BEING_CAPTURED),
@@ -506,6 +511,7 @@ mod tests {
             can_go_back: true,
             can_go_forward: false,
             crashed: false,
+            discarded: true,
             signing_in_with_apple: true,
             capturing_screen: true,
             being_captured: false,
@@ -537,6 +543,7 @@ mod tests {
                 "canGoBack": true,
                 "canGoForward": false,
                 "crashed": false,
+                "discarded": true,
                 "signingInWithApple": true,
                 "capturingScreen": true,
                 "beingCaptured": false,

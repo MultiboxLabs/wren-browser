@@ -20,6 +20,7 @@ use crate::features::windows::Place;
 
 pub const OPEN: &str = "open";
 pub const RELOAD: &str = "reload";
+pub const UNLOAD: &str = "unload";
 pub const DUPLICATE: &str = "duplicate";
 pub const COPY_LINK: &str = "copy-link";
 pub const MUTE: &str = "mute";
@@ -62,6 +63,7 @@ pub fn item_menu(subject: &Subject) -> Vec<MenuItem> {
     let sections = match &subject.what {
         What::Listed {
             muted,
+            can_unload,
             in_group,
             other_groups,
             split_layout,
@@ -81,25 +83,30 @@ pub fn item_menu(subject: &Subject) -> Vec<MenuItem> {
             }
             with.extend(split(*split_layout, *can_split, true));
             vec![
-                page(Some(*muted), true),
+                page(Some(*muted), *can_unload, true),
                 with,
                 closes_tab(*can_close_others, *can_close_below),
                 keeps_tab(&subject.place, false),
             ]
         }
-        What::Marked { other_groups, .. } => vec![
+        What::Marked {
+            other_groups,
+            can_unload,
+            ..
+        } => vec![
             joins(other_groups, true),
-            vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TABS)],
+            unloads_or_closes(*can_unload),
             keeps_tab(&subject.place, true),
         ],
         What::MarkedPins {
             folders,
             has_open_pins,
+            can_unload,
             ..
         } => vec![
             joins_folder(folders),
             if *has_open_pins {
-                vec![MenuItem::item(CLOSE, strings::menus::item::CLOSE_TABS)]
+                unloads_or_closes(*can_unload)
             } else {
                 Vec::new()
             },
@@ -108,6 +115,7 @@ pub fn item_menu(subject: &Subject) -> Vec<MenuItem> {
         What::Kept {
             favorite,
             muted,
+            can_unload,
             split_layout,
             ..
         } => {
@@ -115,7 +123,7 @@ pub fn item_menu(subject: &Subject) -> Vec<MenuItem> {
             let away = !subject.away().is_empty();
             vec![
                 opens(is_open),
-                page(*muted, false),
+                page(*muted, *can_unload, false),
                 goes_back(away),
                 if is_open {
                     split(*split_layout, false, false)
@@ -176,7 +184,7 @@ fn opens(is_open: bool) -> Vec<MenuItem> {
 // What acts on the item's page: on its Chromium tab if it has one (`muted` is
 // `Some`), and its link, which a kept tab has open or not. `include_duplicate`
 // places Duplicate after Reload for listed tabs, copying a split whole.
-fn page(muted: Option<bool>, include_duplicate: bool) -> Vec<MenuItem> {
+fn page(muted: Option<bool>, can_unload: bool, include_duplicate: bool) -> Vec<MenuItem> {
     let mut items = Vec::new();
     if muted.is_some() {
         items.push(MenuItem::item(RELOAD, strings::menus::item::RELOAD));
@@ -193,6 +201,11 @@ fn page(muted: Option<bool>, include_duplicate: bool) -> Vec<MenuItem> {
             } else {
                 strings::menus::item::MUTE_TAB
             },
+        ));
+        // Last, out of the way of what is chosen more often.
+        items.push(enabled(
+            MenuItem::item(UNLOAD, strings::menus::item::UNLOAD_TAB),
+            can_unload,
         ));
     }
     items
@@ -352,6 +365,17 @@ fn closes_tab(can_close_others: bool, can_close_below: bool) -> Vec<MenuItem> {
     ]
 }
 
+// Unloading or closing the tabs of rows marked together.
+fn unloads_or_closes(can_unload: bool) -> Vec<MenuItem> {
+    vec![
+        enabled(
+            MenuItem::item(UNLOAD, strings::menus::item::UNLOAD_TABS),
+            can_unload,
+        ),
+        MenuItem::item(CLOSE, strings::menus::item::CLOSE_TABS),
+    ]
+}
+
 // Closing an open kept tab's tabs, which leaves it unopened.
 fn closes_pin(is_open: bool) -> Vec<MenuItem> {
     if is_open {
@@ -393,11 +417,27 @@ mod tests {
     #[test]
     fn page_section_orders_duplicate_explicitly_without_positional_insert() {
         assert_eq!(
-            ids(&page(Some(false), true)),
-            vec![RELOAD, DUPLICATE, COPY_LINK, MUTE]
+            ids(&page(Some(false), true, true)),
+            vec![RELOAD, DUPLICATE, COPY_LINK, MUTE, UNLOAD]
         );
-        assert_eq!(ids(&page(Some(true), false)), vec![RELOAD, COPY_LINK, MUTE]);
-        assert_eq!(ids(&page(None, false)), vec![COPY_LINK]);
+        assert_eq!(
+            ids(&page(Some(true), true, false)),
+            vec![RELOAD, COPY_LINK, MUTE, UNLOAD]
+        );
+        assert_eq!(ids(&page(None, false, false)), vec![COPY_LINK]);
+    }
+
+    #[test]
+    fn unload_is_greyed_out_when_it_would_do_nothing() {
+        let is_enabled = |items: Vec<MenuItem>| {
+            items.iter().any(
+                |item| matches!(item, MenuItem::Item { id, enabled: true, .. } if id == UNLOAD),
+            )
+        };
+        assert!(is_enabled(page(Some(false), true, true)));
+        assert!(!is_enabled(page(Some(false), false, true)));
+        assert!(is_enabled(unloads_or_closes(true)));
+        assert!(!is_enabled(unloads_or_closes(false)));
     }
 
     #[test]
