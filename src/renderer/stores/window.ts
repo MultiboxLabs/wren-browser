@@ -67,6 +67,11 @@ export const useMaximized = () => useKept(maximized);
 
 const maximized = appValue({ ask: appWindow.maximized, listen: appWindow.onMaximized, initial: false });
 
+/** Whether the system draws a backdrop behind the page, which it does until the app says not. */
+export const useHasBackdrop = () => useKept(hasBackdrop);
+
+const hasBackdrop = appValue({ ask: appWindow.hasBackdrop, initial: true });
+
 /** Whether the pointer is over Windows' layered Snap Layouts maximise button overlay. */
 export const useMaximizeHovered = () => useKept(maximizeHovered);
 

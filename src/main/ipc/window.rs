@@ -105,6 +105,10 @@ contract! {
     /// blur behind the page, and the window's buttons. What AppKit draws over
     /// the window (menus, sheets) stays as the system is.
     call SetDark = "appWindow.setDark" { dark: bool } -> ();
+    /// Whether the system draws a backdrop behind the page, such as macOS's
+    /// blur or Windows 11's Mica. Without one, the page draws its own
+    /// background. It never changes.
+    call GetHasBackdrop = "appWindow.hasBackdrop" {} -> bool;
     /// Puts the close, minimise and zoom buttons with the close button's top
     /// left at `at`, in points, or hides them for null. A no-op on platforms
     /// without movable native window buttons.
@@ -340,6 +344,10 @@ fn handle_page(web_view: &WebView, page: &impl PageRef, mt: MainThread) {
             page.set_dark(set.dark);
             Ok(())
         })
+    });
+
+    on(web_view, page, |page, _: GetHasBackdrop| {
+        page.with_page(|page| Ok(page.has_backdrop()))
     });
 
     on(web_view, page, |_, _: GetAccentColour| {

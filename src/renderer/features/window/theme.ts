@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useSystemScheme } from "@/hooks/use-system-scheme";
 import { appWindow, hasApp } from "@/ipc";
 import { neutralSpace, type Space, themeKey } from "@/stores/space-look";
-import { useAccentColour, useFullScreen, useMaximized, useWindowActive } from "@/stores/window";
+import { useAccentColour, useFullScreen, useHasBackdrop, useMaximized, useWindowActive } from "@/stores/window";
 import { cssColor } from "@/utils/theme/color";
 
 /**
@@ -63,7 +63,8 @@ function useThemedWindow(space: Space, scheme: "light" | "dark") {
 /**
  * Puts the window's look on <html>, so the colours made from it reach menus
  * and tooltips too: the space's colour (`--space`), the scheme, whether the
- * window is in use, and whether it is full screen. The colour tweens as the
+ * window is in use, whether it is full screen, and whether the page must
+ * draw the background no system backdrop does. The colour tweens as the
  * background's colours do (features/space/space-background.css), as
  * `themeKey` changes.
  */
@@ -71,6 +72,7 @@ function useRootTheme(space: Space, scheme: "light" | "dark") {
   const active = useWindowActive();
   const fullScreen = useFullScreen();
   const maximized = useMaximized();
+  const hasBackdrop = useHasBackdrop();
   // The colour tweens (index.css), unless the user picks it: then its key
   // stays as it changes. Apart from the rest, which leave a tween as it is.
   const key = themeKey(space);
@@ -87,5 +89,6 @@ function useRootTheme(space: Space, scheme: "light" | "dark") {
     root.dataset.active = String(active);
     root.toggleAttribute("data-full-screen", fullScreen);
     root.toggleAttribute("data-maximized", maximized);
-  }, [scheme, active, fullScreen, maximized]);
+    root.toggleAttribute("data-no-backdrop", !hasBackdrop);
+  }, [scheme, active, fullScreen, maximized, hasBackdrop]);
 }

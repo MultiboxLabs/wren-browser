@@ -1,0 +1,10 @@
+/* Before Windows 11 22H2 there is no Mica or Acrylic behind the window
+   (`appWindow.hasBackdrop`), and what Chromium paints under a see-through
+   page is black, or stays as it was when light turns dark. So the page is
+   solid there, in the window's scheme.
+
+   TODO(Wren Runtime): remove this once Chromium no longer paints there. What
+   goes with it is listed in src/main/platform/windows/window/backdrop.rs. */
+:root[data-platform="windows"][data-no-backdrop] {
+  background-color: var(--fluent-backdrop);
+}

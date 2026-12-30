@@ -682,6 +682,10 @@ impl PageWindow {
             apply_backdrop(self.hwnd, &state);
         }
     }
+
+    pub fn has_backdrop(&self) -> bool {
+        state(self.hwnd).is_some_and(|state| state.dwm_backdrop.get())
+    }
 }
 
 impl Drop for PageWindow {

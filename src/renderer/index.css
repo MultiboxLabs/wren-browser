@@ -596,6 +596,7 @@ body,
 @import "./components/ui/toast/toast.css";
 @import "./features/media/notes.css";
 @import "./features/window/updated.css";
+@import "./features/window/backdrop.windows.css";
 @import "./features/window/window-controls.css";
 
 /* Only colours and sizes, which nothing else sets. */

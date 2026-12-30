@@ -1539,6 +1539,12 @@ export const appWindow = {
    */
   setDark: (dark: boolean) => appLink.invoke<null>("appWindow.setDark", { dark }),
   /**
+   * Whether the system draws a backdrop behind the page, such as macOS's
+   * blur or Windows 11's Mica. Without one, the page draws its own
+   * background. It never changes.
+   */
+  hasBackdrop: () => appLink.invoke<boolean>("appWindow.hasBackdrop", {}),
+  /**
    * Puts the close, minimise and zoom buttons with the close button's top
    * left at `at`, in points, or hides them for null. A no-op on platforms
    * without movable native window buttons.

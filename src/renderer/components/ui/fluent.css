@@ -52,6 +52,9 @@
   --fluent-border-top: var(--fluent-stroke);
   --fluent-border-bottom: var(--fluent-stroke-2);
 
+  /* Mica's own fallback, for a window with no system backdrop. The app
+     paints the same under the page (src/main/platform/windows/window/backdrop.rs). */
+  --fluent-backdrop: rgb(243 243 243);
   --fluent-layer: rgb(255 255 255 / 0.5);
   --fluent-card: rgb(255 255 255 / 0.7);
   --fluent-card-stroke: rgb(0 0 0 / 0.058);
@@ -95,6 +98,7 @@
   --fluent-border-top: var(--fluent-stroke-2);
   --fluent-border-bottom: var(--fluent-stroke);
 
+  --fluent-backdrop: rgb(32 32 32);
   --fluent-layer: rgb(58 58 58 / 0.3);
   --fluent-card: rgb(255 255 255 / 0.051);
   --fluent-card-stroke: rgb(0 0 0 / 0.1);

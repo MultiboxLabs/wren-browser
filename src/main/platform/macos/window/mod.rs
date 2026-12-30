@@ -345,6 +345,10 @@ impl PageWindow {
         self.backdrop.setMaterial(material(backdrop));
     }
 
+    pub fn has_backdrop(&self) -> bool {
+        true
+    }
+
     pub fn macos_set_buttons(&self, at: Option<(f64, f64)>) {
         self.title_bar.buttons_hidden.set(at.is_none());
         if at.is_some() {

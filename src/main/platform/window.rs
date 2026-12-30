@@ -466,6 +466,13 @@ impl PageWindow {
         self.native.set_backdrop(backdrop);
     }
 
+    /// Whether the platform draws a backdrop behind the page. Where it
+    /// can't, as before Windows 11 22H2, the page draws its own background.
+    /// It never changes.
+    pub fn has_backdrop(&self) -> bool {
+        self.native.has_backdrop()
+    }
+
     /// Puts macOS's close, minimise and zoom buttons with the close button's
     /// top left at (x, y), in points from the window's top left, and keeps
     /// them there; or, with no place, hides them (full screen, once the window

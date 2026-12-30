@@ -5,7 +5,17 @@
 use super::*;
 
 // Solid fallback background colours (COLORREF is 0x00BBGGRR) used on Windows 10
-// or whenever DWM system backdrop is unavailable.
+// or whenever DWM system backdrop is unavailable. Chromium paints over them
+// where the page is, so the page draws the same colours itself
+// (`--fluent-backdrop` in the renderer's fluent.css).
+//
+// TODO(Wren Runtime): let these colours show through the page, once Chromium
+// no longer paints under a `transparent` web view. The content window must
+// then lose WS_CLIPCHILDREN where there is no system backdrop, as it keeps
+// this paint out from under the page. The page's own background goes with
+// all that serves it: `has_backdrop`, `appWindow.hasBackdrop`,
+// `useHasBackdrop`, `data-no-backdrop`, `--fluent-backdrop` and
+// backdrop.windows.css.
 const LIGHT_FALLBACK: COLORREF = COLORREF(0x00F3_F3F3);
 const DARK_FALLBACK: COLORREF = COLORREF(0x0020_2020);
 
