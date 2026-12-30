@@ -30,10 +30,15 @@ export type SpaceSeed = {
   tabs?: Site[];
 };
 
+/** A crop inside a shot's window, in points. */
+export type Crop = [x: number, y: number, width: number, height: number];
+
 export type Shot = {
   name: string;
   /** The window's size, in points. Its picture has twice as many pixels each way, as a Retina display does. */
   window: [width: number, height: number];
+  /** Optional crop inside the window, in points. */
+  crop?: Crop;
   /** In the sidebar's order. The one with the page in front is shown. */
   spaces: SpaceSeed[];
   /** The page in front, a pin's or a tab's, by its address. */
@@ -57,6 +62,11 @@ export type ShotState =
   | { kind: "commandBar"; text: string }
   /** A Peek Tab over the page in front. */
   | { kind: "peek"; site: Site }
+  /**
+   * Media playing in background tabs (`play`), shown in the sidebar's media
+   * player and optionally paired with a split view (`beside`).
+   */
+  | { kind: "media"; play: string[]; beside?: string; fan?: boolean }
   /**
    * The Settings window over this one, with Archive Tabs After's menu open.
    * At 520 points high its list of panes ends at About, above the Debug pane
@@ -255,12 +265,26 @@ export const sitesIn = ({ spaces, state }: Shot): Site[] => [
   ...(state?.kind === "peek" ? [state.site] : [])
 ];
 
-/** Whether two addresses are one page, but for a slash at the end or what comes after `#`, which some sites change. */
-export const samePage = (a: string, b: string) => bare(a) === bare(b);
+/** Whether two addresses are one page, ignoring a trailing slash, fragment, extra query parameters, or a YouTube cookie consent hop. */
+export const samePage = (a: string, b: string) => {
+  const [left, right] = [bare(unwrap(a)), bare(unwrap(b))];
+  return left === right || left.startsWith(`${right}&`) || right.startsWith(`${left}&`);
+};
+const unwrap = (url: string) => {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === "consent.youtube.com" ? (parsed.searchParams.get("continue") ?? url) : url;
+  } catch {
+    return url;
+  }
+};
 const bare = (url: string) => url.replace(/#.*$/, "").replace(/\/$/, "");
 
 /** What the script tells the page once the pages it named are still (`settle` in perf/run-data.ts). */
 export const SETTLED_EVENT = "shot-settled";
+
+/** What the script tells the page once the pages it named started playing media (`play` in perf/run-data.ts). */
+export const PLAYED_EVENT = "shot-played";
 
 /** What the script tells the page once it is in front, for what is only open in a window in use (`prepared` there). */
 export const TURN_EVENT = "shot-turn";

@@ -76,6 +76,8 @@ export type PerfEntry =
     }
   /** Pages of a shot to be made still, by their addresses: the script answers with `SETTLED_EVENT` on the window. */
   | { kind: "settle"; urls: string[] }
+  /** Pages of a shot whose media should start playing: the script answers with `PLAYED_EVENT` on the window. */
+  | { kind: "play"; urls: string[] }
   /** Everything of the shot has loaded, behind the other windows: the script answers with `TURN_EVENT` once Wren is in front. */
   | { kind: "prepared" }
   /** The shot is as it is to be captured. */

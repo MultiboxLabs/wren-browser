@@ -17,14 +17,14 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "util";
-import { type Shot, SHOTS, sitesIn, TURN_EVENT } from "../src/renderer/e2e/shots/catalog";
+import { type Crop, type Shot, SHOTS, sitesIn, TURN_EVENT } from "../src/renderer/e2e/shots/catalog";
 import { checkPagePlatform, startDevServer } from "./run/dev-server";
 import { appPids } from "./run/launch";
 import { buildForRun, pageRun, type RunningApp } from "./run/page-run";
 import { oneAtATime } from "./shared/one-at-a-time";
 import { isMac } from "./shared/platform";
-import { bringForward, captureStill, EDGE, prepareCapture, save } from "./shots/capture";
-import { settle, tell } from "./shots/devtools";
+import { bringForward, captureStill, EDGE, type PixelRegion, prepareCapture, save } from "./shots/capture";
+import { play, settle, tell } from "./shots/devtools";
 
 /** The first run's DevTools port: each at once has the next. */
 const DEVTOOLS_PORT = 9334;
@@ -43,8 +43,10 @@ const { values } = parseArgs({
 });
 
 if (values.list) {
-  for (const { name, window } of SHOTS)
-    console.log(`${name.padEnd(18)} ${window.map((points) => points * 2).join(" × ")}`);
+  for (const { name, window, crop } of SHOTS) {
+    const size = (crop ? [crop[2], crop[3]] : window).map((points) => points * 2).join(" × ");
+    console.log(`${name.padEnd(18)} ${size}`);
+  }
   process.exit(0);
 }
 const unknown = values.shot?.filter((name) => !SHOTS.some((shot) => shot.name === name)) ?? [];
@@ -131,11 +133,12 @@ async function take(shot: Shot, slot: number) {
             const sites = sitesIn(shot).filter(({ url }) => entry.urls.includes(url));
             await settle(devtoolsPort, sites);
           }
+          if (entry.kind === "play") await play(devtoolsPort, entry.urls);
           if (entry.kind === "ready") ready.resolve();
           if (entry.kind !== "prepared") return;
           const picture = await inFront(() => capture(app));
           // The next can be in front while this one is saved.
-          await save(picture, [width * 2, height * 2], file);
+          await save(picture, [width * 2, height * 2], file, shot.crop ? toPixels(shot.crop) : undefined);
           await app.stop();
         }
       }
@@ -146,3 +149,5 @@ async function take(shot: Shot, slot: number) {
   }
   console.log(`  ✓ ${file}`);
 }
+
+const toPixels = ([x, y, width, height]: Crop): PixelRegion => [x * 2, y * 2, width * 2, height * 2];

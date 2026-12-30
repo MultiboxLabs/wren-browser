@@ -2,11 +2,11 @@
 // until some are still (scripts/shots/devtools.ts).
 
 import { appWindow, browser, perf, type Pin, pins } from "@/ipc";
-import { report, type ShotConfig } from "@/perf/run-data";
+import { type PerfEntry, report, type ShotConfig } from "@/perf/run-data";
 import { heardOf, shownOn } from "@/e2e/run-spaces";
 import { tabsOf } from "@/e2e/dragging";
 import { until } from "@/e2e/wait";
-import { samePage, SETTLED_EVENT, TURN_EVENT } from "./catalog";
+import { PLAYED_EVENT, samePage, SETTLED_EVENT, TURN_EVENT } from "./catalog";
 
 /** How long the script may take to have pages still. */
 const SETTLE_TIMEOUT_MS = 60_000;
@@ -62,25 +62,32 @@ export const place = ([width, height]: [width: number, height: number], { room }
 export const inUse = () =>
   until(appWindow.active, () => "Wren went out of use. Leave it in front until the shots are taken.");
 
-/** Has the script wait until the pages on `urls`, which show, have all they show, scrolled as the shot says. */
-export async function still(urls: string[]) {
+/** Reports `entry` to the script and waits for `event` on the window. */
+async function askScript(entry: PerfEntry, event: string, timeoutMessage: string) {
   const answered = new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(
-      () => reject(new Error(`These pages were never still: ${urls.join(", ")}.`)),
-      SETTLE_TIMEOUT_MS
-    );
-    const settled = () => {
+    const timer = window.setTimeout(() => reject(new Error(timeoutMessage)), SETTLE_TIMEOUT_MS);
+    const done = () => {
       window.clearTimeout(timer);
       resolve();
     };
-    window.addEventListener(SETTLED_EVENT, settled, { once: true });
+    window.addEventListener(event, done, { once: true });
   });
-  await report({ kind: "settle", urls });
+  await report(entry);
   await answered;
+}
+
+/** Has the script wait until the pages on `urls`, which show, have all they show, scrolled as the shot says. */
+export async function still(urls: string[]) {
+  await askScript({ kind: "settle", urls }, SETTLED_EVENT, `These pages were never still: ${urls.join(", ")}.`);
   // All that shows has come. A site that goes on loading would keep the
   // loading bar moving, and the window never still.
   const { space, active } = await frontTab();
   if (tabsOf(space).some((tab) => tab.id === active && tab.loading)) await browser.stop();
+}
+
+/** Has the script start media playback on `urls` via DevTools, then answers once playing. */
+export function playMedia(urls: string[]) {
+  return askScript({ kind: "play", urls }, PLAYED_EVENT, `Media never started on: ${urls.join(", ")}.`);
 }
 
 /**
