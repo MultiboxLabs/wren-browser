@@ -184,6 +184,9 @@ export const menuText = (...sections: string[][]) => sections.map((section) => s
 /** A submenu's label, as `perf.menu` pictures it. */
 export const submenu = (label: string) => `${label} >`;
 
+/** The label of an item that is greyed out, as `perf.menu` pictures it. */
+export const greyed = (label: string) => `[${label}]`;
+
 /** What an item's menu would do for the item of a label, done as if it were chosen there. */
 export const chosen = (what: What, label: string) => async () => {
   const { item, side } = await menuRef(what);

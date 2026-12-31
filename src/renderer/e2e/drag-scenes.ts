@@ -31,6 +31,7 @@ import {
   selects,
   shows,
   submenu,
+  greyed,
   splitWith,
   stays
 } from "./drag-steps";
@@ -373,7 +374,8 @@ export const scenes = (url: string): Scene[] => [
               strings.menus.item.reload,
               strings.menus.item.duplicate,
               strings.menus.item.copyLink,
-              strings.menus.item.muteTab
+              strings.menus.item.muteTab,
+              strings.menus.item.unloadTab
             ],
             [strings.menus.item.addTabToNewGroup, strings.menus.item.openInSplitView],
             [strings.menus.item.closeTab, strings.menus.item.closeOtherTabs, strings.menus.item.closeTabsBelow],
@@ -393,7 +395,12 @@ export const scenes = (url: string): Scene[] => [
         does: menuHolds(
           pin(2),
           menuText(
-            [strings.menus.item.reload, strings.menus.item.copyLink, strings.menus.item.muteTab],
+            [
+              strings.menus.item.reload,
+              strings.menus.item.copyLink,
+              strings.menus.item.muteTab,
+              strings.menus.item.unloadTab
+            ],
             [strings.menus.item.rename, strings.menus.item.newFolder],
             [strings.menus.item.closeTab],
             [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
@@ -478,7 +485,12 @@ export const scenes = (url: string): Scene[] => [
         does: menuHolds(
           pin(5),
           menuText(
-            [strings.menus.item.reload, strings.menus.item.copyLink, strings.menus.item.muteTab],
+            [
+              strings.menus.item.reload,
+              strings.menus.item.copyLink,
+              strings.menus.item.muteTab,
+              greyed(strings.menus.item.unloadTab)
+            ],
             [strings.menus.item.swapSides, strings.menus.item.showStacked],
             [strings.menus.item.rename, strings.menus.item.newFolder],
             [strings.menus.item.closeTab],
@@ -596,7 +608,7 @@ export const scenes = (url: string): Scene[] => [
           [tab(5), tab(2), tab(4), tab(6)],
           menuText(
             [strings.menus.item.addTabsToNewGroup],
-            [strings.menus.item.closeTabs],
+            [strings.menus.item.unloadTabs, strings.menus.item.closeTabs],
             [strings.menus.item.pinTabs, strings.menus.item.addToFavourites]
           )
         ),
@@ -704,7 +716,7 @@ export const scenes = (url: string): Scene[] => [
           [pin(1), pin(3)],
           menuText(
             [strings.menus.item.addTabsToNewFolder],
-            [strings.menus.item.closeTabs],
+            [strings.menus.item.unloadTabs, strings.menus.item.closeTabs],
             [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
           )
         ),
@@ -734,7 +746,7 @@ export const scenes = (url: string): Scene[] => [
           [pin(0), pin(2), pin(4)],
           menuText(
             [strings.menus.item.addTabsToNewFolder, submenu(strings.menus.item.addTabsToFolder)],
-            [strings.menus.item.closeTabs],
+            [strings.menus.item.unloadTabs, strings.menus.item.closeTabs],
             [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
           )
         ),
@@ -833,7 +845,12 @@ export const scenes = (url: string): Scene[] => [
           await menuComes(
             pin(0),
             menuText(
-              [strings.menus.item.reload, strings.menus.item.copyLink, strings.menus.item.muteTab],
+              [
+                strings.menus.item.reload,
+                strings.menus.item.copyLink,
+                strings.menus.item.muteTab,
+                greyed(strings.menus.item.unloadTab)
+              ],
               [strings.menus.item.rename, strings.menus.item.newFolder],
               [strings.menus.item.closeTab],
               [strings.menus.item.moveToFavourites, strings.menus.item.unpin]
