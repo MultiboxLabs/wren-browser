@@ -321,7 +321,9 @@ pub fn open(
         })
     };
     let opened = match disposition {
-        Disposition::Current if replaces_page(window) => open_as(OpenDisposition::ReplacePage),
+        Disposition::Current if replaces_page(state, window) => {
+            open_as(OpenDisposition::ReplacePage)
+        }
         Disposition::Current => open_as(OpenDisposition::CurrentTab),
         Disposition::NewTab => open_new(OpenDisposition::NewTab, new_place),
         Disposition::NewRow => open_new(OpenDisposition::NewTab, NewPlace::TOP),
@@ -373,7 +375,7 @@ pub fn open_bang(
             let tab = browser
                 .active_tab()
                 .ok_or_else(|| "There is no tab to open it in.".to_owned())?;
-            if replaces_page(window) {
+            if replaces_page(state, window) {
                 tab.replace_page(url).map_err(|error| error.to_string())
             } else {
                 tab.navigate(url).map_err(|error| error.to_string())
@@ -426,10 +428,11 @@ pub fn page_gone(window: &BrowserWindow) {
 }
 
 // Whether what opens in the active tab takes the place of its page in the
-// tab's history. A Mini Wren's New Tab page gives its place up: it is drawn as
-// the omnibox alone, which is no page for Back to return to.
-fn replaces_page(window: &BrowserWindow) -> bool {
-    window.is_empty_mini_wren()
+// tab's history. A New Tab page that is not drawn as one gives its place up, as
+// it is no page for Back to return to: a Mini Wren's, drawn as the omnibox
+// alone, and a Browser's placeholder, drawn as the empty space.
+fn replaces_page(state: &State, window: &BrowserWindow) -> bool {
+    window.is_empty_mini_wren() || window.active_tab(state).is_none()
 }
 
 // The active tab's page has the keyboard once what was chosen opens. Not a
