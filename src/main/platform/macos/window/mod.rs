@@ -263,6 +263,12 @@ impl PageWindow {
             return;
         }
         self.window.setTitle(&NSString::from_str(title));
+        // One not shown yet, or hidden, is listed as it is shown.
+        if takes_keyboard_alone(&self.window)
+            && (self.window.isVisible() || self.window.isMiniaturized())
+        {
+            panel::list(&self.window);
+        }
         self.title_bar.apply(&self.window);
     }
 
@@ -416,6 +422,7 @@ fn show(window: &NSWindow) {
 fn bring_in_front(window: &NSWindow) {
     if takes_keyboard_alone(window) {
         window.orderFrontRegardless();
+        panel::list(window);
         // A panel would take the keyboard from the app in front, which an
         // app that stays behind leaves it (stay_behind.rs).
         if !stays_behind() {
