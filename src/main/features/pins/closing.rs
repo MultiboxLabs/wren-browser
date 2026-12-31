@@ -33,9 +33,8 @@ pub fn close_then(
     open::set_closing(state, browser, id, true);
     let kept = browser.clone();
     let roles = state.tabs.roles.clone();
-    let started = tabs::closes::try_close_then(
+    tabs::closes::try_close_then(
         state,
-        browser,
         &tabs,
         tabs::closes::CloseOptions::default(),
         move |result| {
@@ -48,10 +47,6 @@ pub fn close_then(
             }
         },
     );
-    if let Err(error) = started {
-        open::set_closing(state, browser, id, false);
-        return Err(error.to_string());
-    }
     Ok(())
 }
 
@@ -130,22 +125,8 @@ pub(super) fn close_where(
                 .filter(|opening| pins.contains(&opening.pin))
                 .map(|opening| opening.tabs())
                 .collect();
-            let all: Vec<BrowserTab> = going.iter().flatten().copied().collect();
-            if all.is_empty() {
-                continue;
-            }
-            if going.len() > 1 {
-                let all_with_peeks = tabs::with_peeks(state, &all);
-                if let Err(error) = tabs::placeholder::stand_in(state, &browser, &all_with_peeks) {
-                    eprintln!("Wren closed no pin's tabs: {error:?}");
-                    for tab in all {
-                        roles::release(state, tab);
-                    }
-                    continue;
-                }
-            }
             for tabs in going {
-                let_go(state, &browser, tabs);
+                let_go(state, tabs);
             }
         }
     }
@@ -157,7 +138,7 @@ pub(super) fn close_where(
 // list's. One whose page may ask first is a tab of the list at once, to be
 // seen while it asks. If a page keeps its tab, they all stay, as tabs of the
 // list.
-pub(super) fn let_go(state: &State, browser: &Browser, tabs: Vec<BrowserTab>) {
+pub(super) fn let_go(state: &State, tabs: Vec<BrowserTab>) {
     for tab in &tabs {
         if tabs::may_ask_before_close(*tab) {
             roles::release(state, *tab);
@@ -167,9 +148,8 @@ pub(super) fn let_go(state: &State, browser: &Browser, tabs: Vec<BrowserTab>) {
     }
     let kept = tabs.clone();
     let roles = state.tabs.roles.clone();
-    let started = tabs::closes::try_close_then(
+    tabs::closes::try_close_then(
         state,
-        browser,
         &tabs,
         tabs::closes::CloseOptions::default(),
         move |result| {
@@ -184,10 +164,4 @@ pub(super) fn let_go(state: &State, browser: &Browser, tabs: Vec<BrowserTab>) {
             }
         },
     );
-    if let Err(error) = started {
-        eprintln!("Wren closed no pin's tabs: {error:?}");
-        for tab in tabs {
-            roles::release(state, tab);
-        }
-    }
 }

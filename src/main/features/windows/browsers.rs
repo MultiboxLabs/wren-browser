@@ -50,7 +50,7 @@ fn start_opening(state: &Rc<State>, mt: MainThread, id: WindowId, place: Place) 
                 Err(error) => return failed_browser(&state, id, &place, &error),
             };
             let created = state.clone();
-            placeholder::create_browser(&state, &profile, move |result| {
+            profile.create_browser("", move |result| {
                 let state = created;
                 let browser = match result {
                     Ok(browser) => browser,
@@ -170,7 +170,6 @@ pub fn place_opened(state: &Rc<State>, mt: MainThread, browser: Browser, opener:
     let preferred = opener.and_then(|opener| state.windows.of(&opener)?.space_opened_from(&opener));
     let place = default_place_for(state, mt, &profile, preferred);
     let space = place.space();
-    placeholder::adopt(state, &browser);
     if host_opened(state, mt, &browser, place, state.windows.waiting())
         && let Some(space) = space
     {
@@ -200,9 +199,19 @@ fn host_opened(
 }
 
 /// Shows `browser` as `window`'s for `place`, in front if that is its
-/// current place, and keeps the window as it is now.
-fn host(state: &State, mt: MainThread, window: &BrowserWindow, place: Place, browser: &Browser) {
+/// current place, with a placeholder unless `window` is a Mini Wren, and keeps
+/// the window as it is now.
+fn host(
+    state: &Rc<State>,
+    mt: MainThread,
+    window: &BrowserWindow,
+    place: Place,
+    browser: &Browser,
+) {
     window.add(state, place, browser.clone());
+    if !window.is_mini_wren() {
+        placeholder::start(state, mt, browser);
+    }
     if window.is_front(browser) {
         ipc::send_browser(state, window, browser);
         windows::update_title(state, window);
@@ -216,7 +225,7 @@ fn host(state: &State, mt: MainThread, window: &BrowserWindow, place: Place, bro
 // Shows a Browser Chromium opened or restored, as `host` does, in the
 // state Chromium wants its window in.
 pub(super) fn host_as_requested(
-    state: &State,
+    state: &Rc<State>,
     mt: MainThread,
     window: &BrowserWindow,
     place: Place,

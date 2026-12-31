@@ -77,7 +77,7 @@ pub fn to_list(
                 split_again(one, two, split_layout(layout), ratio)
             })();
             if let Err(error) = joined {
-                let_go(state, browser, made);
+                let_go(state, made);
                 return Err(error.to_string());
             }
             made

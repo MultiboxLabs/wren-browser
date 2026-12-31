@@ -187,24 +187,25 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
             let tab = tab(mt, browser, of.id)?;
             tabs::closes::try_close(
                 &*page.state()?,
-                browser,
                 &[tab],
                 tabs::closes::CloseOptions::default(),
-            )
-            .map_err(|error| error.to_string())
+            );
+            Ok(())
         })
     });
 
     on(web_view, window, move |page, of: CloseRow| {
         with_browser(page, |_, browser| {
             let tab = tab(mt, browser, of.id)?;
-            tabs::close_row(&*page.state()?, browser, tab).map_err(|error| error.to_string())
+            tabs::close_row(&*page.state()?, tab);
+            Ok(())
         })
     });
 
     on(web_view, window, |page, _: Clear| {
         with_browser(page, |_, browser| {
-            tabs::clear(&*page.state()?, browser).map_err(|error| error.to_string())
+            tabs::clear(&*page.state()?, browser);
+            Ok(())
         })
     });
 

@@ -182,8 +182,8 @@ export function useTabShape(): BrowserShape {
 }
 
 /**
- * Reads the Browser's space, tabs, groups and peeks, as `useBrowser`'s
- * Browser, as they are when it is called: for a handler, as what calls it
+ * Reads the Browser's space, tabs, active tab, groups and peeks, as
+ * `useBrowser`'s Browser, as they are when it is called: for a handler, as what calls it
  * doesn't draw again as they change.
  */
 export function useReadTabs() {
@@ -193,6 +193,7 @@ export function useReadTabs() {
     return {
       space: tabs?.said.space ?? null,
       tabs: tabs?.tabs ?? none,
+      active: tabs?.shape.active ?? null,
       groups: tabs?.said.groups ?? none,
       peeks: tabs?.said.peeks ?? none
     };

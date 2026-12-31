@@ -406,14 +406,18 @@ fn on_listed(
         command::LEAVE_GROUP => tabs::groups::ungroup(mt, &row),
         command::SPLIT => tabs::split_with_active(state, browser, tab, SplitLayout::SideBySide),
         command::UNSPLIT => tabs::unsplit(tab),
-        command::CLOSE => tabs::closes::try_close(
-            state,
-            browser,
-            &[tab],
-            tabs::closes::CloseOptions::default(),
-        ),
-        command::CLOSE_OTHERS => tabs::closes::close_others(state, browser, tab),
-        command::CLOSE_BELOW => tabs::closes::close_below(state, browser, tab),
+        command::CLOSE => {
+            tabs::closes::try_close(state, &[tab], tabs::closes::CloseOptions::default());
+            Ok(())
+        }
+        command::CLOSE_OTHERS => {
+            tabs::closes::close_others(state, browser, tab);
+            Ok(())
+        }
+        command::CLOSE_BELOW => {
+            tabs::closes::close_below(state, browser, tab);
+            Ok(())
+        }
         _ => match chosen.strip_prefix(command::JOIN_GROUP) {
             Some(id) => match tabs::group(mt, browser, id) {
                 Some(group) => tabs::groups::add(group, &row),
@@ -467,12 +471,10 @@ fn on_group(
     let done = match chosen {
         command::NEW_TAB_IN_GROUP => tabs::groups::new_tab(state, mt, browser, group),
         command::UNGROUP => tabs::groups::ungroup(mt, &members),
-        command::CLOSE_GROUP => tabs::closes::try_close(
-            state,
-            browser,
-            &members,
-            tabs::closes::CloseOptions::best_effort(),
-        ),
+        command::CLOSE_GROUP => {
+            tabs::closes::try_close(state, &members, tabs::closes::CloseOptions::best_effort());
+            Ok(())
+        }
         _ => match chosen.strip_prefix(command::COLOR) {
             Some(at) => tabs::groups::set_color(group, at),
             None => Ok(()),
@@ -495,12 +497,10 @@ fn on_marked(
     let done = match chosen {
         command::NEW_GROUP => tabs::new_group(state, mt, browser, &all).map(drop),
         command::UNLOAD => tabs::unload::unload(state, tabs),
-        command::CLOSE => tabs::closes::try_close(
-            state,
-            browser,
-            &all,
-            tabs::closes::CloseOptions::best_effort(),
-        ),
+        command::CLOSE => {
+            tabs::closes::try_close(state, &all, tabs::closes::CloseOptions::best_effort());
+            Ok(())
+        }
         _ => match chosen.strip_prefix(command::JOIN_GROUP) {
             Some(id) => match tabs::group(mt, browser, id) {
                 Some(group) => tabs::groups::add(group, &all),

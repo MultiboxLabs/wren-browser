@@ -60,7 +60,7 @@ pub struct State {
     /// What the app keeps of its own, spaces for now.
     pub db: Db,
     pub analytics: Analytics,
-    /// What `tabs/` keeps: roles, placeholders, previews, divider drag, input
+    /// What `tabs/` keeps: roles, previews, divider drag, input
     /// locks and pending close counts (tabs/).
     pub tabs: Tabs,
     /// What `pins/` keeps: cached rows of open pins (pins/).

@@ -8,9 +8,9 @@
 //
 // A pin's tab holds a claim, its one reference to the pin: nothing else
 // says which tabs are open for which pin. Chromium's own pinning follows
-// the role, as a claim is made or given up: a pin's tab, a peek and a
-// leaving one are pinned, which keeps them out of the list's order, and the
-// rest are not. Nothing reads Chromium's pinning to tell what a tab is.
+// the role, as a claim is made or given up: a tab of the list is not
+// pinned, and every other is, which keeps it out of the list's order.
+// Nothing reads Chromium's pinning to tell what a tab is.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -127,7 +127,7 @@ pub fn is_listed(state: &State, tab: BrowserTab) -> bool {
 /// Whether a tab with `role` should be pinned in Chromium (kept out of the
 /// sidebar list's order and session).
 pub fn expects_pinned(role: Role) -> bool {
-    matches!(role, Role::Pin(_) | Role::Peek { .. } | Role::Leaving)
+    role != Role::Listed
 }
 
 /// The URLs of every `Role::Leaving` tab across `browsers`.
@@ -148,9 +148,21 @@ pub fn pin_of(state: &State, tab: BrowserTab) -> Option<PinId> {
     }
 }
 
-/// Makes `tab` its Browser's placeholder.
-pub fn hold(state: &State, tab: BrowserTab) {
+/// Makes `tab` its Browser's placeholder: Chromium pins it, and keeps it out
+/// of the session, as each Browser is given one (placeholder.rs).
+pub fn hold(state: &State, tab: BrowserTab) -> Result<(), Error> {
+    set_pinned(tab, true)?;
     set(state, tab, Role::Placeholder, String::new());
+    Ok(())
+}
+
+/// Every Browser's placeholder.
+pub fn placeholders(state: &State) -> Vec<BrowserTab> {
+    let roles = state.tabs.roles.0.roles.borrow();
+    let held = roles
+        .iter()
+        .filter(|(_, held)| held.role == Role::Placeholder);
+    held.map(|(tab, _)| *tab).collect()
 }
 
 /// Makes `tab` the tab open for `side` of `pin`: Chromium pins it, and
@@ -333,9 +345,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn expects_pinned_matches_only_non_list_non_placeholder_roles() {
+    fn expects_pinned_matches_every_role_but_listed() {
         assert!(!expects_pinned(Role::Listed));
-        assert!(!expects_pinned(Role::Placeholder));
+        assert!(expects_pinned(Role::Placeholder));
         assert!(expects_pinned(Role::Pin(Claim {
             pin: 1,
             side: 0,

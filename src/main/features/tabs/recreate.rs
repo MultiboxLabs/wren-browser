@@ -7,7 +7,6 @@
 // what was typed in its page and its sign-ins stay with the profile it
 // left.
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use wren::{
@@ -38,35 +37,24 @@ pub fn recreate_in(
     let read = (|| {
         let from = moving.first().and_then(|tab| tab.browser());
         let from = from.ok_or(Error::TabUnavailable)?;
-        let shape = Shape::read(&from, moving)?;
-        Ok((from, shape))
+        Shape::read(&from, moving)
     })();
-    let (from, shape) = match read {
-        Ok(pair) => pair,
+    let shape = match read {
+        Ok(shape) => shape,
         Err(error) => return done(Err(error)),
     };
     let browser = browser.clone();
     let weak = Rc::downgrade(state);
     let options = CloseOptions {
         with_peeks: false,
-        keep_active_on_prompt: true,
         ..CloseOptions::default()
     };
-    let done = Rc::new(RefCell::new(Some(done)));
-    let finish = done.clone();
-    let started = super::closes::try_close_then(state, &from, moving, options, move |result| {
-        if let Some(done) = finish.borrow_mut().take() {
-            done(result.and_then(|()| {
-                let state = weak.upgrade().ok_or(Error::Closed)?;
-                shape.make(&state, mt, &browser, to)
-            }));
-        }
+    super::closes::try_close_then(state, moving, options, move |result| {
+        done(result.and_then(|()| {
+            let state = weak.upgrade().ok_or(Error::Closed)?;
+            shape.make(&state, mt, &browser, to)
+        }));
     });
-    if let Err(error) = started
-        && let Some(done) = done.borrow_mut().take()
-    {
-        done(Err(error));
-    }
 }
 
 // What the tabs that are made again are, read before they close: each
@@ -160,7 +148,7 @@ impl Shape {
             Ok(())
         })();
         if let Err(error) = built {
-            let _ = super::closes::try_close(state, browser, &made, CloseOptions::forced());
+            super::closes::try_close(state, &made, CloseOptions::forced());
             return Err(error);
         }
         Ok(made)

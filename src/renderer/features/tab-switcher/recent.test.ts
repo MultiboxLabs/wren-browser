@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { recentEntries } from "./recent";
+import { firstStep, recentEntries } from "./recent";
 
 const tabs = (...ids: number[]) => ids.map((id) => ({ id, split: null as string | null }));
 
@@ -17,4 +17,11 @@ test("a peek is one entry with the tab behind it, by that tab, where either was 
   const peeks = [{ tab: 4, behind: 1 }];
   expect(recentEntries([4, 2], tabs(1, 2, 4), peeks)).toEqual([1, 2]);
   expect(recentEntries([2, 1, 4], tabs(1, 2, 4), peeks)).toEqual([2, 1]);
+});
+
+test("it starts on the tab used before the active one, or on the one used last with none active", () => {
+  expect(firstStep(1, 7)).toBe(1);
+  expect(firstStep(1, null)).toBe(0);
+  expect(firstStep(-1, 7)).toBe(-1);
+  expect(firstStep(-1, null)).toBe(-1);
 });

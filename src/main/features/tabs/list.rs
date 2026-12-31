@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use wren::{Browser, BrowserTab, BrowserType, Error, MainThread, TabGroup, TabSplit};
 
-use super::{all, in_group, in_split, placeholder, recreate, roles};
+use super::{all, in_group, in_split, recreate, roles};
 use crate::app::State;
 use crate::features::pins;
 use crate::features::windows::Place;
@@ -226,36 +226,21 @@ pub fn crosses_profile(from: &Browser, to: &Browser) -> bool {
 
 /// Moves `moving`, tabs of another Browser of the same profile, to `to`
 /// among `browser`'s listed tabs, the first of them shown there. A split or
-/// a group that moves whole stays one. When they are all their Browser has,
-/// a placeholder stands in for them, and that Browser stays (`placeholder`).
+/// a group that moves whole stays one.
 pub fn move_in(
     state: &State,
     browser: &Browser,
     moving: &[BrowserTab],
     to: usize,
 ) -> Result<(), Error> {
-    let Some(from) = moving.first().and_then(|tab| tab.browser()) else {
-        return Err(Error::TabUnavailable);
-    };
-    placeholder::stand_in(state, &from, moving)?;
     browser.move_tabs(moving, Some(at_list(state, browser, to)), true)
 }
 
 /// Moves `moving`, a pin's tabs in another Browser of the same profile, and
 /// any peek in front of them, to `browser`, the first of them shown there if
 /// `activate`. They are pinned, so Chromium puts them among the pinned tabs,
-/// and a split stays one. When they are all their Browser has, a placeholder
-/// stands in for them, as `move_in` does.
-pub fn move_here(
-    state: &State,
-    browser: &Browser,
-    moving: &[BrowserTab],
-    activate: bool,
-) -> Result<(), Error> {
-    let Some(from) = moving.first().and_then(|tab| tab.browser()) else {
-        return Err(Error::TabUnavailable);
-    };
-    placeholder::stand_in(state, &from, moving)?;
+/// and a split stays one.
+pub fn move_here(browser: &Browser, moving: &[BrowserTab], activate: bool) -> Result<(), Error> {
     browser.move_tabs(moving, None, activate)
 }
 

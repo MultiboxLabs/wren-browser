@@ -460,7 +460,7 @@ pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Resul
     opened.map_err(|error| {
         // They give up their claims first, or a split pin that lost one of
         // its tabs would become a tab pin of the other (settle.rs).
-        let_go(state, browser, made);
+        let_go(state, made);
         open::forget_unopened(state);
         error.to_string()
     })
@@ -583,7 +583,7 @@ fn bring(
     };
     let tabs = opening.tabs();
     if from != *browser {
-        tabs::move_here(state, browser, &tabs::with_peeks(state, &tabs), activate)
+        tabs::move_here(browser, &tabs::with_peeks(state, &tabs), activate)
             .map_err(|error| error.to_string())?;
     }
     Ok(tabs.first().copied())

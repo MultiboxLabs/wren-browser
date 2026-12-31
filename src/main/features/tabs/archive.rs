@@ -16,12 +16,10 @@ pub fn archive_due(state: &State) {
         Err(error) => return eprintln!("Wren archived no tabs: {error}"),
     };
     let mut count = 0;
-    for (browser, rows) in unused::rows(state, after, |tab| roles::is_listed(state, tab)) {
+    for (_, rows) in unused::rows(state, after, |tab| roles::is_listed(state, tab)) {
         let due = rows.concat();
-        match closes::try_close(state, &browser, &due, CloseOptions::best_effort()) {
-            Ok(()) => count += due.len(),
-            Err(error) => eprintln!("Wren archived no tabs: {error:?}"),
-        }
+        closes::try_close(state, &due, CloseOptions::best_effort());
+        count += due.len();
     }
     if count > 0 {
         analytics::record(state, Event::TabsArchived { count });

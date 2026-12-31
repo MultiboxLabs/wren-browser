@@ -88,8 +88,8 @@ fn close_and_forget(state: &Rc<State>, mt: MainThread, window: Rc<BrowserWindow>
 
 /// ⌘W: the omnibox for a new tab, as if it were that tab; else the space
 /// the user makes, which the window comes back from; else the active tab;
-/// or, with none of its own, the window, as Chrome's goes with its last
-/// tab.
+/// or, with the space shown empty, the window, as Chrome's goes with its
+/// last tab, even if the space has tabs the user is not on.
 pub fn close_tab(state: &Rc<State>, mt: MainThread, window: &BrowserWindow) {
     if window.omnibox.is_new_tab() {
         return ipc::send_close_omnibox(window);
@@ -100,10 +100,7 @@ pub fn close_tab(state: &Rc<State>, mt: MainThread, window: &BrowserWindow) {
         }
         return;
     }
-    let active = window
-        .browser_with_tabs(state)
-        .and_then(|browser| Some((browser.active_tab()?, browser)));
-    match active {
+    match window.active_tab(state).zip(window.browser()) {
         Some((tab, browser)) => {
             let closed = tabs::closes::close_active(state, &browser, tab);
             if let Err(error) = closed {

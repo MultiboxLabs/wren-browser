@@ -61,7 +61,7 @@ export type BrowserShape = {
   links: PinLink[];
   /** The peeks in front of its tabs. */
   peeks: Peek[];
-  /** The active tab's ID, unless it is the New Tab page standing in: the window then shows no tab. */
+  /** The active tab's ID, unless it is the hidden New Tab page: the window then shows the space empty, beside other tabs or not. */
   active: number | null;
   /**
    * The ID of the tab its sidebar draws selected: the active one, or, while
@@ -81,16 +81,17 @@ export type SpaceTabs = {
   said: BrowserTabs;
   /**
    * The tabs the page shows: all but the hidden ones, which are the New Tab
-   * page that stands in while the Browser has none and a tab closing for a
-   * pin that has gone. This, and `current`, are the page's one check for an
-   * empty space, as `BrowserWindow::browser_with_tabs` is the app's.
+   * page every Browser keeps (src/main/features/tabs/placeholder.rs) and a tab
+   * closing for a pin that has gone. This says whether the space has tabs, as
+   * `BrowserWindow::browser_with_tabs` does in the app, and `current` whether
+   * the window shows one.
    */
   tabs: BrowserTab[];
   /** The same, by ID. */
   byId: Map<number, BrowserTab>;
   /** Those the sidebar's list shows: the tabs the app says are listed. */
   listed: BrowserTab[];
-  /** The active tab, unless it is the New Tab page standing in. */
+  /** The active tab, unless it is the hidden New Tab page. */
   current?: BrowserTab;
   /** The tab whose page has the whole window, if one has. */
   fullScreen?: BrowserTab;

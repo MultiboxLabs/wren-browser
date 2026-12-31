@@ -30,7 +30,7 @@ pub use shift_click::answer as answer_open_tab;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use wren::{Browser, BrowserTab, Error, MainThread, NavigationID, SplitLayout};
+use wren::{Browser, BrowserTab, MainThread, NavigationID, SplitLayout};
 
 use crate::app::State;
 use crate::features::pins;
@@ -88,16 +88,8 @@ pub fn open(state: &State, browser: &Browser, behind: BrowserTab, url: &str) -> 
 /// input again and is made active (settle.rs).
 pub fn close(state: &State, tab: BrowserTab) -> Result<(), String> {
     behind(state, tab)?;
-    let browser = tab
-        .browser()
-        .ok_or_else(|| Error::TabUnavailable.to_string())?;
-    tabs::closes::try_close(
-        state,
-        &browser,
-        &[tab],
-        tabs::closes::CloseOptions::default(),
-    )
-    .map_err(|error| error.to_string())
+    tabs::closes::try_close(state, &[tab], tabs::closes::CloseOptions::default());
+    Ok(())
 }
 
 /// Closes `browser`'s active tab if it is a peek, as Escape in its page

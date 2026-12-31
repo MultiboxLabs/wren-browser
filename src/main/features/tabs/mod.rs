@@ -57,14 +57,13 @@ use crate::features::popovers::toasts::{self, OwnToast};
 use crate::features::sidebar::items;
 use crate::features::windows;
 
-/// What `tabs/` keeps between calls: tab roles, placeholder tabs, divider drag
-/// state, preview capture tracking, input locks, the videos put in Picture in
-/// Picture, and the tabs' rows.
+/// What `tabs/` keeps between calls: tab roles, divider drag state, preview
+/// capture tracking, input locks, the videos put in Picture in Picture, and
+/// the tabs' rows.
 #[derive(Default)]
 pub struct Tabs {
     pub(crate) roles: roles::Roles,
     pub(crate) rows: rows::Rows,
-    pub(crate) placeholder: placeholder::Placeholder,
     pub(crate) divider: divider::Divider,
     pub(crate) previews: previews::Previews,
     pub(crate) input: input::Input,
@@ -82,8 +81,8 @@ impl Tabs {
 
 /// What follows a change to `browser`'s tabs, to one of them, or to a split
 /// (`change`). What was kept of the tabs that closed is forgotten, and a tab
-/// that a page opened joins that page's row (rows.rs). A placeholder goes, or
-/// stays, as the tabs change, and the pins' links follow them, then the peeks
+/// that a page opened joins that page's row (rows.rs). The placeholder is kept
+/// (placeholder.rs), and the pins' links follow the tabs, then the peeks
 /// in front of the pins' tabs. A tab left for another has its picture taken,
 /// and one whose page changes has it go stale. Answers whether any tab's role
 /// changed so the batch sender sends the whole tab list once. Tabs that come
@@ -108,7 +107,7 @@ pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) -> bool {
         rows::follow(state, browser);
     }
     auto_pip::follow(state, change);
-    placeholder::settle(state, browser);
+    placeholder::settle(state, browser, change);
     previews::follow_active(state, browser);
     if let Some(tab) = change.tab
         && change

@@ -2,8 +2,9 @@
 // unless Settings changed them, as they are called here): ⌃Tab shows the
 // five tabs used last in a row over the window, the last used first, with
 // the one used before the active tab selected, or the active tab while it
-// is the only one. A split's two tabs are one card, as they are one row in
-// the sidebar, and choosing it shows the one of them used last. A peek and
+// is the only one, or the one used last while no tab is active. A split's
+// two tabs are one card, as they are one row in the sidebar, and choosing it
+// shows the one of them used last. A peek and
 // the tab behind it are one card too, drawn as the window draws them and
 // named as the tab behind's row in the sidebar is, and choosing it shows
 // the peek. ⌃Tab again selects the next, ⌃⇧Tab the one before, and letting
@@ -22,7 +23,7 @@ import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { logFailure } from "@/utils/log";
 import { host } from "@/utils/url";
-import { useRecentTabs } from "./recent";
+import { firstStep, useRecentTabs } from "./recent";
 
 // How long the modifier is held before the switcher shows.
 const SHOW_AFTER = 150;
@@ -70,9 +71,9 @@ export function TabSwitcher() {
       tabSwitcher.onStep((by) => {
         const now = switching.current;
         if (now) return set({ ...now, selected: wrap(now.selected + by, now.tabs.length) });
-        const order = recent();
-        if (order.length === 0) return;
-        set({ tabs: order, selected: wrap(by, order.length), key: ++opened.current });
+        const { entries, active } = recent();
+        if (entries.length === 0) return;
+        set({ tabs: entries, selected: wrap(firstStep(by, active), entries.length), key: ++opened.current });
       }),
       tabSwitcher.onRelease(() => {
         const now = switching.current;

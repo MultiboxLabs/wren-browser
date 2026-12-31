@@ -36,8 +36,9 @@ pub fn unload(state: &State, tabs: &[BrowserTab]) -> Result<(), Error> {
 }
 
 /// Unloads each tab, a pin's included, that has gone unused for longer
-/// than the setting says, if it is on.
+/// than the setting says, if it is on, and the placeholders whatever it says.
 pub fn unload_due(state: &State) {
+    unload_placeholders(state);
     let after = match state.db.settings() {
         Ok(settings) => settings.unload_after.duration(),
         Err(error) => return eprintln!("Wren unloaded no tabs: {error}"),
@@ -61,6 +62,20 @@ pub fn unload_due(state: &State) {
         eprintln!("Wren could not unload a tab: {error:?}");
     }
     record(state, count, UnloadedBy::Unused);
+}
+
+// Unloads each Browser's placeholder but one that is the active tab. They
+// are the app's, so the setting has no say in it, and they are not counted.
+fn unload_placeholders(state: &State) {
+    let is_active = |tab: BrowserTab| {
+        tab.browser()
+            .is_some_and(|browser| browser.active_tab() == Some(tab))
+    };
+    let mut hidden = roles::placeholders(state);
+    hidden.retain(|tab| !is_active(*tab));
+    if let (_, Some(error)) = discard(&hidden) {
+        eprintln!("Wren could not unload a placeholder: {error:?}");
+    }
 }
 
 fn row_of(state: &State, tab: BrowserTab) -> Vec<BrowserTab> {

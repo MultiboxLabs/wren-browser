@@ -1,10 +1,8 @@
 // What a Browser carries in Chromium's session, its session tag: the window
-// and place it was in, so a restore puts it back (windows/session.rs), and its
-// placeholder's persistent ID, so a restore knows that tab again
-// (tabs/placeholder.rs). Chromium keeps the tag with the Browser's tabs, so
-// the two never disagree. It reads "<window key>/<place>|<placeholder>",
-// either part empty; the placeholder's ID is last, and kept whole. A place
-// is a space's ID, as it always was, or a profile's (place.rs).
+// and place it was in, so a restore puts it back (windows/session.rs). It
+// reads "<window key>/<place>". A place is a space's ID, as it always was, or
+// a profile's (place.rs). One written by an earlier version may have more
+// after a "|", which is passed over.
 
 use wren::Browser;
 
@@ -15,8 +13,6 @@ use super::Place;
 pub struct Tag {
     /// The key of the window it is in, and its place there.
     pub window: Option<(String, Place)>,
-    /// Its placeholder's persistent ID.
-    pub placeholder: Option<String>,
 }
 
 impl Tag {
@@ -25,37 +21,28 @@ impl Tag {
         Tag::parse(&browser.session_tag())
     }
 
-    /// Changes `browser`'s tag with `change`, keeping the rest.
-    pub fn update(browser: &Browser, change: impl FnOnce(&mut Tag)) {
-        let mut tag = Tag::of(browser);
-        change(&mut tag);
-        if let Err(error) = browser.set_session_tag(&tag.to_string()) {
+    /// Makes this `browser`'s tag.
+    pub fn write(&self, browser: &Browser) {
+        if let Err(error) = browser.set_session_tag(&self.to_string()) {
             eprintln!("Wren could not tag a Browser: {error:?}");
         }
     }
 
     fn parse(text: &str) -> Tag {
-        let (window, placeholder) = text.split_once('|').unwrap_or((text, ""));
-        let window = window
-            .split_once('/')
-            .and_then(|(key, place)| Some((key.to_owned(), place.parse().ok()?)));
-        let placeholder = Some(placeholder.to_owned()).filter(|id| !id.is_empty());
-        Tag {
-            window,
-            placeholder,
-        }
+        let window = text.split('|').next().and_then(|text| {
+            let (key, place) = text.split_once('/')?;
+            Some((key.to_owned(), place.parse().ok()?))
+        });
+        Tag { window }
     }
 }
 
 impl std::fmt::Display for Tag {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        if let Some((key, place)) = &self.window {
-            write!(f, "{key}/{place}")?;
+        match &self.window {
+            Some((key, place)) => write!(f, "{key}/{place}"),
+            None => Ok(()),
         }
-        if let Some(placeholder) = &self.placeholder {
-            write!(f, "|{placeholder}")?;
-        }
-        Ok(())
     }
 }
 
@@ -72,16 +59,6 @@ mod tests {
         round_trip(Tag::default());
         round_trip(Tag {
             window: Some(("ab12".into(), Place::Space(3))),
-            placeholder: None,
-        });
-        // An ID is kept whole, whatever it holds.
-        round_trip(Tag {
-            window: None,
-            placeholder: Some("x/1|y".into()),
-        });
-        round_trip(Tag {
-            window: Some(("ab12".into(), Place::Space(3))),
-            placeholder: Some("x/1|y".into()),
         });
         round_trip(Tag {
             window: Some((
@@ -91,15 +68,14 @@ mod tests {
                     off_the_record: false,
                 },
             )),
-            placeholder: Some("x/1|y".into()),
         });
+        assert_eq!(Tag::parse("nonsense"), Tag::default());
     }
 
     #[test]
-    fn reads_a_tag_from_before_placeholders() {
-        let tag = Tag::parse("ab12/3");
-        assert_eq!(tag.window, Some(("ab12".into(), Place::Space(3))));
-        assert_eq!(tag.placeholder, None);
-        assert_eq!(Tag::parse("nonsense"), Tag::default());
+    fn passes_over_the_placeholder_an_earlier_version_wrote() {
+        let window = Some(("ab12".into(), Place::Space(3)));
+        assert_eq!(Tag::parse("ab12/3|x/1|y"), Tag { window });
+        assert_eq!(Tag::parse("|x/1|y"), Tag::default());
     }
 }

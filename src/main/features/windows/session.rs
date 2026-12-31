@@ -17,7 +17,6 @@ use wren::{Browser, MainThread, Profile, RequestedBounds};
 use crate::app::State;
 use crate::db::{SavedWindow, WindowFrame};
 use crate::features::spaces;
-use crate::features::tabs::placeholder;
 use crate::features::windows::{self, BrowserWindow, Place, Tag};
 use crate::platform::SavedFrame;
 
@@ -130,7 +129,7 @@ fn restore(state: &Rc<State>, mt: MainThread, profile: Profile, fills: bool) {
 /// another profile's, a profile the window does not show, or a place the
 /// window has a Browser for already.
 pub(super) fn place_tagged(
-    state: &State,
+    state: &Rc<State>,
     mt: MainThread,
     browser: &Browser,
     profile: &Profile,
@@ -149,7 +148,6 @@ pub(super) fn place_tagged(
     if !free || !fits {
         return false;
     }
-    placeholder::adopt(state, browser);
     windows::host_as_requested(state, mt, &window, place, browser);
     true
 }

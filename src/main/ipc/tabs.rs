@@ -97,9 +97,9 @@ pub struct Tab {
 /// Where the page draws a tab, from what the tab is (tabs/roles.rs): in the
 /// sidebar's list, on the row of the pin it is open for (`PinLink`), in front
 /// of another tab, its favicon on that tab's row (`Peek`), or nowhere. A
-/// hidden one is the placeholder, which stands in while the Browser has no
-/// tabs, or a tab closing for a pin that has gone. Every tab is listed unless
-/// its role says otherwise, so none is left out of the list by mistake.
+/// hidden one is the Browser's placeholder, which shows the space empty while
+/// it is active, or a tab closing for a pin that has gone. Every tab is listed
+/// unless its role says otherwise, so none is left out of the list by mistake.
 #[derive(Clone, Copy, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "TabRole")]

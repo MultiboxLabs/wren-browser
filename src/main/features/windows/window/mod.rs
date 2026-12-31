@@ -317,19 +317,18 @@ impl BrowserWindow {
     }
 
     /// The Browser in front, if the current place has tabs of its own in it.
-    /// A place without is empty, whichever way: it has no Browser (none made
-    /// yet, one that failed to open, or one Chromium closed, as a page's
-    /// `window.close()` does), or one holding only its placeholder. This is
-    /// the one check for an empty place; `browser` is for what needs a
-    /// Browser to ask, tabs or not.
+    /// A place without has no Browser (none made yet, or one that failed to
+    /// open), or one holding only its placeholder. This is the one check for a
+    /// place with no tabs; `active_tab` says whether the window shows one, and
+    /// `browser` is for what needs a Browser to ask, tabs or not.
     pub fn browser_with_tabs(&self, state: &crate::app::State) -> Option<Browser> {
         self.browser()
             .filter(|browser| placeholder::has_tabs(state, browser))
     }
 
     /// The active tab of the place in front, if it has one: none with no
-    /// Browser, or one holding only its placeholder, which the page neither
-    /// lists nor shows.
+    /// Browser, or while its placeholder is active, beside other tabs or not,
+    /// and the window shows the place empty.
     pub fn active_tab(&self, state: &crate::app::State) -> Option<BrowserTab> {
         let tab = self.browser()?.active_tab()?;
         (!placeholder::is_placeholder(state, tab)).then_some(tab)
@@ -579,9 +578,10 @@ impl BrowserWindow {
         // run without the database's file none is, and a tag from before
         // stays, so the next run with the file puts the Browser back.
         if self.is_kept() && !place.is_off_the_record() && !state.db.fell_back() {
-            Tag::update(&browser, |tag| {
-                tag.window = Some((self.key.clone(), place.clone()));
-            });
+            Tag {
+                window: Some((self.key.clone(), place.clone())),
+            }
+            .write(&browser);
         }
         browser.attach_to_view(Some(self.page.web_view.view()));
         self.name_anchors(&browser);
