@@ -258,7 +258,8 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     });
 }
 
-/// Registers a page window's calls and maximisation watchers.
+/// Registers a page window's calls, and tells its page as the window
+/// maximises, goes full screen or comes back.
 pub(super) fn handle_page_window(
     window: &Rc<PageWindow>,
     state: &Rc<State>,
@@ -270,6 +271,12 @@ pub(super) fn handle_page_window(
     watch_maximize(window, move |send| {
         if let Some(window) = weak.upgrade() {
             send(&window);
+        }
+    });
+    let weak = page.window.clone();
+    window.watch_full_screen(move |full_screen| {
+        if let Some(window) = weak.upgrade() {
+            send_full_screen(&window, full_screen);
         }
     });
     page
@@ -370,7 +377,7 @@ pub fn send_active(window: &PageWindow, active: bool) {
     send::<Active>(&window.web_view, &active);
 }
 
-/// Watches activation for a standalone `PageWindow` (Settings, Onboarding),
+/// Watches activation for a standalone `PageWindow` (Settings, Onboarding, Visualiser),
 /// updating macOS's backdrop state and telling its page.
 pub fn watch_page_active(page: &Rc<PageWindow>, mt: MainThread) {
     let weak = Rc::downgrade(page);

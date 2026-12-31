@@ -50,6 +50,7 @@ pub enum FixedCommand {
     ResetOnboarding,
     OpenPeekTab,
     ClosePeek,
+    ShowVisualiser,
 }
 
 impl FixedCommand {
@@ -92,6 +93,7 @@ impl FixedCommand {
             FixedCommand::ResetOnboarding => "reset-onboarding",
             FixedCommand::OpenPeekTab => "open-peek-tab",
             FixedCommand::ClosePeek => "close-peek",
+            FixedCommand::ShowVisualiser => "show-visualiser",
         }
     }
 
@@ -134,6 +136,7 @@ impl FixedCommand {
             "reset-onboarding" => FixedCommand::ResetOnboarding,
             "open-peek-tab" => FixedCommand::OpenPeekTab,
             "close-peek" => FixedCommand::ClosePeek,
+            "show-visualiser" => FixedCommand::ShowVisualiser,
             _ => return None,
         })
     }
@@ -183,7 +186,7 @@ pub(crate) mod tests {
 
     use super::*;
 
-    pub(crate) const ALL_FIXED: [FixedCommand; 36] = [
+    pub(crate) const ALL_FIXED: [FixedCommand; 37] = [
         FixedCommand::NewWindow,
         FixedCommand::NewIncognitoWindow,
         FixedCommand::NewMiniWren,
@@ -220,6 +223,7 @@ pub(crate) mod tests {
         FixedCommand::ResetOnboarding,
         FixedCommand::OpenPeekTab,
         FixedCommand::ClosePeek,
+        FixedCommand::ShowVisualiser,
     ];
 
     #[test]

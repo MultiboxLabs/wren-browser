@@ -59,7 +59,7 @@ pub fn with_browser<A>(
 }
 
 /// How a page's handlers find its window again, which they cannot own: a
-/// browser window's, the onboarding's or the Settings window's.
+/// browser window's, or a window's that its feature owns (`PageWindowRef`).
 pub trait PageRef: Clone + 'static {
     /// The app, or why it is gone.
     fn app(&self) -> Result<Rc<State>, String>;
@@ -114,7 +114,7 @@ impl PageRef for WindowRef {
     }
 }
 
-// Onboarding and Settings each own a page window directly. A handler
+// Onboarding, Settings and the visualiser each own a page window directly. A handler
 // belongs to the window that registered it, even if another opens later.
 #[derive(Clone)]
 pub struct PageWindowRef {

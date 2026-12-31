@@ -45,6 +45,7 @@ Architecture guide, call-direction rules and invariants index for the Rust main 
 | `tab_switcher.rs`                              | What ⌃Tab does, the switcher's state and global modifier-release watching                                           |
 | [`tabs/`](features/tabs/README.md)             | Tab lifecycle, roles, listed-index moves, groups, splits, rows, closes, history, previews, auto-PiP and input locks |
 | `updates.rs`                                   | Update checks, downloads, About status, update card state and quit-time install                                     |
+| `visualiser.rs`                                | The Browser Visualiser, a development window that shows every window, Browser and tab                               |
 | [`windows/`](features/windows/README.md)       | Chromium-hosting windows (`BrowserWindow`, Mini Wren, undocked DevTools), spaces/Browsers, sessions and layout mode |
 
 ## Where new code goes
@@ -85,7 +86,7 @@ macOS builds never compile Windows-only code and vice versa.
 - **One funnel per stateful primitive.** When a Chromium or database mutation carries pre-work (peek expansion, broadcasts, side effects, analytics) or cleanup, wrap it in one owning function taking an options struct rather than N parallel helpers, and never call the raw primitive outside it. Keep the pre-change request path distinct from the post-change confirmation path (`app/callbacks.rs::changed`).
 - **Never count twice or in a translation layer.** The action requested by a person records analytics once. Internal app steps do not record. The sole IPC exception is `ipc/analytics.rs`, which receives page-only UI events (`LibraryOpened`).
 - **One file until a feature needs two.** Small single-file features stay as `features/<name>.rs` rather than one-file folders.
-- **`windows/` owns Chromium-hosting windows.** Pure `wren://` windows without a Chromium `Browser` (`Settings`, `Onboarding`) belong to their own feature and are built on `platform::PageWindow`. Cross-window queries use `app::for_each_page_window` and `app::with_ui_devtools_page` (`PageKind`) instead of duplicating window references.
+- **`windows/` owns Chromium-hosting windows.** Pure `wren://` windows without a Chromium `Browser` (`Settings`, `Onboarding`, `Visualiser`) belong to their own feature and are built on `platform::PageWindow`. Cross-window queries use `app::for_each_page_window` and `app::with_ui_devtools_page` (`PageKind`) instead of duplicating window references.
 
 ## Invariants index
 

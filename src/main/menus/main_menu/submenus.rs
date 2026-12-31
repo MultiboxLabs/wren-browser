@@ -315,6 +315,8 @@ pub(super) fn development_menu() -> MenuItem {
         vec![
             item(FixedCommand::ToggleUiDevtools, "Toggle UI Devtools"),
             item(FixedCommand::ReloadUi, "Reload UI"),
+            // Every window, Browser and tab, live (visualiser.rs).
+            item(FixedCommand::ShowVisualiser, "Browser Visualiser"),
             // A peek in front of the active tab, whatever it is
             // (`peeks::open`).
             item(FixedCommand::OpenPeekTab, "Open Peek Tab"),

@@ -1,7 +1,8 @@
 // The calls a browser window's page makes, and the messages the app sends it:
 // one file for each kind, which declares both sides of its own
 // (`contract!`, contract.rs); the onboarding window's (onboarding.rs); the
-// Settings window's (settings.rs); and wren://migrate's, which come through
+// Settings window's (settings.rs); the Browser Visualiser's
+// (visualiser.rs); and wren://migrate's, which come through
 // Wren Components (migrate.rs). A handler reads its call, calls one action of
 // a part, and answers. What a window's page has been told is told.rs's.
 
@@ -43,6 +44,7 @@ mod tabs;
 mod toast;
 mod told;
 mod update;
+mod visualiser;
 mod window;
 
 use wren::{Browser, MainThread, MenuItem, WebView};
@@ -89,6 +91,7 @@ pub use tabs::{TabChanges, send_no_tabs_for, send_tabs};
 pub use toast::send_toast;
 pub use told::{Told, forget_changed, has_new_tab};
 pub use update::{broadcast_update, send_open_update};
+pub use visualiser::handle_visualiser;
 pub use window::{
     check_top_bar_hover, send_accent_colour, send_active, send_blocked, send_choose_space,
     send_full_screen, send_new_tab_page, watch_maximize, watch_page_active,

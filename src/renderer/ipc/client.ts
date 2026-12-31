@@ -1345,6 +1345,80 @@ export type UpdaterState =
 /** The running app and the framework it loaded, for About. */
 export type Versions = { app: string; runtime: string; chromium: string };
 
+export type VisualisedBrowser = {
+  id: number;
+  /** Chromium's type of it. */
+  kind: string;
+  /**
+   * What it is for in its window: a space's ID, or a profile's after `p:`,
+   * or `o:` for its off-the-record side.
+   */
+  place: string | null;
+  /** The name of its space, if it is for one. */
+  spaceName: string | null;
+  profile: string | null;
+  offTheRecord: boolean;
+  /** It is the one its window shows. */
+  front: boolean;
+  /** What Chromium's session keeps with it. */
+  sessionTag: string;
+  /** In Chromium's order. */
+  tabs: Array<VisualisedTab>;
+};
+
+/** What a tab is (`Role`, tabs/roles.rs). */
+export type VisualisedRole = "listed" | "placeholder" | "pin" | "peek" | "leaving";
+
+export type VisualisedTab = {
+  id: number;
+  persistentId: string;
+  title: string;
+  url: string;
+  /** It is its Browser's active tab. */
+  active: boolean;
+  role: VisualisedRole;
+  /** The pin it is open for, and which of the pin's pages it has. */
+  pin: number | null;
+  pinSide: number | null;
+  /** The tab it is a peek in front of. */
+  behind: number | null;
+  pinned: boolean;
+  /** Whether its role has Chromium pin it. */
+  expectsPinned: boolean;
+  sessionExcluded: boolean;
+  loading: boolean;
+  /** Its page was let go to free its memory. */
+  discarded: boolean;
+  /** Its page waits to load until it is shown, discarded or not. */
+  unloaded: boolean;
+  crashed: boolean;
+  audible: boolean;
+  muted: boolean;
+  devTools: boolean;
+  ignoresInput: boolean;
+  group: string | null;
+  split: string | null;
+  openedBy: number | null;
+  /** In milliseconds since 1970, or 0 if it never was. */
+  lastActive: number;
+};
+
+export type VisualisedWindow = {
+  /** Its own among them, of any kind. */
+  id: string;
+  kind: VisualisedWindowKind;
+  /** It is the key window of the app in front. */
+  active: boolean;
+  /** It waits for its Browsers to close. */
+  closing: boolean;
+  /** The place it shows, as its Browsers' `place` has it. */
+  place: string | null;
+  /** In the order of their spaces. */
+  browsers: Array<VisualisedBrowser>;
+};
+
+export type VisualisedWindowKind = "tabbed" | "miniWren" | "devTools" | "missing";
+
 /** Which way from the page a tab is on. */
 export type Way = "back" | "forward";
 
@@ -2301,4 +2375,12 @@ export const updates = {
   restart: () => appLink.invoke<null>("updates.restart", {}),
   /** Done with the version just installed: its card goes, in every window. */
   dismiss: () => appLink.invoke<null>("updates.dismiss", {})
+};
+
+export const visualiser = {
+  /**
+   * Every window, its Browsers and their tabs, as they are now. The page
+   * asks again and again, as no one message covers all that it shows.
+   */
+  windows: () => appLink.invoke<Array<VisualisedWindow>>("visualiser.windows", {})
 };

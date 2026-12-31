@@ -22,4 +22,5 @@ pub mod spaces;
 pub mod tab_switcher;
 pub mod tabs;
 pub mod updates;
+pub mod visualiser;
 pub mod windows;

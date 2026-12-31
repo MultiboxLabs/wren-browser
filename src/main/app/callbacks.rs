@@ -252,7 +252,9 @@ impl App for Wren {
     // A relaunch with an update ready installs it first (updates.rs).
     fn quit_committed(&self, mt: MainThread) {
         for_each_page_window(&self.state, |kind, page| match kind {
-            PageKind::Browser | PageKind::MiniWren | PageKind::Settings => page.hide(),
+            PageKind::Browser | PageKind::MiniWren | PageKind::Settings | PageKind::Visualiser => {
+                page.hide()
+            }
             PageKind::Onboarding => {}
         });
         updates::quit_committed(&self.state, mt);

@@ -132,7 +132,8 @@ fn gate(command: &AppCommand) -> Option<Gate> {
             | FixedCommand::ToggleQuitWarning
             | FixedCommand::CheckForUpdates
             | FixedCommand::ResetOnboarding
-            | FixedCommand::OpenPeekTab => None,
+            | FixedCommand::OpenPeekTab
+            | FixedCommand::ShowVisualiser => None,
         },
     }
 }

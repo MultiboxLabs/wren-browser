@@ -23,6 +23,13 @@ impl DevTools {
         self.windows.borrow_mut().insert(browser, window);
     }
 
+    /// Every Browser of undocked DevTools, always in the same order.
+    pub fn browsers(&self) -> Vec<Browser> {
+        let mut browsers: Vec<Browser> = self.windows.borrow().keys().cloned().collect();
+        browsers.sort_by_key(Browser::id);
+        browsers
+    }
+
     /// Shows `browser`'s active tab in its window, as its tabs change, if
     /// it is DevTools'.
     pub fn tabs_changed(&self, browser: &Browser) {

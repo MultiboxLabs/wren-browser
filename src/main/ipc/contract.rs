@@ -324,7 +324,7 @@ pub mod tests {
         ad_block, analytics, anchors, browser, canvas, default_browser, downloads, extensions,
         find, groups, items, media, menu, migrate, omnibox, onboarding, peeks, perf, permission,
         pins, profile_move, profiles, quit, recovery, settings, shortcuts, side_panel, sidebar,
-        site, spaces, splits, tab_switcher, tabs, toast, update, window,
+        site, spaces, splits, tab_switcher, tabs, toast, update, visualiser, window,
     };
     use crate::pages::{self, Page};
 
@@ -365,6 +365,7 @@ pub mod tests {
         ("tabs", tabs::CONTRACT),
         ("toast", toast::CONTRACT),
         ("update", update::CONTRACT),
+        ("visualiser", visualiser::CONTRACT),
         ("window", window::CONTRACT),
     ];
 

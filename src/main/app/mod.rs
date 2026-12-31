@@ -40,6 +40,7 @@ use crate::features::spaces;
 use crate::features::tab_switcher::TabSwitcher;
 use crate::features::tabs::{self, Tabs};
 use crate::features::updates::{self, Updates};
+use crate::features::visualiser::{self, Visualiser};
 use crate::features::windows::{self, Windows};
 use crate::pages::{Pages, Source};
 use crate::platform::PageWindow;
@@ -100,6 +101,8 @@ pub struct State {
     pub(crate) shortcuts: Shortcuts,
     /// The app's own updates (updates.rs).
     pub updates: Updates,
+    /// The Browser Visualiser's window, while it is open (visualiser.rs).
+    pub visualiser: Visualiser,
 }
 
 impl State {
@@ -154,6 +157,7 @@ impl State {
             settings: SettingsState::default(),
             shortcuts: Shortcuts::default(),
             updates,
+            visualiser: Visualiser::default(),
         }
     }
 
@@ -228,6 +232,7 @@ pub(crate) enum PageKind {
     MiniWren,
     Settings,
     Onboarding,
+    Visualiser,
 }
 
 /// Visits every open Wren `PageWindow` with its `PageKind`.
@@ -246,11 +251,14 @@ pub(crate) fn for_each_page_window(state: &State, mut visit: impl FnMut(PageKind
     if let Some(page) = onboarding::window(state) {
         visit(PageKind::Onboarding, &page);
     }
+    if let Some(page) = visualiser::window(state) {
+        visit(PageKind::Visualiser, &page);
+    }
 }
 
 /// Runs `action` on the `PageWindow` targeted by UI DevTools or Reload UI:
-/// onboarding if open, else an active Settings window, else `key` or the
-/// tabbed window used last.
+/// onboarding if open, else an active Settings window or visualiser, else
+/// `key` or the tabbed window used last.
 pub(crate) fn with_ui_devtools_page(
     state: &State,
     key: Option<&windows::BrowserWindow>,
@@ -259,7 +267,8 @@ pub(crate) fn with_ui_devtools_page(
     if let Some(page) = onboarding::window(state) {
         return action(&page);
     }
-    if let Some(page) = settings::window::current(state).filter(|page| page.is_active()) {
+    let own = [settings::window::current(state), visualiser::window(state)];
+    if let Some(page) = own.into_iter().flatten().find(|page| page.is_active()) {
         return action(&page);
     }
     let fallback;

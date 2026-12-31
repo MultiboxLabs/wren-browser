@@ -30,6 +30,7 @@ use crate::features::tab_switcher::{self, Stepped};
 use crate::features::tabs;
 use crate::features::tabs::rows::{self, Toward};
 use crate::features::updates;
+use crate::features::visualiser;
 use crate::features::windows::{self, BrowserWindow, Kind};
 use crate::ipc::{self, CanvasStep};
 use crate::menus;
@@ -240,6 +241,7 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
     // App-wide commands that do not depend on which window is key.
     match command {
         AppCommand::Fixed(FixedCommand::ShowSettings) => return settings::window::show(state, mt),
+        AppCommand::Fixed(FixedCommand::ShowVisualiser) => return visualiser::show(state, mt),
         AppCommand::Fixed(FixedCommand::CheckForUpdates) => {
             if let Some(tabbed) = windows.last_used(Kind::Tabbed) {
                 tabbed.page.bring_forward();
@@ -493,7 +495,8 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             | FixedCommand::ReloadUi
             | FixedCommand::ToggleQuitWarning
             | FixedCommand::CheckForUpdates
-            | FixedCommand::ResetOnboarding,
+            | FixedCommand::ResetOnboarding
+            | FixedCommand::ShowVisualiser,
         ) => {}
     }
 }

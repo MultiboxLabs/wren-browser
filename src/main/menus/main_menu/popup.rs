@@ -127,6 +127,7 @@ const DEVELOPER: &[Slot] = &[
     Separator,
     App(FixedCommand::ToggleUiDevtools),
     App(FixedCommand::ReloadUi),
+    App(FixedCommand::ShowVisualiser),
     App(FixedCommand::OpenPeekTab),
     App(FixedCommand::ResetOnboarding),
 ];
@@ -414,6 +415,7 @@ mod tests {
         for debug_item in [
             FixedCommand::ToggleUiDevtools,
             FixedCommand::ReloadUi,
+            FixedCommand::ShowVisualiser,
             FixedCommand::OpenPeekTab,
             FixedCommand::ResetOnboarding,
         ] {

@@ -135,9 +135,50 @@ pub const DESIGN: Page = Page {
     drag_area_clicks: false,
 };
 
+/// The Browser Visualiser's window (features/visualiser.rs), for working on
+/// the app.
+pub const VISUALISER: Page = Page {
+    host: "visualiser",
+    messages: true,
+    embeds_views: false,
+    anchors: false,
+    in_tabs: false,
+    relayed: false,
+    wheel_phases: false,
+    icons: false,
+    glass: false,
+    drag_area_clicks: true,
+};
+
 // One for each folder of src/renderer/pages, which are what Vite builds and
 // what the renderer knows as the app's own (`__PAGES__`, vite.config.ts).
-pub const PAGES: [&Page; 6] = [&UI, &ONBOARDING, &SETTINGS, &GAME, &MIGRATE, &DESIGN];
+pub const PAGES: [&Page; 7] = [
+    &UI,
+    &ONBOARDING,
+    &SETTINGS,
+    &GAME,
+    &MIGRATE,
+    &DESIGN,
+    &VISUALISER,
+];
+
+const _: () = assert!(
+    keeps_callers_out_of_tabs(&PAGES),
+    "a page with messages: true must have in_tabs: false"
+);
+
+/// Whether no page that calls the app itself loads in a tab, where a site
+/// could open or frame it. `Pages::serve` refuses those that don't.
+const fn keeps_callers_out_of_tabs(pages: &[&Page]) -> bool {
+    let mut i = 0;
+    while i < pages.len() {
+        if pages[i].messages && pages[i].in_tabs {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
 
 const _: () = assert!(
     valid_relayed_pages(&PAGES),

@@ -11,7 +11,7 @@ Chromium-hosting windows (`BrowserWindow`, Mini Wren, undocked DevTools), window
 
 ## Does not own
 
-- Pure `wren://` windows without a Chromium `Browser` (`Settings` in `features/settings/window.rs`, `Onboarding` in `features/onboarding.rs`).
+- Pure `wren://` windows without a Chromium `Browser` (`Settings` in `features/settings/window.rs`, `Onboarding` in `features/onboarding.rs`, `Visualiser` in `features/visualiser.rs`).
 - Space metadata CRUD, in `features/spaces.rs`.
 - Native window framing and backdrops, in `platform/window.rs`.
 

@@ -52,7 +52,10 @@ fn web_view_owner(state: &State, id: WebViewId) -> Option<(NativeView, MenuLook)
     let mut found = None;
     for_each_page_window(state, |kind, page| {
         if found.is_none()
-            && matches!(kind, PageKind::Settings | PageKind::Onboarding)
+            && matches!(
+                kind,
+                PageKind::Settings | PageKind::Onboarding | PageKind::Visualiser
+            )
             && page.web_view.id() == id
         {
             found = Some((page.web_view.view(), MenuLook::System));
