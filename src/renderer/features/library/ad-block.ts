@@ -5,10 +5,10 @@ import { logFailureThen } from "@/utils/log";
 /**
  * The selected profile's ad blocker, read as it is selected and followed as it
  * changes, here, in another window or on Chromium's extensions page.
- * `adBlock` is null while there is nothing to turn on or off: until it is
- * read, while the profile has none (it installs as the profile first loads),
- * or once the app could not read it. `toggle` turns it on or off at once; if
- * the app can't, it is read again.
+ * `adBlock` is undefined until it is read, and null while there is nothing to
+ * turn on or off: while the profile has none (it installs as the profile first
+ * loads), or once the app could not read it. `toggle` turns it on or off at
+ * once; if the app can't, it is read again.
  */
 export function useAdBlock(profileId: string | null) {
   // Whose it is, so a profile selected next never shows the last one's.
@@ -34,7 +34,9 @@ export function useAdBlock(profileId: string | null) {
       if (change.profileId === profileId) show(profileId, change.adBlock);
     });
   }, [profileId]);
-  const shown = read?.profileId === profileId ? read.adBlock : null;
+  // With no app there is nothing to wait for.
+  const unread = hasApp ? undefined : null;
+  const shown = read?.profileId === profileId ? read.adBlock : unread;
   const toggle = () => {
     if (!profileId || !shown?.canChange) return;
     const enabled = !shown.enabled;

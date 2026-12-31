@@ -45,7 +45,9 @@ export function Profiles({ query, selected, onSelect }: ListProps) {
             trailing={spaces && <SpaceCount count={spaces.filter((space) => space.profile === profile.id).length} />}
           />
           <AnimatePresence initial={false}>
-            {profile.id === selected && (
+            {/* Out once the ad blocker is read: they slide to the height they
+                start with, and a row added on the way would be cut off. */}
+            {profile.id === selected && adBlock !== undefined && (
               <RowActions
                 key="actions"
                 actions={[
@@ -59,7 +61,7 @@ export function Profiles({ query, selected, onSelect }: ListProps) {
                     icon: Pencil,
                     onPress: () => show({ kind: "rename", profile })
                   },
-                  // Left out until the profile has it.
+                  // Left out while the profile has none.
                   ...(adBlock ? [adBlockAction(adBlock, toggleAdBlock)] : []),
                   {
                     label: strings.library.profiles.delete,
