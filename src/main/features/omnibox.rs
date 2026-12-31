@@ -429,7 +429,7 @@ pub fn page_gone(window: &BrowserWindow) {
 // tab's history. A Mini Wren's New Tab page gives its place up: it is drawn as
 // the omnibox alone, which is no page for Back to return to.
 fn replaces_page(window: &BrowserWindow) -> bool {
-    window.is_on_new_tab_page()
+    window.is_empty_mini_wren()
 }
 
 // The active tab's page has the keyboard once what was chosen opens. Not a
@@ -437,7 +437,7 @@ fn replaces_page(window: &BrowserWindow) -> bool {
 // omnibox stays for another choice. The page gets the keyboard once it
 // is shown (`mini_wren::follow_new_tab_page`).
 fn give_page_keyboard(state: &State, window: &BrowserWindow, browser: &Browser) {
-    if !window.is_on_new_tab_page() {
+    if !window.is_empty_mini_wren() {
         tabs::input::give_back_keyboard(state, browser);
     }
 }

@@ -225,7 +225,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     });
 
     on(web_view, window, |page, _: GetNewTabPage| {
-        with_window(page, |window| Ok(window.is_on_new_tab_page()))
+        with_window(page, |window| Ok(window.is_empty_mini_wren()))
     });
 
     on(web_view, window, |page, _: GetBlocked| {
@@ -407,7 +407,7 @@ pub fn send_blocked(window: &BrowserWindow) {
 /// Tells the page whether its Mini Wren is on the New Tab page, drawn as
 /// the omnibox alone.
 pub fn send_new_tab_page(window: &BrowserWindow) {
-    send::<NewTabPage>(&window.page.web_view, &window.is_on_new_tab_page());
+    send::<NewTabPage>(&window.page.web_view, &window.is_empty_mini_wren());
 }
 
 /// Tells the page which space the window shows.

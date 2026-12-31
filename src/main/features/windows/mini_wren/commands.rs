@@ -36,7 +36,7 @@ pub fn command(
                 eprintln!("Wren could not open the Mini Wren's page as a tab: {error}");
             }
         }
-        FixedCommand::NewTab | FixedCommand::OpenCommandBar if window.is_on_new_tab_page() => {}
+        FixedCommand::NewTab | FixedCommand::OpenCommandBar if window.is_empty_mini_wren() => {}
         FixedCommand::NewTab | FixedCommand::OpenCommandBar
             if window
                 .mini_wren()

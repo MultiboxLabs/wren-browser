@@ -257,7 +257,7 @@ fn keep_page_size(state: &Rc<State>, id: WindowId) {
         let Some(window) = state.windows.get(id) else {
             return;
         };
-        if window.is_on_new_tab_page() || window.page.is_full_screen() {
+        if window.is_empty_mini_wren() || window.page.is_full_screen() {
             return;
         }
         let (width, height) = window.page.content_size();

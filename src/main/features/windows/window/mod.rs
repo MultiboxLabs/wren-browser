@@ -206,7 +206,7 @@ pub struct BrowserWindow {
     mini_wren: Option<MiniWren>,
     // A Mini Wren on the New Tab page, drawn as the omnibox alone
     // (`mini_wren::follow_new_tab_page`).
-    on_new_tab_page: Cell<bool>,
+    empty_mini_wren: Cell<bool>,
     /// What its page is sent, counted during a performance run (perf.rs).
     pub perf_counts: Option<PageCounts>,
 }
@@ -247,7 +247,7 @@ impl BrowserWindow {
             minimized_when_shown: Cell::default(),
             shown: Cell::default(),
             mini_wren,
-            on_new_tab_page: Cell::default(),
+            empty_mini_wren: Cell::default(),
             perf_counts,
         }
     }
@@ -269,15 +269,16 @@ impl BrowserWindow {
     }
 
     /// Whether it is a Mini Wren on the New Tab page, drawn as the omnibox
-    /// alone (`mini_wren::follow_new_tab_page`).
-    pub fn is_on_new_tab_page(&self) -> bool {
-        self.on_new_tab_page.get()
+    /// alone (`mini_wren::follow_new_tab_page`). Never so for a
+    /// browser window: `active_tab` says whether that shows a tab.
+    pub fn is_empty_mini_wren(&self) -> bool {
+        self.empty_mini_wren.get()
     }
 
     /// Notes whether a Mini Wren is on the New Tab page; answers whether
     /// that changed.
-    pub fn set_on_new_tab_page(&self, on_new_tab_page: bool) -> bool {
-        self.on_new_tab_page.replace(on_new_tab_page) != on_new_tab_page
+    pub fn set_empty_mini_wren(&self, empty: bool) -> bool {
+        self.empty_mini_wren.replace(empty) != empty
     }
 
     /// The place in front, if the window is on one.

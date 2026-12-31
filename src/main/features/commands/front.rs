@@ -55,7 +55,7 @@ pub fn compute(state: &State) -> Front {
         blocked: key.as_ref().is_some_and(|window| window.has_dialog()),
         mini_wren: key
             .as_ref()
-            .is_some_and(|window| window.is_mini_wren() && !window.is_on_new_tab_page()),
+            .is_some_and(|window| window.is_mini_wren() && !window.is_empty_mini_wren()),
         peek: key
             .as_ref()
             .filter(|window| !window.is_mini_wren())

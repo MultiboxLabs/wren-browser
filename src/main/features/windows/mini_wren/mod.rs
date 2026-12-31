@@ -137,7 +137,7 @@ fn show(
     // Drawn as it is to be before it is placed, and long before it
     // shows.
     let on_new_tab_page = is_on_new_tab_page(mini_wren, &browser) == Some(true);
-    window.set_on_new_tab_page(on_new_tab_page);
+    window.set_empty_mini_wren(on_new_tab_page);
     window.page.set_backdrop(backdrop(on_new_tab_page));
     window.page.allow_full_screen(!on_new_tab_page);
     match position {
@@ -178,7 +178,7 @@ pub fn follow_new_tab_page(state: &State, mt: MainThread, window: &BrowserWindow
     let Some(on_new_tab_page) = is_on_new_tab_page(mini_wren, &browser) else {
         return;
     };
-    if !window.set_on_new_tab_page(on_new_tab_page) {
+    if !window.set_empty_mini_wren(on_new_tab_page) {
         return;
     }
     window.page.set_backdrop(backdrop(on_new_tab_page));
@@ -200,7 +200,7 @@ pub fn follow_new_tab_page(state: &State, mt: MainThread, window: &BrowserWindow
 /// the New Tab page closes, as it is done with, and leaves the user
 /// where they went.
 pub(super) fn window_left(state: &Rc<State>, mt: MainThread, window: &BrowserWindow) {
-    if window.is_on_new_tab_page() {
+    if window.is_empty_mini_wren() {
         windows::close(state, mt, window.id);
     }
 }

@@ -34,7 +34,7 @@ pub fn open_as_tab(
         .mini_wren()
         .ok_or("The window is no Mini Wren.")?
         .space;
-    if window.is_on_new_tab_page() {
+    if window.is_empty_mini_wren() {
         return Err("The Mini Wren has no page to open as a tab.".into());
     }
     let tab = window
