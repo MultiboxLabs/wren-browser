@@ -459,7 +459,8 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             }
         }
         AppCommand::Fixed(FixedCommand::DuplicateTab) => {
-            if let Some(tab) = browser.active_tab()
+            // Never the placeholder, which an empty space has in front.
+            if let Some(tab) = window.active_tab(state)
                 && let Err(error) = tabs::duplicate(state, tab)
             {
                 eprintln!("Wren could not duplicate the tab: {error}");
