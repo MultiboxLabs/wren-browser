@@ -5,7 +5,7 @@
 // width, kept between runs, and whether the Library is open in its place.
 
 import { useEffect, useState } from "react";
-import { downloads, hasApp, menu } from "@/ipc";
+import { hasApp, library as libraryCalls, menu } from "@/ipc";
 import { useAddressBar } from "@/features/address/address-bar";
 import { useTabShape } from "@/stores/browser";
 import { useShowing } from "@/stores/page";
@@ -55,18 +55,18 @@ export function useSidebarPresentation(
   const [opened, hold] = useHolds();
   // The Library, which takes the sidebar's place while it is open, so it is
   // out from the render that opens it: not inert by the time the Library
-  // takes the keyboard. A request opens it at a section: the downloads
-  // (Window ▸ Downloads, or Chromium asking for them), or the spaces (Manage
-  // Spaces, in a space's menu).
+  // takes the keyboard. A request opens it at a section, such as the
+  // downloads (Window ▸ Downloads, or Chromium asking for them) or the spaces
+  // (Manage Spaces, in a space's menu), or where it was if it names none.
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [reveal, setReveal] = useState<LibraryReveal | null>(null);
-  const openLibraryAt = (reveal: LibraryReveal) => {
-    setReveal(reveal);
+  const openLibraryAt = (reveal: LibraryReveal | null) => {
+    if (reveal) setReveal(reveal);
     setLibraryOpen(true);
   };
   useEffect(() => {
     if (!hasApp) return;
-    return downloads.onReveal((download) => openLibraryAt({ section: "downloads", download }));
+    return libraryCalls.onReveal(openLibraryAt);
   }, []);
   const { active, ready } = useTabShape();
   const showing = useShowing();

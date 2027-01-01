@@ -18,6 +18,7 @@ mod extensions;
 mod find;
 mod groups;
 mod items;
+mod library;
 mod media;
 mod menu;
 mod migrate;
@@ -60,11 +61,10 @@ pub use browser::send_status;
 pub use canvas::{CanvasStep, send_canvas_step};
 use contract::{WebViewEvent, send};
 pub use default_browser::broadcast_default_browser;
-pub use downloads::{
-    send_download_changes, send_downloads, send_indicator, send_reveal, send_show_shelf,
-};
+pub use downloads::{send_download_changes, send_downloads, send_indicator, send_show_shelf};
 pub use extensions::send_extensions;
 pub use find::{send_find, send_show_find};
+pub use library::{LibraryReveal, send_library_reveal};
 pub use media::send_media_changes;
 pub use menu::send_toggle_sidebar;
 pub use migrate::{handle_migrate, send_migrate_progress, send_migrate_progress_in};

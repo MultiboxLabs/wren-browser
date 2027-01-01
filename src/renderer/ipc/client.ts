@@ -416,6 +416,9 @@ export type Landing = { kind: "this" } | { kind: "existing"; id: string } | { ki
  */
 export type LayoutMode = "vertical" | "stack";
 
+/** A section of the Library to open it at. */
+export type LibraryReveal = { section: "downloads"; download: string | null };
+
 export type LibrarySection = "profiles" | "spaces" | "boosts" | "downloads";
 
 /**
@@ -1792,12 +1795,7 @@ export const downloads = {
    */
   onShowShelf: (listener: (value: null) => void) => appLink.on<null>("downloads.showShelf", listener),
   /** The shelf `onShowShelf` showed has gone. */
-  shelfDone: () => appLink.invoke<null>("downloads.shelfDone", {}),
-  /**
-   * Opens the Library at the downloads, at the one with this ID if one is
-   * named.
-   */
-  onReveal: (listener: (value: string | null) => void) => appLink.on<string | null>("downloads.reveal", listener)
+  shelfDone: () => appLink.invoke<null>("downloads.shelfDone", {})
 };
 
 export const extensions = {
@@ -1877,6 +1875,15 @@ export const items = {
   add: (url: string, to: Destination) => appLink.invoke<null>("items.add", { url, to }),
   /** Shows an item's context menu at a point in the page. */
   menu: (of: ItemMenuOf, x: number, y: number) => appLink.invoke<MenuChoice>("items.menu", { of, x, y })
+};
+
+export const library = {
+  /**
+   * Opens the Library at a section, or at the one it last showed if none is
+   * named.
+   */
+  onReveal: (listener: (value: LibraryReveal | null) => void) =>
+    appLink.on<LibraryReveal | null>("library.reveal", listener)
 };
 
 export const media = {

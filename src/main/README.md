@@ -29,7 +29,7 @@ Architecture guide, call-direction rules and invariants index for the Rust main 
 | [`downloads/`](features/downloads/README.md)   | Download shelf/Library lists, thumbnails, actions and file dragging                                                 |
 | [`extensions/`](features/extensions/README.md) | Shipped extensions (ad blocker, Wren Components), profile eligibility and extension action buttons                  |
 | [`import/`](features/import/README.md)         | Reading and importing data from other browsers                                                                      |
-| `omnibox.rs`                                   | Omnibox queries, opening suggestions/bangs, keyboard focus hand-off and `WindowOmnibox` state                       |
+| [`omnibox/`](features/omnibox/README.md)       | Omnibox queries, opening suggestions/bangs, keyboard focus hand-off and `WindowOmnibox` state                       |
 | `onboarding.rs`                                | First-run onboarding `PageWindow`, applying choices and launching `State::start`                                    |
 | `page_info.rs`                                 | Site permission and action dispatch for the page info popover                                                       |
 | [`peeks/`](features/peeks/README.md)           | Peek tabs opened in front of a backing tab until closed, expanded or split                                          |

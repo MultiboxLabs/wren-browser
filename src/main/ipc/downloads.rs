@@ -53,9 +53,6 @@ contract! {
     event ShowShelf = "downloads.showShelf" (());
     /// The shelf `onShowShelf` showed has gone.
     call ShelfDone = "downloads.shelfDone" {} -> ();
-    /// Opens the Library at the downloads, at the one with this ID if one is
-    /// named.
-    event Reveal = "downloads.reveal" (Option<String>);
 }
 
 /// A download that has started in the window the user is in.
@@ -230,12 +227,6 @@ pub fn send_indicator(window: &BrowserWindow, browser: &Browser) {
 /// Tells `window`'s page there is no indicator: its space has no Browser.
 pub fn send_no_indicator(window: &BrowserWindow) {
     send::<IndicatorChanged>(&window.page.web_view, &None);
-}
-
-/// Opens `window`'s Library at the downloads, at `download`'s if it names
-/// one, as Window ▸ Downloads does.
-pub fn send_reveal(window: &BrowserWindow, download: Option<String>) {
-    send::<Reveal>(&window.page.web_view, &download);
 }
 
 /// Shows the shelf in `window`'s page, for as long as the page keeps it.

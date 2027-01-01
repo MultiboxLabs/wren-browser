@@ -174,7 +174,7 @@ pub struct BrowserWindow {
     /// What its page has been told, of its tabs and its downloads
     /// (ipc/told.rs).
     pub told: Told,
-    /// Per-window omnibox state (omnibox.rs).
+    /// Per-window omnibox state (features/omnibox/).
     pub omnibox: WindowOmnibox,
     /// The locks it holds on all its tabs' input (tabs/input.rs).
     pub input_locks: WindowInputLocks,

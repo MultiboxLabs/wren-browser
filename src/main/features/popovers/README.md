@@ -10,7 +10,7 @@ Chromium `App::popover` UI that Wren draws itself. See [src/main/README.md](../.
 ## Does not own
 
 - Popovers owned by another feature, such as the downloads bubble in `features/downloads/`.
-- Wren UI that does not come through `App::popover`, such as `omnibox.rs`, `quit_warning.rs` and `page_info.rs`.
+- Wren UI that does not come through `App::popover`, such as `omnibox/`, `quit_warning.rs` and `page_info.rs`.
 - Serialising popover payloads to pages, in `ipc/`.
 
 ## Invariants

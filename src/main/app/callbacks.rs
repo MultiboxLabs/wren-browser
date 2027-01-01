@@ -224,7 +224,7 @@ impl App for Wren {
     }
 
     // Chromium wants the address field, as a New Tab page given the
-    // keyboard does (omnibox.rs).
+    // keyboard does (features/omnibox/).
     fn focus_location_bar(&self, _: MainThread, browser: Browser) {
         omnibox::focus_location_bar(&self.state, &browser);
     }

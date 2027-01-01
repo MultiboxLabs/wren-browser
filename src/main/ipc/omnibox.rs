@@ -1,5 +1,6 @@
 // The omnibox's calls and messages: the page draws the field and the list
-// (features/omnibox/), and omnibox.rs does what is asked.
+// (src/renderer/features/omnibox/), and src/main/features/omnibox/ does what
+// is asked.
 
 use serde::Serialize;
 use ts_rs::TS;

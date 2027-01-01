@@ -9,7 +9,7 @@ use wren::{MainThread, Popover, PopoverAnswer, PopoverRequest, PopoverTrigger};
 
 use crate::app::State;
 use crate::features::windows::WindowId;
-use crate::ipc;
+use crate::ipc::{self, LibraryReveal};
 
 /// The window whose shelf shows for Chromium's download bubble, and the
 /// bubble's request, which closes as the shelf goes.
@@ -52,7 +52,9 @@ pub fn show_for_bubble(
                 state.downloads.shelf.0.set(Some((id, popover)));
                 ipc::send_show_shelf(&window);
             }
-            Some(window) => ipc::send_reveal(&window, download),
+            Some(window) => {
+                ipc::send_library_reveal(&window, Some(LibraryReveal::Downloads { download }));
+            }
             // The window went in the meantime.
             None if automatic => {
                 let _ = popover.close();

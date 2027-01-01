@@ -32,7 +32,7 @@ use crate::features::tabs::rows::{self, Toward};
 use crate::features::updates;
 use crate::features::visualiser;
 use crate::features::windows::{self, BrowserWindow, Kind};
-use crate::ipc::{self, CanvasStep};
+use crate::ipc::{self, CanvasStep, LibraryReveal};
 use crate::menus;
 use crate::pages;
 use crate::platform::{self, PageWindow, close_other_key_window};
@@ -336,7 +336,10 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
         AppCommand::Fixed(FixedCommand::ShowDownloads) => {
             if let Some(window) = tabbed {
                 bring_forward_if_inactive(&window);
-                ipc::send_reveal(&window, None);
+                ipc::send_library_reveal(
+                    &window,
+                    Some(LibraryReveal::Downloads { download: None }),
+                );
             }
             return;
         }
