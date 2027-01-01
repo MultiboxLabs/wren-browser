@@ -5,6 +5,8 @@
 // where what is chosen opens, and which page has the keyboard after it. Its
 // calls and messages are ipc/omnibox.rs's.
 
+pub mod pedals;
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -185,6 +187,8 @@ pub struct SuggestionSnapshot {
 
 /// One suggestion from `SuggestionSnapshot` together with its favicon icon ID.
 pub struct SuggestionItem {
+    /// Its place in Chromium's set, which choosing or deleting it names.
+    pub index: usize,
     pub suggestion: Suggestion,
     pub favicon: Option<String>,
 }
@@ -199,19 +203,29 @@ pub fn location(browser: &Browser) -> String {
 }
 
 /// Reads Chromium's current omnibox suggestions for `browser`, attaching page
-/// favicons (never search-engine pictures) as icon IDs.
-pub fn suggestions(state: &State, browser: &Browser) -> Option<SuggestionSnapshot> {
+/// favicons (never search-engine pictures) as icon IDs, and leaving out the
+/// pedals that would do nothing from `window`.
+pub fn suggestions(
+    state: &State,
+    window: &BrowserWindow,
+    browser: &Browser,
+) -> Option<SuggestionSnapshot> {
     let omnibox = browser.omnibox().ok()?;
     let suggestions = omnibox
         .suggestions
         .into_iter()
         .enumerate()
+        .filter(|(_, suggestion)| {
+            suggestion.kind != SuggestionKind::AppPedal
+                || pedals::action(state, window, &suggestion.pedal).is_some()
+        })
         .map(|(index, suggestion)| {
             let favicon = has_favicon(suggestion.kind)
                 .then(|| browser.suggestion_icon_png(index))
                 .flatten()
                 .map(|png| state.pages.icons.id(png));
             SuggestionItem {
+                index,
                 suggestion,
                 favicon,
             }
@@ -283,8 +297,11 @@ pub fn changed(state: &State, window: &BrowserWindow, browser: &Browser) {
 /// Opens the suggestion at `index` of the set `result`, counts it, then stops
 /// the query, as Chrome reverts its field. One opened in the background
 /// leaves the omnibox as it is.
+///
+/// One of Wren's own pedals runs instead (pedals.rs), whatever the
+/// disposition, as it opens no page of its own.
 pub fn open(
-    state: &State,
+    state: &Rc<State>,
     mt: MainThread,
     window: &BrowserWindow,
     browser: &Browser,
@@ -292,16 +309,18 @@ pub fn open(
     disposition: Disposition,
 ) -> Result<(), String> {
     // Read before it opens, which may stop the query.
-    let kind = browser
+    let chosen = browser
         .omnibox()
         .ok()
-        .and_then(|omnibox| {
-            omnibox
-                .suggestions
-                .get(index)
-                .map(|suggestion| suggestion.kind.into())
-        })
-        .unwrap_or(OmniboxPick::Other);
+        .filter(|omnibox| omnibox.result == result)
+        .and_then(|omnibox| omnibox.suggestions.into_iter().nth(index));
+    if let Some(pedal) = chosen
+        .as_ref()
+        .filter(|chosen| chosen.kind == SuggestionKind::AppPedal)
+    {
+        return run_pedal(state, mt, window, browser, &pedal.pedal);
+    }
+    let kind = chosen.map_or(OmniboxPick::Other, |chosen| chosen.kind.into());
     let opens_in = match disposition {
         Disposition::Current => OpensIn::CurrentTab,
         Disposition::NewTab | Disposition::NewRow => OpensIn::NewTab,
@@ -344,6 +363,30 @@ pub fn open(
     if !matches!(disposition, Disposition::NewWindow) {
         give_page_keyboard(state, window, browser);
     }
+    Ok(())
+}
+
+// Runs one of Wren's own pedals, counts it, and ends the query first, as
+// `open` does once a suggestion opens.
+fn run_pedal(
+    state: &Rc<State>,
+    mt: MainThread,
+    window: &BrowserWindow,
+    browser: &Browser,
+    id: &str,
+) -> Result<(), String> {
+    // The list the page drew may be older than what there is to act on.
+    let action = pedals::action(state, window, id).ok_or("That pedal does nothing here.")?;
+    analytics::record(
+        state,
+        Event::OmniboxChose {
+            kind: OmniboxPick::Pedal,
+            opens_in: OpensIn::Nowhere,
+        },
+    );
+    let _ = stop_query(window, browser);
+    give_page_keyboard(state, window, browser);
+    pedals::run(state, mt, browser, action);
     Ok(())
 }
 

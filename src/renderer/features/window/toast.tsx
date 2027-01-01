@@ -4,7 +4,7 @@
 // answers in place of Chromium's. Chromium decides when each goes. The zoom
 // level's ("110%") is bare: text alone.
 
-import { CircleAlert, CircleCheck, Glasses, Image, Link, LoaderCircle } from "lucide-react";
+import { CircleAlert, CircleCheck, CopyPlus, Glasses, Image, Link, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { Glyph, type Icon } from "@/components/ui/glyph";
 import { Toast as ToastView } from "@/components/ui/toast/toast";
@@ -15,6 +15,7 @@ import { cn } from "@/utils/cn";
 // Our own icons, by the toast's name. Any other has Chromium's.
 const icons: Record<string, Icon> = {
   UrlCopied: Link,
+  TabDuplicated: CopyPlus,
   LinkCopied: Link,
   LinkToHighlightCopied: Link,
   ImageCopied: Image,

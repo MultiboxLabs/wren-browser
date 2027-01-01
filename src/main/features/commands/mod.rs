@@ -6,7 +6,7 @@
 pub(crate) mod front;
 mod id;
 
-pub use front::{Front, acts_on_front_id, is_id_allowed};
+pub use front::{Front, acts_on_front_id, fits_layout, is_id_allowed};
 #[cfg(test)]
 pub use id::FAVORITE_PREFIX;
 pub use id::{AppCommand, FixedCommand, favorite_item, space_item};
@@ -241,6 +241,9 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
     // App-wide commands that do not depend on which window is key.
     match command {
         AppCommand::Fixed(FixedCommand::ShowSettings) => return settings::window::show(state, mt),
+        AppCommand::Fixed(FixedCommand::ManageExtensions) => {
+            return settings::open_link(state, mt, settings::Link::Extensions);
+        }
         AppCommand::Fixed(FixedCommand::ShowVisualiser) => return visualiser::show(state, mt),
         AppCommand::Fixed(FixedCommand::CheckForUpdates) => {
             if let Some(tabbed) = windows.last_used(Kind::Tabbed) {
@@ -333,13 +336,22 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
         AppCommand::Fixed(FixedCommand::NewIncognitoWindow) => {
             return windows::new_incognito_window(state, mt, tabbed.as_deref());
         }
-        AppCommand::Fixed(FixedCommand::ShowDownloads) => {
+        AppCommand::Fixed(
+            fixed @ (FixedCommand::ShowLibrary
+            | FixedCommand::ShowDownloads
+            | FixedCommand::ShowSpaces),
+        ) => {
             if let Some(window) = tabbed {
+                let section = match fixed {
+                    FixedCommand::ShowDownloads => {
+                        Some(LibraryReveal::Downloads { download: None })
+                    }
+                    FixedCommand::ShowSpaces => Some(LibraryReveal::Spaces),
+                    // The section it last showed.
+                    _ => None,
+                };
                 bring_forward_if_inactive(&window);
-                ipc::send_library_reveal(
-                    &window,
-                    Some(LibraryReveal::Downloads { download: None }),
-                );
+                ipc::send_library_reveal(&window, section);
             }
             return;
         }
@@ -461,7 +473,7 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
         AppCommand::Fixed(FixedCommand::DuplicateTab) => {
             // Never the placeholder, which an empty space has in front.
             if let Some(tab) = window.active_tab(state)
-                && let Err(error) = tabs::duplicate(state, tab)
+                && let Err(error) = tabs::duplicate_active(state, &browser, tab)
             {
                 eprintln!("Wren could not duplicate the tab: {error}");
             }
@@ -491,7 +503,10 @@ fn run(state: &Rc<State>, mt: MainThread, command: AppCommand, browser: Option<B
             | FixedCommand::ToggleAddressBar
             | FixedCommand::ToggleFullScreen
             | FixedCommand::Quit
+            | FixedCommand::ShowLibrary
             | FixedCommand::ShowDownloads
+            | FixedCommand::ShowSpaces
+            | FixedCommand::ManageExtensions
             | FixedCommand::ShowSettings
             | FixedCommand::SetDefaultBrowser
             | FixedCommand::Import

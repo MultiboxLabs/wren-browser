@@ -19,6 +19,7 @@ import type { OmniboxTabs } from "./items";
 const none: OmniboxTabs = { list: [] };
 
 const suggestion = (fill: string, more: Partial<Suggestion> = {}): Suggestion => ({
+  index: 0,
   kind: "search",
   isDefault: false,
   deletable: false,
@@ -31,6 +32,7 @@ const suggestion = (fill: string, more: Partial<Suggestion> = {}): Suggestion =>
   keyword: "",
   keywordName: "",
   icon: null,
+  pedal: null,
   ...more
 });
 const answer = (...suggestions: Suggestion[]): Suggestions => ({ result: "1", suggestions });

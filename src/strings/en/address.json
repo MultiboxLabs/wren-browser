@@ -23,7 +23,32 @@
     "switchToTab": "Switch to Tab",
     "removeSuggestion": "Remove Suggestion",
     "searchSite": "Search {name} for “{query}”",
-    "goToSite": "Go to {name}"
+    "goToSite": "Go to {name}",
+    "pedals": {
+      "openLibrary": "Open Library",
+      "openDownloads": "Open Downloads",
+      "openSettings": "Open Settings",
+      "developerTools": "Developer Tools",
+      "importFromBrowsers": "Import from Other Browsers"
+    },
+    "pedalPhrases": {
+      "openLibrary": "library, open library, show library, view library, go to library, wren library",
+      "openDownloads": "downloads, download, open downloads, show downloads, view downloads, see downloads, manage downloads, go to downloads, recent downloads, download history, downloaded files",
+      "manageSpaces": "spaces, space, manage spaces, manage space, open spaces, show spaces, view spaces, edit spaces, edit space, rename space, delete space, new space, create space, add space",
+      "openSettings": "settings, setting, open settings, show settings, view settings, change settings, edit settings, manage settings, go to settings, wren settings, browser settings, preferences, preference, open preferences, wren preferences, browser preferences, options",
+      "developerTools": "developer tools, developer tool, open developer tools, show developer tools, dev tools, open dev tools, show dev tools, devtools, open devtools, show devtools, web inspector, inspector, open inspector, inspect, inspect page, inspect element, developer console, javascript console, open console",
+      "copyUrl": "copy url, copy page url, copy current url, copy tab url, copy current tab url, copy this url, copy link, copy page link, copy tab link, copy current link, copy this link, copy address, copy page address, copy web address",
+      "manageExtensions": "extensions, extension, manage extensions, manage extension, open extensions, show extensions, view extensions, remove extension, remove extensions, disable extension, disable extensions, browser extensions, add-ons, addons, manage add-ons, manage addons",
+      "newWindow": "new window, window, open window, open new window, create window, create new window, another window",
+      "newIncognitoWindow": "incognito, incognito mode, incognito window, new incognito, new incognito window, open incognito, open incognito window, private, private mode, private window, new private window, open private window, private browsing, browse privately",
+      "newMiniWren": "mini wren, new mini wren, open mini wren, mini window, new mini window, open mini window, mini browser, small window, little window",
+      "duplicateTab": "duplicate, duplicate tab, duplicate current tab, duplicate this tab, duplicate page, duplicate this page, clone tab, clone this tab, copy tab, copy this tab",
+      "toggleSidebar": "sidebar, toggle sidebar, show sidebar, hide sidebar, open sidebar, close sidebar, collapse sidebar, expand sidebar, side bar, toggle side bar, show side bar, hide side bar",
+      "toggleFullScreen": "full screen, fullscreen, full-screen, toggle full screen, toggle fullscreen, enter full screen, enter fullscreen, exit full screen, exit fullscreen, leave full screen, leave fullscreen, go full screen, go fullscreen, full screen mode, fullscreen mode",
+      "importFromBrowsers": "import, import from other browsers, import from other browser, import from another browser, import from browser, import browser, import browser data, import data, import bookmarks, import history, import cookies, import extensions, import spaces, migrate, migrate browser, migrate from another browser, switch browser, switch browsers",
+      "setDefaultBrowser": "default browser, default, set default, make default, set default browser, set as default, set as default browser, make default browser, change default browser, set wren as default, set wren as default browser, make wren default, make wren default browser, make wren my default browser, use wren as default browser",
+      "checkForUpdates": "check for updates, check for update, check updates, check update, update, updates, update wren, update browser, wren update, wren updates, browser update, browser updates, software update, install update, install updates, get updates, upgrade, upgrade wren, upgrade browser"
+    }
   },
   "find": {
     "label": "Find in Page",

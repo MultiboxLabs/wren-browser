@@ -1,8 +1,8 @@
 // Mini Wren-specific overrides for main-menu and shortcut commands. A Mini
 // Wren has one page and no tabs, sidebar or spaces; shared window-local and
 // app-wide commands (`CloseWindow`, `Back`, `CopyUrl`, `ToggleFullScreen`,
-// `NewWindow`, `NewIncognitoWindow`, `NewMiniWren`, `ShowDownloads`) are
-// dispatched once in `features/commands/`.
+// `NewWindow`, `NewIncognitoWindow`, `NewMiniWren`, and those that open
+// the Library) are dispatched once in `features/commands/`.
 
 use std::rc::Rc;
 

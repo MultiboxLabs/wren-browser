@@ -39,7 +39,10 @@ pub enum FixedCommand {
     ToggleAddressBar,
     ToggleFullScreen,
     Quit,
+    ShowLibrary,
     ShowDownloads,
+    ShowSpaces,
+    ManageExtensions,
     ShowSettings,
     SetDefaultBrowser,
     Import,
@@ -82,7 +85,10 @@ impl FixedCommand {
             FixedCommand::ToggleAddressBar => "toggle-address-bar",
             FixedCommand::ToggleFullScreen => "toggle-full-screen",
             FixedCommand::Quit => "quit",
+            FixedCommand::ShowLibrary => "show-library",
             FixedCommand::ShowDownloads => "show-downloads",
+            FixedCommand::ShowSpaces => "show-spaces",
+            FixedCommand::ManageExtensions => "manage-extensions",
             FixedCommand::ShowSettings => "show-settings",
             FixedCommand::SetDefaultBrowser => "set-default-browser",
             FixedCommand::Import => "import",
@@ -125,7 +131,10 @@ impl FixedCommand {
             "toggle-address-bar" => FixedCommand::ToggleAddressBar,
             "toggle-full-screen" => FixedCommand::ToggleFullScreen,
             "quit" => FixedCommand::Quit,
+            "show-library" => FixedCommand::ShowLibrary,
             "show-downloads" => FixedCommand::ShowDownloads,
+            "show-spaces" => FixedCommand::ShowSpaces,
+            "manage-extensions" => FixedCommand::ManageExtensions,
             "show-settings" => FixedCommand::ShowSettings,
             "set-default-browser" => FixedCommand::SetDefaultBrowser,
             "import" => FixedCommand::Import,
@@ -186,7 +195,7 @@ pub(crate) mod tests {
 
     use super::*;
 
-    pub(crate) const ALL_FIXED: [FixedCommand; 37] = [
+    pub(crate) const ALL_FIXED: [FixedCommand; 40] = [
         FixedCommand::NewWindow,
         FixedCommand::NewIncognitoWindow,
         FixedCommand::NewMiniWren,
@@ -212,7 +221,10 @@ pub(crate) mod tests {
         FixedCommand::ToggleAddressBar,
         FixedCommand::ToggleFullScreen,
         FixedCommand::Quit,
+        FixedCommand::ShowLibrary,
         FixedCommand::ShowDownloads,
+        FixedCommand::ShowSpaces,
+        FixedCommand::ManageExtensions,
         FixedCommand::ShowSettings,
         FixedCommand::SetDefaultBrowser,
         FixedCommand::Import,

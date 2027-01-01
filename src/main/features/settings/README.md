@@ -6,7 +6,7 @@ Persisted user settings, default-browser status and the Settings window. See [sr
 
 - The single write path for persisted settings (`mod.rs::{update, update_from_onboarding}`), applying side effects (updater, profiles, layouts, extensions) and broadcasting changes (`ipc::broadcast_settings`).
 - The Settings `PageWindow` (`window.rs::show`, `window.rs::current`), stored in `SettingsState`.
-- Checking and caching default-browser state (`mod.rs::check_default_browser`, `mod.rs::default_browser`).
+- Checking and caching default-browser state (`mod.rs::check_default_browser`, `mod.rs::default_browser`), and whether the user can still choose it (`mod.rs::can_set_default_browser`).
 - Opening external and `chrome://` links from Settings (`mod.rs::open_link`).
 
 ## Does not own

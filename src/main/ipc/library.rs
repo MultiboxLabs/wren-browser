@@ -18,6 +18,8 @@ contract! {
 #[derive(Serialize, TS)]
 #[serde(tag = "section", rename_all = "camelCase")]
 pub enum LibraryReveal {
+    /// The spaces, as Manage Spaces asks for.
+    Spaces,
     /// The downloads, at the one with this ID if one is named.
     Downloads { download: Option<String> },
 }
@@ -34,6 +36,10 @@ mod tests {
 
     #[test]
     fn a_reveal_names_its_section() {
+        assert_eq!(
+            serde_json::to_value(LibraryReveal::Spaces).unwrap(),
+            json!({ "section": "spaces" })
+        );
         let downloads = LibraryReveal::Downloads {
             download: Some("dl-1".into()),
         };

@@ -6,22 +6,35 @@
 
 import {
   AppWindow,
+  ArrowDownToLine,
   ArrowRight,
   Calculator,
   Clipboard,
+  CodeXml,
+  Compass,
+  CopyPlus,
   Globe,
+  HatGlasses,
   History,
+  Import,
+  Link,
   type LucideIcon,
+  Maximize,
+  Orbit,
+  PictureInPicture2,
   Puzzle,
+  RefreshCw,
   Search,
+  Settings,
   Star,
   X,
   Zap
 } from "lucide-react";
 import { Favicon } from "@/components/icons/favicon";
+import { LibraryIcon, SidebarIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button/button";
-import { Glyph } from "@/components/ui/glyph";
-import { iconUrl, type OmniboxTarget, Suggestion, SuggestionKind } from "@/ipc";
+import { Glyph, type Icon } from "@/components/ui/glyph";
+import { iconUrl, type OmniboxTarget, type PedalIcon, Suggestion, SuggestionKind } from "@/ipc";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
 import { isDeletable, isOpenTab, type OmniboxItem, type OpenHow, openHowOf, switchesToTab } from "./items";
@@ -137,8 +150,9 @@ export function OmniboxRow({
 
 /**
  * A tab's favicon; a suggestion's page's, once Chromium has it; or else a
- * glyph for its kind, in `glyph`'s colour (a text colour class): bright in the
- * field, dim in the list, white on the selected row.
+ * glyph for what a pedal does, or for its kind, in `glyph`'s colour (a text
+ * colour class): bright in the field, dim in the list, white on the selected
+ * row.
  */
 export function OmniboxIcon({ item, glyph }: { item: OmniboxItem; glyph: string }) {
   if (item.type === "bang") return <Glyph icon={Zap} size={15} className={glyph} />;
@@ -147,7 +161,8 @@ export function OmniboxIcon({ item, glyph }: { item: OmniboxItem; glyph: string 
   if (suggestion.icon) {
     return <img aria-hidden src={iconUrl(suggestion.icon)} className="size-4 rounded-favicon object-cover" />;
   }
-  return <Glyph icon={kindIcons[suggestion.kind]} size={15} className={glyph} />;
+  const icon = suggestion.pedal ? pedalIcons[suggestion.pedal] : kindIcons[suggestion.kind];
+  return <Glyph icon={icon} size={15} className={glyph} />;
 }
 
 /** What a row says: its title, and the address after it, if it shows one. */
@@ -175,6 +190,26 @@ function suggestionLines(suggestion: Suggestion): [string, string | null] {
 
 const pageKinds: SuggestionKind[] = ["url", "history", "bookmark", "open-tab"];
 
+/** As Wren draws each elsewhere, if it does: the Library's sections and its Settings button, an incognito space. */
+const pedalIcons: Record<PedalIcon, Icon> = {
+  library: LibraryIcon,
+  downloads: ArrowDownToLine,
+  spaces: Orbit,
+  settings: Settings,
+  "developer-tools": CodeXml,
+  link: Link,
+  extensions: Puzzle,
+  window: AppWindow,
+  incognito: HatGlasses,
+  "mini-wren": PictureInPicture2,
+  "duplicate-tab": CopyPlus,
+  sidebar: SidebarIcon,
+  "full-screen": Maximize,
+  import: Import,
+  "default-browser": Compass,
+  updates: RefreshCw
+};
+
 const kindIcons: Record<SuggestionKind, LucideIcon> = {
   search: Search,
   "search-history": History,
@@ -184,5 +219,6 @@ const kindIcons: Record<SuggestionKind, LucideIcon> = {
   "open-tab": AppWindow,
   calculator: Calculator,
   clipboard: Clipboard,
+  pedal: ArrowRight,
   other: Puzzle
 };

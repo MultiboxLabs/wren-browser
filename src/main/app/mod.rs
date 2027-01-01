@@ -27,6 +27,7 @@ use crate::features::commands::{self, Commands};
 use crate::features::downloads::Downloads;
 use crate::features::extensions::Extensions;
 use crate::features::import::Import;
+use crate::features::omnibox;
 use crate::features::onboarding::{self, Onboarding};
 use crate::features::peeks::Peeks;
 use crate::features::pins::Pins;
@@ -210,6 +211,7 @@ impl State {
                 // A kept window on a profile deleted since goes.
                 windows::leave_gone_profiles(&state, mt);
                 commands::update_main_menu(&state, mt);
+                omnibox::pedals::set(mt);
                 windows::restore_sessions(&state, mt, profile);
                 windows::restore_finished(&state, mt);
                 // Replay any Jump List / Dock menu commands received during cold start.

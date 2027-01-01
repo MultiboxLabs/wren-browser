@@ -19,6 +19,7 @@ describe("engineQuery", () => {
 
 test("shownSuggestions shows Chromium's pages on the app's scheme, and changes nothing else", () => {
   const suggestion: Suggestion = {
+    index: 0,
     kind: "url",
     isDefault: true,
     deletable: false,
@@ -30,7 +31,8 @@ test("shownSuggestions shows Chromium's pages on the app's scheme, and changes n
     inline: "",
     keyword: "",
     keywordName: "",
-    icon: null
+    icon: null,
+    pedal: null
   };
   const web = { ...suggestion, contents: "example.com", fill: "https://example.com" };
   expect(shownSuggestions({ result: "7", suggestions: [suggestion, web] })).toEqual({

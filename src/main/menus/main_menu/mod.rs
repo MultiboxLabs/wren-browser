@@ -20,6 +20,7 @@ use wren::{
 use crate::app::strings;
 use crate::db::SpaceId;
 use crate::features::commands::{self, FixedCommand, Front};
+use crate::features::settings;
 use crate::platform;
 pub use popup::popup_items;
 use submenus::{
@@ -172,14 +173,14 @@ pub fn set_default_browser_item(mt: MainThread, default: Option<DefaultBrowserSt
 }
 
 // Asks macOS to make Wren the default browser, which asks the user. Checked
-// and greyed out once it is, with nothing left to do; greyed out where
-// policy keeps the user from it. Before macOS says, it may be chosen.
+// once it is, and greyed out while it can't be chosen
+// (`settings::can_set_default_browser`).
 pub(super) fn default_browser_item(default: Option<DefaultBrowserState>) -> MenuItem {
     let is_default = default.is_some_and(|default| default.state == DefaultBrowser::Yes);
     MenuItem::Item {
         id: FixedCommand::SetDefaultBrowser.id().into(),
         label: strings::menus::app::SET_AS_DEFAULT_BROWSER.into(),
-        enabled: !is_default && default.is_none_or(|default| default.can_set),
+        enabled: settings::can_set_default_browser(default),
         checked: is_default,
     }
 }

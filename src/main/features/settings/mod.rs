@@ -14,7 +14,7 @@ use std::rc::Rc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
-use wren::{DefaultBrowserState, MainThread};
+use wren::{DefaultBrowser, DefaultBrowserState, MainThread};
 
 use crate::app::State;
 use crate::db::{AddressBar, Settings, SettingsChange};
@@ -45,6 +45,12 @@ pub struct SettingsState {
 /// The last default-browser state reported by the OS, if known.
 pub fn default_browser(state: &State) -> Option<DefaultBrowserState> {
     state.settings.default_browser.get()
+}
+
+/// Whether the user can make Wren the default browser: not once it is, nor
+/// where policy keeps them from it. Before the system says, they may try.
+pub fn can_set_default_browser(default: Option<DefaultBrowserState>) -> bool {
+    default.is_none_or(|default| default.state != DefaultBrowser::Yes && default.can_set)
 }
 
 /// Sets what `change` has, does what follows from each setting, tells

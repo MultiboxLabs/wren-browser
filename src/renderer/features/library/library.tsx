@@ -11,7 +11,7 @@ import { FOOTER_BUTTON, FooterPlus } from "@/features/sidebar/footer-button";
 import { useMakingSpace } from "@/features/space/space-provider";
 import { useKeyboardWhile } from "@/hooks/use-keyboard-while";
 import { useOpening } from "@/hooks/use-opening";
-import { analytics, hasApp } from "@/ipc";
+import { analytics, hasApp, type LibraryReveal } from "@/ipc";
 import { useCheckDownloadFiles } from "@/stores/downloads";
 import { reloadProfiles, useProfiles } from "@/stores/profiles";
 import { reloadSpaces, useSpaces } from "@/stores/spaces";
@@ -36,12 +36,9 @@ export type LibraryProps = {
   motion: LibraryMotion;
   /** How far above it the sidebar's floating panel shows, which its rail lines (sidebar/motion.ts). */
   overhang: MotionValue<number>;
-  /** The last request to open it at a section. */
+  /** The last request to open it at a section. Each is a new object, even for the same section. */
   reveal: LibraryReveal | null;
 };
-
-/** A section to open at, and of the downloads, one of them. Each request is a new object, even for the same section. */
-export type LibraryReveal = { section: "spaces" } | { section: "downloads"; download: string | null };
 
 export function Library({ open, onClose, width, motion: steps, overhang, reveal }: LibraryProps) {
   const [section, setSection] = useState<Section>(DEFAULT_SECTION);

@@ -43,6 +43,7 @@ import {
   type OpenHow,
   isDeletable,
   openHowOf,
+  howOpens,
   openItem
 } from "./items";
 import { type Query, useSuggestions } from "./use-suggestions";
@@ -135,7 +136,7 @@ export function useOmniboxField(
     const closed = () => onDone(false);
     omnibox.close().then(closed, logFailureThen(closed));
   };
-  const open = async (index: number | null, how: OpenHow = "default") => {
+  const open = async (index: number | null, asked: OpenHow = "default") => {
     if (done.current) return;
     // Return as soon as the text is typed opens what Chromium suggests for
     // it, not for what was there before.
@@ -144,6 +145,7 @@ export function useOmniboxField(
     const { items, first } = listOf(field, latestTabs.current);
     const item = items[index ?? (field.moved ? field.selected : first)];
     if (!item || done.current) return;
+    const how = howOpens(item, asked);
     if (how === "background-tab" || stays) {
       // The omnibox stays as it is, for the next one; Chromium's list is
       // spent by this one, so it is asked again.

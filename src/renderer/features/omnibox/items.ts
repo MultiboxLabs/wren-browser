@@ -19,7 +19,10 @@ import { modifiersOf } from "@/utils/shortcut";
 /** What a row says of one of the window's tabs. */
 export type OmniboxTab = Pick<BrowserTab, "id" | "title" | "url" | "favicon">;
 
-/** A row of the list: the bang typed, one of the window's tabs, or one of Chromium's suggestions, by its index in them. */
+/**
+ * A row of the list: the bang typed, one of the window's tabs, or one of
+ * Chromium's suggestions, by its index in Chromium's set.
+ */
 export type OmniboxItem =
   | { type: "bang"; bang: BangMatch }
   | { type: "tab"; tab: OmniboxTab; current: boolean }
@@ -39,10 +42,10 @@ export function itemsOf(
   tabs: OmniboxTabs,
   bang: BangMatch | null
 ): OmniboxItem[] {
-  const suggested = (suggestions?.suggestions ?? []).map((suggestion, index): OmniboxItem => ({
+  const suggested = (suggestions?.suggestions ?? []).map((suggestion): OmniboxItem => ({
     type: "suggestion",
     suggestion,
-    index
+    index: suggestion.index
   }));
   if (!idle) return bang ? [{ type: "bang", bang }, ...suggested] : suggested;
   const active = tabs.list.filter((tab) => tab.id === tabs.active);
@@ -77,6 +80,12 @@ export const switchesToTab = (item: OmniboxItem, target: OmniboxTarget) =>
  * ⌥ or ⇧⌘ for a new tab, ⌘ for one behind the active tab, ⇧ for a new window.
  */
 export type OpenHow = "default" | "new-tab" | "background-tab" | "new-window";
+
+/** The suggestion does something rather than opening a page. */
+const isPedal = (item: OmniboxItem) => item.type === "suggestion" && item.suggestion.kind === "pedal";
+
+/** How a row opens once `how` is asked: a pedal has no page to put in a new tab, a window or behind the active tab. */
+export const howOpens = (item: OmniboxItem, how: OpenHow): OpenHow => (isPedal(item) ? "default" : how);
 
 /** The `OpenHow` of the modifiers held as a row is chosen, with Return or a click. */
 export function openHowOf(

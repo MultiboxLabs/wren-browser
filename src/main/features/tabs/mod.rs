@@ -588,6 +588,15 @@ pub mod splits {
     }
 }
 
+/// Copies `tab`, the active one of `browser`, as `duplicate` does, and says so
+/// in a toast: the copy opens behind it, unseen while the sidebar is away.
+pub fn duplicate_active(state: &State, browser: &Browser, tab: BrowserTab) -> Result<(), Error> {
+    duplicate(state, tab)?;
+    // Copied, whether or not the toast shows.
+    let _ = toasts::show(browser, OwnToast::TabDuplicated);
+    Ok(())
+}
+
 /// Puts the active tab's address on the clipboard, and says so in a toast.
 /// Chromium's New Tab page has none to copy (as `isNewTab` in
 /// src/renderer/utils/url.ts).

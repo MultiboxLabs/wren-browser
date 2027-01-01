@@ -9,6 +9,7 @@ use wren::{Browser, MainThread, OmniboxResult, SuggestionKind, WebView};
 use super::contract::{contract, on, on_later_try, send};
 use super::{WindowRef, with_browser, with_window};
 use crate::app::State;
+use crate::features::omnibox::pedals::{self, PedalIcon};
 use crate::features::omnibox::{self, BangDisposition, Disposition, Query, Target};
 use crate::features::windows::BrowserWindow;
 
@@ -68,6 +69,9 @@ pub struct Suggestions {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Suggestion {
+    /// Its place in the set, which `omnibox.open` and `omnibox.delete` name. Not
+    /// its place in the list, as the app leaves some out.
+    index: usize,
     kind: Kind,
     /// Return opens it; its inline completion follows the caret.
     is_default: bool,
@@ -93,6 +97,8 @@ pub struct Suggestion {
     /// The icon ID (`iconUrl`) of its page's favicon, once Chromium has it. A
     /// search has none.
     icon: Option<String>,
+    /// The icon of a pedal of Wren's.
+    pedal: Option<PedalIcon>,
 }
 
 /// What a suggestion is, as Chromium sorts them; each without a favicon draws
@@ -109,6 +115,8 @@ pub enum Kind {
     OpenTab,
     Calculator,
     Clipboard,
+    /// Does something, such as opening the Library, rather than opening a page.
+    Pedal,
     Other,
 }
 
@@ -133,7 +141,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, |page, ask: Ask| {
         with_browser(page, |window, browser| {
             omnibox::ask(window, browser, &ask.query)?;
-            Ok(suggestions(&*page.state()?, browser))
+            Ok(suggestions(&*page.state()?, window, browser))
         })
     });
 
@@ -141,7 +149,7 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
         with_browser(page, |window, browser| {
             let chosen = (set_of(&open.result)?, open.index);
             omnibox::open(
-                &*page.state()?,
+                &page.state()?,
                 mt,
                 window,
                 browser,
@@ -186,7 +194,7 @@ fn set_of(result: &str) -> Result<OmniboxResult, String> {
 
 /// Tells the page Chromium's suggestions changed.
 pub fn send_omnibox(state: &State, window: &BrowserWindow, browser: &Browser) {
-    if let Some(suggestions) = suggestions(state, browser) {
+    if let Some(suggestions) = suggestions(state, window, browser) {
         send::<SuggestionsChanged>(&window.page.web_view, &suggestions);
     }
 }
@@ -202,14 +210,15 @@ pub fn send_close_omnibox(window: &BrowserWindow) {
     send::<Hide>(&window.page.web_view, &());
 }
 
-fn suggestions(app: &State, browser: &Browser) -> Option<Suggestions> {
-    let snapshot = omnibox::suggestions(app, browser)?;
+fn suggestions(app: &State, window: &BrowserWindow, browser: &Browser) -> Option<Suggestions> {
+    let snapshot = omnibox::suggestions(app, window, browser)?;
     let suggestions = snapshot
         .suggestions
         .into_iter()
         .map(|item| {
             let suggestion = item.suggestion;
             Suggestion {
+                index: item.index,
                 kind: kind(suggestion.kind),
                 is_default: suggestion.is_default,
                 deletable: suggestion.deletable,
@@ -222,6 +231,7 @@ fn suggestions(app: &State, browser: &Browser) -> Option<Suggestions> {
                 keyword: suggestion.keyword,
                 keyword_name: suggestion.keyword_name,
                 icon: item.favicon,
+                pedal: pedals::icon(&suggestion.pedal),
             }
         })
         .collect();
@@ -241,8 +251,8 @@ fn kind(kind: SuggestionKind) -> Kind {
         SuggestionKind::OpenTab => Kind::OpenTab,
         SuggestionKind::Calculator => Kind::Calculator,
         SuggestionKind::Clipboard => Kind::Clipboard,
-        // Pedals are off unless the app turns them on, and Wren doesn't.
-        SuggestionKind::Pedal | SuggestionKind::AppPedal | SuggestionKind::Other => Kind::Other,
+        SuggestionKind::Pedal | SuggestionKind::AppPedal => Kind::Pedal,
+        SuggestionKind::Other => Kind::Other,
     }
 }
 
@@ -297,6 +307,7 @@ mod tests {
         let out = Suggestions {
             result: "42".into(),
             suggestions: vec![Suggestion {
+                index: 3,
                 kind: kind(SuggestionKind::OpenTab),
                 is_default: true,
                 deletable: false,
@@ -309,6 +320,7 @@ mod tests {
                 keyword: "".into(),
                 keyword_name: "".into(),
                 icon: Some("ic-1".into()),
+                pedal: None,
             }],
         };
         assert_eq!(
@@ -316,6 +328,7 @@ mod tests {
             json!({
                 "result": "42",
                 "suggestions": [{
+                    "index": 3,
                     "kind": "open-tab",
                     "isDefault": true,
                     "deletable": false,
@@ -327,7 +340,8 @@ mod tests {
                     "inline": "",
                     "keyword": "",
                     "keywordName": "",
-                    "icon": "ic-1"
+                    "icon": "ic-1",
+                    "pedal": null
                 }]
             })
         );
@@ -336,5 +350,6 @@ mod tests {
         assert_eq!(kind(SuggestionKind::SearchHistory), Kind::SearchHistory);
         assert_eq!(kind(SuggestionKind::Calculator), Kind::Calculator);
         assert_eq!(kind(SuggestionKind::Clipboard), Kind::Clipboard);
+        assert_eq!(kind(SuggestionKind::AppPedal), Kind::Pedal);
     }
 }

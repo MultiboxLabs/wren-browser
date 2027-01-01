@@ -62,9 +62,9 @@ export function WrenMark({ size = 24 }: Props) {
 }
 
 /** The sidebar button's: a window with its sidebar marked. */
-export function SidebarIcon({ size = 19 }: Props) {
+export function SidebarIcon({ size = 19, className }: Props & { className?: string }) {
   return (
-    <svg width={size} height={(size * 31) / 39} viewBox="17 14 39 31" fill="none" aria-hidden>
+    <svg className={className} width={size} height={(size * 31) / 39} viewBox="17 14 39 31" fill="none" aria-hidden>
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
         <rect x="19.5" y="16.5" width="34" height="25.5" rx="5" strokeWidth="3.1" />
         <path d="M31.8 16.5V42" strokeWidth="3.1" />
@@ -125,9 +125,10 @@ export function DotIcon({ size = 15 }: Props) {
 }
 
 /** The Library: a box under a lid a little wider than it, with a handle. */
-export function LibraryIcon({ size = 16, strokeWidth = glyphStroke(size) }: Props) {
+export function LibraryIcon({ size = 16, strokeWidth = glyphStroke(size), className }: Props & { className?: string }) {
   return (
     <svg
+      className={className}
       width={size}
       height={size}
       viewBox="0 0 24 24"

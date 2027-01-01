@@ -17,6 +17,8 @@ use crate::ipc;
 #[derive(Clone, Copy)]
 pub enum OwnToast {
     UrlCopied,
+    /// The Duplicate Tab command made its copy, which opens behind the tab.
+    TabDuplicated,
     /// The active tab's zoom level, as Chrome shows it ("110%"): one for
     /// each change, in place of Chromium's zoom bubble.
     Zoom(i32),
@@ -30,6 +32,7 @@ impl OwnToast {
     fn text(self) -> String {
         match self {
             OwnToast::UrlCopied => strings::toasts::own::URL_COPIED.into(),
+            OwnToast::TabDuplicated => strings::toasts::own::TAB_DUPLICATED.into(),
             OwnToast::Zoom(percent) => strings::toasts::own::zoom(percent),
             OwnToast::UpToDate => strings::toasts::own::UP_TO_DATE.into(),
             OwnToast::UpdateCheckFailed => strings::toasts::own::CHECK_FAILED.into(),
@@ -41,6 +44,7 @@ impl OwnToast {
     fn name(self) -> &'static str {
         match self {
             OwnToast::UrlCopied => "UrlCopied",
+            OwnToast::TabDuplicated => "TabDuplicated",
             OwnToast::Zoom(_) => "Zoom",
             OwnToast::UpToDate => "UpToDate",
             OwnToast::UpdateCheckFailed => "UpdateCheckFailed",
@@ -111,6 +115,7 @@ mod tests {
     #[test]
     fn own_toasts_have_names_the_page_knows() {
         assert_eq!(OwnToast::UrlCopied.name(), "UrlCopied");
+        assert_eq!(OwnToast::TabDuplicated.name(), "TabDuplicated");
         assert_eq!(OwnToast::Zoom(125).name(), "Zoom");
         assert_eq!(OwnToast::UpToDate.name(), "UpToDate");
         assert_eq!(OwnToast::UpdateCheckFailed.name(), "UpdateCheckFailed");

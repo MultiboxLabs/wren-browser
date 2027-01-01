@@ -417,7 +417,7 @@ export type Landing = { kind: "this" } | { kind: "existing"; id: string } | { ki
 export type LayoutMode = "vertical" | "stack";
 
 /** A section of the Library to open it at. */
-export type LibraryReveal = { section: "downloads"; download: string | null };
+export type LibraryReveal = { section: "spaces" } | { section: "downloads"; download: string | null };
 
 export type LibrarySection = "profiles" | "spaces" | "boosts" | "downloads";
 
@@ -610,6 +610,25 @@ export type Owner = { kind: "command"; id: string } | { kind: "wren" } | { kind:
 
 /** An event only a window's page knows of. */
 export type PageEvent = { event: "library_opened"; section: LibrarySection };
+
+/** The icon a pedal's row has: that of what it opens or does. */
+export type PedalIcon =
+  | "library"
+  | "downloads"
+  | "spaces"
+  | "settings"
+  | "developer-tools"
+  | "link"
+  | "extensions"
+  | "window"
+  | "incognito"
+  | "mini-wren"
+  | "duplicate-tab"
+  | "sidebar"
+  | "full-screen"
+  | "import"
+  | "default-browser"
+  | "updates";
 
 /**
  * A peek, drawn in front of `behind`, the tab that opened it, until it is
@@ -1074,6 +1093,11 @@ export type StoreExtension = {
 
 /** A suggestion as the page draws it, its text as Chromium's list has it. */
 export type Suggestion = {
+  /**
+   * Its place in the set, which `omnibox.open` and `omnibox.delete` name. Not
+   * its place in the list, as the app leaves some out.
+   */
+  index: number;
   kind: SuggestionKind;
   /** Return opens it; its inline completion follows the caret. */
   isDefault: boolean;
@@ -1105,6 +1129,8 @@ export type Suggestion = {
    * search has none.
    */
   icon: string | null;
+  /** The icon of a pedal of Wren's. */
+  pedal: PedalIcon | null;
 };
 
 /**
@@ -1112,7 +1138,16 @@ export type Suggestion = {
  * its own icon.
  */
 export type SuggestionKind =
-  "search" | "search-history" | "url" | "history" | "bookmark" | "open-tab" | "calculator" | "clipboard" | "other";
+  | "search"
+  | "search-history"
+  | "url"
+  | "history"
+  | "bookmark"
+  | "open-tab"
+  | "calculator"
+  | "clipboard"
+  | "pedal"
+  | "other";
 
 /** Chromium's suggestions for the text the page last asked about. */
 export type Suggestions = {

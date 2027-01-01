@@ -5,13 +5,12 @@
 // width, kept between runs, and whether the Library is open in its place.
 
 import { useEffect, useState } from "react";
-import { hasApp, library as libraryCalls, menu } from "@/ipc";
+import { hasApp, library as libraryCalls, type LibraryReveal, menu } from "@/ipc";
 import { useAddressBar } from "@/features/address/address-bar";
 import { useTabShape } from "@/stores/browser";
 import { useShowing } from "@/stores/page";
 import { useMakingSpace } from "@/features/space/space-provider";
 import { useHolds } from "@/hooks/hold";
-import type { LibraryReveal } from "@/features/library/library";
 import { LIBRARY_RAIL, useLibraryMotion } from "@/features/library/motion";
 import { useSidebarHover } from "./hover";
 import { PADDING, type Presentation, rightEdge, useSidebarMotion, useNativeButtonsInSidebar } from "./motion";

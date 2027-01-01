@@ -6,6 +6,7 @@ import {
   defaultIndex,
   dispositionFor,
   fillOf,
+  howOpens,
   isOpenTab,
   itemsOf,
   type OmniboxItem,
@@ -16,6 +17,7 @@ import {
 
 function makeSuggestion(overrides: Partial<Suggestion> = {}): Suggestion {
   return {
+    index: 0,
     kind: "url",
     isDefault: false,
     deletable: false,
@@ -28,6 +30,7 @@ function makeSuggestion(overrides: Partial<Suggestion> = {}): Suggestion {
     keyword: "",
     keywordName: "",
     icon: null,
+    pedal: null,
     ...overrides
   };
 }
@@ -50,7 +53,7 @@ describe("omnibox itemsOf", () => {
       result: "1",
       suggestions: [
         makeSuggestion({ contents: "open", hasTab: true }),
-        makeSuggestion({ contents: "history", hasTab: false })
+        makeSuggestion({ index: 4, contents: "history", hasTab: false })
       ]
     };
     const tabs = { list: [makeTab(1, "https://a.test"), makeTab(2, "https://b.test")], active: 2 };
@@ -59,7 +62,8 @@ describe("omnibox itemsOf", () => {
     expect(items.map((item) => item.type)).toEqual(["tab", "tab", "suggestion"]);
     expect(items[0]).toMatchObject({ type: "tab", current: true, tab: { id: 2 } });
     expect(items[1]).toMatchObject({ type: "tab", current: false, tab: { id: 1 } });
-    expect(items[2]).toMatchObject({ type: "suggestion", index: 1 });
+    // By its place in Chromium's set, whatever the list leaves out.
+    expect(items[2]).toMatchObject({ type: "suggestion", index: 4 });
   });
 
   test("when not idle, prepends matched bang before all Chromium suggestions", () => {
@@ -77,6 +81,17 @@ describe("omnibox itemsOf", () => {
 
     const withoutBang = itemsOf(suggestions, false, tabs, null);
     expect(withoutBang.map((item) => item.type)).toEqual(["suggestion", "suggestion"]);
+  });
+});
+
+describe("omnibox howOpens", () => {
+  test("a pedal ignores the modifiers held, and a page keeps them", () => {
+    const pedal: OmniboxItem = { type: "suggestion", suggestion: makeSuggestion({ kind: "pedal" }), index: 0 };
+    const page: OmniboxItem = { type: "suggestion", suggestion: makeSuggestion(), index: 0 };
+    for (const how of ["new-tab", "background-tab", "new-window"] as const) {
+      expect(howOpens(pedal, how)).toBe("default");
+      expect(howOpens(page, how)).toBe(how);
+    }
   });
 });
 

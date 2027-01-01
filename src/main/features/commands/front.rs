@@ -108,7 +108,9 @@ fn gate(command: &AppCommand) -> Option<Gate> {
             }
             FixedCommand::ToggleSidebar
             | FixedCommand::ToggleAddressBar
-            | FixedCommand::ShowDownloads => Some(Gate::Layout(|front| front.layout.sidebar)),
+            | FixedCommand::ShowLibrary
+            | FixedCommand::ShowDownloads
+            | FixedCommand::ShowSpaces => Some(Gate::Layout(|front| front.layout.sidebar)),
             FixedCommand::NewTab
             | FixedCommand::OpenCommandBar
             | FixedCommand::CloseTab
@@ -124,6 +126,7 @@ fn gate(command: &AppCommand) -> Option<Gate> {
             | FixedCommand::CopyUrl
             | FixedCommand::ToggleFullScreen
             | FixedCommand::Quit
+            | FixedCommand::ManageExtensions
             | FixedCommand::ShowSettings
             | FixedCommand::SetDefaultBrowser
             | FixedCommand::Import
@@ -151,6 +154,19 @@ pub fn acts_on_front_id(id: &str) -> bool {
 /// Whether `command` is gated on the active Layout Mode.
 pub fn is_layout_gated(command: &AppCommand) -> bool {
     matches!(gate(command), Some(Gate::Layout(_)))
+}
+
+/// Whether `layout` has what `command` acts on, such as the sidebar the
+/// Library opens in, whatever the front window allows now.
+pub fn fits_layout(command: &AppCommand, layout: Layout) -> bool {
+    !is_layout_gated(command)
+        || is_allowed(
+            command,
+            Front {
+                layout,
+                ..Front::default()
+            },
+        )
 }
 
 /// Whether `command` is enabled under `front`.
@@ -200,10 +216,12 @@ pub(crate) mod tests {
         FixedCommand::NarrowPage,
     ];
 
-    const NEED_SIDEBAR: [FixedCommand; 3] = [
+    const NEED_SIDEBAR: [FixedCommand; 5] = [
         FixedCommand::ToggleSidebar,
         FixedCommand::ToggleAddressBar,
+        FixedCommand::ShowLibrary,
         FixedCommand::ShowDownloads,
+        FixedCommand::ShowSpaces,
     ];
 
     #[test]

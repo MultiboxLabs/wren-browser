@@ -214,6 +214,8 @@ pub enum OmniboxPick {
     Calculator,
     Clipboard,
     Bang,
+    /// It did something rather than open a page. Which is not said.
+    Pedal,
     Other,
 }
 
@@ -228,10 +230,8 @@ impl From<SuggestionKind> for OmniboxPick {
             SuggestionKind::OpenTab => OmniboxPick::OpenTab,
             SuggestionKind::Calculator => OmniboxPick::Calculator,
             SuggestionKind::Clipboard => OmniboxPick::Clipboard,
-            // Pedals are off unless the app turns them on, and Wren doesn't.
-            SuggestionKind::Pedal | SuggestionKind::AppPedal | SuggestionKind::Other => {
-                OmniboxPick::Other
-            }
+            SuggestionKind::Pedal | SuggestionKind::AppPedal => OmniboxPick::Pedal,
+            SuggestionKind::Other => OmniboxPick::Other,
         }
     }
 }
@@ -246,6 +246,8 @@ pub enum OpensIn {
     NewWindow,
     /// The tab that has it already.
     OpenTab,
+    /// Nowhere: a pedal of Wren's, which opens nothing of the omnibox's.
+    Nowhere,
 }
 
 /// A setting, by its name in `Settings`.
