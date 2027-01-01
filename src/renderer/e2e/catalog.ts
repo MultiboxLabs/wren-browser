@@ -9,7 +9,8 @@ export const SCENARIOS = [
   },
   {
     name: "peeks",
-    description: "Opening peeks from pins, back-tab state, closing, expanding to tab and splitting"
+    description:
+      "Opening peeks from pins, back-tab state, closing, expanding to tab, splitting and returning to the pin"
   },
   {
     name: "spaces",

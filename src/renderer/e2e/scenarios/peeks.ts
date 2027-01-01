@@ -1,6 +1,7 @@
 // The `peeks` E2E scenario: opens peeks in front of pinned tabs, verifies
 // back-tab state and keep-in-front behaviour, and checks closing, expanding to
-// a listed tab, and splitting beside the back tab.
+// a listed tab, splitting beside the back tab, and a peek that returns to its
+// pin's origin taking the pin's tab's place.
 
 import { browser, peeks, perf, pins } from "@/ipc";
 import { drop, heading, link, settled } from "@/e2e/dragging";
@@ -15,6 +16,20 @@ type OpenedPeek = {
   peekTabId: number;
 };
 
+/** Pins `address` onto `space` by a drop on its heading, and answers the pin. */
+async function pinPage(address: string, space: number) {
+  const taken = await drop(link(address), heading);
+  if (!taken) throw new Error("The space heading did not accept the dropped pin link.");
+  const pin = await until(
+    async () => {
+      const kept = await pins.list(space);
+      return kept.pinned.find((item) => item.kind === "tab" && item.page.url === address) ?? null;
+    },
+    () => `The pinned tab for ${address} did not appear.`
+  );
+  return pin.id;
+}
+
 /**
  * Pins `${url}/still/${index}` onto `space`, opens the pin, opens a cross-origin
  * peek to `${otherOrigin}/still/${index}` in front of it, and verifies both
@@ -24,24 +39,14 @@ async function openPeekFromPin(url: string, otherOrigin: string, space: number, 
   const sourceUrl = `${url}/still/${index}`;
   const targetUrl = `${otherOrigin}/still/${index}`;
 
-  const taken = await drop(link(sourceUrl), heading);
-  if (!taken) throw new Error("The space heading did not accept the dropped pin link.");
-
-  const createdPin = await until(
-    async () => {
-      const kept = await pins.list(space);
-      return kept.pinned.find((item) => item.kind === "tab" && item.page.url === sourceUrl) ?? null;
-    },
-    () => `The pinned tab for ${sourceUrl} did not appear.`
-  );
-
-  await pins.open(createdPin.id);
+  const pinId = await pinPage(sourceUrl, space);
+  await pins.open(pinId);
 
   const backTabId = await until(
     () => {
       const state = heardOf(space);
       if (!state) return null;
-      const pinLink = state.links.find((entry) => entry.pin === createdPin.id);
+      const pinLink = state.links.find((entry) => entry.pin === pinId);
       const id = pinLink?.tabs[0];
       if (id === undefined) return null;
       const tab = state.tabs.find((each) => each.id === id);
@@ -62,7 +67,7 @@ async function openPeekFromPin(url: string, otherOrigin: string, space: number, 
       const peekTab = state.tabs.find((tab) => tab.id === peek.tab);
       if (!peekTab || peekTab.role !== "peek" || peekTab.loading) return null;
       if (peekTab.url !== targetUrl || state.active !== peek.tab) return null;
-      return { pinId: createdPin.id, backTabId, peekTabId: peek.tab, backUrl: backTab.url, backRole: backTab.role };
+      return { pinId, backTabId, peekTabId: peek.tab, backUrl: backTab.url, backRole: backTab.role };
     },
     () => `No peek opened for ${targetUrl} in front of pin ${sourceUrl}.`,
     10_000
@@ -207,6 +212,49 @@ export const peeksScenario: E2EScenario = ({ url, otherOrigin, primarySpace }) =
                 );
               },
               () => "Splitting the peek did not create a side-by-side split beside its back tab."
+            );
+          }
+        }
+      ]
+    },
+    {
+      name: "A login that leaves a pin and comes back",
+      steps: [
+        {
+          name: "the peek that returns to the pin's origin becomes the pin's tab, and the old one closes",
+          does: async () => {
+            await settled();
+            const home = `${url}/still/54`;
+            const login = `${otherOrigin}/leaves/${encodeURIComponent(home)}`;
+            const pinId = await pinPage(`${url}/leaves/${encodeURIComponent(login)}`, primarySpace);
+            const before = new Set(heardOf(primarySpace)?.tabs.map((tab) => tab.id));
+            await pins.open(pinId);
+            const backTabId = await until(
+              () => {
+                const state = heardOf(primarySpace);
+                const peek = state?.peeks.find((entry) => !before.has(entry.tab));
+                return peek?.behind ?? null;
+              },
+              () => "The pin's page did not leave for a peek."
+            );
+            await until(
+              () => {
+                const state = heardOf(primarySpace);
+                const id = state?.links.find((entry) => entry.pin === pinId)?.tabs[0];
+                const tab = state?.tabs.find((each) => each.id === id);
+                return (
+                  state !== undefined &&
+                  tab !== undefined &&
+                  tab.id !== backTabId &&
+                  tab.role === "pin" &&
+                  tab.url === home &&
+                  state.active === tab.id &&
+                  state.peeks.length === 0 &&
+                  !state.tabs.some((each) => each.id === backTabId)
+                );
+              },
+              () => "The peek that came back did not take the place of its pin's tab.",
+              10_000
             );
           }
         }

@@ -20,6 +20,7 @@ use super::window::page_space;
 use super::{WindowRef, with_window};
 use crate::app::State;
 use crate::db::{PinId, SpaceId};
+use crate::features::peeks;
 use crate::features::pins;
 use crate::features::sidebar::items::carry;
 use crate::features::tabs::roles::{self, Role};
@@ -189,6 +190,9 @@ struct Peek {
     /// Where the pointer was over the window's page as it came, in points from
     /// its top left, which it grows out of; null if it was beyond the page.
     from: Option<(i32, i32)>,
+    /// It is back where it left the page behind from, as after a login, and
+    /// takes that page's place once it fills the tab.
+    returned: bool,
 }
 
 pub fn handle(web_view: &WebView, window: &WindowRef) {
@@ -430,6 +434,7 @@ fn tab_list(state: &State, window: &BrowserWindow, browser: &Browser) -> Option<
                 tab: tab.id(),
                 behind: behind.id(),
                 from: roles::peek_from(state, tab),
+                returned: peeks::has_returned(state, tab),
             })
             .collect(),
     })
@@ -619,10 +624,11 @@ mod tests {
             tab: 11,
             behind: 10,
             from: Some((120, 240)),
+            returned: false,
         };
         assert_eq!(
             serde_json::to_value(&peek).unwrap(),
-            json!({ "tab": 11, "behind": 10, "from": [120, 240] })
+            json!({ "tab": 11, "behind": 10, "from": [120, 240], "returned": false })
         );
     }
 }

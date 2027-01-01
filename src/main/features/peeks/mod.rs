@@ -11,19 +11,25 @@
 // rest of the part takes any tab as the tab behind, a pin's or one of the
 // list, as Development's Open Peek Tab shows (`open`).
 //
+// A peek whose page left a pin's tab for another origin, and comes back to the
+// pin's, as a login does, takes the pin's tab's place (returning.rs).
+//
 // Which tab is a peek, and which tab it is in front of, is its role
 // (tabs/roles.rs). What the part keeps beside it (`Peeks`) is the tabs
-// already judged, each peek's hold on the tabs behind it (hold.rs), and the
-// Shift-clicks whose tabs have yet to come.
+// already judged, each peek's hold on the tabs behind it (hold.rs), the
+// Shift-clicks whose tabs have yet to come, and the navigations that left for
+// a peek.
 // settle.rs follows Chromium's changes with them, and navigation.rs says
 // which tabs watch their navigations and what Wren answers each.
 
 mod hold;
 mod navigation;
+mod returning;
 mod settle;
 mod shift_click;
 
 pub use navigation::answer as answer_navigation;
+pub use returning::{has_returned, take_place};
 pub use settle::settle;
 pub use shift_click::answer as answer_open_tab;
 
@@ -49,6 +55,9 @@ pub struct Peeks {
     // The tab each Shift-click asked for a peek in front of, by its request,
     // until the request's tab comes (shift_click.rs).
     asked: RefCell<HashMap<NavigationID, BrowserTab>>,
+    // The last navigation of each tab's page that left for a peek, by the
+    // tab, whose peek is opened for it (returning.rs).
+    left: RefCell<HashMap<BrowserTab, NavigationID>>,
 }
 
 /// Whether `tab` opens peeks from its page's links and its navigations to

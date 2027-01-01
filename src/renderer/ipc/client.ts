@@ -646,6 +646,11 @@ export type Peek = {
    * its top left, which it grows out of; null if it was beyond the page.
    */
   from: [number, number] | null;
+  /**
+   * It is back where it left the page behind from, as after a login, and
+   * takes that page's place once it fills the tab.
+   */
+  returned: boolean;
 };
 
 /** What a page has been sent of its tabs since it last asked. */
@@ -2044,6 +2049,11 @@ export const peeks = {
    * the right.
    */
   split: (tab: number) => appLink.invoke<null>("peeks.split", { tab }),
+  /**
+   * Gives the peek, which has returned to where it left from and now fills
+   * the tab, the place of the pin's tab behind it.
+   */
+  takePlace: (tab: number) => appLink.invoke<null>("peeks.takePlace", { tab }),
   /** The main menu's Open as Tab asks this peek to expand. */
   onExpandAsked: (listener: (value: number) => void) => appLink.on<number>("peeks.expandAsked", listener)
 };

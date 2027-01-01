@@ -72,7 +72,7 @@ describe("TabsStore", () => {
     const peekTab = makeTab(4, { role: "peek" });
     const groups: TabGroup[] = [{ id: "g1", title: "Work", color: "blue", collapsed: false, carry: null }];
     const links: PinLink[] = [{ pin: 100, tabs: [3], away: [false] }];
-    const peeks: Peek[] = [{ tab: 4, behind: 3, from: [20, 40] }];
+    const peeks: Peek[] = [{ tab: 4, behind: 3, from: [20, 40], returned: false }];
 
     store.take([
       makeBrowserTabs({
@@ -166,7 +166,7 @@ describe("TabsStore", () => {
       makeBrowserTabs({
         space: 10,
         tabs: [makeTab(10, { role: "pin" }), makeTab(11, { role: "peek" })],
-        peeks: [{ tab: 11, behind: 10, from: null }],
+        peeks: [{ tab: 11, behind: 10, from: null, returned: false }],
         active: 11
       })
     ]);
@@ -338,7 +338,7 @@ describe("TabsStore", () => {
   test("aggregates sorted tabIds, links, splits, and peeks across spaces with reference stability", () => {
     const store = new TabsStore();
     const sharedSplit: TabSplit = { id: "s1", first: 20, second: 10, ratio: 0.5, stacked: false };
-    const sharedPeek: Peek = { tab: 30, behind: 10, from: null };
+    const sharedPeek: Peek = { tab: 30, behind: 10, from: null, returned: false };
     const link1: PinLink = { pin: 1, tabs: [10], away: [false] };
     const link2: PinLink = { pin: 2, tabs: [5], away: [true] };
 
@@ -496,11 +496,20 @@ describe("what a tab's change tells", () => {
     store.change({ space: 10, tabs: [makeTab(2, { title: "New" })], links: [] });
     expect(told).toBe(0);
 
-    const peeks: Peek[] = [{ tab: 3, behind: 1, from: null }];
+    const peeks: Peek[] = [{ tab: 3, behind: 1, from: null, returned: false }];
     store.take([makeBrowserTabs({ tabs: [makeTab(1), makeTab(2), makeTab(3, { role: "peek" })], active: 3, peeks })]);
     expect(told).toBe(1);
     store.take([makeBrowserTabs({ browser: 2, space: 20 })]);
     expect(told).toBe(2);
+  });
+
+  test("a peek that returns to where it left from is told of, which makes it take its place", () => {
+    const store = started();
+    const tabs = [makeTab(1), makeTab(2), makeTab(3, { role: "peek" })];
+    const peek: Peek = { tab: 3, behind: 1, from: null, returned: false };
+    store.take([makeBrowserTabs({ tabs, active: 3, peeks: [peek] })]);
+    store.take([makeBrowserTabs({ tabs, active: 3, peeks: [{ ...peek, returned: true }] })]);
+    expect(store.window()!.shape.peeks[0].returned).toBe(true);
   });
 });
 

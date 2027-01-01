@@ -5,34 +5,49 @@
 
 use wren::{Browser, BrowserTab, Change, ChangeKind, TabFields, TabOpenedAs};
 
-use super::{can_have_peek, hold, navigation, opens_peeks, pointer_over, shift_click, to_list};
+use super::{
+    can_have_peek, hold, navigation, opens_peeks, pointer_over, returning, shift_click, to_list,
+};
 use crate::app::State;
 use crate::features::analytics::{self, Event};
 use crate::features::tabs::roles;
 
 /// Settles the Browser's peeks after `change`, one of its tabs' changes,
-/// and answers whether any tab's role changed with it, so that the page is
-/// told its tabs again. A change of one tab that leaves its pinning and its
-/// split as they were leaves them as they are. Any other settles them all:
+/// and answers whether any tab's role changed with it, or a peek may have
+/// returned to where it left from, so that the page is told its tabs again. A
+/// change of one tab that leaves its pinning and its split as they were leaves
+/// them as they are, unless a peek that may come back to where it left from
+/// goes to another page. Any other settles them all:
 /// 1. a tab that comes opened in front by a tab of the Browser that opens
 ///    peeks, or by a Shift-click in one of its tabs, is a peek, unless that
 ///    tab has one already;
-/// 2. a peek whose tab behind has closed or is in another Browser, or that
+/// 2. a peek that left a pin's page for another origin, and is back on the
+///    pin's, takes its tab's place at once if it is not on show. One that is
+///    takes it as the page asks, told that it has returned (returning.rs);
+/// 3. a peek whose tab behind has closed or is in another Browser, or that
 ///    Chromium has unpinned, is a tab of the list;
-/// 3. a peek that has closed or gone to the list lets go its hold on the
+/// 4. a peek that has closed or gone to the list lets go its hold on the
 ///    tabs behind it, and the tab behind is made active if the peek was;
-/// 4. when the tab behind a peek is made active, the peek is made active
+/// 5. when the tab behind a peek is made active, the peek is made active
 ///    instead;
-/// 5. the tabs behind each peek ignore input;
-/// 6. a tab that opens peeks or is behind one watches its navigations, and
+/// 6. the tabs behind each peek ignore input;
+/// 7. a tab that opens peeks or is behind one watches its navigations, and
 ///    no other tab does (navigation.rs).
 pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
     let structure = TabFields::PINNED | TabFields::SPLIT;
-    if change.kind == ChangeKind::Tab && !change.tab_fields.intersects(structure) {
+    // The page hears whether a peek has returned with its tabs (ipc/tabs.rs).
+    let peek_moved = change.tab_fields.contains(TabFields::URL)
+        && change
+            .tab
+            .is_some_and(|tab| returning::left_from(state, tab).is_some());
+    if change.kind == ChangeKind::Tab && !change.tab_fields.intersects(structure) && !peek_moved {
         return false;
     }
     let all = crate::features::tabs::all(browser);
-    let mut changed = judge_new(state, browser, &all);
+    let mut changed = peek_moved;
+    changed |= judge_new(state, browser, &all);
+    returning::forget_closed(state);
+    changed |= returning::take_places_unseen(state, browser);
     changed |= release_stranded(state, browser);
     hold::end_released(state);
     hold::keep_in_front(state, browser);

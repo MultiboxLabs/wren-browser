@@ -170,10 +170,10 @@ function settleLinks(kept: PinLink[], next: PinLink[]) {
 }
 
 /** `next`, or `kept` if it says the same. */
-const settlePeeks = (kept: Peek[], next: Peek[]) =>
-  kept.length === next.length && kept.every((peek, at) => peek.tab === next[at].tab && peek.behind === next[at].behind)
-    ? kept
-    : next;
+function settlePeeks(kept: Peek[], next: Peek[]) {
+  const samePeek = (a: Peek, b: Peek) => a.tab === b.tab && a.behind === b.behind && a.returned === b.returned;
+  return kept.length === next.length && kept.every((peek, at) => samePeek(peek, next[at])) ? kept : next;
+}
 
 /** Whose tabs: a space's ID, or null for the window while it shows no space. */
 export type Key = number | null;

@@ -15,7 +15,8 @@ use crate::features::pins;
 #[derive(Clone, Copy, Debug)]
 pub struct CloseOptions {
     /// Close without asking `beforeunload` (`tab.close_without_asking()`),
-    /// for app-owned tabs such as failed recreation rollbacks. Overrides
+    /// for app-owned tabs such as failed recreation rollbacks, and a tab whose
+    /// page has agreed to leave already (`pins::hand_over`). Overrides
     /// `best_effort`.
     pub force: bool,
     /// Close each tab independently (`tab.close()`) instead of all-or-nothing

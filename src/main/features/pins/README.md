@@ -5,7 +5,7 @@ Favourites (profile-wide), space pins, pin folders and the live tabs claimed by 
 ## Owns
 
 - Creating, renaming, moving, reordering and deleting pins and folders (`mod.rs`, `moving.rs`, `closing.rs`).
-- Opening pins in a window, navigating open pins back to their saved URL, promoting pins to the tab list, and returning a group there that could not be kept as a folder (`list.rs`), and caching open pin metadata (`open.rs`).
+- Opening pins in a window, navigating open pins back to their saved URL, handing an open pin to another tab (`mod.rs::hand_over`), promoting pins to the tab list, and returning a group there that could not be kept as a folder (`list.rs`), and caching open pin metadata (`open.rs`).
 - Keeping the favourites set to Keep Tab Warm open in the background of each window (`keep_warm.rs`).
 - Reconciling open pin tabs with Chromium tab changes and pinning state (`settle.rs`).
 

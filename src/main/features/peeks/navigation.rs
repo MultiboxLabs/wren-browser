@@ -10,7 +10,7 @@
 
 use wren::{BrowserTab, NavigationAnswer, NavigationRequest};
 
-use super::opens_peeks;
+use super::{opens_peeks, returning};
 use crate::app::State;
 use crate::features::tabs::roles;
 
@@ -33,12 +33,14 @@ pub(super) fn watch(state: &State, tabs: &[BrowserTab]) {
 /// its page starts to another origin, from a tab that keeps to its origin;
 /// the rest go ahead. A navigation the person or Wren starts, such as from
 /// the omnibox, a reload or going back, is not the page's, and stays in the
-/// tab. Runs inside Chromium's call, so it only answers.
+/// tab. Runs inside Chromium's call, so it only answers, and notes one that
+/// leaves for a peek, which may come back (returning.rs).
 pub fn answer(state: &State, request: &NavigationRequest) -> NavigationAnswer {
     let tab = request.tab;
     let leaves =
         request.by_page && keeps_to_origin(state, tab) && is_other_origin(&tab.url(), &request.url);
     if leaves {
+        returning::note_leaving(state, request);
         NavigationAnswer::OpenInNewTab
     } else {
         NavigationAnswer::Allow
@@ -56,6 +58,11 @@ fn keeps_to_origin(state: &State, tab: BrowserTab) -> bool {
 // file's or Chromium's own, stays in the tab.
 fn is_other_origin(from: &str, to: &str) -> bool {
     origin(to).is_some_and(|to| origin(from) != Some(to))
+}
+
+/// Whether `a` and `b` are web addresses on one origin.
+pub(super) fn is_same_origin(a: &str, b: &str) -> bool {
+    origin(a).is_some_and(|a| origin(b) == Some(a))
 }
 
 // The origin of a web address, `http` or `https`: its scheme, its host in
@@ -88,7 +95,7 @@ fn origin(url: &str) -> Option<(String, String, u16)> {
 
 #[cfg(test)]
 mod tests {
-    use super::is_other_origin;
+    use super::{is_other_origin, is_same_origin};
 
     #[test]
     fn the_same_origin_stays() {
@@ -136,6 +143,15 @@ mod tests {
     fn a_tab_on_no_web_page_leaves_for_one() {
         assert!(is_other_origin("chrome://newtab/", "https://x.com/"));
         assert!(is_other_origin("", "https://x.com/"));
+    }
+
+    #[test]
+    fn only_web_pages_share_an_origin() {
+        assert!(is_same_origin("https://x.com/login", "https://X.com:443/"));
+        assert!(!is_same_origin("https://x.com/", "https://auth.x.com/"));
+        assert!(!is_same_origin("https://x.com/", "about:blank"));
+        assert!(!is_same_origin("https://x.com/", ""));
+        assert!(!is_same_origin("about:blank", "about:blank"));
     }
 
     #[test]

@@ -165,3 +165,22 @@ pub(super) fn let_go(state: &State, tabs: Vec<BrowserTab>) {
         },
     );
 }
+
+// Closes a pin's tab whose page has left it, without asking, as a page asks
+// before it leaves. It is leaving (`Role::Leaving`) until it has closed, or a
+// tab of the list if it can't close.
+pub(super) fn close_left(state: &State, tab: BrowserTab) {
+    roles::leave(state, tab);
+    let roles = state.tabs.roles.clone();
+    tabs::closes::try_close_then(
+        state,
+        &[tab],
+        tabs::closes::CloseOptions::forced(),
+        move |result| {
+            if let Err(error) = result {
+                roles.release_tab(tab);
+                eprintln!("Wren could not close the tab a page left: {error:?}");
+            }
+        },
+    );
+}

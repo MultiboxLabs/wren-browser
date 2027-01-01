@@ -1,5 +1,6 @@
 // What the page asks of a peek in front of another tab (peeks/): its three
-// buttons, and a click on the tab behind it, which closes it as Close does.
+// buttons, a click on the tab behind it, which closes it as Close does, and the
+// place of the tab behind, once a peek that has returned fills the tab.
 // The app tells the page when the main menu's Open as Tab asks the peek to
 // expand, which it grows to fill the box as its own button does. However a
 // peek closes, the page hears it from the peek's <wren-view>.
@@ -21,6 +22,9 @@ contract! {
     /// Makes the peek and the tab behind it a split in the list, the peek on
     /// the right.
     call Split = "peeks.split" { tab: i32 } -> ();
+    /// Gives the peek, which has returned to where it left from and now fills
+    /// the tab, the place of the pin's tab behind it.
+    call TakePlace = "peeks.takePlace" { tab: i32 } -> ();
     /// The main menu's Open as Tab asks this peek to expand.
     event ExpandAsked = "peeks.expandAsked" (i32);
 }
@@ -35,6 +39,12 @@ pub fn handle(web_view: &WebView, window: &WindowRef, mt: MainThread) {
     on(web_view, window, move |page, of: Expand| {
         with_browser(page, |_, browser| {
             peeks::expand(&*page.state()?, mt, browser, tab(mt, browser, of.tab)?)
+        })
+    });
+
+    on(web_view, window, move |page, of: TakePlace| {
+        with_browser(page, |_, browser| {
+            peeks::take_place(&*page.state()?, tab(mt, browser, of.tab)?)
         })
     });
 

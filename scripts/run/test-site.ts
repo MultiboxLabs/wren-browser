@@ -1,6 +1,6 @@
 // The pages a run of the app opens in its tabs (page-run.ts), for the
 // sidebar's performance budget (perf.ts) and the end-to-end suite (e2e.ts):
-// busy, still, ticking and slow ones, one with words to find, and downloads.
+// busy, still, ticking, leaving and slow ones, one with words to find, and downloads.
 
 // A tab's page (/tab/<n>): its title changes every few seconds, its favicon
 // with every third title, and it reloads now and then, so the sidebar hears
@@ -25,6 +25,14 @@ const still = (index: number) => `<!doctype html>
 <title>Still ${index}</title>
 <link rel="icon" href="/favicon/${index}/0">
 <p>Still ${index}</p>`;
+
+// A page that leaves for another by itself a moment after it loads
+// (/leaves/<address>), as a login goes to another site and back.
+const leaves = (to: string) => `<!doctype html>
+<title>Leaves</title>
+<script>
+  window.addEventListener("load", () => setTimeout(() => location.assign(${JSON.stringify(to)}), 300));
+</script>`;
 
 // A page whose title changes five times a second (/ticker/<n>), as a chat's
 // with a flashing count does, for what the pins cost as they follow it.
@@ -109,6 +117,7 @@ function respond(request: Request) {
   const html = { headers: { "content-type": "text/html" } };
   if (kind === "tab") return new Response(page(Number(index)), html);
   if (kind === "still") return new Response(still(Number(index)), html);
+  if (kind === "leaves") return new Response(leaves(decodeURIComponent(index ?? "")), html);
   if (kind === "ticker") return new Response(ticker(Number(index)), html);
   if (kind === "slow") return new Response(slow(Number(index)), html);
   if (kind === "find") return new Response(findPage(), html);

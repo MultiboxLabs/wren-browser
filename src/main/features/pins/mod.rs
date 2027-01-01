@@ -24,7 +24,7 @@ mod open;
 mod settle;
 
 pub use closing::{close, close_many, close_then, delete, delete_many};
-use closing::{close_where, let_go, remove};
+use closing::{close_left, close_where, let_go, remove};
 use list::{ListedGroup, split_again};
 pub use list::{split_in_list, split_pins, to_list};
 pub use moving::{goes_to_another_profile, move_by, move_pin};
@@ -634,6 +634,25 @@ pub fn unlink(state: &State, browser: &Browser, id: PinId) -> Result<BrowserTab,
     };
     roles::release(state, tab);
     Ok(tab)
+}
+
+/// Gives `to`, a tab of the same Browser, the tab pin that `from` is open for,
+/// as a peek that comes back takes the place of the tab behind it (peeks/).
+/// The pin keeps its own page. `from` closes without asking, and no sidebar
+/// draws it meanwhile: its page was leaving, which it has agreed to already.
+pub fn hand_over(state: &State, from: BrowserTab, to: BrowserTab) -> Result<(), String> {
+    let roles::Role::Pin(claim) = roles::of(state, from) else {
+        return Err("That tab is no pin's.".into());
+    };
+    if claim.closing {
+        return Err("That pin's tab is closing.".into());
+    }
+    if tabs::split_of(from).is_some() {
+        return Err("Only a tab pin's tab can hand it over.".into());
+    }
+    roles::claim(state, to, claim.pin, claim.side).map_err(|error| error.to_string())?;
+    close_left(state, from);
+    Ok(())
 }
 
 /// Takes the open pin's tab on `side` back to the pin's page, and selects

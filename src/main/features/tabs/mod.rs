@@ -92,8 +92,9 @@ impl Tabs {
 /// (placeholder.rs), and the pins' links follow the tabs, then the peeks
 /// in front of the pins' tabs. A tab left for another has its picture taken,
 /// and one whose page changes has it go stale. Answers whether any tab's role
-/// changed so the batch sender sends the whole tab list once. Tabs that come
-/// to a Browser take on its window's locks on their input.
+/// changed, or a peek may have returned to where it left from, so the batch
+/// sender sends the whole tab list once. Tabs that come to a Browser take on
+/// its window's locks on their input.
 pub fn changed(state: &Rc<State>, browser: &Browser, change: &Change) -> bool {
     // A step of a divider's drag changes nothing but its ratio.
     if change.kind == ChangeKind::Split

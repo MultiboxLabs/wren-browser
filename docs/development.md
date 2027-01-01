@@ -200,7 +200,7 @@ bun run test:e2e
 It builds an optimised Dev `Wren.app` and opens it on an isolated data folder, behind your windows, so you can keep working. The UI page then drives real browser flows against local Bun HTTP servers and checks the resulting app state and DOM invariants:
 
 - `sidebar-drags`: sidebar drags, context menus, multi-select, folders, favourites and cross-space moves (also runnable alone with `bun run test:drags`).
-- `peeks`: opening peeks from pins, keeping the back tab behind the peek, closing, expanding to a tab and splitting beside the back tab.
+- `peeks`: opening peeks from pins, keeping the back tab behind the peek, closing, expanding to a tab, splitting beside the back tab, and a peek that returns to its pin's site taking the pin's tab's place.
 - `spaces`: creating, switching, renaming and deleting spaces while isolating each space's tabs and pins.
 - `omnibox-find`: querying open tabs and bangs in the omnibox, closing it on a New Tab page without reopening, and counting and stepping matches in Find in Page.
 - `downloads`: triggering a real streaming download into a temporary run folder, checking the progress indicator, shelf and download history.

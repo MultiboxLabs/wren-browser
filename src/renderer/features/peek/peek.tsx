@@ -4,8 +4,10 @@
 // list, or set it down in a split beside the page behind it. They are glass
 // where this Mac draws glass, and overlay buttons elsewhere. tab-view.tsx
 // lays out the peek's page as a card inset in the box of the tab behind it
-// (`PEEK_FRAME`), and darkens the tabs behind. motion.ts moves it all as
-// the peek comes and goes, drawing the card in a canvas on its way.
+// (`PEEK_FRAME`), and darkens the tabs behind. A peek that returns to where it
+// left from, as after a login, grows by itself and takes that tab's place.
+// motion.ts moves it all as the peek comes and goes, drawing the card in a
+// canvas on its way.
 
 import { Columns2, Maximize2, X } from "lucide-react";
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
@@ -113,15 +115,33 @@ export function PeekCover({
   const close = () => {
     if (!leaving) void peeks.close(peek.tab).catch(logFailure);
   };
-  // It grows to fill the box, and then the app makes it a tab of the list.
-  const expand = () => {
+  // It grows to fill the box, and then `become` has the app make it the tab
+  // it fills the box as.
+  const grow = (become: (tab: number) => Promise<unknown>) => {
     const drawn = parts();
     if (leaving || !drawn) return;
     setExpanding(true);
     void expandPeek(drawn, join)
-      .then(() => peeks.expand(peek.tab).catch(logFailureThen(() => setExpanding(false))))
+      .then(() => become(peek.tab).catch(logFailureThen(() => setExpanding(false))))
       .catch(logFailure);
   };
+  const expand = () => grow(peeks.expand);
+  // Back where it left the page behind from, as after a login, it takes that
+  // page's place. It grows only once its new page has drawn, which would show
+  // the window's colour in its place otherwise.
+  const takePlace = useEffectEvent(() => grow(peeks.takePlace));
+  const { returned } = peek;
+  useEffect(() => {
+    if (!returned) return;
+    let gone = false;
+    const view = card.current?.querySelector("wren-view");
+    void Promise.resolve(view?.whenDrawn()).then(() => {
+      if (!gone) takePlace();
+    });
+    return () => {
+      gone = true;
+    };
+  }, [returned, card]);
   // The app could not make it a tab: its card goes back to a peek's place,
   // and its buttons come back. One that has closed meanwhile is still on its
   // way out, and goes by its picture.
