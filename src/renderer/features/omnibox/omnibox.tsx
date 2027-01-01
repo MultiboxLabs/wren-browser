@@ -73,7 +73,7 @@ export function Omnibox({
   const fills = place === "window";
   const tabs: OmniboxTabs = { list: fills ? [] : windowTabs, active: current?.id };
   const input = useRef<HTMLInputElement>(null);
-  const { field, items, value, ready, untouched, onChange, onKeyDown, open, close } = useOmniboxField(
+  const { field, items, value, ready, untouched, onChange, onKeyDown, open, remove, close } = useOmniboxField(
     target,
     input,
     tabs,
@@ -240,6 +240,7 @@ export function Omnibox({
                       target={target}
                       selected={index === field.selected}
                       onOpen={(how) => open(index, how)}
+                      onDelete={() => remove(item)}
                     />
                   );
                 })}

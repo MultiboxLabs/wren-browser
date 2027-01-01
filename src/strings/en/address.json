@@ -21,6 +21,7 @@
     "searchEngine": "Search {engine}",
     "tabKey": "Tab",
     "switchToTab": "Switch to Tab",
+    "removeSuggestion": "Remove Suggestion",
     "searchSite": "Search {name} for “{query}”",
     "goToSite": "Go to {name}"
   },

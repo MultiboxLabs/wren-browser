@@ -36,7 +36,15 @@ import {
   withSuggestions,
   withTyped
 } from "./field-state";
-import { type OmniboxTabs, type OpenHow, openHowOf, openItem } from "./items";
+import {
+  deleteItem,
+  type OmniboxItem,
+  type OmniboxTabs,
+  type OpenHow,
+  isDeletable,
+  openHowOf,
+  openItem
+} from "./items";
 import { type Query, useSuggestions } from "./use-suggestions";
 
 /**
@@ -150,6 +158,12 @@ export function useOmniboxField(
     openItem(item, field.suggestions?.result, target, how).then(opened, logFailureThen(opened));
   };
 
+  // The row as it was drawn, with the set it was drawn from: a click as the
+  // list changes is refused, rather than deleting what took the row's place.
+  const remove = (item: OmniboxItem) => {
+    deleteItem(item, field.suggestions?.result).catch(logFailure);
+  };
+
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
     const typed = event.target.value;
     const kind = (event.nativeEvent as InputEvent).inputType ?? "";
@@ -201,10 +215,10 @@ export function useOmniboxField(
     } else if (key === "Escape") {
       event.preventDefault();
       revert();
-    } else if ((key === "Backspace" || key === "Delete") && event.shiftKey && moved && suggestion?.deletable) {
+    } else if ((key === "Backspace" || key === "Delete") && event.shiftKey && moved && item && isDeletable(item)) {
       // Shift-Delete removes the selected suggestion, as Chrome's does.
       event.preventDefault();
-      if (item?.type === "suggestion" && suggestions) omnibox.delete(suggestions.result, item.index);
+      deleteItem(item, suggestions?.result).catch(logFailure);
     } else if (key === "Backspace" && keyword && atStart) {
       // At the field's start, it takes the chip off, back to its keyword.
       event.preventDefault();
@@ -226,6 +240,7 @@ export function useOmniboxField(
     onChange,
     onKeyDown,
     open,
+    remove,
     close
   };
 }

@@ -1,7 +1,8 @@
 // A row of the omnibox's list: the page's icon, its title (and
 // its address, dim, for one not open in a tab), and, for a new tab, "Switch
-// to Tab" on a row that does. Selected, it is the space's colour, its
-// favicon on white.
+// to Tab" on a row that does. One Chromium can forget has a button for it
+// while under the pointer. Selected, it is the space's colour, its favicon
+// on white.
 
 import {
   AppWindow,
@@ -14,14 +15,16 @@ import {
   Puzzle,
   Search,
   Star,
+  X,
   Zap
 } from "lucide-react";
 import { Favicon } from "@/components/icons/favicon";
+import { Button } from "@/components/ui/button/button";
 import { Glyph } from "@/components/ui/glyph";
 import { iconUrl, type OmniboxTarget, Suggestion, SuggestionKind } from "@/ipc";
 import { strings } from "@/strings";
 import { cn } from "@/utils/cn";
-import { isOpenTab, type OmniboxItem, type OpenHow, openHowOf, switchesToTab } from "./items";
+import { isDeletable, isOpenTab, type OmniboxItem, type OpenHow, openHowOf, switchesToTab } from "./items";
 
 /** How high a row is, in pixels, by which the list draws those in sight. */
 export const ROW_HEIGHT = 46;
@@ -32,7 +35,8 @@ export function OmniboxRow({
   count,
   target,
   selected,
-  onOpen
+  onOpen,
+  onDelete
 }: {
   item: OmniboxItem;
   /** Which of the list's `count` rows it is, said to a screen reader, as those out of sight are not drawn. */
@@ -42,6 +46,8 @@ export function OmniboxRow({
   selected: boolean;
   /** A click, with ⌘ or ⌥ (or the middle button) for a new tab. */
   onOpen: (how: OpenHow) => void;
+  /** A click on the button of a row Chromium can forget (`isDeletable`). */
+  onDelete: () => void;
 }) {
   // Said only for a new tab: over the address, the narrow list
   // keeps to the titles, though an open tab's still switches.
@@ -62,7 +68,7 @@ export function OmniboxRow({
       onClick={(event) => onOpen(openHowOf(event))}
       onAuxClick={(event) => event.button === 1 && onOpen("new-tab")}
       className={cn(
-        "flex shrink-0 items-center gap-2.25 rounded-omnibox-row pr-3 pl-2.5 text-omnibox-row font-medium",
+        "group/row flex shrink-0 items-center gap-2.25 rounded-omnibox-row pr-3 pl-2.5 text-omnibox-row font-medium",
         selected ? "bg-omnibox-selected text-white" : "text-palette-fg hover:bg-palette-hover"
       )}
     >
@@ -102,6 +108,28 @@ export function OmniboxRow({
             <Glyph icon={ArrowRight} size={17} />
           </span>
         </span>
+      )}
+      {isDeletable(item) && (
+        <Button
+          variant="bare"
+          shape="small"
+          icon={X}
+          iconSize={16}
+          // The same under the pointer, where the button's fill shows instead.
+          iconTone={selected ? "inherit" : "dim"}
+          label={strings.address.omnibox.removeSuggestion}
+          // The field keeps the keyboard, where Shift-Delete does the same.
+          tabIndex={-1}
+          // Pressed alone, without the row around it, which would open.
+          onClick={(event) => {
+            event.stopPropagation();
+            onDelete();
+          }}
+          className={cn(
+            "hidden size-6 group-hover/row:grid",
+            selected ? "text-white enabled:hover:bg-white/15 enabled:hover:text-white" : "enabled:hover:bg-palette-tile"
+          )}
+        />
       )}
     </div>
   );

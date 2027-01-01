@@ -121,6 +121,19 @@ export function bangDisposition(target: OmniboxTarget, how: OpenHow): BangDispos
   return target === "current" && how !== "default" ? "new-tab" : target;
 }
 
+/** Chromium can forget the row: a page visited, or a search made before. */
+export const isDeletable = (item: OmniboxItem) => item.type === "suggestion" && item.suggestion.deletable;
+
+/**
+ * Deletes an `isDeletable` row's suggestion from where Chromium keeps it, as
+ * Chrome's X does; the list without it follows. `result` is the set it was
+ * read from, so a list that has changed since loses nothing else.
+ */
+export async function deleteItem(item: OmniboxItem, result: string | undefined) {
+  if (item.type !== "suggestion" || result === undefined) return;
+  await omnibox.delete(result, item.index);
+}
+
 /**
  * Opens a row, settled once it is open and, unless it opens behind the active
  * tab, the omnibox closed. A suggestion
