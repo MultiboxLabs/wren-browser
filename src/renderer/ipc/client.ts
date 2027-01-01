@@ -628,7 +628,11 @@ export type PedalIcon =
   | "full-screen"
   | "import"
   | "default-browser"
-  | "updates";
+  | "updates"
+  | "clear-data"
+  | "history"
+  | "passwords"
+  | "site-settings";
 
 /**
  * A peek, drawn in front of `behind`, the tab that opened it, until it is
@@ -1129,7 +1133,7 @@ export type Suggestion = {
    * search has none.
    */
   icon: string | null;
-  /** The icon of a pedal of Wren's. */
+  /** The icon of a pedal. */
   pedal: PedalIcon | null;
 };
 
@@ -1147,6 +1151,7 @@ export type SuggestionKind =
   | "calculator"
   | "clipboard"
   | "pedal"
+  | "app-pedal"
   | "other";
 
 /** Chromium's suggestions for the text the page last asked about. */

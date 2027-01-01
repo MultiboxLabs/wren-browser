@@ -1,16 +1,18 @@
 // Pedals: suggestions that do something rather than open a page, such as
 // "Open Library" for "library". Chromium lists one under a suggestion whose
 // whole text is one of its phrases, be it what was typed or a search it
-// suggests. Wren's own are the table here (`OWN`), and each runs a command as a
-// menu does, or one of Chromium's.
+// suggests. Wren's own (`OWN`) each run a command as a menu does, or one of
+// Chromium's. Chromium's (`CHROMIUM`) have its label and phrases, and open a
+// page of its own as any suggestion opens one.
 
 use std::rc::Rc;
 
 use serde::Serialize;
 use ts_rs::TS;
-use wren::{Browser, ChromiumCommand, MainThread, Pedal};
+use wren::{Browser, ChromiumCommand, MainThread, Pedal, Suggestion, SuggestionKind, pedal_name};
 
 use crate::app::{State, strings};
+use crate::features::clipboard::is_off_the_record;
 use crate::features::commands::{self, AppCommand, FixedCommand};
 use crate::features::settings;
 use crate::features::tabs::is_new_tab;
@@ -53,6 +55,10 @@ enum Needs {
     Updater,
     // That Wren may still be made the default browser.
     DefaultBrowserChoice,
+    PasswordManager,
+    // A window that keeps its browsing data. In an incognito one, Chromium has
+    // the pedal ask to close the window instead.
+    OnTheRecord,
 }
 
 // What there is for a pedal to act on, from the window whose omnibox lists it.
@@ -70,6 +76,8 @@ struct Here {
     updates: bool,
     // Wren may still be made the default browser.
     default_browser: bool,
+    password_manager: bool,
+    off_the_record: bool,
 }
 
 impl Here {
@@ -85,6 +93,13 @@ impl Here {
             address: tab.is_some_and(|tab| !is_new_tab(&tab.url())),
             updates: state.updates.available(),
             default_browser: settings::can_set_default_browser(settings::default_browser(state)),
+            password_manager: state
+                .db
+                .settings()
+                .is_ok_and(|settings| settings.password_manager),
+            off_the_record: window
+                .browser()
+                .is_some_and(|browser| is_off_the_record(&browser)),
         }
     }
 
@@ -95,7 +110,11 @@ impl Here {
             Action::App(command) => commands::fits_layout(&AppCommand::Fixed(command), self.layout),
             Action::DeveloperTools => true,
         };
-        fits && match own.needs {
+        fits && self.has(own.needs)
+    }
+
+    fn has(self, needs: Needs) -> bool {
+        match needs {
             Needs::Nothing => true,
             Needs::Library => self.tabbed,
             Needs::Sidebar => !self.mini_wren,
@@ -104,6 +123,8 @@ impl Here {
             Needs::Address => self.address,
             Needs::Updater => self.updates,
             Needs::DefaultBrowserChoice => self.default_browser,
+            Needs::PasswordManager => self.password_manager,
+            Needs::OnTheRecord => !self.off_the_record,
         }
     }
 }
@@ -128,6 +149,10 @@ pub enum PedalIcon {
     Import,
     DefaultBrowser,
     Updates,
+    ClearData,
+    History,
+    Passwords,
+    SiteSettings,
 }
 
 // A pedal of Wren's: what it does, what it needs for that, its icon and text,
@@ -255,6 +280,37 @@ const OWN: &[Own] = &[
     },
 ];
 
+// A pedal of Chromium's, by its name there. One that would need an action of
+// Wren's is Wren's own instead.
+struct Chromium {
+    name: &'static str,
+    needs: Needs,
+    icon: PedalIcon,
+}
+
+const CHROMIUM: &[Chromium] = &[
+    Chromium {
+        name: pedal_name::CLEAR_BROWSING_DATA,
+        needs: Needs::OnTheRecord,
+        icon: PedalIcon::ClearData,
+    },
+    Chromium {
+        name: pedal_name::VIEW_HISTORY,
+        needs: Needs::Nothing,
+        icon: PedalIcon::History,
+    },
+    Chromium {
+        name: pedal_name::MANAGE_PASSWORDS,
+        needs: Needs::PasswordManager,
+        icon: PedalIcon::Passwords,
+    },
+    Chromium {
+        name: pedal_name::MANAGE_SITE_SETTINGS,
+        needs: Needs::Nothing,
+        icon: PedalIcon::SiteSettings,
+    },
+];
+
 // Every pedal of Wren's, as Wren Runtime takes them.
 fn own_pedals() -> Vec<Pedal> {
     OWN.iter()
@@ -267,9 +323,10 @@ fn own_pedals() -> Vec<Pedal> {
 }
 
 /// Tells Wren Runtime the pedals, once, at startup. Which of them a window
-/// lists is decided as it does (`action`).
+/// lists is decided as it does (`applies`).
 pub fn set(mt: MainThread) {
-    if let Err(error) = mt.set_pedals(&[], &own_pedals()) {
+    let chromium: Vec<&str> = CHROMIUM.iter().map(|pedal| pedal.name).collect();
+    if let Err(error) = mt.set_pedals(&chromium, &own_pedals()) {
         eprintln!("Wren could not set the omnibox's pedals: {error:?}");
     }
 }
@@ -279,18 +336,34 @@ fn find(id: &str) -> Option<&'static Own> {
     OWN.iter().find(|own| own.action.id() == id)
 }
 
+fn find_chromium(name: &str) -> Option<&'static Chromium> {
+    CHROMIUM.iter().find(|pedal| pedal.name == name)
+}
+
+/// Whether `window`'s omnibox lists `suggestion`: any but a pedal that would
+/// do nothing there. Wren Runtime has one list of pedals for every window.
+pub(super) fn applies(state: &State, window: &BrowserWindow, suggestion: &Suggestion) -> bool {
+    match suggestion.kind {
+        SuggestionKind::AppPedal => action(state, window, &suggestion.pedal).is_some(),
+        SuggestionKind::Pedal => find_chromium(&suggestion.pedal)
+            .is_some_and(|pedal| Here::of(state, window).has(pedal.needs)),
+        _ => true,
+    }
+}
+
 /// What the pedal of Wren's that Wren Runtime calls `id` does from `window`,
-/// or none if it would do nothing there. Wren Runtime has one list of pedals
-/// for every window, so the omnibox asks this of each it lists.
+/// or none if it would do nothing there.
 pub(super) fn action(state: &State, window: &BrowserWindow, id: &str) -> Option<Action> {
     find(id)
         .filter(|own| Here::of(state, window).allows(own))
         .map(|own| own.action)
 }
 
-/// The icon of the pedal of Wren's that Wren Runtime calls `id`.
+/// The icon of the pedal Wren Runtime calls `id`, Wren's or Chromium's.
 pub fn icon(id: &str) -> Option<PedalIcon> {
-    find(id).map(|own| own.icon)
+    find(id)
+        .map(|own| own.icon)
+        .or_else(|| find_chromium(id).map(|pedal| pedal.icon))
 }
 
 /// Runs `action` for the omnibox that asks `browser`.
@@ -339,7 +412,10 @@ mod tests {
             let found = find(own.action.id()).map(|own| own.action);
             assert_eq!(found, Some(own.action));
         }
-        assert!(find("ClearBrowsingData").is_none());
+        for pedal in CHROMIUM {
+            assert!(find_chromium(pedal.name).is_some());
+            assert!(find(pedal.name).is_none(), "{} is Wren's too", pedal.name);
+        }
     }
 
     // A browser window on a page, with everything to act on.
@@ -351,6 +427,8 @@ mod tests {
         address: true,
         updates: true,
         default_browser: true,
+        password_manager: true,
+        off_the_record: false,
     };
 
     // The pedals left out `here`.
@@ -358,6 +436,12 @@ mod tests {
         OWN.iter()
             .filter(|own| !here.allows(own))
             .map(|own| own.action.id())
+            .chain(
+                CHROMIUM
+                    .iter()
+                    .filter(|pedal| !here.has(pedal.needs))
+                    .map(|pedal| pedal.name),
+            )
             .collect()
     }
 
@@ -414,6 +498,20 @@ mod tests {
                 ..WHOLE
             }),
             ["set-default-browser"]
+        );
+        assert_eq!(
+            left_out(Here {
+                password_manager: false,
+                ..WHOLE
+            }),
+            [pedal_name::MANAGE_PASSWORDS]
+        );
+        assert_eq!(
+            left_out(Here {
+                off_the_record: true,
+                ..WHOLE
+            }),
+            [pedal_name::CLEAR_BROWSING_DATA]
         );
     }
 }

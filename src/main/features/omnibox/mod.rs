@@ -215,10 +215,7 @@ pub fn suggestions(
         .suggestions
         .into_iter()
         .enumerate()
-        .filter(|(_, suggestion)| {
-            suggestion.kind != SuggestionKind::AppPedal
-                || pedals::action(state, window, &suggestion.pedal).is_some()
-        })
+        .filter(|(_, suggestion)| pedals::applies(state, window, suggestion))
         .map(|(index, suggestion)| {
             let favicon = has_favicon(suggestion.kind)
                 .then(|| browser.suggestion_icon_png(index))

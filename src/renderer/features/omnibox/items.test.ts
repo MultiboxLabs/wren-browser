@@ -85,11 +85,13 @@ describe("omnibox itemsOf", () => {
 });
 
 describe("omnibox howOpens", () => {
-  test("a pedal ignores the modifiers held, and a page keeps them", () => {
-    const pedal: OmniboxItem = { type: "suggestion", suggestion: makeSuggestion({ kind: "pedal" }), index: 0 };
+  test("a pedal of Wren's ignores the modifiers held, and a page or a pedal of Chromium's keeps them", () => {
+    const pedal: OmniboxItem = { type: "suggestion", suggestion: makeSuggestion({ kind: "app-pedal" }), index: 0 };
+    const chromium: OmniboxItem = { type: "suggestion", suggestion: makeSuggestion({ kind: "pedal" }), index: 0 };
     const page: OmniboxItem = { type: "suggestion", suggestion: makeSuggestion(), index: 0 };
     for (const how of ["new-tab", "background-tab", "new-window"] as const) {
       expect(howOpens(pedal, how)).toBe("default");
+      expect(howOpens(chromium, how)).toBe(how);
       expect(howOpens(page, how)).toBe(how);
     }
   });

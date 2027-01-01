@@ -97,7 +97,7 @@ pub struct Suggestion {
     /// The icon ID (`iconUrl`) of its page's favicon, once Chromium has it. A
     /// search has none.
     icon: Option<String>,
-    /// The icon of a pedal of Wren's.
+    /// The icon of a pedal.
     pedal: Option<PedalIcon>,
 }
 
@@ -115,8 +115,11 @@ pub enum Kind {
     OpenTab,
     Calculator,
     Clipboard,
-    /// Does something, such as opening the Library, rather than opening a page.
+    /// One of Chromium's pedals, such as "Clear browsing data", which opens a
+    /// page of its own.
     Pedal,
+    /// One of Wren's, which does something rather than open a page.
+    AppPedal,
     Other,
 }
 
@@ -251,7 +254,8 @@ fn kind(kind: SuggestionKind) -> Kind {
         SuggestionKind::OpenTab => Kind::OpenTab,
         SuggestionKind::Calculator => Kind::Calculator,
         SuggestionKind::Clipboard => Kind::Clipboard,
-        SuggestionKind::Pedal | SuggestionKind::AppPedal => Kind::Pedal,
+        SuggestionKind::Pedal => Kind::Pedal,
+        SuggestionKind::AppPedal => Kind::AppPedal,
         SuggestionKind::Other => Kind::Other,
     }
 }
@@ -350,6 +354,7 @@ mod tests {
         assert_eq!(kind(SuggestionKind::SearchHistory), Kind::SearchHistory);
         assert_eq!(kind(SuggestionKind::Calculator), Kind::Calculator);
         assert_eq!(kind(SuggestionKind::Clipboard), Kind::Clipboard);
-        assert_eq!(kind(SuggestionKind::AppPedal), Kind::Pedal);
+        assert_eq!(kind(SuggestionKind::Pedal), Kind::Pedal);
+        assert_eq!(kind(SuggestionKind::AppPedal), Kind::AppPedal);
     }
 }

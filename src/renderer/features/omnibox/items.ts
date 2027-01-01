@@ -81,11 +81,11 @@ export const switchesToTab = (item: OmniboxItem, target: OmniboxTarget) =>
  */
 export type OpenHow = "default" | "new-tab" | "background-tab" | "new-window";
 
-/** The suggestion does something rather than opening a page. */
-const isPedal = (item: OmniboxItem) => item.type === "suggestion" && item.suggestion.kind === "pedal";
+/** The row does something of Wren's rather than opening a page, as Chromium's own pedals do. */
+const isAppPedal = (item: OmniboxItem) => item.type === "suggestion" && item.suggestion.kind === "app-pedal";
 
-/** How a row opens once `how` is asked: a pedal has no page to put in a new tab, a window or behind the active tab. */
-export const howOpens = (item: OmniboxItem, how: OpenHow): OpenHow => (isPedal(item) ? "default" : how);
+/** How a row opens once `how` is asked: a pedal of Wren's has no page to put in a new tab, a window or behind the active tab. */
+export const howOpens = (item: OmniboxItem, how: OpenHow): OpenHow => (isAppPedal(item) ? "default" : how);
 
 /** The `OpenHow` of the modifiers held as a row is chosen, with Return or a click. */
 export function openHowOf(

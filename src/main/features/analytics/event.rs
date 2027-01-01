@@ -214,7 +214,7 @@ pub enum OmniboxPick {
     Calculator,
     Clipboard,
     Bang,
-    /// It did something rather than open a page. Which is not said.
+    /// A pedal, such as "Open Library". Which is not said.
     Pedal,
     Other,
 }

@@ -17,6 +17,7 @@ import {
   HatGlasses,
   History,
   Import,
+  KeyRound,
   Link,
   type LucideIcon,
   Maximize,
@@ -26,7 +27,9 @@ import {
   RefreshCw,
   Search,
   Settings,
+  SlidersHorizontal,
   Star,
+  Trash2,
   X,
   Zap
 } from "lucide-react";
@@ -207,7 +210,11 @@ const pedalIcons: Record<PedalIcon, Icon> = {
   "full-screen": Maximize,
   import: Import,
   "default-browser": Compass,
-  updates: RefreshCw
+  updates: RefreshCw,
+  "clear-data": Trash2,
+  history: History,
+  passwords: KeyRound,
+  "site-settings": SlidersHorizontal
 };
 
 const kindIcons: Record<SuggestionKind, LucideIcon> = {
@@ -220,5 +227,6 @@ const kindIcons: Record<SuggestionKind, LucideIcon> = {
   calculator: Calculator,
   clipboard: Clipboard,
   pedal: ArrowRight,
+  "app-pedal": ArrowRight,
   other: Puzzle
 };
