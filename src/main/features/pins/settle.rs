@@ -3,12 +3,13 @@
 // not show its pin, or comes back with Reopen Closed Tab; a split pin's
 // sides swap, or its layout or ratio changes; a pin's tab is shown.
 
+use std::rc::Rc;
 use std::time::UNIX_EPOCH;
 
 use wren::{Browser, BrowserTab, Change, ChangeKind, Error, SplitLayout, TabFields, TabSplit};
 
 use super::open::{self, Kept, Opening};
-use super::{is_away, pin_for};
+use super::{is_away, keep_warm, pin_for};
 use crate::app::State;
 use crate::db::{PinId, PinKind, PinRow};
 use crate::features::tabs;
@@ -34,8 +35,9 @@ use crate::features::windows::Place;
 /// - while a pin's tab is on the pin's page, the pin keeps its title and
 ///   favicon;
 /// - a split pin keeps its split's order, layout and ratio;
-/// - a pin keeps when its tabs were last active, as its last use.
-pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
+/// - a pin keeps when its tabs were last active, as its last use;
+/// - a favourite kept warm that is left with no tab gets another (keep_warm.rs).
+pub fn settle(state: &Rc<State>, browser: &Browser, change: &Change) -> bool {
     let structure = TabFields::PINNED | TabFields::SPLIT;
     if change.kind == ChangeKind::Tab && !change.tab_fields.intersects(structure) {
         // Often, as a chat's title counts its messages, so the pages are told
@@ -113,6 +115,7 @@ pub fn settle(state: &State, browser: &Browser, change: &Change) -> bool {
         }
     }
     open::forget_unopened(state);
+    keep_warm::check_soon(state, browser);
     // A pin's last use changes as its tab is switched to or from, which is
     // often, so the pages are told it alone, without reading every pin
     // again; unless they read them all for another change.

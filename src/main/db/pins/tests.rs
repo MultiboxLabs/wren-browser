@@ -600,3 +600,43 @@ fn swap_rejects_incomplete_split_and_build_skips_missing_pages() {
     assert!(db.set_pin_split(id, PinLayout::Stacked, 0.4, true).is_err());
     assert!(db.pin(id).unwrap().is_none());
 }
+
+#[test]
+fn a_favourite_is_kept_warm_until_it_goes_to_a_space() {
+    let db = db();
+    let space = space(&db, "a");
+    let favorites = |profile: &str| PinPlace::Favorites {
+        profile: profile.into(),
+    };
+    let one = db
+        .create_pin(&favorites("a"), None, tab("https://a/"))
+        .unwrap();
+    let two = db
+        .create_pin(&favorites("a"), None, tab("https://b/"))
+        .unwrap();
+    let pin = db.create_pin(&top(space), None, tab("https://c/")).unwrap();
+    assert!(db.warm_favorites("a").unwrap().is_empty());
+
+    db.set_pin_keep_warm(two, true).unwrap();
+    assert_eq!(db.warm_favorites("a").unwrap(), vec![two]);
+    assert!(db.is_pin_kept_warm(two).unwrap());
+    assert!(!db.is_pin_kept_warm(one).unwrap());
+    assert!(db.set_pin_keep_warm(pin, true).is_err());
+
+    // Among its profile's favourites and to another's, it stays so.
+    db.move_pin(two, &favorites("a"), Some(0)).unwrap();
+    assert!(db.is_pin_kept_warm(two).unwrap());
+    db.move_pin(two, &favorites("b"), None).unwrap();
+    assert!(db.warm_favorites("a").unwrap().is_empty());
+    assert_eq!(db.warm_favorites("b").unwrap(), vec![two]);
+
+    // Not once it has been a space's, even as a favourite again.
+    db.move_pin(two, &top(space), None).unwrap();
+    assert!(!db.is_pin_kept_warm(two).unwrap());
+    db.move_pin(two, &favorites("a"), None).unwrap();
+    assert!(!db.is_pin_kept_warm(two).unwrap());
+
+    db.set_pin_keep_warm(two, true).unwrap();
+    db.set_pin_keep_warm(two, false).unwrap();
+    assert!(db.warm_favorites("a").unwrap().is_empty());
+}

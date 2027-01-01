@@ -54,6 +54,42 @@ impl Db {
         self.pin_tree("space_id = ?1", space)
     }
 
+    /// A profile's favourites that each window keeps open, in order.
+    pub fn warm_favorites(&self, profile: &str) -> Result<Vec<PinId>, String> {
+        self.conn
+            .prepare_cached(
+                "SELECT id FROM pins
+                 WHERE profile_id = ?1 AND space_id IS NULL AND keep_warm ORDER BY position",
+            )
+            .and_then(|mut query| query.query_map([profile], |row| row.get(0))?.collect())
+            .map_err(sql)
+    }
+
+    /// Whether a pin is a favourite that each window keeps open.
+    pub fn is_pin_kept_warm(&self, id: PinId) -> Result<bool, String> {
+        self.conn
+            .prepare_cached(
+                "SELECT EXISTS (SELECT 1 FROM pins WHERE id = ?1 AND space_id IS NULL AND keep_warm)",
+            )
+            .and_then(|mut query| query.query_row([id], |row| row.get(0)))
+            .map_err(sql)
+    }
+
+    /// Has each window keep a favourite open, or no longer.
+    pub fn set_pin_keep_warm(&self, id: PinId, on: bool) -> Result<(), String> {
+        let changed = self
+            .conn
+            .execute(
+                "UPDATE pins SET keep_warm = ?2 WHERE id = ?1 AND space_id IS NULL",
+                params![id, on],
+            )
+            .map_err(sql)?;
+        match changed {
+            0 => Err("That pin is not a favourite.".into()),
+            _ => Ok(()),
+        }
+    }
+
     /// How many pins there are in every profile, folders not among them.
     pub fn pin_totals(&self) -> Result<PinTotals, String> {
         self.conn
@@ -252,7 +288,8 @@ impl Db {
     /// pins of `to`, of its profile or another, the pins of both places
     /// closing up, and returns its ID and those of everything in it. A
     /// folder takes all in it to the profile and space it goes to, and never
-    /// goes to the favourites or into itself.
+    /// goes to the favourites or into itself. A favourite that goes to a
+    /// space is kept warm no longer.
     pub fn move_pin(
         &self,
         id: PinId,
@@ -276,7 +313,8 @@ impl Db {
         make_room(&transaction, place, position, Some(id))?;
         transaction
             .execute(
-                "UPDATE pins SET profile_id = ?2, space_id = ?3, parent_id = ?4, position = ?5
+                "UPDATE pins SET profile_id = ?2, space_id = ?3, parent_id = ?4, position = ?5,
+                                 keep_warm = keep_warm AND ?3 IS NULL
                  WHERE id = ?1",
                 params![id, to_profile, to_space, to_parent, position],
             )

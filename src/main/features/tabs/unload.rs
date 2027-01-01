@@ -3,7 +3,7 @@
 // loaded yet is that too.) The tab stays where it is, and loads its page again
 // once it is selected or reloaded. The user does it from a tab's menu, or Wren
 // does it to tabs left unused for as long as Unload Tabs After says
-// (db/settings.rs).
+// (db/settings.rs), but those it is to leave loaded (`stays_loaded`).
 //
 // A row goes whole: a split's two, and the peeks in front of them. Chromium
 // keeps the page of a tab on show, and of each Browser's active tab.
@@ -13,6 +13,7 @@ use wren::{BrowserTab, DevTools, Error};
 use super::{is_shown, roles, unused, with_peeks, with_split};
 use crate::app::State;
 use crate::features::analytics::{self, Event, UnloadedBy};
+use crate::features::pins::keep_warm;
 
 /// Whether unloading the row of any of `tabs` would do something.
 pub fn can_unload(state: &State, tabs: &[BrowserTab]) -> bool {
@@ -37,6 +38,7 @@ pub fn unload(state: &State, tabs: &[BrowserTab]) -> Result<(), Error> {
 
 /// Unloads each tab, a pin's included, that has gone unused for longer
 /// than the setting says, if it is on, and the placeholders whatever it says.
+/// A row stays if any of its tabs `stays_loaded`.
 pub fn unload_due(state: &State) {
     unload_placeholders(state);
     let after = match state.db.settings() {
@@ -51,8 +53,7 @@ pub fn unload_due(state: &State) {
     for (_, rows) in unused::rows(state, after, takes) {
         for row in rows {
             let row = with_peeks(state, &row);
-            // DevTools is open on a page someone is working on.
-            if !row.iter().any(|tab| has_devtools(*tab)) {
+            if !row.iter().any(|tab| stays_loaded(state, *tab)) {
                 due.extend(row);
             }
         }
@@ -62,6 +63,17 @@ pub fn unload_due(state: &State) {
         eprintln!("Wren could not unload a tab: {error:?}");
     }
     record(state, count, UnloadedBy::Unused);
+}
+
+// Whether Unload Tabs After passes over `tab`, however long it goes unused.
+// Every exception to it alone is here; what also keeps a tab from being
+// archived, such as its sound, is `in_use` in unused.rs. None keeps the user
+// from unloading the tab.
+fn stays_loaded(state: &State, tab: BrowserTab) -> bool {
+    // DevTools is open on a page someone is working on.
+    has_devtools(tab)
+        // The user asked for it to be ready.
+        || roles::pin_of(state, tab).is_some_and(|pin| keep_warm::is_on(state, pin))
 }
 
 // Unloads each Browser's placeholder but one that is the active tab. They

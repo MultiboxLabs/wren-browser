@@ -145,4 +145,9 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX IF NOT EXISTS pins_by_parent ON pins(parent_id);
     CREATE INDEX IF NOT EXISTS pins_by_space ON pins(space_id);
     ",
+    // Whether each window keeps a favourite open in the background. It means
+    // nothing for a space's pin, which an older build may leave it on for.
+    "
+    ALTER TABLE pins ADD COLUMN keep_warm INTEGER NOT NULL DEFAULT 0;
+    ",
 ];

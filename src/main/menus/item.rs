@@ -11,7 +11,7 @@
 
 use wren::{MenuItem, SplitLayout, TabGroupColor};
 
-use super::enabled;
+use super::{checked, enabled};
 use crate::app::strings;
 use crate::db::PinId;
 use crate::features::sidebar::items::menu::{Subject, What};
@@ -42,6 +42,8 @@ pub const LAYOUT: &str = "layout";
 pub const UNSPLIT: &str = "unsplit";
 /// The page's to do, as it has the field: for a pin, a folder and a group.
 pub const RENAME: &str = "rename";
+/// Keeps a favourite open in the background, or no longer.
+pub const KEEP_WARM: &str = "keep-warm";
 /// The page names the folder made, as it has the field.
 pub const NEW_FOLDER: &str = "new-folder";
 pub const CLOSE: &str = "close";
@@ -114,6 +116,7 @@ pub fn item_menu(subject: &Subject) -> Vec<MenuItem> {
         ],
         What::Kept {
             favorite,
+            kept_warm,
             muted,
             can_unload,
             split_layout,
@@ -130,13 +133,17 @@ pub fn item_menu(subject: &Subject) -> Vec<MenuItem> {
                 } else {
                     Vec::new()
                 },
-                names(!*favorite),
+                if *favorite {
+                    names_favorite(*kept_warm)
+                } else {
+                    names()
+                },
                 closes_pin(is_open),
                 keeps_pin(*favorite, &subject.place),
             ]
         }
         What::Folder(_) => vec![
-            names(true),
+            names(),
             vec![MenuItem::item(
                 DELETE_FOLDER,
                 strings::menus::item::DELETE_FOLDER,
@@ -339,14 +346,24 @@ fn joins_folder(folders: &[(PinId, String)]) -> Vec<MenuItem> {
     items
 }
 
-// A kept tab's name, and a folder's; and a folder made beside a pinned tab
-// or in a folder (`folders`), which the favourites take none of.
-fn names(folders: bool) -> Vec<MenuItem> {
-    let mut items = vec![MenuItem::item(RENAME, strings::menus::item::RENAME)];
-    if folders {
-        items.push(MenuItem::item(NEW_FOLDER, strings::menus::item::NEW_FOLDER));
-    }
-    items
+// A pinned tab's name, or a folder's, and a folder made beside the one or in
+// the other.
+fn names() -> Vec<MenuItem> {
+    vec![
+        MenuItem::item(RENAME, strings::menus::item::RENAME),
+        MenuItem::item(NEW_FOLDER, strings::menus::item::NEW_FOLDER),
+    ]
+}
+
+// A favourite's name, and whether it is kept open in the background.
+fn names_favorite(kept_warm: bool) -> Vec<MenuItem> {
+    vec![
+        MenuItem::item(RENAME, strings::menus::item::RENAME),
+        checked(
+            MenuItem::item(KEEP_WARM, strings::menus::item::KEEP_TAB_WARM),
+            kept_warm,
+        ),
+    ]
 }
 
 // Closing a tab of the list, and the list's other tabs, or those below it:
@@ -391,11 +408,9 @@ fn color_items(current: TabGroupColor, prefix: &str) -> Vec<MenuItem> {
     groups::COLORS
         .iter()
         .enumerate()
-        .map(|(at, &color)| MenuItem::Item {
-            id: format!("{prefix}{at}"),
-            label: groups::color_label(color).into(),
-            enabled: true,
-            checked: color == current,
+        .map(|(at, &color)| {
+            let item = MenuItem::item(format!("{prefix}{at}"), groups::color_label(color));
+            checked(item, color == current)
         })
         .collect()
 }
@@ -438,6 +453,19 @@ mod tests {
         assert!(!is_enabled(page(Some(false), false, true)));
         assert!(is_enabled(unloads_or_closes(true)));
         assert!(!is_enabled(unloads_or_closes(false)));
+    }
+
+    #[test]
+    fn only_a_favourite_has_keep_tab_warm_checked_while_it_is_on() {
+        let is_checked = |items: Vec<MenuItem>| {
+            items.into_iter().find_map(|item| match item {
+                MenuItem::Item { id, checked, .. } if id == KEEP_WARM => Some(checked),
+                _ => None,
+            })
+        };
+        assert_eq!(is_checked(names_favorite(true)), Some(true));
+        assert_eq!(is_checked(names_favorite(false)), Some(false));
+        assert_eq!(is_checked(names()), None);
     }
 
     #[test]

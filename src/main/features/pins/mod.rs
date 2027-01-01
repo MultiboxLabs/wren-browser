@@ -12,10 +12,12 @@
 // open pin keeps, and its tabs in a Browser, are in open.rs, and the pins
 // are settled as Chromium changes their tabs in settle.rs. Taking pins to
 // the sidebar's list is list.rs's, moving them moving.rs's, and closing and
-// deleting them closing.rs's. A pin's tab never lasts: it is kept out of
-// Chromium's session, so a restore brings none back.
+// deleting them closing.rs's. Favourites kept open in the background are
+// keep_warm.rs's. A pin's tab never lasts: it is kept out of Chromium's
+// session, so a restore brings none back.
 
 mod closing;
+pub mod keep_warm;
 mod list;
 mod moving;
 mod open;
@@ -42,16 +44,19 @@ use crate::features::tabs;
 use crate::features::tabs::roles;
 use crate::features::windows::{self, BrowserWindow, Place};
 
-/// What `pins/` keeps between calls: cached rows of open pins (open.rs).
+/// What `pins/` keeps between calls: cached rows of open pins (open.rs), and
+/// the windows whose favourites kept warm are to be checked (keep_warm.rs).
 #[derive(Default)]
 pub struct Pins {
     pub(crate) open: open::Open,
+    checks: keep_warm::Checks,
 }
 
 /// A Browser closed: forget cached metadata for pins that no longer have any
-/// open tab.
-pub fn browser_closed(state: &State) {
+/// open tab. Its window's other Browsers may show the favourites it had open.
+pub fn browser_closed(state: &Rc<State>, browser: &Browser) {
     open::forget_unopened(state);
+    keep_warm::check_soon(state, browser);
 }
 
 const FOLDER_IS_NO_TAB: &str = "A folder can't be a tab.";
@@ -425,16 +430,43 @@ fn in_folder(rows: Vec<PinRow>, folder: PinId) -> Option<Vec<PinRow>> {
     })
 }
 
-/// Opens pin `id` in `browser`, the window's on `place`: selects its tab if
-/// it is open there or in another space of the window, which it moves here
-/// from (`bring`), or else opens it there, in a tab that claims it. A split
-/// pin opens its two pages as a split. If it can't open whole, the tabs made
-/// for it close, and it stays unopened.
-pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Result<(), String> {
+/// How `open` opens a pin.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Opens {
+    /// For the user to see: its tab is selected, and comes from another space
+    /// of the window if it is open there.
+    InFront,
+    /// Behind what is on show, which stays so: a pin the window has open
+    /// already stays as it is, in whichever space.
+    InBackground,
+}
+
+/// Opens pin `id` in `browser`, the window's on `place`, as `opens` says, in
+/// a tab that claims it, unless the window has it open: then that tab is
+/// selected here (`bring`), or let be. A split pin opens its two pages as a
+/// split. If it can't open whole, the tabs made for it close, and it stays
+/// unopened.
+fn open(
+    state: &State,
+    browser: &Browser,
+    place: &Place,
+    id: PinId,
+    opens: Opens,
+) -> Result<(), String> {
     let pin = pin_for(state, place, id)?;
-    if let Some(tab) = bring(state, browser, id, true)? {
-        return tabs::activate(state, tab).map_err(|error| error.to_string());
+    match opens {
+        Opens::InFront => {
+            if let Some(tab) = bring(state, browser, id, true)? {
+                return tabs::activate(state, tab).map_err(|error| error.to_string());
+            }
+        }
+        Opens::InBackground => {
+            if open::opening_near(state, browser, id).is_some() {
+                return Ok(());
+            }
+        }
     }
+    let activate = opens == Opens::InFront;
     let mut made = Vec::new();
     let mut add = |url: &str, activate| {
         let tab = browser.add_tab(url, None, activate)?;
@@ -442,14 +474,14 @@ pub fn open(state: &State, browser: &Browser, place: &Place, id: PinId) -> Resul
         Ok::<_, Error>(tab)
     };
     let opened = match pin.kind {
-        PinKind::Tab(page) => add(&page.url, true)
+        PinKind::Tab(page) => add(&page.url, activate)
             .and_then(|tab| open::link(state, browser, id, vec![(tab, page)], None)),
         PinKind::Split {
             first,
             second,
             layout,
             ratio,
-        } => add(&first.url, true)
+        } => add(&first.url, activate)
             .and_then(|one| Ok((one, add(&second.url, false)?)))
             .and_then(|(one, two)| {
                 let split = Some((split_layout(layout), ratio));
@@ -494,7 +526,7 @@ pub fn split_with(
     if roles::pin_of(state, tab).is_some() {
         return Err("That tab is a pin's.".into());
     }
-    open(state, browser, place, id)?;
+    open(state, browser, place, id, Opens::InFront)?;
     let own = open::opening(state, browser, id)
         .and_then(|opening| opening.tabs().first().copied())
         .ok_or("The pin did not open.")?;
@@ -535,12 +567,13 @@ pub fn open_in(
         return done(Err("The window is on no space.".into()));
     };
     if let Some(browser) = window.browser() {
-        return done(open(state, &browser, &place, id));
+        return done(open(state, &browser, &place, id, Opens::InFront));
     }
     let inner = state.clone();
     let requested = place.clone();
     windows::with_browser_of(state, mt, window.id, place, move |result| {
-        let opened = result.and_then(|browser| open(&inner, &browser, &requested, id));
+        let opened =
+            result.and_then(|browser| open(&inner, &browser, &requested, id, Opens::InFront));
         done(opened);
     });
 }

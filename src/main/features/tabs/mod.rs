@@ -57,6 +57,13 @@ use crate::features::popovers::toasts::{self, OwnToast};
 use crate::features::sidebar::items;
 use crate::features::windows;
 
+/// How long Wren waits to add a tab of its own in place of one that has gone.
+/// A Browser that is closing loses its tabs one by one, and a tab added to it
+/// meanwhile may keep it open; Chromium waits half a second at most for their
+/// pages. It also keeps a page, or an extension, that closes each new one
+/// from doing so without a pause.
+pub const REPLACE_AFTER: Duration = Duration::from_secs(1);
+
 /// What `tabs/` keeps between calls: tab roles, divider drag state, preview
 /// capture tracking, input locks, the videos put in Picture in Picture, and
 /// the tabs' rows.

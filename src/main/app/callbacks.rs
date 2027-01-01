@@ -304,7 +304,7 @@ impl App for Wren {
     // (windows/close.rs).
     fn browser_closed(&self, mt: MainThread, browser: Browser) {
         tabs::browser_closed(&self.state, &browser);
-        pins::browser_closed(&self.state);
+        pins::browser_closed(&self.state, &browser);
         items::carry::forget_gone(&self.state);
         if self.state.windows.devtools.closed(&browser) {
             return;

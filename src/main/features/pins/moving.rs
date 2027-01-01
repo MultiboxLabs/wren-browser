@@ -9,7 +9,8 @@ use super::*;
 /// in each window that has that space's Browser, moved there from another
 /// space if it is in one, and is closed in the Browsers of the other spaces,
 /// which no longer show it. One that goes to another profile has its tabs
-/// closed everywhere, and arrives unopened.
+/// closed everywhere, and arrives unopened, or opens in the background in
+/// that profile's windows if it is kept warm.
 pub fn move_pin(
     state: &State,
     place: &Place,
@@ -26,6 +27,7 @@ pub fn move_pin(
     if crosses {
         // No tab can go to another profile.
         close_where(state, &moved, |_, _| true);
+        keep_warm::open_everywhere(state);
     } else if let PinPlace::Space { space, .. } = to {
         for window in state.windows.all() {
             let Some(target) = window.browser_of(&Place::Space(space)) else {

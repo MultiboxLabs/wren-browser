@@ -45,6 +45,8 @@ pub enum What {
     Kept {
         pin: PinRow,
         favorite: bool,
+        /// Each window keeps it open (pins/keep_warm.rs).
+        kept_warm: bool,
         browser: Option<Browser>,
         tabs: Vec<BrowserTab>,
         away: Vec<usize>,
@@ -195,6 +197,7 @@ impl Subject {
                     What::Kept {
                         pin,
                         favorite: space.is_none(),
+                        kept_warm: pins::keep_warm::is_on(state, *id),
                         browser,
                         tabs,
                         away,
@@ -442,6 +445,7 @@ fn on_kept(
         command::UPDATE_URL => pins::update_url(state, subject.browser()?, pin.id)?,
         command::CLOSE => pins::close(state, subject.browser()?, pin.id)?,
         command::REMOVE => pins::delete(state, pin.id)?,
+        command::KEEP_WARM => pins::keep_warm::toggle(state, pin.id)?,
         _ => return on_pin(state, pin, chosen),
     }
     Ok(None)

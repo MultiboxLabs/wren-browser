@@ -9,6 +9,7 @@ use wren::{Browser, MainThread, Profile, ProfileKind};
 use crate::app::State;
 use crate::db::SpaceId;
 use crate::features::commands;
+use crate::features::pins::keep_warm;
 use crate::features::spaces;
 use crate::features::tabs::placeholder;
 use crate::features::windows::{self, BrowserWindow, Kind, OpenStart, Place, WindowId};
@@ -199,8 +200,8 @@ fn host_opened(
 }
 
 /// Shows `browser` as `window`'s for `place`, in front if that is its
-/// current place, with a placeholder unless `window` is a Mini Wren, and keeps
-/// the window as it is now.
+/// current place, with a placeholder and its favourites kept warm unless
+/// `window` is a Mini Wren, and keeps the window as it is now.
 fn host(
     state: &Rc<State>,
     mt: MainThread,
@@ -211,6 +212,7 @@ fn host(
     window.add(state, place, browser.clone());
     if !window.is_mini_wren() {
         placeholder::start(state, mt, browser);
+        keep_warm::check_soon(state, browser);
     }
     if window.is_front(browser) {
         ipc::send_browser(state, window, browser);

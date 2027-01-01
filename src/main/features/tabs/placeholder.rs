@@ -17,15 +17,9 @@ use std::time::Duration;
 
 use wren::{Browser, BrowserTab, Change, ChangeKind, Error, MainThread};
 
-use super::is_new_tab;
 use super::roles::{self, Role};
+use super::{REPLACE_AFTER, is_new_tab};
 use crate::app::State;
-
-// How long a Browser that lost its placeholder waits for another. One that is
-// closing loses its tabs one by one, and a tab added to it meanwhile may keep
-// it open; Chromium waits half a second at most for their pages. It also
-// keeps an extension that closes each new one from doing so without end.
-const REPLACE_AFTER: Duration = Duration::from_secs(1);
 
 /// Whether `tab` is its Browser's placeholder.
 pub fn is_placeholder(state: &State, tab: BrowserTab) -> bool {

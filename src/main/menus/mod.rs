@@ -81,6 +81,14 @@ fn enabled(mut item: MenuItem, on: bool) -> MenuItem {
     item
 }
 
+// `item`, with a tick beside it if `on`.
+fn checked(mut item: MenuItem, on: bool) -> MenuItem {
+    if let MenuItem::Item { checked, .. } = &mut item {
+        *checked = on;
+    }
+    item
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
